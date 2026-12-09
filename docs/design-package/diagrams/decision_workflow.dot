@@ -1,0 +1,35 @@
+digraph decision_workflow {
+  // Render with: neato -n2 -Gdpi=72 -Tsvg FILE.dot -o FILE.svg
+  // PNG: neato -n2 -Gdpi=300 -Tpng FILE.dot -o FILE.png
+  // Fixed positions and explicit Bezier paths preserve the editorial layout.
+  graph [layout=neato, bgcolor="white", overlap=true, splines=true,
+         outputorder=edgesfirst, pad="0.12", margin=0, dpi=300, size="6.8,5.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#F1F5F7", color="#B8C8D1",
+        fontcolor="#16334A", fontname="DejaVu Sans", fontsize=11.8, penwidth=1.1,
+        fixedsize=true, margin="0.06,0.06", width=1.70, height=0.61];
+  edge [color="#486579", penwidth=1.4, arrowsize=0.72,
+        fontname="DejaVu Sans", fontsize=11.4, fontcolor="#16334A"];
+  question [label="Decision question\nOwner + deadline", pos="64,302!", width="1.55", height="0.7", fillcolor="#16334A", color="#16334A", fontcolor="white"];
+  requirements [label="Evidence\nrequirements", pos="194,302!", width="1.36", height="0.7"];
+  select [label="Eligible\nevidence?", pos="324,302!", width="1.42", height="0.88", shape="diamond", style="filled", fillcolor="#E4F3F1", color="#198B82"];
+  verify [label="Verification request\nUpdated evidence", pos="454,302!", width="1.65", height="0.7", fontsize="11.3", style="rounded,filled,dashed"];
+  pack [label="Fixed\nevidence pack", pos="324,178!", width="1.36", height="0.7", fillcolor="#E4F3F1", color="#198B82"];
+  draft [label="Deterministic\nstatistics + charts\nAI-assisted\nnarrative draft", pos="194,178!", width="1.5", height="0.98", fontsize="11.3"];
+  review [label="Technical /\npolicy review", pos="64,178!", width="1.66", height="0.96", shape="diamond", style="filled", fillcolor="#E4F3F1", color="#198B82"];
+  publish [label="Publish\nreviewed brief", pos="64,54!", width="1.5", height="0.7", fillcolor="#16334A", color="#16334A", fontcolor="white"];
+  action [label="Decision / action\nrecord", pos="194,54!", width="1.5", height="0.7"];
+  followup [label="Follow-up\nevidence", pos="324,54!", width="1.36", height="0.7"];
+  next [label="Next review", pos="454,54!", width="1.36", height="0.7", fillcolor="#E4F3F1", color="#198B82"];
+  question:e -> requirements:w [pos="e,145,302 120,302 125,302 131,302 137,302"];
+  requirements:e -> select:w [pos="e,273,302 243,302 250,302 258,302 265,302"];
+  select:e -> verify:w [pos="e,394,302 375,302 379,302 382,302 386,302", label="Insufficient", lp="389,346", style="dashed"];
+  verify:n -> select:n [pos="e,324,334 454,327 454,374 324,374 324,342", label="Updated", lp="389,383", style="dashed"];
+  select:s -> pack:n [pos="e,324,203 324,270 324,250 324,230 324,211", label="Sufficient", lp="359,239", color="#198B82"];
+  pack:w -> draft:e [pos="e,248,178 275,178 269,178 263,178 256,178"];
+  draft:w -> review:e [pos="e,124,178 140,178 137,178 135,178 132,178"];
+  review:s -> draft:s [pos="e,194,143 64,143 64,103 194,103 194,135", label="Revise", lp="153,94", style="dashed"];
+  review:s -> publish:n [pos="e,64,79 64,143 64,124 64,105 64,87", label="Approved", lp="30,111", color="#198B82"];
+  publish:e -> action:w [pos="e,140,54 118,54 122,54 127,54 132,54", color="#198B82"];
+  action:e -> followup:w [pos="e,275,54 248,54 254,54 260,54 267,54"];
+  followup:e -> next:w [pos="e,405,54 373,54 381,54 389,54 397,54"];
+}

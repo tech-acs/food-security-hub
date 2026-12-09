@@ -1,0 +1,32 @@
+digraph data_workflow {
+  // Render with: neato -n2 -Gdpi=72 -Tsvg FILE.dot -o FILE.svg
+  // PNG: neato -n2 -Gdpi=300 -Tpng FILE.dot -o FILE.png
+  // Fixed positions and explicit Bezier paths preserve the editorial layout.
+  graph [layout=neato, bgcolor="white", overlap=true, splines=true,
+         outputorder=edgesfirst, pad="0.12", margin=0, dpi=300, size="6.8,5.3"];
+  node [shape=box, style="rounded,filled", fillcolor="#F1F5F7", color="#B8C8D1",
+        fontcolor="#16334A", fontname="DejaVu Sans", fontsize=12.4, penwidth=1.1,
+        fixedsize=true, margin="0.06,0.06", width=1.70, height=0.61];
+  edge [color="#486579", penwidth=1.4, arrowsize=0.72,
+        fontname="DejaVu Sans", fontsize=11.4, fontcolor="#16334A"];
+  registry [label="Source registry\nLineage + rights", pos="72,324!", fillcolor="#16334A", color="#16334A", fontcolor="white"];
+  ingest [label="Scheduled / manual\ningestion", pos="248,324!"];
+  raw [label="Immutable raw\nsnapshots", pos="424,324!"];
+  validate [label="Automated checks\nData + rights", pos="248,228!", width="2.2", height="0.95", fontsize="11.0", shape="diamond", style="filled", fillcolor="#E4F3F1", color="#198B82"];
+  quarantine [label="Quarantine\nand review", pos="72,228!", style="rounded,filled,dashed"];
+  evidence [label="Harmonized,\nversioned evidence", pos="424,228!", fillcolor="#E4F3F1", color="#198B82"];
+  products [label="Reproducible\nmodule products", pos="424,132!"];
+  eligible [label="Product\neligible?", pos="248,132!", width="1.68", height="0.86", shape="diamond", style="filled", fillcolor="#E4F3F1", color="#198B82"];
+  gap [label="Data-gap status", pos="72,132!", style="rounded,filled,dashed"];
+  delivery [label="Dashboards / API\nEvidence packs", pos="248,36!", fillcolor="#16334A", color="#16334A", fontcolor="white"];
+  registry:e -> ingest:w [pos="e,187,324 134,324 148,324 164,324 179,324"];
+  ingest:e -> raw:w [pos="e,363,324 310,324 324,324 340,324 355,324"];
+  raw:s -> validate:n [pos="e,248,262 424,302 424,275 248,292 248,270"];
+  validate:w -> quarantine:e [pos="e,134,228 169,228 160,228 151,228 142,228", label="Failed", lp="152,210", style="dashed"];
+  quarantine:n -> ingest:w [pos="e,187,324 72,250 72,285 160,295 179,324", label="Re-ingest", lp="161,280", style="dashed"];
+  validate:e -> evidence:w [pos="e,363,228 327,228 336,228 346,228 355,228", label="Accepted", lp="347,266", color="#198B82"];
+  evidence:s -> products:n [pos="e,424,154 424,206 424,191 424,178 424,162", color="#198B82"];
+  products:w -> eligible:e [pos="e,309,132 363,132 348,132 333,132 317,132"];
+  eligible:w -> gap:e [pos="e,134,132 187,132 174,132 158,132 142,132", label="Insufficient", lp="159,170", style="dashed"];
+  eligible:s -> delivery:n [pos="e,248,58 248,101 248,89 248,77 248,66", label="Eligible", lp="280,80", color="#198B82"];
+}

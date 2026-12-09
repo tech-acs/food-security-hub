@@ -1,0 +1,138 @@
+"""Evidence explorer: observations, series, markets, commodities, lineage."""
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.serializers import evidence_panel
+from app.db import get_db
+from app.models import (
+    Commodity, Dataset, Indicator, Market, Observation, ObservationRevision, SourceRelease,
+)
+from app.security import Principal, current_principal
+
+router = APIRouter(prefix="/api/v1", tags=["evidence"])
+MAX_PAGE = 500
+
+
+def _visible(q, p: Principal):
+    return q if p.can_access_restricted else q.where(Observation.restricted.is_(False))
+
+
+@router.get("/observations")
+def list_observations(
+    iso3: str | None = None, indicator: str | None = None, commodity_id: str | None = None,
+    market_id: str | None = None, price_type: str | None = None, evidence_type: str | None = None,
+    dataset_id: str | None = None, period_from: date | None = Query(None, alias="from"),
+    period_to: date | None = Query(None, alias="to"), page: int = Query(1, ge=1),
+    page_size: int = Query(100, ge=1, le=MAX_PAGE), db: Session = Depends(get_db),
+    p: Principal = Depends(current_principal),
+):
+    q = _visible(select(Observation), p)
+    for col, val in ((Observation.iso3, iso3 and iso3.upper()), (Observation.indicator_id, indicator),
+                     (Observation.commodity_id, commodity_id), (Observation.market_id, market_id),
+                     (Observation.price_type, price_type), (Observation.evidence_type, evidence_type),
+                     (Observation.dataset_id, dataset_id)):
+        if val:
+            q = q.where(col == val)
+    if period_from:
+        q = q.where(Observation.period_end >= period_from)
+    if period_to:
+        q = q.where(Observation.period_start <= period_to)
+    total = db.scalar(select(func.count()).select_from(q.subquery()))
+    rows = db.scalars(q.order_by(Observation.period_start.desc(), Observation.id)
+                      .offset((page - 1) * page_size).limit(page_size)).all()
+    return {"total": total, "page": page, "page_size": page_size, "items": [
+        {"id": o.id, "iso3": o.iso3, "indicator_id": o.indicator_id, "market_id": o.market_id,
+         "commodity_id": o.commodity_id, "price_type": o.price_type, "currency": o.currency, "value": o.value,
+         "unit": o.unit, "original_value": o.original_value, "original_unit": o.original_unit,
+         "period_start": o.period_start, "period_end": o.period_end, "evidence_type": o.evidence_type,
+         "availability": o.availability, "validation_status": o.validation_status,
+         "quality_flags": o.quality_flags, "dataset_id": o.dataset_id} for o in rows]}
+
+
+@router.get("/observations/{obs_id}")
+def get_observation(obs_id: str, db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
+    o = db.get(Observation, obs_id)
+    if o is None or (o.restricted and not p.can_access_restricted):
+        raise HTTPException(404, "Observation not found")
+    panel = evidence_panel(o, db.get(Indicator, o.indicator_id), db.get(Dataset, o.dataset_id),
+                           db.get(SourceRelease, o.release_id))
+    panel["revisions"] = [{"detected_at": r.detected_at, "previous": r.previous, "current": r.current,
+                           "previous_release_id": r.previous_release_id, "new_release_id": r.new_release_id}
+                          for r in db.scalars(select(ObservationRevision)
+                                              .where(ObservationRevision.observation_id == o.id))]
+    if o.upstream_key:
+        panel["shared_upstream"] = [
+            {"id": x.id, "dataset_id": x.dataset_id, "value": x.value, "unit": x.unit}
+            for x in db.scalars(select(Observation).where(Observation.upstream_key == o.upstream_key,
+                                                          Observation.id != o.id).limit(20))]
+    return panel
+
+
+@router.get("/series")
+def series(iso3: str, market_id: str, commodity_id: str, price_type: str | None = None,
+           indicator: str = "market_price", db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
+    """One comparable series. If several units/currencies exist they are returned as separate series."""
+    q = _visible(select(Observation).where(Observation.iso3 == iso3.upper(), Observation.market_id == market_id,
+                                           Observation.commodity_id == commodity_id,
+                                           Observation.indicator_id == indicator), p)
+    if price_type:
+        q = q.where(Observation.price_type == price_type)
+    obs = db.scalars(q.order_by(Observation.period_start)).all()
+    groups: dict[tuple, list[Observation]] = {}
+    for o in obs:
+        groups.setdefault((o.price_type, o.currency, o.unit), []).append(o)
+    ind = db.get(Indicator, indicator)
+    market, comm = db.get(Market, market_id), db.get(Commodity, commodity_id)
+    datasets = {o.dataset_id for o in obs}
+    releases = {o.release_id for o in obs}
+    return {
+        "indicator": {"id": ind.id, "name": ind.name} if ind else None,
+        "market": {"id": market.id, "name": market.name, "admin1": market.admin1} if market else None,
+        "commodity": {"id": comm.id, "name": comm.name, "category": comm.category} if comm else None,
+        "series": [{"price_type": k[0], "currency": k[1], "unit": k[2],
+                    "points": [{"observation_id": o.id, "period_start": o.period_start, "value": o.value,
+                                "original_value": o.original_value, "original_unit": o.original_unit,
+                                "flags": o.quality_flags, "evidence_type": o.evidence_type} for o in v]}
+                   for k, v in groups.items()],
+        "sources": [{"dataset_id": d.id, "name": d.name, "license": d.license, "provider": d.original_provider,
+                     "platform": d.distributing_platform} for d in (db.get(Dataset, x) for x in datasets)],
+        "releases": [{"id": r.id, "label": r.release_label, "retrieved_at": r.retrieved_at,
+                      "checksum_sha256": r.checksum_sha256}
+                     for r in (db.get(SourceRelease, x) for x in releases)],
+    }
+
+
+@router.get("/markets")
+def markets(iso3: str, db: Session = Depends(get_db)):
+    counts = dict(db.execute(select(Observation.market_id, func.count()).where(Observation.iso3 == iso3.upper())
+                             .group_by(Observation.market_id)).all())
+    return [{"id": m.id, "name": m.name, "admin1": m.admin1, "admin2": m.admin2, "latitude": m.latitude,
+             "longitude": m.longitude, "observations": counts.get(m.id, 0)}
+            for m in db.scalars(select(Market).where(Market.iso3 == iso3.upper()).order_by(Market.name))]
+
+
+@router.get("/commodities")
+def commodities(iso3: str | None = None, market_id: str | None = None, db: Session = Depends(get_db)):
+    q = select(Observation.commodity_id, Observation.indicator_id, func.count(), func.max(Observation.period_end))
+    if iso3:
+        q = q.where(Observation.iso3 == iso3.upper())
+    if market_id:
+        q = q.where(Observation.market_id == market_id)
+    rows = db.execute(q.group_by(Observation.commodity_id, Observation.indicator_id)).all()
+    comms = {c.id: c for c in db.scalars(select(Commodity).where(Commodity.id.in_([r[0] for r in rows])))}
+    return sorted([{"id": cid, "name": comms[cid].name if cid in comms else cid,
+                    "category": comms[cid].category if cid in comms else None, "indicator_id": ind,
+                    "observations": n, "latest": last} for cid, ind, n, last in rows if cid],
+                  key=lambda x: (x["category"] or "", x["name"]))
+
+
+@router.get("/lineage/shared-upstream")
+def shared_upstream(limit: int = Query(50, le=500), db: Session = Depends(get_db)):
+    """Upstream keys reported by more than one dataset (the same underlying record via several portals)."""
+    rows = db.execute(select(Observation.upstream_key, func.count(func.distinct(Observation.dataset_id)))
+                      .where(Observation.upstream_key.is_not(None)).group_by(Observation.upstream_key)
+                      .having(func.count(func.distinct(Observation.dataset_id)) > 1).limit(limit)).all()
+    return [{"upstream_key": k, "datasets": n} for k, n in rows]

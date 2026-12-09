@@ -1,0 +1,58 @@
+"""Validated application configuration. All secrets are read server-side from the environment."""
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="FSH_", env_file=str(REPO_ROOT / ".env"), extra="ignore")
+
+    env: str = "development"
+    database_url: str = "postgresql+psycopg://fsh:fsh_dev_password@localhost:5434/fsh"
+    secret_key: str = Field(default="", repr=False)
+    token_ttl_minutes: int = 8 * 60
+
+    object_store_dir: Path = REPO_ROOT / "data" / "objects"
+    http_cache_dir: Path = REPO_ROOT / "data" / "cache"
+    http_timeout_seconds: float = 60.0
+    http_max_retries: int = 3
+    max_download_mb: int = 200
+    http_min_interval_seconds: float = 1.0  # polite per-host rate limit
+
+    demo_mode: bool = False
+
+    ai_provider: str = ""
+    ai_api_key: str = Field(default="", repr=False)
+    ai_model: str = "claude-sonnet-5-5"
+    ai_max_tokens: int = 4000
+
+    comtrade_api_key: str = Field(default="", repr=False)
+    ipc_api_key: str = Field(default="", repr=False)
+    faostat_token: str = Field(default="", repr=False)
+
+    cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    @field_validator("object_store_dir", "http_cache_dir", mode="after")
+    @classmethod
+    def _absolute(cls, v: Path) -> Path:
+        return v if v.is_absolute() else (REPO_ROOT / v).resolve()
+
+    @property
+    def is_production(self) -> bool:
+        return self.env.lower() == "production"
+
+    def require_secret(self) -> str:
+        if not self.secret_key or self.secret_key == "change-me-in-every-environment":
+            if self.is_production:
+                raise RuntimeError("FSH_SECRET_KEY must be set in production")
+            return "development-only-insecure-key"
+        return self.secret_key
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

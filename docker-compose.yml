@@ -1,0 +1,40 @@
+# Local runtime for the ECA Food Security Hub.
+# Usage: docker compose up -d db   (database only, for local dev)
+#        docker compose up -d      (database + api + web)
+name: fsh
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: fsh
+      POSTGRES_PASSWORD: fsh_dev_password
+      POSTGRES_DB: fsh
+    ports: ["5434:5432"]
+    volumes: [fsh_pgdata:/var/lib/postgresql/data]
+    command: ["postgres", "-c", "max_connections=100", "-c", "shared_buffers=512MB", "-c", "wal_level=replica"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fsh -d fsh"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  api:
+    build: ./backend
+    env_file: [.env]
+    environment:
+      FSH_DATABASE_URL: postgresql+psycopg://fsh:fsh_dev_password@db:5432/fsh
+      FSH_OBJECT_STORE_DIR: /data/objects
+      FSH_HTTP_CACHE_DIR: /data/cache
+    volumes: [fsh_objects:/data]
+    ports: ["8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+  web:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_BASE: http://localhost:8000
+      FSH_API_INTERNAL: http://api:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+volumes:
+  fsh_pgdata:
+  fsh_objects:

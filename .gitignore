@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+# Node
+node_modules/
+.next/
+out/
+# Local data and secrets
+.env
+data/objects/
+data/cache/
+data/backups/
+*.log
+# Source inputs that are not ours to redistribute in git
+Food_Security_Hub_Design_Package.zip
+data/
+# Raw input documents kept local (public repository); registry JSON and diagrams are committed
+Food_Security_Hub_Implementation_Prompt.txt
+docs/design-package/*.docx
+docs/design-package/*.pdf
+docs/design-package/*.csv

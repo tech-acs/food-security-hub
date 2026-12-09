@@ -1,0 +1,215 @@
+"""Source catalogue, ingestion jobs, quarantine queue, product runs and authentication."""
+from datetime import UTC, date, datetime
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.adapters.base import implemented_adapters
+from app.analytics.registry import PRODUCTS
+from app.db import get_db, session_scope
+from app.models import (
+    AuditEvent, Dataset, IngestionRun, Observation, ProductRun, ProductRunInput, QuarantineItem, SourceFamily,
+    SourceRelease, User,
+)
+from app.models.common import Role
+from app.registry.countries import ISO3
+from app.security import Principal, current_principal, issue_token, require_role, verify_password
+
+router = APIRouter(prefix="/api/v1", tags=["operations"])
+
+
+# ---------------------------------------------------------------- auth
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+@router.post("/auth/login")
+def login(body: LoginIn, db: Session = Depends(get_db)):
+    u = db.scalar(select(User).where(User.email == body.email.lower()))
+    if u is None or not u.is_active or not verify_password(body.password, u.password_hash):
+        raise HTTPException(401, "Invalid credentials")
+    u.last_login_at = datetime.now(UTC)
+    db.add(AuditEvent(actor_id=u.id, actor_role=u.role, action="auth.login", entity_type="user", entity_id=u.id))
+    db.commit()
+    return {"token": issue_token(u), "user": {"id": u.id, "name": u.name, "email": u.email, "role": u.role}}
+
+
+@router.get("/auth/me")
+def me(p: Principal = Depends(current_principal)):
+    return {"id": p.id, "name": p.name, "email": p.email, "role": p.role.value, "authenticated": p.is_authenticated,
+            "country_scope": p.country_scope, "can_access_restricted": p.can_access_restricted}
+
+
+# ---------------------------------------------------------------- sources
+@router.get("/sources")
+def sources(db: Session = Depends(get_db)):
+    fams = db.scalars(select(SourceFamily).order_by(SourceFamily.id)).all()
+    ds = db.scalars(select(Dataset)).all()
+    counts = dict(db.execute(select(Observation.dataset_id, func.count()).group_by(Observation.dataset_id)).all())
+    last_runs = {}
+    for r in db.scalars(select(IngestionRun).order_by(IngestionRun.started_at.desc()).limit(500)):
+        last_runs.setdefault(r.dataset_id, r)
+    impl = set(implemented_adapters())
+    return [{
+        "id": f.id, "name": f.name, "group": f.group, "entry_url": f.entry_url, "modules": f.modules,
+        "role": f.role, "priority": f.priority,
+        "datasets": [{
+            "id": d.id, "name": d.name, "description": d.description, "adapter_status": d.adapter_status,
+            "adapter_implemented": d.id in impl, "access_mode": d.access_mode, "auth_required": d.auth_required,
+            "auth_note": d.auth_note, "license": d.license, "redistribution": d.redistribution,
+            "original_provider": d.original_provider, "distributing_platform": d.distributing_platform,
+            "docs_url": d.docs_url, "cadence": d.cadence, "blocked_reason": d.blocked_reason,
+            "next_step": d.next_step, "last_attempt_at": d.last_attempt_at, "last_success_at": d.last_success_at,
+            "observations": counts.get(d.id, 0), "verification_evidence": d.verification_evidence,
+            "last_run": ({"id": last_runs[d.id].id, "status": last_runs[d.id].status, "scope": last_runs[d.id].scope,
+                          "started_at": last_runs[d.id].started_at} if d.id in last_runs else None),
+        } for d in ds if d.family_id == f.id],
+    } for f in fams]
+
+
+@router.get("/sources/datasets/{dataset_id}/releases")
+def releases(dataset_id: str, db: Session = Depends(get_db)):
+    return [{"id": r.id, "scope": r.scope, "label": r.release_label, "status": r.status,
+             "retrieved_at": r.retrieved_at, "provider_modified_at": r.provider_modified_at,
+             "checksum_sha256": r.checksum_sha256, "byte_size": r.byte_size, "row_count": r.row_count,
+             "license": r.license, "source_url": r.source_url}
+            for r in db.scalars(select(SourceRelease).where(SourceRelease.dataset_id == dataset_id)
+                                .order_by(SourceRelease.retrieved_at.desc()))]
+
+
+# ---------------------------------------------------------------- jobs
+@router.get("/ingestion/runs")
+def ingestion_runs(dataset_id: str | None = None, limit: int = Query(50, le=200), db: Session = Depends(get_db),
+                   _: Principal = Depends(require_role(Role.analyst))):
+    q = select(IngestionRun).order_by(IngestionRun.started_at.desc()).limit(limit)
+    if dataset_id:
+        q = q.where(IngestionRun.dataset_id == dataset_id)
+    return [{"id": r.id, "dataset_id": r.dataset_id, "scope": r.scope, "trigger": r.trigger, "status": r.status,
+             "started_at": r.started_at, "finished_at": r.finished_at, "release_id": r.release_id,
+             "stats": {k: v for k, v in (r.stats or {}).items() if k != "trace"}, "error": r.error,
+             "next_step": r.next_step} for r in db.scalars(q)]
+
+
+class IngestIn(BaseModel):
+    dataset_id: str
+    countries: list[str] = Field(min_length=1, max_length=10)
+
+
+def _run_bg(dataset_id: str, countries: list[str], actor: str):
+    from app.pipeline.runner import run_ingestion
+    for c in countries:
+        run_ingestion(dataset_id, c, trigger="api", actor_id=actor)
+
+
+@router.post("/ingestion/run", status_code=202)
+def start_ingestion(body: IngestIn, bg: BackgroundTasks, p: Principal = Depends(require_role(Role.admin))):
+    if body.dataset_id not in implemented_adapters():
+        raise HTTPException(400, f"No adapter implemented for {body.dataset_id}")
+    bad = [c for c in body.countries if c.upper() not in ISO3]
+    if bad:
+        raise HTTPException(400, f"Not ECA member State codes: {bad}")
+    bg.add_task(_run_bg, body.dataset_id, [c.upper() for c in body.countries], p.id)
+    return {"accepted": True, "dataset_id": body.dataset_id, "countries": body.countries}
+
+
+@router.get("/quarantine")
+def quarantine(status: str = "open", rule: str | None = None, limit: int = Query(100, le=500),
+               db: Session = Depends(get_db), _: Principal = Depends(require_role(Role.analyst))):
+    q = select(QuarantineItem).where(QuarantineItem.status == status)
+    if rule:
+        q = q.where(QuarantineItem.rule == rule)
+    summary = db.execute(select(QuarantineItem.rule, QuarantineItem.severity, func.count())
+                         .where(QuarantineItem.status == status)
+                         .group_by(QuarantineItem.rule, QuarantineItem.severity)).all()
+    return {"summary": [{"rule": r, "severity": s, "count": n} for r, s, n in summary],
+            "items": [{"id": i.id, "dataset_id": i.dataset_id, "run_id": i.run_id, "severity": i.severity,
+                       "rule": i.rule, "message": i.message, "row_ref": i.row_ref, "created_at": i.created_at}
+                      for i in db.scalars(q.order_by(QuarantineItem.created_at.desc()).limit(limit))]}
+
+
+# ---------------------------------------------------------------- products
+@router.get("/products")
+def product_definitions():
+    return [{"id": k, **v} for k, v in PRODUCTS.items()]
+
+
+class PriceChangeIn(BaseModel):
+    iso3: str
+    market_id: str
+    commodity_id: str
+    price_type: str = "retail"
+    current_period: date
+    reference_period: date
+    reference_market_id: str | None = None
+    reference_commodity_id: str | None = None
+    reference_price_type: str | None = None
+
+
+@router.post("/products/price_change/run")
+def run_price_change(body: PriceChangeIn, p: Principal = Depends(current_principal)):
+    """Deterministic and persisted. Public viewers may compute; runs are attributed when signed in."""
+    from app.services.products import run_price_change as svc
+    with session_scope() as s:
+        run = svc(s, actor_id=p.id, **body.model_dump())
+        return _run_out(s, run)
+
+
+class BasketLine(BaseModel):
+    commodity_id: str
+    quantity: float = Field(gt=0)
+    unit: str
+
+
+class AffordabilityIn(BaseModel):
+    iso3: str
+    market_id: str
+    period: date
+    basket_name: str = Field(description="Name of the basket definition; label analyst baskets as such")
+    basket: list[BasketLine] = Field(min_length=1, max_length=40)
+    basket_basis: str = "per_household_per_month"
+    currency: str
+    price_type: str = "retail"
+    non_food_assumption: str | None = None
+
+
+@router.post("/products/affordability/run")
+def run_affordability(body: AffordabilityIn, p: Principal = Depends(current_principal)):
+    from app.services.products import run_affordability as svc
+    with session_scope() as s:
+        data = body.model_dump()
+        data["basket"] = [b for b in data["basket"]]
+        return svc(s, actor_id=p.id, **data)
+
+
+@router.get("/products/runs/{run_id}")
+def get_run(run_id: str, db: Session = Depends(get_db)):
+    run = db.get(ProductRun, run_id)
+    if run is None:
+        raise HTTPException(404, "Run not found")
+    return _run_out(db, run)
+
+
+@router.get("/products/runs")
+def list_runs(product_id: str | None = None, status: str | None = None, limit: int = Query(50, le=200),
+              db: Session = Depends(get_db)):
+    q = select(ProductRun).order_by(ProductRun.created_at.desc()).limit(limit)
+    if product_id:
+        q = q.where(ProductRun.product_id == product_id)
+    if status:
+        q = q.where(ProductRun.status == status)
+    return [_run_out(db, r, with_inputs=False) for r in db.scalars(q)]
+
+
+def _run_out(s: Session, run: ProductRun, with_inputs: bool = True) -> dict:
+    out = {"id": run.id, "product_id": run.product_id, "product_version": run.product_version,
+           "module_id": run.module_id, "status": run.status, "params": run.params, "eligibility": run.eligibility,
+           "outputs": run.outputs, "stale_reason": run.stale_reason, "created_at": run.created_at,
+           "inputs_hash": run.inputs_hash, "method": PRODUCTS[run.product_id]["method"]}
+    if with_inputs:
+        out["inputs"] = [{"observation_id": i.observation_id, "role": i.role, "value_used": i.value_used,
+                          "release_id": i.release_id}
+                         for i in s.scalars(select(ProductRunInput).where(ProductRunInput.run_id == run.id))]
+    return out

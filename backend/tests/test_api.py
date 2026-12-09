@@ -1,0 +1,127 @@
+"""API behaviour: 54 profiles, permissions, restricted data protection, persisted product runs."""
+from datetime import date
+
+from sqlalchemy import select, update
+
+from app.db import session_scope
+from app.models import Observation, User
+from app.registry.countries import COUNTRIES, members_on
+from app.security import hash_password
+from tests.test_ingestion import BASE, ingest
+
+
+def make_user(role, restricted=False):
+    with session_scope() as s:
+        s.add(User(email=f"{role}@test.local", name=role, role=role, password_hash=hash_password("pw-" + role),
+                   can_access_restricted=restricted))
+
+
+def token(client, role):
+    r = client.post("/api/v1/auth/login", json={"email": f"{role}@test.local", "password": "pw-" + role})
+    assert r.status_code == 200
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+def test_all_54_profiles_resolve_with_indicator_coverage(client):
+    assert len(client.get("/api/v1/countries").json()) == 54
+    for iso3, *_ in COUNTRIES:
+        r = client.get(f"/api/v1/countries/{iso3}/profile")
+        assert r.status_code == 200
+        rows = r.json()["indicators"]
+        assert rows and all(x["availability"] in ("available", "missing") for x in rows)
+        assert all(x.get("missing_reason") for x in rows if x["availability"] == "missing")
+    assert client.get("/api/v1/countries/FRA/profile").status_code == 404
+
+
+def test_rec_membership_respects_dates_and_continental_count():
+    assert "BFA" in members_on("ECOWAS", date(2024, 12, 31))
+    assert "BFA" not in members_on("ECOWAS", date(2025, 6, 1))
+    union = set().union(*(members_on(r, date(2026, 1, 1)) for r in
+                          ["AMU", "CEN-SAD", "COMESA", "EAC", "ECCAS", "ECOWAS", "IGAD", "SADC"]))
+    assert len(union) <= 54  # overlapping memberships never double-count countries
+
+
+def test_login_rejects_bad_password(client):
+    make_user("analyst")
+    assert client.post("/api/v1/auth/login", json={"email": "analyst@test.local", "password": "x"}).status_code == 401
+
+
+def test_role_enforcement_on_jobs(client):
+    make_user("analyst")
+    make_user("admin")
+    assert client.get("/api/v1/ingestion/runs").status_code == 401
+    assert client.get("/api/v1/ingestion/runs", headers=token(client, "analyst")).status_code == 200
+    body = {"dataset_id": "wfp-hdx-food-prices", "countries": ["ETH"]}
+    assert client.post("/api/v1/ingestion/run", json=body, headers=token(client, "analyst")).status_code == 403
+    bad = {"dataset_id": "wfp-hdx-food-prices", "countries": ["FRA"]}
+    assert client.post("/api/v1/ingestion/run", json=bad, headers=token(client, "admin")).status_code == 400
+
+
+def test_restricted_observations_hidden_from_unauthorized(client):
+    ingest(BASE)
+    with session_scope() as s:
+        oid = s.scalar(select(Observation.id).limit(1))
+        s.execute(update(Observation).where(Observation.id == oid).values(restricted=True))
+    make_user("analyst")
+    make_user("reviewer", restricted=True)
+    assert client.get(f"/api/v1/observations/{oid}").status_code == 404
+    assert client.get(f"/api/v1/observations/{oid}", headers=token(client, "analyst")).status_code == 404
+    assert client.get(f"/api/v1/observations/{oid}", headers=token(client, "reviewer")).status_code == 200
+    public_ids = [x["id"] for x in client.get("/api/v1/observations?iso3=ETH").json()["items"]]
+    assert oid not in public_ids
+
+
+def test_price_change_run_persisted_with_lineage(client):
+    ingest(BASE)
+    r = client.post("/api/v1/products/price_change/run", json={
+        "iso3": "ETH", "market_id": "wfp:ETH:1", "commodity_id": "wfp:67", "price_type": "retail",
+        "current_period": "2026-09-01", "reference_period": "2026-01-01"}).json()
+    assert r["status"] == "accepted" and len(r["inputs"]) == 2
+    again = client.get(f"/api/v1/products/runs/{r['id']}").json()
+    assert again["outputs"] == r["outputs"]
+    panel = client.get(f"/api/v1/observations/{r['inputs'][0]['observation_id']}").json()
+    assert panel["source"]["checksum_sha256"] and panel["source"]["release_id"]
+    assert panel["status"]["evidence_type"] == "observation"
+
+
+def test_price_change_unit_mismatch_rejected_via_api(client):
+    ingest(BASE)
+    r = client.post("/api/v1/products/price_change/run", json={
+        "iso3": "ETH", "market_id": "wfp:ETH:1", "commodity_id": "wfp:67", "price_type": "retail",
+        "current_period": "2026-09-01", "reference_period": "2026-09-01", "reference_commodity_id": "wfp:900"}).json()
+    assert r["status"] == "ineligible" and r["outputs"] is None
+
+
+def test_health(client):
+    h = client.get("/health").json()
+    assert h["status"] == "ok" and h["ai_enabled"] is False
+
+
+def _afford(client, basket, period="2026-09-01"):
+    return client.post("/api/v1/products/affordability/run", json={
+        "iso3": "ETH", "market_id": "wfp:ETH:1", "period": period, "basket_name": "test analyst basket",
+        "basket": basket, "currency": "ETB"}).json()
+
+
+def test_affordability_with_matched_wage(client):
+    ingest(BASE)
+    r = _afford(client, [{"commodity_id": "wfp:67", "quantity": 15, "unit": "kg"}])
+    assert r["basket"]["eligible"] and r["basket"]["outputs"]["basket_cost"] == 1290.0
+    pp = r["purchasing_power"]
+    assert pp["eligible"] and pp["outputs"]["labour_days_per_basket"] == 4.3
+
+
+def test_affordability_incomplete_basket_has_no_total_and_falls_back(client):
+    ingest(BASE)
+    r = _afford(client, [{"commodity_id": "wfp:67", "quantity": 15, "unit": "kg"},
+                         {"commodity_id": "wfp:999", "quantity": 1, "unit": "L"}])
+    assert not r["basket"]["eligible"] and "basket_cost" not in r["basket"]["outputs"]
+    assert r["purchasing_power"]["fallback"] == "food_price_pressure_review"
+
+
+def test_affordability_without_resource_blocks_language(client):
+    ingest(BASE)
+    r = _afford(client, [{"commodity_id": "wfp:67", "quantity": 15, "unit": "kg"}], period="2026-01-01")
+    assert r["basket"]["eligible"]  # price evidence alone is fine for price pressure
+    pp = r["purchasing_power"]
+    assert not pp["eligible"] and pp["outputs"] is None and "not permitted" in pp["language_rule"]
