@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useAuth, useI18n } from "../Providers";
 import { PriceWorkflowPanel } from "./PriceWorkflowPanel";
 import { SupplyWorkflowPanel } from "./SupplyWorkflowPanel";
+import { VerificationPanel } from "../verification/VerificationPanel";
 
 export function Workbench({
   countries,
@@ -41,6 +42,7 @@ export function Workbench({
     <>
       <PriceWorkflowPanel countries={countries} priceTypes={priceTypes} />
       <SupplyWorkflowPanel recs={recs} countryNames={countryNames} />
+      <VerificationPanel headingId="vr-wb-h" />
     </>
   );
 }

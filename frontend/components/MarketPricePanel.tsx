@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from "./States";
 import { EvidencePanel } from "./EvidencePanel";
 import { StatusChip } from "./StatusChip";
 import { PriceChart } from "./PriceChart";
+import { toCompactSeries } from "@/lib/compactSeries";
 import { SeriesTable } from "./SeriesTable";
 import { PriceChangeCalculator } from "./PriceChangeCalculator";
 
@@ -149,11 +150,17 @@ export async function MarketPricePanel({
                 return (
                   <div key={`${s.price_type}|${s.currency}|${s.unit}`}>
                     <PriceChart
-                      series={s}
+                      series={toCompactSeries(s)}
                       title={title}
                       subtitle={`${s.price_type} · ${s.currency} · ${s.points.length} ${t("common.observations").toLowerCase()}`}
                     />
-                    <SeriesTable series={s} locale={locale} t={t} caption={title} />
+                    <SeriesTable
+                      series={s}
+                      locale={locale}
+                      t={t}
+                      caption={title}
+                      moreHref={`/evidence?iso3=${iso3}&indicator=market_price&market_id=${encodeURIComponent(market.id)}&commodity_id=${encodeURIComponent(commodity.id)}`}
+                    />
                   </div>
                 );
               })}

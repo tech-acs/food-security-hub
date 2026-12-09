@@ -613,6 +613,44 @@ export interface BriefClaim {
   observation_ids: string[];
 }
 
+export interface ClaimCheck {
+  passed: boolean;
+  problems: unknown[];
+  checked_at: string;
+  kind: string;
+  note: string;
+}
+
+export interface PublicationFormat {
+  sha256: string;
+  bytes: number;
+}
+
+export interface Publication {
+  id: string;
+  brief_id: string;
+  brief_title: string | null;
+  workflow: string | null;
+  brief_version: number;
+  /** original | update | correction */
+  kind: string;
+  /** current | superseded | corrected */
+  status: string;
+  note: string | null;
+  published_at: string;
+  content_hash: string;
+  evidence_pack_id: string;
+  supersedes_id: string | null;
+  formats: Record<string, PublicationFormat>;
+  brief_state?: string;
+}
+
+export interface EvidenceStatus {
+  updates_available: boolean;
+  stale_runs: string[];
+  note: string | null;
+}
+
 export interface Brief {
   id: string;
   workflow: string;
@@ -621,15 +659,28 @@ export interface Brief {
   state: string;
   geography: Record<string, unknown>;
   period: Record<string, unknown>;
+  /** The version this response shows. */
   version: number;
+  /** Working version for staff; the published version for public visitors. */
+  current_version: number | null;
   evidence_pack_id: string;
+  evidence_pack_snapshot_hash?: string | null;
   sections: { key: string; heading: string; body: string }[];
   claims: BriefClaim[];
   assumptions: string[];
   content_hash: string;
   generation: { method: string; ai: unknown; generated_at: string };
-  claim_check: { passed: boolean; problems: unknown[]; checked_at: string; kind: string; note: string };
+  claim_check: ClaimCheck;
   published_version: number | null;
+  edit_kind?: string | null;
+  changed_sections?: string[] | null;
+  superseded_by_id?: string | null;
+  /** Publication of this exact version, if any. */
+  publication?: Publication | null;
+  // Staff-only fields (absent for public visitors).
+  review_stages?: string[];
+  evidence_status?: EvidenceStatus;
+  publication_blockers?: string[];
 }
 
 export interface BriefSummary {
@@ -638,11 +689,292 @@ export interface BriefSummary {
   workflow: string;
   state: string;
   created_at: string;
+  updated_at?: string | null;
+  current_version?: number | null;
   published_version: number | null;
+  superseded_by_id?: string | null;
+}
+
+export interface BriefVersionSummary {
+  version: number;
+  edit_kind: string | null;
+  parent_version: number | null;
+  changed_sections: string[] | null;
+  content_hash: string;
+  evidence_pack_id: string;
+  claim_check_passed: boolean | null;
+  created_by: string | null;
+  created_by_name?: string | null;
+  created_at: string;
+  note: string | null;
+  publication: Publication | null;
+}
+
+export interface AuditEvent {
+  action: string;
+  actor_id: string | null;
+  /** Actor's display name (null for system events). */
+  actor?: string | null;
+  detail: Record<string, unknown> | null;
+  at: string;
+}
+
+export interface ReviewComment {
+  id: string;
+  author: string;
+  body: string;
+  created_at: string;
+}
+
+export interface ReviewItem {
+  id: string;
+  version: number;
+  stage: string;
+  target: string;
+  /** pending | approved | changes_requested | invalidated */
+  status: string;
+  reviewer: string | null;
+  responded_at: string | null;
+  carried_forward_from: string | null;
+  current: boolean;
+  comments: ReviewComment[];
+}
+
+export interface HistoryEntry {
+  at: string;
+  by: string;
+  event: string;
+  [k: string]: unknown;
+}
+
+export interface VerificationRequest {
+  id: string;
+  brief_id: string | null;
+  claim_ids: string[];
+  observation_ids: string[];
+  addressed_to: string;
+  contact: string | null;
+  question: string;
+  blocking: boolean;
+  due_date: string | null;
+  /** open | confirmed | disputed | withdrawn */
+  status: string;
+  response: string | null;
+  responded_at: string | null;
+  history: HistoryEntry[];
+  created_at: string;
+  overdue: boolean;
+}
+
+export interface BriefReview {
+  brief_id: string;
+  state: string;
+  current_version: number;
+  review_stages: string[];
+  self_review_allowed: boolean;
+  is_author: boolean;
+  items: ReviewItem[];
+  verification_requests: VerificationRequest[];
+  publication_blockers: string[];
+}
+
+export interface ReviewQueueEntry {
+  brief_id: string;
+  title: string;
+  workflow: string;
+  version: number;
+  updated_at: string | null;
+  is_author: boolean;
+  can_review: boolean;
+  pending: number;
+  approved: number;
+  total: number;
+  items: { id: string; stage: string; target: string; status: string; carried_forward: boolean }[];
+}
+
+export interface DecisionQuestion {
+  id: string;
+  question: string;
+  workflow: string;
+  owner_institution: string | null;
+  deadline: string | null;
+  geography: Record<string, unknown>;
+  period: Record<string, unknown>;
+  evidence_requirements: string[];
+  /** open | answered | closed */
+  status: string;
+  created_at: string;
+  history?: HistoryEntry[];
+  briefs?: { id: string; title: string; state: string }[];
+}
+
+export interface EvidenceRef {
+  kind: "brief" | "publication" | "observation" | "url" | "note" | string;
+  id: string;
+  note: string | null;
+  added_at?: string;
+}
+
+export interface ActionItem {
+  id: string;
+  decision_id: string;
+  description: string;
+  responsible_institution: string;
+  responsible_person: string | null;
+  deadline: string | null;
+  follow_up_date: string | null;
+  /** planned | in_progress | done | blocked | cancelled */
+  status: string;
+  overdue: boolean;
+  follow_up_due: boolean;
+  supporting_evidence: EvidenceRef[];
+  history: HistoryEntry[];
+  created_at: string;
+  updated_at: string | null;
+}
+
+export interface DecisionRecord {
+  id: string;
+  question_id: string | null;
+  publication_id: string | null;
+  brief_id: string | null;
+  brief_title: string | null;
+  decided_by_institution: string;
+  decision_date: string;
+  summary: string;
+  /** recorded | revised | rescinded */
+  status: string;
+  history: HistoryEntry[];
+  created_at: string;
+  actions: ActionItem[];
+}
+
+export interface RegisterSummary {
+  decisions: number;
+  actions: Record<string, number>;
+  overdue: number;
+  follow_up_due: number;
+  open_verifications: number;
+  in_review: number;
 }
 
 export interface TradeCoverageCell {
   iso3: string;
   year: number;
   status: "reported" | "gap" | string;
+}
+
+// ---------------------------------------------------------------- M7 early warning (watch rules and alerts)
+export interface WatchRule {
+  id: string;
+  version: string;
+  module_id: string;
+  /** experimental until a documented evaluation exists */
+  status: string;
+  title: string;
+  question: string;
+  inputs: string[];
+  logic: string;
+  thresholds: Record<string, number>;
+  evaluation: unknown;
+  limitations: string;
+  inactive_reason?: string;
+  trigger_mode: string;
+  display: string;
+  automated_trigger_allowed: boolean;
+  policy_reason: string;
+  active: boolean;
+}
+
+export interface WatchAlert {
+  id: string;
+  rule_id: string;
+  rule_version: string;
+  rule_status: string;
+  module_id: string;
+  iso3: string;
+  geography_label: string | null;
+  commodity_id: string | null;
+  period_start: string;
+  period_end: string;
+  /** watch | warning */
+  severity: string;
+  summary: string;
+  values: Record<string, unknown>;
+  evidence: { observation_ids?: string[]; baseline_observation_ids?: string[]; run_ids?: string[] };
+  trigger_mode: string;
+  automated_trigger_allowed: boolean;
+  /** open | dismissed | escalated | resolved | retired */
+  status: string;
+  review_note: string | null;
+  linked_question_id: string | null;
+  history: HistoryEntry[];
+  first_seen_at: string;
+  last_evaluated_at: string;
+}
+
+export interface WatchAlertsResponse {
+  counts: Record<string, number>;
+  alerts: WatchAlert[];
+  note: string;
+}
+
+export interface WatchEvaluateStats {
+  rules: string[];
+  countries: number;
+  candidates: number;
+  created: number;
+  updated: number;
+  retired: number;
+}
+
+// ---------------------------------------------------------------- M5 climate summary
+export interface ClimateCheck {
+  check: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface RainfallOutputs {
+  weighted_anomaly_pct?: number;
+  area_share_deficit_pct?: number;
+  area_share_surplus_pct?: number;
+  deficit_below_pct?: number;
+  surplus_above_pct?: number;
+  units?: number;
+  units_expected?: number;
+  coverage?: number;
+  contains_prelim?: boolean;
+  units_in_deficit?: string[];
+  formula?: string;
+  interpretation?: string;
+}
+
+export interface RainfallSummary {
+  available: boolean;
+  reason?: string;
+  dekad?: string;
+  checks?: ClimateCheck[];
+  gaps?: { requirement: string; status: string }[];
+  outputs?: RainfallOutputs;
+  units?: { unit: string; value: number | null; prelim: boolean }[];
+  source?: string;
+  method?: string;
+}
+
+export interface ClimateSummary {
+  iso3: string;
+  rainfall: Record<string, RainfallSummary>;
+  agricultural_stress: {
+    dekad: string;
+    source: string;
+    regions: { region: string; asi_pct: number | null; observation_id: string }[];
+    note: string;
+  } | null;
+}
+
+export interface UncertaintyInterval {
+  lower_bound: number | null;
+  upper_bound: number | null;
+  type?: string;
 }

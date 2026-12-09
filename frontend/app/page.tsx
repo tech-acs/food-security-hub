@@ -4,17 +4,18 @@ import type { Locale, Translator } from "@/lib/i18n";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import { fmtDate, fmtDateTime, fmtInt } from "@/lib/format";
-import type { AvailabilityMatrix, CountrySummary, ModuleSummary, SourceFamily } from "@/lib/types";
+import type { AvailabilityMatrix, CountrySummary, ModuleSummary, Publication, SourceFamily } from "@/lib/types";
 import { ErrorState, EmptyState, LoadingState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { EvidencePanel } from "@/components/EvidencePanel";
 
 export default async function OverviewPage() {
   const { locale, t } = await getI18n();
-  const [countries, sources, modules] = await Promise.all([
+  const [countries, sources, modules, pubs] = await Promise.all([
     apiGet<CountrySummary[]>("/api/v1/countries"),
     apiGet<SourceFamily[]>("/api/v1/sources"),
     apiGet<ModuleSummary[]>("/api/v1/modules"),
+    apiGet<Publication[]>("/api/v1/publications"),
   ]);
 
   const datasets = sources.ok ? sources.data.flatMap((f) => f.datasets.map((d) => ({ ...d, family_id: f.id }))) : [];
@@ -99,21 +100,47 @@ export default async function OverviewPage() {
 
       <section className="card" aria-labelledby="briefs-h">
         <h2 id="briefs-h">{t("overview.briefs")}</h2>
-        <div className="callout callout--info">
-          <span className="callout__icon" aria-hidden="true">
-            ○
-          </span>
-          <div>
-            <p className="callout__title">{t("overview.briefsNone")}</p>
-            <p>{t("overview.briefsBody")}</p>
+        {!pubs.ok ? (
+          <ErrorState t={t} status={pubs.status} message={pubs.message} />
+        ) : pubs.data.length === 0 ? (
+          <div className="callout callout--info">
+            <span className="callout__icon" aria-hidden="true">
+              ○
+            </span>
+            <div>
+              <p className="callout__title">{t("overview.briefsNone")}</p>
+              <p>{t("overview.briefsBody")}</p>
+            </div>
           </div>
-        </div>
+        ) : (
+          <>
+            <ul className="checklist">
+              {pubs.data.slice(0, 5).map((p) => (
+                <li key={p.id}>
+                  <StatusChip kind="publication" value={p.status} locale={locale} label={t(`pubkind.${p.kind}` as "pubkind.original")} />
+                  <span>
+                    <Link href={`/briefs/${p.brief_id}`}>{p.brief_title ?? p.brief_id}</Link>{" "}
+                    <span className="small muted">
+                      v{p.brief_version} · {fmtDate(p.published_at, locale)}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="small">
+              <Link href="/library">{t("overview.libraryLink")}</Link>
+            </p>
+          </>
+        )}
       </section>
 
       <div className="grid-2">
         <section className="card" aria-labelledby="gaps-h">
           <h2 id="gaps-h">{t("overview.gaps")}</h2>
           <p className="muted small">{t("overview.gapsIntro")}</p>
+          <p className="small">
+            <Link href="/baseline">{t("cov.title")} →</Link> · <Link href="/early-warning">{t("ew.title")} →</Link>
+          </p>
           <Suspense fallback={<LoadingState label={t("state.loading")} />}>
             <CoverageGaps locale={locale} t={t} />
           </Suspense>

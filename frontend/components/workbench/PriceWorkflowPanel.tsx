@@ -18,6 +18,7 @@ import { useAuth, useI18n } from "../Providers";
 import { Tag } from "../StatusChip";
 import { BasketKindBadge, Busy, EligibilityBlock, RunErrorBox, type RunError } from "./common";
 import { PackAndBrief, type SessionRun } from "./PackAndBrief";
+import { RainfallRunBox } from "../climate/RainfallRunBox";
 
 type Result =
   | { kind: "price_change"; key: string; run: ProductRun }
@@ -330,6 +331,16 @@ export function PriceWorkflowPanel({
           ))}
         </div>
       ) : null}
+
+      <details className="disclosure">
+        <summary>{t("climate.wbTitle")}</summary>
+        <p className="small muted">{t("climate.wbIntro")}</p>
+        <RainfallRunBox
+          iso3={iso3}
+          countryName={countryName}
+          onAdded={(r) => setRuns((prev) => (prev.some((p) => p.id === r.id) ? prev : [...prev, r]))}
+        />
+      </details>
 
       <PackAndBrief
         workflow="price_affordability"

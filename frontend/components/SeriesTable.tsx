@@ -5,7 +5,10 @@ import { fmtMonth, fmtNumber } from "@/lib/format";
 import { Tag } from "./StatusChip";
 
 /** Flagged-points list (always visible) and the full data table (disclosure) for one series. */
-export function SeriesTable({ series, locale, t, caption }: { series: Series; locale: Locale; t: Translator; caption: string }) {
+// Only the most recent rows are embedded in the page (weight); the evidence explorer pages through the rest.
+const TABLE_ROWS = 36;
+
+export function SeriesTable({ series, locale, t, caption, moreHref }: { series: Series; locale: Locale; t: Translator; caption: string; moreHref?: string }) {
   const pts = [...series.points].sort((a, b) => (a.period_start < b.period_start ? 1 : -1));
   const flagged = pts.filter((p) => p.flags.length > 0);
 
@@ -73,7 +76,12 @@ export function SeriesTable({ series, locale, t, caption }: { series: Series; lo
         <summary>
           {t("chart.table")} ({pts.length})
         </summary>
-        {table(pts, `${t("chart.table")} — ${caption}`)}
+        {table(moreHref ? pts.slice(0, TABLE_ROWS) : pts, `${t("chart.table")} — ${caption}`)}
+        {moreHref && pts.length > TABLE_ROWS ? (
+          <p className="small">
+            {t("chart.tableLatest")} {TABLE_ROWS} / {pts.length}. <Link href={moreHref}>{t("chart.tableAll")}</Link>
+          </p>
+        ) : null}
       </details>
     </div>
   );

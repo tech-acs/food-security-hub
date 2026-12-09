@@ -1,0 +1,384 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
+import { fmtDateTime } from "@/lib/format";
+import { statusLabel } from "@/lib/i18n";
+import { REVIEW_STAGES, SECTION_KEYS, roleAtLeast } from "@/lib/roles";
+import type { Brief, BriefReview, ReviewItem, ReviewQueueEntry } from "@/lib/types";
+import { useAuth, useI18n } from "../Providers";
+import { StatusChip } from "../StatusChip";
+import { EmptyState, ErrorState, LoadingState } from "../States";
+import { BriefBody } from "../briefs/BriefBody";
+import { DisabledReason, OutcomeBox, RoleCallout, SignInCallout, type Outcome } from "../m5common";
+
+type Detail = { key: string; brief: ApiResult<Brief>; review: ApiResult<BriefReview> };
+
+/** Reviewer queue (GET /review/queue) and the per-item review of one brief (?brief=ID). */
+export function ReviewWorkspace() {
+  const { locale, t } = useI18n();
+  const { auth } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname() ?? "/review";
+  const search = useSearchParams();
+  const selectedParam = search.get("brief");
+  const token = auth?.token;
+  const reviewer = roleAtLeast(auth?.user.role, "reviewer");
+  const [tick, setTick] = useState(0);
+  const [queue, setQueue] = useState<{ key: string; res: ApiResult<ReviewQueueEntry[]> } | null>(null);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [announce, setAnnounce] = useState<Outcome | null>(null);
+
+  const queueKey = `${token}|${tick}`;
+  useEffect(() => {
+    if (!token || !reviewer) return;
+    let cancelled = false;
+    apiGet<ReviewQueueEntry[]>("/api/v1/review/queue", undefined, token).then((res) => {
+      if (!cancelled) setQueue({ key: queueKey, res });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, reviewer, queueKey]);
+
+  const queueRows = queue?.res.ok ? queue.res.data : [];
+  const selected = selectedParam ?? (queueRows[0]?.brief_id || null);
+  const detailKey = `${token}|${selected}|${tick}`;
+
+  useEffect(() => {
+    if (!token || !selected) return;
+    let cancelled = false;
+    Promise.all([
+      apiGet<Brief>(`/api/v1/briefs/${encodeURIComponent(selected)}`, undefined, token),
+      apiGet<BriefReview>(`/api/v1/briefs/${encodeURIComponent(selected)}/review`, undefined, token),
+    ]).then(([brief, review]) => {
+      if (!cancelled) setDetail({ key: detailKey, brief, review });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, selected, detailKey]);
+
+  if (!auth) return <SignInCallout next="/review" body={t("rv.signin")} />;
+  if (!roleAtLeast(auth.user.role, "analyst")) return <RoleCallout body={t("rv.needsReviewer")} />;
+
+  const changed = (o: Outcome) => {
+    setAnnounce(o);
+    setTick((n) => n + 1);
+    router.refresh();
+  };
+  const select = (id: string) => {
+    const p = new URLSearchParams(search.toString());
+    p.set("brief", id);
+    router.replace(`${pathname}?${p.toString()}`, { scroll: false });
+  };
+
+  return (
+    <>
+      <div className="callout callout--info">
+        <span className="callout__icon" aria-hidden="true">
+          ○
+        </span>
+        <div>
+          <p className="callout__title">{t("rv.humanOnly")}</p>
+          <p className="small">{t("rv.humanOnlyBody")}</p>
+        </div>
+      </div>
+
+      <section aria-labelledby="rq-h">
+        <h2 id="rq-h">{t("rv.queue")}</h2>
+        {!reviewer ? (
+          <RoleCallout body={`${t("rv.needsReviewer")} (${t("auth.role")}: ${auth.user.role})`} />
+        ) : !queue ? (
+          <LoadingState label={t("state.loading")} />
+        ) : !queue.res.ok ? (
+          <ErrorState t={t} status={queue.res.status} message={queue.res.message} />
+        ) : queueRows.length === 0 ? (
+          <EmptyState>{t("rv.queueEmpty")}</EmptyState>
+        ) : (
+          <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="rq-h">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th scope="col">{t("wb.briefTitle")}</th>
+                  <th scope="col">{t("review.workflow")}</th>
+                  <th scope="col" className="num">
+                    {t("brief.version")}
+                  </th>
+                  <th scope="col">{t("rv.progress")}</th>
+                  <th scope="col">{t("rv.youCan")}</th>
+                  <th scope="col">
+                    <span className="visually-hidden">{t("common.open")}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {queueRows.map((q) => (
+                  <tr key={q.brief_id} aria-current={q.brief_id === selected ? "true" : undefined} className={q.brief_id === selected ? "row--selected" : undefined}>
+                    <th scope="row">
+                      <Link href={`/briefs/${q.brief_id}`}>{q.title}</Link>
+                      <div className="small muted">{fmtDateTime(q.updated_at, locale)}</div>
+                    </th>
+                    <td>
+                      <code>{q.workflow}</code>
+                    </td>
+                    <td className="num">v{q.version}</td>
+                    <td className="nowrap">
+                      {q.approved}/{q.total} {t("rv.approved")} · {q.pending} {t("rv.pending")}
+                    </td>
+                    <td>
+                      {q.can_review ? (
+                        <StatusChip kind="check" value="passed" locale={locale} label={t("rv.canReview")} />
+                      ) : (
+                        <StatusChip kind="check" value="failed" locale={locale} label={t("rv.authorBlocked")} />
+                      )}
+                    </td>
+                    <td>
+                      <button type="button" className="btn btn--secondary btn--small" onClick={() => select(q.brief_id)} aria-pressed={q.brief_id === selected}>
+                        {t("rv.openReview")}
+                        <span className="visually-hidden"> — {q.title}</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <OutcomeBox outcome={announce} />
+
+      {selected ? (
+        !detail || detail.key.split("|")[1] !== selected ? (
+          <LoadingState label={t("state.loading")} />
+        ) : (
+          <ReviewDetail detail={detail} canRespondRole={reviewer} token={auth.token} onChanged={changed} />
+        )
+      ) : null}
+    </>
+  );
+}
+
+function ReviewDetail({
+  detail,
+  canRespondRole,
+  token,
+  onChanged,
+}: {
+  detail: Detail;
+  canRespondRole: boolean;
+  token: string;
+  onChanged: (o: Outcome) => void;
+}) {
+  const { locale, t } = useI18n();
+  if (!detail.brief.ok) return <ErrorState t={t} status={detail.brief.status} message={detail.brief.message} />;
+  if (!detail.review.ok) return <ErrorState t={t} status={detail.review.status} message={detail.review.message} />;
+  const b = detail.brief.data;
+  const r = detail.review.data;
+  const claims = new Map(b.claims.map((c) => [c.id, c]));
+  const items = r.items.filter((i) => i.current && i.status !== "invalidated");
+  const invalidated = r.items.filter((i) => i.status === "invalidated").length;
+  const sections = new Map(b.sections.map((s) => [s.key, s]));
+  const authorBlocked = r.is_author && !r.self_review_allowed;
+  const notInReview = r.state !== "in_review";
+  const stages = REVIEW_STAGES.filter((s) => r.review_stages.includes(s) || items.some((i) => i.stage === s));
+
+  return (
+    <section className="card review-detail" aria-labelledby="rd-h">
+      <h2 id="rd-h" style={{ marginTop: 0 }}>
+        <Link href={`/briefs/${b.id}`}>{b.title}</Link>
+      </h2>
+      <p className="chip-row" style={{ alignItems: "center" }}>
+        <StatusChip kind="brief" value={r.state} locale={locale} prefix={t("brief.state")} />
+        <span className="tag">
+          {t("brief.version")} {r.current_version}
+        </span>
+        <span className="small muted">
+          {items.filter((i) => i.status === "approved").length}/{items.length} {t("rv.approved")}
+          {invalidated ? ` · ${invalidated} ${t("rv.invalidated")}` : ""}
+        </span>
+      </p>
+
+      {!canRespondRole ? <DisabledReason id="rd-role">{t("rv.needsReviewer")}</DisabledReason> : null}
+      {authorBlocked ? <DisabledReason id="rd-author">{t("rv.authorExplain")}</DisabledReason> : null}
+      {notInReview ? (
+        <DisabledReason id="rd-state">
+          {t("rv.notInReview")} ({statusLabel(locale, r.state)})
+        </DisabledReason>
+      ) : null}
+      {r.publication_blockers.length ? (
+        <details className="disclosure">
+          <summary className="small">
+            {t("pub.blockers")} ({r.publication_blockers.length})
+          </summary>
+          <ul className="small">
+            {r.publication_blockers.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+
+      {items.length === 0 ? <EmptyState>{t("rv.noItems")}</EmptyState> : null}
+
+      {stages.map((stage) => {
+        const earlier = items.filter((i) => REVIEW_STAGES.indexOf(i.stage as (typeof REVIEW_STAGES)[number]) < REVIEW_STAGES.indexOf(stage));
+        const earlierOpen = earlier.some((i) => i.status !== "approved");
+        const stageItems = items.filter((i) => i.stage === stage);
+        if (!stageItems.length) return null;
+        return (
+          <section key={stage} className="review-stage" aria-labelledby={`st-${stage}`}>
+            <h3 id={`st-${stage}`}>
+              {t("rv.stage")}: {t(`stage.${stage}`)}{" "}
+              <span className="small muted">
+                ({stageItems.filter((i) => i.status === "approved").length}/{stageItems.length} {t("rv.approved")})
+              </span>
+            </h3>
+            {earlierOpen ? <DisabledReason id={`st-${stage}-why`}>{t("rv.earlierFirst")}</DisabledReason> : null}
+            {SECTION_KEYS.map((key) => {
+              const item = stageItems.find((i) => i.target === key);
+              if (!item) return null;
+              const sec = sections.get(key);
+              const reasons = [
+                !canRespondRole ? "rd-role" : null,
+                authorBlocked ? "rd-author" : null,
+                notInReview ? "rd-state" : null,
+                earlierOpen ? `st-${stage}-why` : null,
+              ].filter((x): x is string => !!x);
+              return (
+                <div key={item.id} className="review-row">
+                  <div className="review-row__text">
+                    <h4>{sec?.heading ?? key}</h4>
+                    <div className="section-text">{sec ? <BriefBody text={sec.body} claims={claims} locale={locale} linkClaims={false} /> : null}</div>
+                  </div>
+                  <ItemCard item={item} token={token} disabledBy={reasons} onChanged={onChanged} />
+                </div>
+              );
+            })}
+          </section>
+        );
+      })}
+    </section>
+  );
+}
+
+function ItemCard({
+  item,
+  token,
+  disabledBy,
+  onChanged,
+}: {
+  item: ReviewItem;
+  token: string;
+  disabledBy: string[];
+  onChanged: (o: Outcome) => void;
+}) {
+  const { locale, t } = useI18n();
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const disabled = disabledBy.length > 0;
+  const cid = `c-${item.id.slice(0, 10)}`;
+
+  async function respond(decision: "approve" | "request_changes") {
+    if (decision === "request_changes" && !comment.trim()) {
+      setOutcome({ ok: false, status: 422, message: t("rv.commentRequired") });
+      return;
+    }
+    setBusy(true);
+    setOutcome(null);
+    const res = await apiRequest<{ status: string; brief_state: string }>(`/api/v1/review-items/${encodeURIComponent(item.id)}/respond`, {
+      method: "POST",
+      token,
+      body: { decision, comment: comment.trim() || null },
+    });
+    setBusy(false);
+    if (!res.ok) return setOutcome({ ok: false, status: res.status, message: res.message });
+    setComment("");
+    onChanged({
+      ok: true,
+      message: `${t(`stage.${item.stage}` as "stage.technical")} · ${item.target}: ${statusLabel(locale, res.data.status)}. ${t("brief.state")}: ${statusLabel(locale, res.data.brief_state)}`,
+    });
+  }
+
+  async function addComment() {
+    if (!comment.trim()) {
+      setOutcome({ ok: false, status: 422, message: t("rv.commentEmpty") });
+      return;
+    }
+    setBusy(true);
+    setOutcome(null);
+    const res = await apiRequest<{ id: string }>(`/api/v1/review-items/${encodeURIComponent(item.id)}/comments`, {
+      method: "POST",
+      token,
+      body: { body: comment.trim() },
+    });
+    setBusy(false);
+    if (!res.ok) return setOutcome({ ok: false, status: res.status, message: res.message });
+    setComment("");
+    onChanged({ ok: true, message: `${t("rv.commentAdded")} (${item.target})` });
+  }
+
+  return (
+    <div className="review-item">
+      <p className="chip-row" style={{ alignItems: "center" }}>
+        <StatusChip kind="review" value={item.status} locale={locale} prefix={t("common.status")} />
+        {item.carried_forward_from ? <span className="tag tag--carried">{t("rv.carried")}</span> : null}
+      </p>
+      {item.carried_forward_from ? <p className="small muted">{t("rv.carriedExplain")}</p> : null}
+      {item.reviewer ? (
+        <p className="small">
+          {t("rv.by")} <strong>{item.reviewer}</strong> · {fmtDateTime(item.responded_at, locale)}
+        </p>
+      ) : null}
+      {item.comments.length ? (
+        <ol className="comment-thread" aria-label={t("rv.thread")}>
+          {item.comments.map((c) => (
+            <li key={c.id}>
+              <p className="small muted">
+                <strong>{c.author}</strong> · {fmtDateTime(c.created_at, locale)}
+              </p>
+              <p className="comment-body">{c.body}</p>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="small muted">{t("rv.noComments")}</p>
+      )}
+      <div className="field">
+        <label htmlFor={cid}>{t("rv.comment")}</label>
+        <textarea id={cid} rows={2} maxLength={8000} value={comment} onChange={(e) => setComment(e.target.value)} />
+      </div>
+      <div className="btn-row">
+        <button
+          type="button"
+          className="btn btn--small"
+          disabled={busy || disabled || item.status === "approved"}
+          aria-describedby={disabledBy.join(" ") || undefined}
+          onClick={() => respond("approve")}
+        >
+          <span aria-hidden="true">✓ </span>
+          {t("rv.approve")}
+        </button>
+        <button
+          type="button"
+          className="btn btn--secondary btn--small"
+          disabled={busy || disabled}
+          aria-describedby={disabledBy.join(" ") || undefined}
+          onClick={() => respond("request_changes")}
+        >
+          <span aria-hidden="true">▲ </span>
+          {t("rv.requestChanges")}
+        </button>
+        <button type="button" className="btn btn--secondary btn--small" disabled={busy} onClick={addComment}>
+          {t("rv.addComment")}
+        </button>
+      </div>
+      {item.status === "approved" && !disabled ? <p className="small muted">{t("rv.alreadyApproved")}</p> : null}
+      <OutcomeBox outcome={outcome} />
+    </div>
+  );
+}

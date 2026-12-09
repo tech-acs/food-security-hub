@@ -6,9 +6,12 @@ import { getI18n } from "@/lib/locale-server";
 import { subregionLabel } from "@/lib/i18n";
 import { fmtInt, fmtPeriod } from "@/lib/format";
 import type { CountryProfile } from "@/lib/types";
-import { ErrorState } from "@/components/States";
+import { ErrorState, LoadingState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { MarketPricePanel } from "@/components/MarketPricePanel";
+import { ClimatePanel } from "@/components/climate/ClimatePanel";
+import { BaselineIndicators } from "@/components/baseline/BaselineIndicators";
+import { Suspense } from "react";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -57,6 +60,11 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
           {country.is_island ? (locale === "fr" ? " · État insulaire" : " · Island State") : ""}
         </p>
       </div>
+
+      <nav aria-label={t("ew.onThisPage")} className="jump-links small">
+        <a href="#cov-h">{t("country.coverage")}</a> · <a href={`#base-M1-${iso3}`}>{t("base.titleM1")}</a> · <a href={`#base-M6-${iso3}`}>{t("base.titleM6")}</a> ·{" "}
+        <a href={`#climate-${iso3}`}>{t("climate.title")}</a> · <a href="#mpp-h">{t("country.marketPanel")}</a>
+      </nav>
 
       <section aria-labelledby="cov-h">
         <h2 id="cov-h">{t("country.coverage")}</h2>
@@ -123,6 +131,16 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
           </table>
         </div>
       </section>
+
+      <Suspense fallback={<LoadingState label={t("state.loading")} />}>
+        <BaselineIndicators iso3={iso3} module="M1" profile={indicators} locale={locale} t={t} />
+      </Suspense>
+      <Suspense fallback={<LoadingState label={t("state.loading")} />}>
+        <BaselineIndicators iso3={iso3} module="M6" profile={indicators} locale={locale} t={t} />
+      </Suspense>
+      <Suspense fallback={<LoadingState label={t("state.loading")} />}>
+        <ClimatePanel iso3={iso3} countryName={name} profile={indicators} locale={locale} t={t} />
+      </Suspense>
 
       <section aria-labelledby="mpp-h">
         <h2 id="mpp-h">{t("country.marketPanel")}</h2>

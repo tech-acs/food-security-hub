@@ -38,5 +38,19 @@ Freshness is **derived** at read time and is not stored.
 - `observation_revisions`: previous/current values when a provider revises a record.
 - `product_runs` + `product_run_inputs`: reproducible analyses and their exact inputs; `stale` when an input is revised.
 - `countries` (54), `recs`, `rec_memberships` (with validity dates), `modules` (M1–M9), `indicators`, `markets`, `commodities`.
-- Workflow tables (schema in place, workflow in Milestone 5): `decision_questions`, `evidence_packs`, `briefs`, `brief_versions`, `review_items`, `review_comments`, `publications`, `decision_records`, `action_items`.
+- **Workflow (M5).**
+  - `decision_questions`.
+  - `evidence_packs`: frozen and hashed.
+  - `briefs`: state, current and published version, review stages, `superseded_by`.
+  - `brief_versions`: sections, claims, assumptions, content hash, claim check, edit kind, parent version, changed
+    sections.
+  - `review_items`: one per stage × section; human status, reviewer, `carried_forward_from`.
+  - `review_comments`.
+  - `publications`: kind (original, correction or update), status (current, corrected or superseded), and the
+    artifacts with their SHA-256.
+  - `verification_requests`: claims or observations, institution, blocking flag, status, history.
+  - `decision_records`: status and history.
+  - `action_items`: owner, deadline, follow-up date, status, supporting evidence, history.
+- **Early warning (M7).** `watch_alerts`: rule id, version and status; geography and period; severity; values;
+  evidence; trigger mode `analyst_review`; `automated_trigger_allowed`; review status; history.
 - `users`, `audit_events`.

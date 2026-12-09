@@ -3,47 +3,19 @@ import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { getServerToken } from "@/lib/auth-server";
 import { getI18n } from "@/lib/locale-server";
-import type { Locale, Translator } from "@/lib/i18n";
+import { statusLabel, type Locale, type Translator } from "@/lib/i18n";
 import { fmtDateTime, fmtNumber } from "@/lib/format";
-import type { Brief, BriefClaim, EvidencePack } from "@/lib/types";
+import type { AuditEvent, Brief, BriefClaim, BriefVersionSummary, EvidencePack, Publication } from "@/lib/types";
 import { ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
+import { BriefBody } from "@/components/briefs/BriefBody";
+import { ClaimCheckBox } from "@/components/briefs/ClaimCheckBox";
+import { BriefActions } from "@/components/briefs/BriefActions";
+import { ExportLinks } from "@/components/briefs/ExportLinks";
+import { PublicationDownloads } from "@/components/PublicationDownloads";
+import { VerificationPanel } from "@/components/verification/VerificationPanel";
 
 export const metadata: Metadata = { title: "Brief", robots: { index: false } };
-
-function claimText(c: BriefClaim, locale: Locale): string {
-  const v = typeof c.value === "number" ? fmtNumber(c.value, locale, 4) : String(c.value ?? "—");
-  const refs = c.refs.map((r) => `${r.run_id} · ${r.path}`).join("; ");
-  return `${c.id}: ${v}${c.unit ? ` ${c.unit}` : ""}${c.label ? ` (${c.label})` : ""} — ${refs}`;
-}
-
-/** Render a section body, turning [cN] markers into links to the claim table (with a tooltip). */
-function Body({ text, claims, locale }: { text: string; claims: Map<string, BriefClaim>; locale: Locale }) {
-  return (
-    <>
-      {text.split("\n").map((line, li) => (
-        <p key={li}>
-          {line.split(/(\[c\d+\])/g).map((part, pi) => {
-            const m = /^\[(c\d+)\]$/.exec(part);
-            if (!m) return <span key={pi}>{part}</span>;
-            const c = claims.get(m[1]);
-            return (
-              <a
-                key={pi}
-                href={`#claim-${m[1]}`}
-                className={c ? "claim-marker" : "claim-marker claim-marker--missing"}
-                title={c ? claimText(c, locale) : `${m[1]}: not found in claims`}
-                aria-label={c ? `Claim ${claimText(c, locale)}` : `${m[1]}: not found in claims`}
-              >
-                [{m[1]}]
-              </a>
-            );
-          })}
-        </p>
-      ))}
-    </>
-  );
-}
 
 function SignInNeeded({ t, id }: { t: Translator; id: string }) {
   return (
@@ -65,27 +37,138 @@ function SignInNeeded({ t, id }: { t: Translator; id: string }) {
   );
 }
 
-export default async function BriefPage({ params }: { params: Promise<{ id: string }> }) {
+function ClaimsTable({ claims, t, locale }: { claims: BriefClaim[]; t: Translator; locale: Locale }) {
+  return (
+    <section className="card" aria-labelledby="claims-h">
+      <h2 id="claims-h" style={{ marginTop: 0 }}>
+        {t("brief.claims")} ({claims.length})
+      </h2>
+      <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="claims-h">
+        <table className="data">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col" className="num">
+                {t("common.value")}
+              </th>
+              <th scope="col">{t("common.unit")}</th>
+              <th scope="col">{t("brief.refs")}</th>
+              <th scope="col">{t("brief.observations")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {claims.map((c) => (
+              <tr key={c.id} id={`claim-${c.id}`} className="claim-row">
+                <th scope="row">
+                  <code>{c.id}</code>
+                  {c.label ? <div className="small muted">{c.label}</div> : null}
+                </th>
+                <td className="num">{typeof c.value === "number" ? fmtNumber(c.value, locale, 4) : String(c.value ?? "—")}</td>
+                <td>{c.unit || "—"}</td>
+                <td className="small">
+                  {c.refs.map((r, i) => (
+                    <span key={i} style={{ display: "block" }}>
+                      <code>{r.run_id}</code> · <code>{r.path}</code>
+                    </span>
+                  ))}
+                </td>
+                <td className="small">
+                  {c.observation_ids.length
+                    ? c.observation_ids.map((o) => (
+                        <Link key={o} href={`/evidence/${o}`} style={{ display: "block" }}>
+                          {o}
+                        </Link>
+                      ))
+                    : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Sections({ b, t, locale, markChanged }: { b: Brief; t: Translator; locale: Locale; markChanged: boolean }) {
+  const claims = new Map(b.claims.map((c) => [c.id, c]));
+  const changed = new Set(b.changed_sections ?? []);
+  return (
+    <>
+      {b.sections.map((s) => (
+        <section key={s.key} className="card brief-section" aria-labelledby={`sec-${s.key}`}>
+          <h2 id={`sec-${s.key}`} style={{ marginTop: 0 }}>
+            {s.heading}{" "}
+            {markChanged && changed.has(s.key) ? (
+              <span className="tag tag--changed">
+                <span aria-hidden="true">△ </span>
+                {t("m5.changedInVersion")} v{b.version}
+              </span>
+            ) : null}
+          </h2>
+          <BriefBody text={s.body} claims={claims} locale={locale} />
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** Notice for a fixed publication: kind, date, correction note and status. */
+function PublicationNotice({ pub, t, locale, latestHref }: { pub: Publication; t: Translator; locale: Locale; latestHref?: string }) {
+  const replaced = pub.status !== "current";
+  return (
+    <div className={`callout ${pub.kind === "correction" || replaced ? "callout--warning" : "callout--info"}`} role="note">
+      <span className="callout__icon" aria-hidden="true">
+        {replaced ? "!" : "✓"}
+      </span>
+      <div>
+        <p className="callout__title">
+          {t(`pubkind.${pub.kind}` as "pubkind.original")} · {t("pub.publishedOn")} {fmtDateTime(pub.published_at, locale)}
+        </p>
+        <p className="chip-row" style={{ alignItems: "center" }}>
+          <StatusChip kind="publication" value={pub.status} locale={locale} prefix={t("pub.status")} label={t(`pubst.${pub.status}` as "pubst.current")} />
+          <span className="tag">
+            {t("brief.version")} {pub.brief_version}
+          </span>
+        </p>
+        {pub.note ? (
+          <p>
+            <strong>{pub.kind === "correction" ? t("pub.correctionNote") : t("pub.note")}:</strong> {pub.note}
+          </p>
+        ) : null}
+        {replaced && latestHref ? (
+          <p>
+            {t("pub.replaced")} <Link href={latestHref}>{t("pub.seeLatest")}</Link>
+          </p>
+        ) : null}
+        <p className="small muted">
+          {t("brief.contentHash")}: <code className="hash">{pub.content_hash}</code>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default async function BriefPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  const sp = await searchParams;
+  const vRaw = typeof sp.version === "string" ? Number.parseInt(sp.version, 10) : NaN;
+  const version = Number.isFinite(vRaw) && vRaw > 0 ? vRaw : undefined;
   const { locale, t } = await getI18n();
   const token = await getServerToken();
 
+  const res = await apiGet<Brief>(`/api/v1/briefs/${encodeURIComponent(id)}`, { version }, token);
   const header = (
     <p className="breadcrumb">
-      <Link href="/review">{t("nav.review")}</Link> / <code>{id}</code>
+      {token ? <Link href="/review">{t("nav.review")}</Link> : <Link href="/library">{t("nav.library")}</Link>} / <code>{id}</code>
     </p>
   );
-  if (!token) {
-    return (
-      <>
-        {header}
-        <h1>{t("review.list")}</h1>
-        <SignInNeeded t={t} id={id} />
-      </>
-    );
-  }
-
-  const res = await apiGet<Brief>(`/api/v1/briefs/${encodeURIComponent(id)}`, undefined, token);
   if (!res.ok) {
     return (
       <>
@@ -94,7 +177,10 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
         {res.status === 401 || res.status === 403 ? (
           <SignInNeeded t={t} id={id} />
         ) : res.status === 404 ? (
-          <p>{t("brief.notFound")}</p>
+          <>
+            <p>{token ? t("brief.notFound") : t("brief.notPublished")}</p>
+            {!token ? <SignInNeeded t={t} id={id} /> : null}
+          </>
         ) : (
           <ErrorState t={t} status={res.status} message={res.message} />
         )}
@@ -102,112 +188,71 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
     );
   }
   const b = res.data;
-  const pack = await apiGet<EvidencePack>(`/api/v1/evidence-packs/${encodeURIComponent(b.evidence_pack_id)}`, undefined, token);
-  const claims = new Map(b.claims.map((c) => [c.id, c]));
-  const problems = b.claim_check?.problems ?? [];
+  const internal = Array.isArray(b.publication_blockers);
+  return internal ? <StaffView b={b} token={token!} t={t} locale={locale} header={header} /> : <PublicView b={b} t={t} locale={locale} header={header} />;
+}
 
+async function PublicView({ b, t, locale, header }: { b: Brief; t: Translator; locale: Locale; header: React.ReactNode }) {
+  const history = await apiGet<Publication[]>("/api/v1/publications", { include_history: "true" });
+  const pubs = history.ok ? history.data.filter((p) => p.brief_id === b.id) : [];
+  const pub = b.publication ?? null;
   return (
     <>
       {header}
       <div className="page-header">
         <p className="eyebrow">
-          {b.workflow} · M9
+          {b.workflow} · M9 · {t("lib.title")}
         </p>
         <h1>{b.title}</h1>
         <p className="chip-row" style={{ alignItems: "center" }}>
           <StatusChip kind="brief" value={b.state} locale={locale} prefix={t("brief.state")} />
           <span className="tag">
-            {t("brief.version")} {b.version}
+            {t("pub.publishedVersion")} v{b.version}
           </span>
-          {b.published_version !== null ? <span className="tag">published v{b.published_version}</span> : null}
         </p>
       </div>
+      {b.superseded_by_id ? (
+        <div className="callout callout--warning" role="note">
+          <span className="callout__icon" aria-hidden="true">
+            !
+          </span>
+          <p>
+            {t("pub.supersededBy")} <Link href={`/briefs/${b.superseded_by_id}`}>{t("pub.seeSuperseding")}</Link>
+          </p>
+        </div>
+      ) : null}
+      {pub ? <PublicationNotice pub={pub} t={t} locale={locale} latestHref={b.version !== b.published_version ? `/briefs/${b.id}` : undefined} /> : null}
 
       <div className="with-panel">
         <article>
-          {b.sections.map((s) => (
-            <section key={s.key} className="card brief-section" aria-labelledby={`sec-${s.key}`}>
-              <h2 id={`sec-${s.key}`} style={{ marginTop: 0 }}>
-                {s.heading}
-              </h2>
-              <Body text={s.body} claims={claims} locale={locale} />
-            </section>
-          ))}
-
-          <section className="card" aria-labelledby="claims-h">
-            <h2 id="claims-h" style={{ marginTop: 0 }}>
-              {t("brief.claims")} ({b.claims.length})
-            </h2>
-            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="claims-h">
-              <table className="data">
-                <thead>
-                  <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col" className="num">
-                      {t("common.value")}
-                    </th>
-                    <th scope="col">{t("common.unit")}</th>
-                    <th scope="col">{t("brief.refs")}</th>
-                    <th scope="col">{t("brief.observations")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {b.claims.map((c) => (
-                    <tr key={c.id} id={`claim-${c.id}`} className="claim-row">
-                      <th scope="row">
-                        <code>{c.id}</code>
-                        {c.label ? <div className="small muted">{c.label}</div> : null}
-                      </th>
-                      <td className="num">{typeof c.value === "number" ? fmtNumber(c.value, locale, 4) : String(c.value ?? "—")}</td>
-                      <td>{c.unit ?? "—"}</td>
-                      <td className="small">
-                        {c.refs.map((r, i) => (
-                          <span key={i} style={{ display: "block" }}>
-                            <code>{r.run_id}</code> · <code>{r.path}</code>
-                          </span>
-                        ))}
-                      </td>
-                      <td className="small">
-                        {c.observation_ids.length
-                          ? c.observation_ids.map((o) => (
-                              <Link key={o} href={`/evidence/${o}`} style={{ display: "block" }}>
-                                {o}
-                              </Link>
-                            ))
-                          : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <Sections b={b} t={t} locale={locale} markChanged={false} />
+          <ClaimsTable claims={b.claims} t={t} locale={locale} />
         </article>
-
-        <aside aria-label={t("brief.pack")}>
-          <section className={`card claim-check claim-check--${b.claim_check?.passed ? "pass" : "fail"}`} aria-labelledby="cc-h">
-            <h2 id="cc-h" style={{ marginTop: 0, fontSize: "1.05rem" }}>
-              {t("brief.claimCheck")}
+        <aside aria-label={t("lib.downloads")}>
+          <section className="card" aria-labelledby="dl-h">
+            <h2 id="dl-h" style={{ marginTop: 0, fontSize: "1.05rem" }}>
+              {t("lib.downloads")}
             </h2>
-            <p>
-              <StatusChip kind="check" value={b.claim_check?.passed ? "passed" : "failed"} locale={locale} />
-            </p>
-            <p className="small">{b.claim_check?.note}</p>
-            <p className="small muted">
-              {b.claim_check?.kind} · {fmtDateTime(b.claim_check?.checked_at, locale)}
-            </p>
-            <p className="small">
-              <strong>{t("brief.problems")}:</strong> {problems.length === 0 ? t("common.none") : null}
-            </p>
-            {problems.length ? (
-              <ul className="small">
-                {problems.map((p, i) => (
-                  <li key={i}>{typeof p === "string" ? p : JSON.stringify(p)}</li>
+            {pub ? <PublicationDownloads pub={pub} t={t} locale={locale} /> : <p className="small muted">{t("lib.noFiles")}</p>}
+            <p className="small muted">{t("lib.checksumHint")}</p>
+          </section>
+          {pubs.length > 1 ? (
+            <section className="card" aria-labelledby="ph-h">
+              <h2 id="ph-h" style={{ marginTop: 0, fontSize: "1.05rem" }}>
+                {t("pub.history")}
+              </h2>
+              <ul className="plain-list">
+                {pubs.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/briefs/${b.id}?version=${p.brief_version}`} aria-current={p.brief_version === b.version ? "page" : undefined}>
+                      v{p.brief_version}
+                    </Link>{" "}
+                    · {t(`pubkind.${p.kind}` as "pubkind.original")} · {t(`pubst.${p.status}` as "pubst.current")} · {fmtDateTime(p.published_at, locale)}
+                  </li>
                 ))}
               </ul>
-            ) : null}
-          </section>
-
+            </section>
+          ) : null}
           <section className="evidence-panel">
             <p className="evidence-panel__title">{t("brief.pack")}</p>
             <dl className="evidence-panel__list">
@@ -220,29 +265,7 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
               <div>
                 <dt>{t("wb.snapshot")}</dt>
                 <dd>
-                  <code>{pack.ok ? pack.data.snapshot_hash : `— (${pack.ok ? "" : pack.message})`}</code>
-                </dd>
-              </div>
-              {pack.ok ? (
-                <div>
-                  <dt>{t("common.status")}</dt>
-                  <dd>
-                    {pack.data.status}
-                    {pack.data.frozen_at ? ` · ${fmtDateTime(pack.data.frozen_at, locale)}` : ""}
-                  </dd>
-                </div>
-              ) : null}
-              <div>
-                <dt>{t("brief.contentHash")}</dt>
-                <dd>
-                  <code>{b.content_hash}</code>
-                </dd>
-              </div>
-              <div>
-                <dt>{t("brief.generation")}</dt>
-                <dd>
-                  {b.generation?.method}
-                  {b.generation?.ai ? ` · AI: ${JSON.stringify(b.generation.ai)}` : " · AI: none"} · {fmtDateTime(b.generation?.generated_at, locale)}
+                  <code>{b.evidence_pack_snapshot_hash ?? "—"}</code>
                 </dd>
               </div>
               <div>
@@ -261,11 +284,315 @@ export default async function BriefPage({ params }: { params: Promise<{ id: stri
               </div>
             </dl>
           </section>
-          <p className="small muted" style={{ marginTop: "0.75rem" }}>
-            {t("wb.reviewLater")}
-          </p>
         </aside>
       </div>
+    </>
+  );
+}
+
+function auditDetail(a: AuditEvent, locale: Locale): string {
+  if (!a.detail) return "";
+  return Object.entries(a.detail)
+    .map(([k, v]) => `${k}: ${k === "from" || k === "to" ? statusLabel(locale, String(v)) : typeof v === "string" ? v : JSON.stringify(v)}`)
+    .join(" · ");
+}
+
+async function StaffView({ b, token, t, locale, header }: { b: Brief; token: string; t: Translator; locale: Locale; header: React.ReactNode }) {
+  const [pack, versions, audit] = await Promise.all([
+    apiGet<EvidencePack>(`/api/v1/evidence-packs/${encodeURIComponent(b.evidence_pack_id)}`, undefined, token),
+    apiGet<BriefVersionSummary[]>(`/api/v1/briefs/${encodeURIComponent(b.id)}/versions`, undefined, token),
+    apiGet<AuditEvent[]>(`/api/v1/briefs/${encodeURIComponent(b.id)}/audit`, undefined, token),
+  ]);
+  const current = b.current_version ?? b.version;
+  const viewingCurrent = b.version === current;
+  const blockers = b.publication_blockers ?? [];
+  const pub = b.publication ?? null;
+
+  return (
+    <>
+      {header}
+      <div className="page-header">
+        <p className="eyebrow">{b.workflow} · M9</p>
+        <h1>{b.title}</h1>
+        <p className="chip-row" style={{ alignItems: "center" }}>
+          <StatusChip kind="brief" value={b.state} locale={locale} prefix={t("brief.state")} />
+          <span className="tag">
+            {t("m5.viewing")} v{b.version}
+          </span>
+          <span className="tag">
+            {t("m5.currentVersion")} v{current}
+          </span>
+          <span className="tag">{b.published_version !== null ? `${t("pub.publishedVersion")} v${b.published_version}` : t("pub.notPublished")}</span>
+        </p>
+      </div>
+
+      {!viewingCurrent ? (
+        <div className="callout callout--info" role="note">
+          <span className="callout__icon" aria-hidden="true">
+            ○
+          </span>
+          <p>
+            {t("m5.viewingOld")} v{b.version}. <Link href={`/briefs/${b.id}`}>{t("m5.viewCurrent")} (v{current})</Link>
+          </p>
+        </div>
+      ) : null}
+      {b.evidence_status?.updates_available ? (
+        <div className="callout callout--warning" role="alert">
+          <span className="callout__icon" aria-hidden="true">
+            !
+          </span>
+          <div>
+            <p className="callout__title">{t("m5.updatesAvailable")}</p>
+            <p>{t("m5.updatesBody")}</p>
+            {b.evidence_status.note ? <p className="small">{b.evidence_status.note}</p> : null}
+            <p className="small">
+              {t("m5.staleRuns")}:{" "}
+              {b.evidence_status.stale_runs.map((r) => (
+                <code key={r}>{r} </code>
+              ))}
+            </p>
+          </div>
+        </div>
+      ) : null}
+      {b.superseded_by_id ? (
+        <div className="callout callout--warning" role="note">
+          <span className="callout__icon" aria-hidden="true">
+            !
+          </span>
+          <p>
+            {t("pub.supersededBy")} <Link href={`/briefs/${b.superseded_by_id}`}>{t("pub.seeSuperseding")}</Link>
+          </p>
+        </div>
+      ) : null}
+      {pub ? <PublicationNotice pub={pub} t={t} locale={locale} /> : null}
+
+      <BriefActions
+        briefId={b.id}
+        state={b.state}
+        currentVersion={current}
+        viewingVersion={b.version}
+        sections={viewingCurrent ? b.sections : null}
+        reviewStages={b.review_stages ?? []}
+        publishedVersion={b.published_version}
+      />
+
+      <div className="with-panel">
+        <article>
+          {b.changed_sections?.length ? (
+            <p className="small">
+              <span className="tag tag--changed">
+                <span aria-hidden="true">△ </span>
+                {t("m5.changed")}
+              </span>{" "}
+              {b.changed_sections.join(", ")} ({b.edit_kind})
+            </p>
+          ) : null}
+          <Sections b={b} t={t} locale={locale} markChanged />
+          <ClaimsTable claims={b.claims} t={t} locale={locale} />
+        </article>
+
+        <aside aria-label={t("brief.pack")}>
+          <section className={`card blockers ${blockers.length ? "blockers--open" : "blockers--clear"}`} aria-labelledby="bl-h">
+            <h2 id="bl-h" style={{ marginTop: 0, fontSize: "1.05rem" }}>
+              {t("pub.blockers")}
+            </h2>
+            {blockers.length ? (
+              <ul className="checklist small">
+                {blockers.map((x, i) => (
+                  <li key={i}>
+                    <StatusChip kind="check" value="failed" locale={locale} label={t("pub.blocker")} />
+                    <span>{x}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>
+                <StatusChip kind="check" value="passed" locale={locale} label={t("pub.noBlockers")} />
+              </p>
+            )}
+            <p className="small muted">{t("pub.blockersNote")}</p>
+            <p className="small">
+              <Link href={`/review?brief=${b.id}`}>{t("rv.openReview")}</Link>
+            </p>
+          </section>
+
+          <ClaimCheckBox check={b.claim_check} t={t} locale={locale} explain />
+
+          {pub ? (
+            <section className="card" aria-labelledby="pdl-h">
+              <h2 id="pdl-h" style={{ marginTop: 0, fontSize: "1.05rem" }}>
+                {t("lib.downloads")}
+              </h2>
+              <PublicationDownloads pub={pub} t={t} locale={locale} compact />
+            </section>
+          ) : null}
+          <ExportLinks briefId={b.id} version={b.version} published={pub !== null} />
+
+          <section className="evidence-panel">
+            <p className="evidence-panel__title">{t("brief.pack")}</p>
+            <dl className="evidence-panel__list">
+              <div>
+                <dt>ID</dt>
+                <dd>
+                  <code>{b.evidence_pack_id}</code>
+                </dd>
+              </div>
+              <div>
+                <dt>{t("wb.snapshot")}</dt>
+                <dd>
+                  <code>{pack.ok ? pack.data.snapshot_hash : (b.evidence_pack_snapshot_hash ?? `— (${pack.message})`)}</code>
+                </dd>
+              </div>
+              {pack.ok ? (
+                <div>
+                  <dt>{t("common.status")}</dt>
+                  <dd>
+                    {pack.data.status}
+                    {pack.data.frozen_at ? ` · ${fmtDateTime(pack.data.frozen_at, locale)}` : ""}
+                    {pack.data.restricted ? ` · ${t("m5.restricted")}` : ""}
+                  </dd>
+                </div>
+              ) : null}
+              <div>
+                <dt>{t("brief.contentHash")}</dt>
+                <dd>
+                  <code>{b.content_hash}</code>
+                </dd>
+              </div>
+              <div>
+                <dt>{t("brief.generation")}</dt>
+                <dd>
+                  {b.generation?.method}
+                  {b.generation?.ai ? ` · AI: ${JSON.stringify(b.generation.ai)}` : " · AI: none"} · {fmtDateTime(b.generation?.generated_at, locale)}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("act.stages")}</dt>
+                <dd>{(b.review_stages ?? []).map((s) => t(`stage.${s}` as "stage.technical")).join(", ") || "—"}</dd>
+              </div>
+              <div>
+                <dt>{t("brief.assumptions")}</dt>
+                <dd>
+                  {b.assumptions?.length ? (
+                    <ul style={{ margin: 0, paddingLeft: "1rem" }}>
+                      {b.assumptions.map((a, i) => (
+                        <li key={i}>{a}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    t("common.none")
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
+      </div>
+
+      <section className="card" aria-labelledby="ver-h">
+        <h2 id="ver-h" style={{ marginTop: 0 }}>
+          {t("m5.versions")}
+        </h2>
+        {!versions.ok ? (
+          <ErrorState t={t} status={versions.status} message={versions.message} />
+        ) : (
+          <nav aria-labelledby="ver-h">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m5.versions")}>
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th scope="col">{t("brief.version")}</th>
+                    <th scope="col">{t("m5.editKind")}</th>
+                    <th scope="col">{t("m5.changed")}</th>
+                    <th scope="col">{t("brief.claimCheckShort")}</th>
+                    <th scope="col">{t("pub.status")}</th>
+                    <th scope="col">{t("review.created")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...versions.data].reverse().map((v) => (
+                    <tr key={v.version} className={v.version === b.version ? "row--selected" : undefined}>
+                      <th scope="row">
+                        <Link href={`/briefs/${b.id}?version=${v.version}`} aria-current={v.version === b.version ? "page" : undefined}>
+                          v{v.version}
+                        </Link>
+                        {v.version === current ? <span className="small muted"> · {t("m5.current")}</span> : null}
+                        {v.note ? <div className="small muted">{v.note}</div> : null}
+                      </th>
+                      <td>
+                        <code>{v.edit_kind ?? "—"}</code>
+                        {v.parent_version ? <div className="small muted">← v{v.parent_version}</div> : null}
+                      </td>
+                      <td className="small">{v.changed_sections?.length ? v.changed_sections.join(", ") : "—"}</td>
+                      <td>
+                        <StatusChip kind="check" value={v.claim_check_passed ? "passed" : "failed"} locale={locale} />
+                      </td>
+                      <td>
+                        {v.publication ? (
+                          <StatusChip
+                            kind="publication"
+                            value={v.publication.status}
+                            locale={locale}
+                            label={`${t(`pubkind.${v.publication.kind}` as "pubkind.original")} · ${t(`pubst.${v.publication.status}` as "pubst.current")}`}
+                          />
+                        ) : (
+                          <span className="muted small">{t("pub.notPublished")}</span>
+                        )}
+                      </td>
+                      <td className="nowrap small">
+                        {fmtDateTime(v.created_at, locale)}
+                        {v.created_by ? <div className="muted">{v.created_by_name ?? <code>{v.created_by.slice(0, 8)}</code>}</div> : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </nav>
+        )}
+      </section>
+
+      <VerificationPanel briefId={b.id} headingId="vr-brief-h" />
+
+      <section className="card" aria-labelledby="audit-h">
+        <details className="disclosure">
+          <summary>
+            <h2 id="audit-h" className="summary-heading">
+              {t("m5.audit")} {audit.ok ? `(${audit.data.length})` : ""}
+            </h2>
+          </summary>
+          {!audit.ok ? (
+            <ErrorState t={t} status={audit.status} message={audit.message} />
+          ) : (
+            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="audit-h">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th scope="col">{t("m5.when")}</th>
+                    <th scope="col">{t("m5.auditAction")}</th>
+                    <th scope="col">{t("m5.actor")}</th>
+                    <th scope="col">{t("common.details")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {audit.data.map((a, i) => (
+                    <tr key={i}>
+                      <th scope="row" className="nowrap small">
+                        {fmtDateTime(a.at, locale)}
+                      </th>
+                      <td>
+                        <code>{a.action}</code>
+                      </td>
+                      <td>{a.actor ?? (a.actor_id ? <code>{a.actor_id.slice(0, 8)}</code> : t("m5.system"))}</td>
+                      <td className="small">{auditDetail(a, locale)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </details>
+      </section>
     </>
   );
 }

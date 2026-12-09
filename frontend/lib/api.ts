@@ -48,7 +48,7 @@ function errorMessage(body: unknown, fallback: string): string {
 
 export async function apiRequest<T>(
   path: string,
-  init: { method?: "GET" | "POST"; body?: unknown; token?: string | null; query?: Query; timeoutMs?: number } = {},
+  init: { method?: "GET" | "POST" | "PUT" | "PATCH"; body?: unknown; token?: string | null; query?: Query; timeoutMs?: number } = {},
 ): Promise<ApiResult<T>> {
   const url = `${apiBase()}${path}${init.query ? qs(init.query) : ""}`;
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -83,4 +83,55 @@ export async function apiRequest<T>(
 
 export function apiGet<T>(path: string, query?: Query, token?: string | null): Promise<ApiResult<T>> {
   return apiRequest<T>(path, { query, token });
+}
+
+export interface DownloadedFile {
+  blob: Blob;
+  filename: string;
+  sha256: string | null;
+}
+
+/**
+ * Fetch a binary/text attachment (e.g. a brief export) with the Bearer token, for client-side download.
+ * Never throws; errors carry the API's `detail` message when the body is JSON.
+ */
+export async function apiDownload(
+  path: string,
+  init: { token?: string | null; query?: Query; timeoutMs?: number } = {},
+): Promise<ApiResult<DownloadedFile>> {
+  const url = `${apiBase()}${path}${init.query ? qs(init.query) : ""}`;
+  const headers: Record<string, string> = {};
+  if (init.token) headers["Authorization"] = `Bearer ${init.token}`;
+  try {
+    const res = await fetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(init.timeoutMs ?? 60000) });
+    if (!res.ok) {
+      let body: unknown = null;
+      try {
+        body = JSON.parse(await res.text());
+      } catch {
+        body = null;
+      }
+      return { ok: false, status: res.status, message: errorMessage(body, `HTTP ${res.status} ${res.statusText}`) };
+    }
+    // The API exposes Content-Disposition and X-Content-SHA256 to cross-origin callers (CORS expose headers).
+    const cd = res.headers.get("Content-Disposition") ?? "";
+    const m = /filename="?([^";]+)"?/i.exec(cd);
+    const filename = m ? m[1] : path.split("/").pop() || "download";
+    return { ok: true, status: res.status, data: { blob: await res.blob(), filename, sha256: res.headers.get("X-Content-SHA256") } };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    return { ok: false, status: null, message: `The API at ${apiBase()} could not be reached (${reason}).` };
+  }
+}
+
+/** Save a downloaded blob through a temporary object URL (browser only). */
+export function saveBlob(file: DownloadedFile): void {
+  const href = URL.createObjectURL(file.blob);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = file.filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
 }

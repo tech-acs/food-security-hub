@@ -1,2639 +1,5224 @@
 {
-  "openapi": "3.1.0",
-  "info": {
-    "title": "ECA Food Security Hub API",
-    "description": "Evidence modules M1-M6 and decision workspaces M7-M9 on one evidence foundation.",
-    "version": "0.1.0"
-  },
-  "paths": {
-    "/api/v1/modules": {
-      "get": {
-        "tags": [
-          "reference"
-        ],
-        "summary": "List Modules",
-        "operationId": "list_modules_api_v1_modules_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
+ "openapi": "3.1.0",
+ "info": {
+  "title": "ECA Food Security Hub API",
+  "description": "Evidence modules M1-M6 and decision workspaces M7-M9 on one evidence foundation.",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/v1/modules": {
+   "get": {
+    "tags": [
+     "reference"
+    ],
+    "summary": "List Modules",
+    "operationId": "list_modules_api_v1_modules_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
       }
-    },
-    "/api/v1/modules/{module_id}": {
-      "get": {
-        "tags": [
-          "reference"
-        ],
-        "summary": "Get Module",
-        "operationId": "get_module_api_v1_modules__module_id__get",
-        "parameters": [
-          {
-            "name": "module_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Module Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/countries": {
-      "get": {
-        "tags": [
-          "reference"
-        ],
-        "summary": "List Countries",
-        "operationId": "list_countries_api_v1_countries_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/countries/{iso3}/profile": {
-      "get": {
-        "tags": [
-          "reference"
-        ],
-        "summary": "Country Profile",
-        "operationId": "country_profile_api_v1_countries__iso3__profile_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "iso3",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Iso3"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/recs": {
-      "get": {
-        "tags": [
-          "reference"
-        ],
-        "summary": "List Recs",
-        "operationId": "list_recs_api_v1_recs_get",
-        "parameters": [
-          {
-            "name": "on",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "On"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/recs/{code}/profile": {
-      "get": {
-        "tags": [
-          "reference"
-        ],
-        "summary": "Rec Profile",
-        "operationId": "rec_profile_api_v1_recs__code__profile_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Code"
-            }
-          },
-          {
-            "name": "on",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "On"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/availability-matrix": {
-      "get": {
-        "tags": [
-          "reference"
-        ],
-        "summary": "Availability Matrix",
-        "operationId": "availability_matrix_api_v1_availability_matrix_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "module",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Module"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/observations": {
-      "get": {
-        "tags": [
-          "evidence"
-        ],
-        "summary": "List Observations",
-        "operationId": "list_observations_api_v1_observations_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "iso3",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Iso3"
-            }
-          },
-          {
-            "name": "indicator",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Indicator"
-            }
-          },
-          {
-            "name": "commodity_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Commodity Id"
-            }
-          },
-          {
-            "name": "market_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Market Id"
-            }
-          },
-          {
-            "name": "price_type",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Price Type"
-            }
-          },
-          {
-            "name": "evidence_type",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Evidence Type"
-            }
-          },
-          {
-            "name": "dataset_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Dataset Id"
-            }
-          },
-          {
-            "name": "from",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "From"
-            }
-          },
-          {
-            "name": "to",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "To"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1,
-              "title": "Page"
-            }
-          },
-          {
-            "name": "page_size",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 500,
-              "minimum": 1,
-              "default": 100,
-              "title": "Page Size"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/observations/{obs_id}": {
-      "get": {
-        "tags": [
-          "evidence"
-        ],
-        "summary": "Get Observation",
-        "operationId": "get_observation_api_v1_observations__obs_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "obs_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Obs Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/series": {
-      "get": {
-        "tags": [
-          "evidence"
-        ],
-        "summary": "Series",
-        "description": "One comparable series. If several units/currencies exist they are returned as separate series.",
-        "operationId": "series_api_v1_series_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "iso3",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Iso3"
-            }
-          },
-          {
-            "name": "market_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Market Id"
-            }
-          },
-          {
-            "name": "commodity_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Commodity Id"
-            }
-          },
-          {
-            "name": "price_type",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Price Type"
-            }
-          },
-          {
-            "name": "indicator",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "market_price",
-              "title": "Indicator"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/markets": {
-      "get": {
-        "tags": [
-          "evidence"
-        ],
-        "summary": "Markets",
-        "operationId": "markets_api_v1_markets_get",
-        "parameters": [
-          {
-            "name": "iso3",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Iso3"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/commodities": {
-      "get": {
-        "tags": [
-          "evidence"
-        ],
-        "summary": "Commodities",
-        "operationId": "commodities_api_v1_commodities_get",
-        "parameters": [
-          {
-            "name": "iso3",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Iso3"
-            }
-          },
-          {
-            "name": "market_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Market Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/lineage/shared-upstream": {
-      "get": {
-        "tags": [
-          "evidence"
-        ],
-        "summary": "Shared Upstream",
-        "description": "Upstream keys reported by more than one dataset (the same underlying record via several portals).",
-        "operationId": "shared_upstream_api_v1_lineage_shared_upstream_get",
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 500,
-              "default": 50,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/vocabularies": {
-      "get": {
-        "tags": [
-          "evidence"
-        ],
-        "summary": "Vocabularies",
-        "description": "Controlled vocabularies used for filters and status display.",
-        "operationId": "vocabularies_api_v1_vocabularies_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/login": {
-      "post": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Login",
-        "operationId": "login_api_v1_auth_login_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/auth/me": {
-      "get": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Me",
-        "operationId": "me_api_v1_auth_me_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/sources": {
-      "get": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Sources",
-        "operationId": "sources_api_v1_sources_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/sources/datasets/{dataset_id}/releases": {
-      "get": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Releases",
-        "operationId": "releases_api_v1_sources_datasets__dataset_id__releases_get",
-        "parameters": [
-          {
-            "name": "dataset_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Dataset Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/ingestion/runs": {
-      "get": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Ingestion Runs",
-        "operationId": "ingestion_runs_api_v1_ingestion_runs_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "dataset_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Dataset Id"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 200,
-              "default": 50,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/ingestion/run": {
-      "post": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Start Ingestion",
-        "operationId": "start_ingestion_api_v1_ingestion_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IngestIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/quarantine": {
-      "get": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Quarantine",
-        "operationId": "quarantine_api_v1_quarantine_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "open",
-              "title": "Status"
-            }
-          },
-          {
-            "name": "rule",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Rule"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 500,
-              "default": 100,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/products": {
-      "get": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Product Definitions",
-        "operationId": "product_definitions_api_v1_products_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/products/price_change/run": {
-      "post": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Run Price Change",
-        "description": "Deterministic and persisted with input lineage, so it is attributed to a signed-in analyst.",
-        "operationId": "run_price_change_api_v1_products_price_change_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PriceChangeIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/products/affordability/run": {
-      "post": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Run Affordability",
-        "operationId": "run_affordability_api_v1_products_affordability_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AffordabilityIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/products/runs/{run_id}": {
-      "get": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Get Run",
-        "operationId": "get_run_api_v1_products_runs__run_id__get",
-        "parameters": [
-          {
-            "name": "run_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Run Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/products/runs": {
-      "get": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "List Runs",
-        "operationId": "list_runs_api_v1_products_runs_get",
-        "parameters": [
-          {
-            "name": "product_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Product Id"
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 200,
-              "default": 50,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/products/price_pressure/run": {
-      "post": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Price Pressure",
-        "operationId": "price_pressure_api_v1_products_price_pressure_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PricePressureIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/baskets": {
-      "get": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "List Baskets",
-        "operationId": "list_baskets_api_v1_baskets_get",
-        "parameters": [
-          {
-            "name": "iso3",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Iso3"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Create Basket",
-        "operationId": "create_basket_api_v1_baskets_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BasketIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/products/affordability/run-basket": {
-      "post": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Affordability Basket",
-        "operationId": "affordability_basket_api_v1_products_affordability_run_basket_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BasketRunIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/products/supplier_concentration/run": {
-      "post": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Supplier Concentration",
-        "operationId": "supplier_concentration_api_v1_products_supplier_concentration_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ConcentrationIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/products/import_dependence/run": {
-      "post": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Import Dependence",
-        "operationId": "import_dependence_api_v1_products_import_dependence_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DependenceIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/products/import_bill_sensitivity/run": {
-      "post": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Import Bill",
-        "operationId": "import_bill_api_v1_products_import_bill_sensitivity_run_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ImportBillIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/workflows/supply-import-risk": {
-      "post": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Supply Import Risk",
-        "description": "Persists per-member product runs, so it is a POST restricted to analysts.",
-        "operationId": "supply_import_risk_api_v1_workflows_supply_import_risk_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SupplyBriefingIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/trade/coverage": {
-      "get": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Trade Coverage",
-        "description": "Reporting matrix (country x year) for imports of a pilot commodity: reported / gap / not requested.",
-        "operationId": "trade_coverage_api_v1_trade_coverage_get",
-        "parameters": [
-          {
-            "name": "commodity",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Commodity"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/evidence-packs": {
-      "post": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Create Pack",
-        "operationId": "create_pack_api_v1_evidence_packs_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PackIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/evidence-packs/{pack_id}": {
-      "get": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Get Pack",
-        "operationId": "get_pack_api_v1_evidence_packs__pack_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "pack_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Pack Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/briefs/draft": {
-      "post": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Create Brief",
-        "operationId": "create_brief_api_v1_briefs_draft_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BriefIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/briefs": {
-      "get": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "List Briefs",
-        "operationId": "list_briefs_api_v1_briefs_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/briefs/{brief_id}": {
-      "get": {
-        "tags": [
-          "workflows"
-        ],
-        "summary": "Get Brief",
-        "operationId": "get_brief_api_v1_briefs__brief_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "brief_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Brief Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/health": {
-      "get": {
-        "tags": [
-          "operations"
-        ],
-        "summary": "Health",
-        "operationId": "health_health_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
+     }
     }
+   }
   },
-  "components": {
-    "schemas": {
-      "AffordabilityIn": {
-        "properties": {
-          "iso3": {
-            "type": "string",
-            "title": "Iso3"
-          },
-          "market_id": {
-            "type": "string",
-            "title": "Market Id"
-          },
-          "period": {
-            "type": "string",
-            "format": "date",
-            "title": "Period"
-          },
-          "basket_name": {
-            "type": "string",
-            "title": "Basket Name",
-            "description": "Name of the basket definition; label analyst baskets as such"
-          },
-          "basket": {
-            "items": {
-              "$ref": "#/components/schemas/BasketLine"
-            },
-            "type": "array",
-            "maxItems": 40,
-            "minItems": 1,
-            "title": "Basket"
-          },
-          "basket_basis": {
-            "type": "string",
-            "title": "Basket Basis",
-            "default": "per_household_per_month"
-          },
-          "currency": {
-            "type": "string",
-            "title": "Currency"
-          },
-          "price_type": {
-            "type": "string",
-            "title": "Price Type",
-            "default": "retail"
-          },
-          "non_food_assumption": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Non Food Assumption"
-          }
-        },
-        "type": "object",
-        "required": [
-          "iso3",
-          "market_id",
-          "period",
-          "basket_name",
-          "basket",
-          "currency"
-        ],
-        "title": "AffordabilityIn"
-      },
-      "BasketIn": {
-        "properties": {
-          "basket_key": {
-            "type": "string",
-            "pattern": "^[a-z0-9\\-_.]{3,80}$",
-            "title": "Basket Key"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "iso3": {
-            "type": "string",
-            "title": "Iso3"
-          },
-          "kind": {
-            "type": "string",
-            "pattern": "^(official_meb|analyst_illustrative|programme)$",
-            "title": "Kind"
-          },
-          "basis": {
-            "type": "string",
-            "pattern": "^(per_household_per_month|per_person_per_month|other)$",
-            "title": "Basis"
-          },
-          "household_size": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Household Size"
-          },
-          "currency": {
-            "type": "string",
-            "pattern": "^[A-Z]{3}$",
-            "title": "Currency"
-          },
-          "items": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "type": "array",
-            "maxItems": 40,
-            "minItems": 1,
-            "title": "Items"
-          },
-          "owner_institution": {
-            "type": "string",
-            "title": "Owner Institution"
-          },
-          "source_reference": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Reference"
-          },
-          "non_food_assumption": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Non Food Assumption"
-          }
-        },
-        "type": "object",
-        "required": [
-          "basket_key",
-          "name",
-          "iso3",
-          "kind",
-          "basis",
-          "currency",
-          "items",
-          "owner_institution"
-        ],
-        "title": "BasketIn"
-      },
-      "BasketLine": {
-        "properties": {
-          "commodity_id": {
-            "type": "string",
-            "title": "Commodity Id"
-          },
-          "quantity": {
-            "type": "number",
-            "exclusiveMinimum": 0.0,
-            "title": "Quantity"
-          },
-          "unit": {
-            "type": "string",
-            "title": "Unit"
-          }
-        },
-        "type": "object",
-        "required": [
-          "commodity_id",
-          "quantity",
-          "unit"
-        ],
-        "title": "BasketLine"
-      },
-      "BasketRunIn": {
-        "properties": {
-          "basket_id": {
-            "type": "string",
-            "title": "Basket Id"
-          },
-          "market_id": {
-            "type": "string",
-            "title": "Market Id"
-          },
-          "period": {
-            "type": "string",
-            "format": "date",
-            "title": "Period"
-          }
-        },
-        "type": "object",
-        "required": [
-          "basket_id",
-          "market_id",
-          "period"
-        ],
-        "title": "BasketRunIn"
-      },
-      "BriefIn": {
-        "properties": {
-          "workflow": {
-            "type": "string",
-            "pattern": "^(price_affordability|supply_import_risk)$",
-            "title": "Workflow"
-          },
-          "pack_id": {
-            "type": "string",
-            "title": "Pack Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "audience": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Audience"
-          },
-          "geography": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Geography"
-          },
-          "period": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Period"
-          },
-          "question_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Question Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "workflow",
-          "pack_id",
-          "title"
-        ],
-        "title": "BriefIn"
-      },
-      "ConcentrationIn": {
-        "properties": {
-          "iso3": {
-            "type": "string",
-            "title": "Iso3"
-          },
-          "commodity": {
-            "type": "string",
-            "title": "Commodity"
-          },
-          "year": {
-            "type": "integer",
-            "maximum": 2030.0,
-            "minimum": 2000.0,
-            "title": "Year"
-          },
-          "basis": {
-            "type": "string",
-            "pattern": "^(value|quantity)$",
-            "title": "Basis",
-            "default": "value"
-          },
-          "min_coverage": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.5,
-            "title": "Min Coverage",
-            "default": 0.9
-          }
-        },
-        "type": "object",
-        "required": [
-          "iso3",
-          "commodity",
-          "year"
-        ],
-        "title": "ConcentrationIn"
-      },
-      "DependenceIn": {
-        "properties": {
-          "iso3": {
-            "type": "string",
-            "title": "Iso3"
-          },
-          "commodity": {
-            "type": "string",
-            "title": "Commodity"
-          },
-          "year": {
-            "type": "integer",
-            "maximum": 2030.0,
-            "minimum": 2000.0,
-            "title": "Year"
-          },
-          "assume_zero_exports_when_unreported": {
-            "type": "boolean",
-            "title": "Assume Zero Exports When Unreported",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "iso3",
-          "commodity",
-          "year"
-        ],
-        "title": "DependenceIn"
-      },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "title": "HTTPValidationError"
-      },
-      "ImportBillIn": {
-        "properties": {
-          "iso3": {
-            "type": "string",
-            "title": "Iso3"
-          },
-          "commodity": {
-            "type": "string",
-            "title": "Commodity"
-          },
-          "year": {
-            "type": "integer",
-            "maximum": 2030.0,
-            "minimum": 2000.0,
-            "title": "Year"
-          },
-          "scenarios": {
-            "items": {
-              "$ref": "#/components/schemas/ScenarioIn"
-            },
-            "type": "array",
-            "maxItems": 10,
-            "minItems": 1,
-            "title": "Scenarios"
-          },
-          "fx_observation_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fx Observation Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "iso3",
-          "commodity",
-          "year",
-          "scenarios"
-        ],
-        "title": "ImportBillIn"
-      },
-      "IngestIn": {
-        "properties": {
-          "dataset_id": {
-            "type": "string",
-            "title": "Dataset Id"
-          },
-          "countries": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 10,
-            "minItems": 1,
-            "title": "Countries"
-          }
-        },
-        "type": "object",
-        "required": [
-          "dataset_id",
-          "countries"
-        ],
-        "title": "IngestIn"
-      },
-      "LoginIn": {
-        "properties": {
-          "email": {
-            "type": "string",
-            "title": "Email"
-          },
-          "password": {
-            "type": "string",
-            "title": "Password"
-          }
-        },
-        "type": "object",
-        "required": [
-          "email",
-          "password"
-        ],
-        "title": "LoginIn"
-      },
-      "PackIn": {
-        "properties": {
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "product_run_ids": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 200,
-            "minItems": 1,
-            "title": "Product Run Ids"
-          },
-          "question_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Question Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "title",
-          "product_run_ids"
-        ],
-        "title": "PackIn"
-      },
-      "PriceChangeIn": {
-        "properties": {
-          "iso3": {
-            "type": "string",
-            "title": "Iso3"
-          },
-          "market_id": {
-            "type": "string",
-            "title": "Market Id"
-          },
-          "commodity_id": {
-            "type": "string",
-            "title": "Commodity Id"
-          },
-          "price_type": {
-            "type": "string",
-            "title": "Price Type",
-            "default": "retail"
-          },
-          "current_period": {
-            "type": "string",
-            "format": "date",
-            "title": "Current Period"
-          },
-          "reference_period": {
-            "type": "string",
-            "format": "date",
-            "title": "Reference Period"
-          },
-          "reference_market_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reference Market Id"
-          },
-          "reference_commodity_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reference Commodity Id"
-          },
-          "reference_price_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reference Price Type"
-          }
-        },
-        "type": "object",
-        "required": [
-          "iso3",
-          "market_id",
-          "commodity_id",
-          "current_period",
-          "reference_period"
-        ],
-        "title": "PriceChangeIn"
-      },
-      "PricePressureIn": {
-        "properties": {
-          "iso3": {
-            "type": "string",
-            "title": "Iso3"
-          },
-          "market_id": {
-            "type": "string",
-            "title": "Market Id"
-          },
-          "commodity_id": {
-            "type": "string",
-            "title": "Commodity Id"
-          },
-          "price_type": {
-            "type": "string",
-            "title": "Price Type",
-            "default": "retail"
-          },
-          "period": {
-            "type": "string",
-            "format": "date",
-            "title": "Period"
-          },
-          "min_years": {
-            "type": "integer",
-            "maximum": 20.0,
-            "minimum": 2.0,
-            "title": "Min Years",
-            "default": 3
-          },
-          "watch_threshold_pct": {
-            "type": "number",
-            "maximum": 500.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Watch Threshold Pct",
-            "default": 20.0
-          }
-        },
-        "type": "object",
-        "required": [
-          "iso3",
-          "market_id",
-          "commodity_id",
-          "period"
-        ],
-        "title": "PricePressureIn"
-      },
-      "ScenarioIn": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "price_change_pct": {
-            "type": "number",
-            "maximum": 500.0,
-            "minimum": -90.0,
-            "title": "Price Change Pct",
-            "default": 0
-          },
-          "quantity_change_pct": {
-            "type": "number",
-            "maximum": 500.0,
-            "minimum": -100.0,
-            "title": "Quantity Change Pct",
-            "default": 0
-          },
-          "fx_change_pct": {
-            "type": "number",
-            "maximum": 500.0,
-            "minimum": -90.0,
-            "title": "Fx Change Pct",
-            "default": 0
-          }
-        },
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "ScenarioIn"
-      },
-      "SupplyBriefingIn": {
-        "properties": {
-          "rec": {
-            "type": "string",
-            "title": "Rec"
-          },
-          "commodity": {
-            "type": "string",
-            "title": "Commodity"
-          },
-          "year": {
-            "type": "integer",
-            "maximum": 2030.0,
-            "minimum": 2000.0,
-            "title": "Year"
-          },
-          "assume_zero_exports_when_unreported": {
-            "type": "boolean",
-            "title": "Assume Zero Exports When Unreported",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "rec",
-          "commodity",
-          "year"
-        ],
-        "title": "SupplyBriefingIn"
-      },
-      "ValidationError": {
-        "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
-            "type": "string",
-            "title": "Message"
-          },
-          "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
-          }
-        },
-        "type": "object",
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError"
+  "/api/v1/modules/{module_id}": {
+   "get": {
+    "tags": [
+     "reference"
+    ],
+    "summary": "Get Module",
+    "operationId": "get_module_api_v1_modules__module_id__get",
+    "parameters": [
+     {
+      "name": "module_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Module Id"
       }
-    },
-    "securitySchemes": {
-      "HTTPBearer": {
-        "type": "http",
-        "scheme": "bearer"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
       }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
     }
+   }
+  },
+  "/api/v1/countries": {
+   "get": {
+    "tags": [
+     "reference"
+    ],
+    "summary": "List Countries",
+    "operationId": "list_countries_api_v1_countries_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/countries/{iso3}/profile": {
+   "get": {
+    "tags": [
+     "reference"
+    ],
+    "summary": "Country Profile",
+    "operationId": "country_profile_api_v1_countries__iso3__profile_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "iso3",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Iso3"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/recs": {
+   "get": {
+    "tags": [
+     "reference"
+    ],
+    "summary": "List Recs",
+    "operationId": "list_recs_api_v1_recs_get",
+    "parameters": [
+     {
+      "name": "on",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "On"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/recs/{code}/profile": {
+   "get": {
+    "tags": [
+     "reference"
+    ],
+    "summary": "Rec Profile",
+    "operationId": "rec_profile_api_v1_recs__code__profile_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "code",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Code"
+      }
+     },
+     {
+      "name": "on",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "On"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/availability-matrix": {
+   "get": {
+    "tags": [
+     "reference"
+    ],
+    "summary": "Availability Matrix",
+    "operationId": "availability_matrix_api_v1_availability_matrix_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "module",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Module"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/observations": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "List Observations",
+    "operationId": "list_observations_api_v1_observations_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "iso3",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Iso3"
+      }
+     },
+     {
+      "name": "indicator",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Indicator"
+      }
+     },
+     {
+      "name": "commodity_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Commodity Id"
+      }
+     },
+     {
+      "name": "market_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market Id"
+      }
+     },
+     {
+      "name": "price_type",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Price Type"
+      }
+     },
+     {
+      "name": "evidence_type",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Evidence Type"
+      }
+     },
+     {
+      "name": "dataset_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Dataset Id"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Page Size"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/observations/{obs_id}": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "Get Observation",
+    "operationId": "get_observation_api_v1_observations__obs_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "obs_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Obs Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/series": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "Series",
+    "description": "One comparable series. If several units/currencies exist they are returned as separate series.",
+    "operationId": "series_api_v1_series_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "iso3",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Iso3"
+      }
+     },
+     {
+      "name": "market_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Market Id"
+      }
+     },
+     {
+      "name": "commodity_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Commodity Id"
+      }
+     },
+     {
+      "name": "price_type",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Price Type"
+      }
+     },
+     {
+      "name": "indicator",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "market_price",
+       "title": "Indicator"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/markets": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "Markets",
+    "operationId": "markets_api_v1_markets_get",
+    "parameters": [
+     {
+      "name": "iso3",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Iso3"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/commodities": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "Commodities",
+    "operationId": "commodities_api_v1_commodities_get",
+    "parameters": [
+     {
+      "name": "iso3",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Iso3"
+      }
+     },
+     {
+      "name": "market_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/lineage/shared-upstream": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "Shared Upstream",
+    "description": "Upstream keys reported by more than one dataset (the same underlying record via several portals).",
+    "operationId": "shared_upstream_api_v1_lineage_shared_upstream_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/vocabularies": {
+   "get": {
+    "tags": [
+     "evidence"
+    ],
+    "summary": "Vocabularies",
+    "description": "Controlled vocabularies used for filters and status display.",
+    "operationId": "vocabularies_api_v1_vocabularies_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/login": {
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Login",
+    "operationId": "login_api_v1_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/me": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Me",
+    "operationId": "me_api_v1_auth_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/sources": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Sources",
+    "operationId": "sources_api_v1_sources_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sources/datasets/{dataset_id}/releases": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Releases",
+    "operationId": "releases_api_v1_sources_datasets__dataset_id__releases_get",
+    "parameters": [
+     {
+      "name": "dataset_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Dataset Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ingestion/runs": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Ingestion Runs",
+    "operationId": "ingestion_runs_api_v1_ingestion_runs_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dataset_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Dataset Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ingestion/run": {
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Start Ingestion",
+    "operationId": "start_ingestion_api_v1_ingestion_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IngestIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/quarantine": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Quarantine",
+    "operationId": "quarantine_api_v1_quarantine_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "open",
+       "title": "Status"
+      }
+     },
+     {
+      "name": "rule",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rule"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/products": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Product Definitions",
+    "operationId": "product_definitions_api_v1_products_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/products/price_change/run": {
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Run Price Change",
+    "description": "Deterministic and persisted with input lineage, so it is attributed to a signed-in analyst.",
+    "operationId": "run_price_change_api_v1_products_price_change_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PriceChangeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/products/affordability/run": {
+   "post": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Run Affordability",
+    "operationId": "run_affordability_api_v1_products_affordability_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AffordabilityIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/products/runs/{run_id}": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Get Run",
+    "operationId": "get_run_api_v1_products_runs__run_id__get",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Run Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/products/runs": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "List Runs",
+    "operationId": "list_runs_api_v1_products_runs_get",
+    "parameters": [
+     {
+      "name": "product_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Product Id"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/products/price_pressure/run": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Price Pressure",
+    "operationId": "price_pressure_api_v1_products_price_pressure_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PricePressureIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/baskets": {
+   "get": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "List Baskets",
+    "operationId": "list_baskets_api_v1_baskets_get",
+    "parameters": [
+     {
+      "name": "iso3",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Iso3"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Create Basket",
+    "operationId": "create_basket_api_v1_baskets_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BasketIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/products/affordability/run-basket": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Affordability Basket",
+    "operationId": "affordability_basket_api_v1_products_affordability_run_basket_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BasketRunIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/products/supplier_concentration/run": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Supplier Concentration",
+    "operationId": "supplier_concentration_api_v1_products_supplier_concentration_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConcentrationIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/products/import_dependence/run": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Import Dependence",
+    "operationId": "import_dependence_api_v1_products_import_dependence_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DependenceIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/products/import_bill_sensitivity/run": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Import Bill",
+    "operationId": "import_bill_api_v1_products_import_bill_sensitivity_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ImportBillIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/workflows/supply-import-risk": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Supply Import Risk",
+    "description": "Persists per-member product runs, so it is a POST restricted to analysts.",
+    "operationId": "supply_import_risk_api_v1_workflows_supply_import_risk_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SupplyBriefingIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/trade/coverage": {
+   "get": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Trade Coverage",
+    "description": "Reporting matrix (country x year) for imports of a pilot commodity: reported / gap / not requested.",
+    "operationId": "trade_coverage_api_v1_trade_coverage_get",
+    "parameters": [
+     {
+      "name": "commodity",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Commodity"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/evidence-packs": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Create Pack",
+    "operationId": "create_pack_api_v1_evidence_packs_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PackIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/evidence-packs/{pack_id}": {
+   "get": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Get Pack",
+    "operationId": "get_pack_api_v1_evidence_packs__pack_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "pack_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Pack Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/draft": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Create Brief",
+    "operationId": "create_brief_api_v1_briefs_draft_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BriefIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/briefs": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "List Briefs",
+    "operationId": "list_briefs_api_v1_briefs_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "State"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/{brief_id}": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Get Brief",
+    "operationId": "get_brief_api_v1_briefs__brief_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "brief_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Brief Id"
+      }
+     },
+     {
+      "name": "version",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/{brief_id}/versions": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "List Versions",
+    "operationId": "list_versions_api_v1_briefs__brief_id__versions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "brief_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Brief Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/{brief_id}/review": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Brief Review",
+    "operationId": "brief_review_api_v1_briefs__brief_id__review_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "brief_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Brief Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/{brief_id}/audit": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Brief Audit",
+    "operationId": "brief_audit_api_v1_briefs__brief_id__audit_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "brief_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Brief Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/{brief_id}/export/{fmt}": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Export Draft",
+    "description": "Internal preview export of any version (marked DRAFT unless it is the published version).",
+    "operationId": "export_draft_api_v1_briefs__brief_id__export__fmt__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "brief_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Brief Id"
+      }
+     },
+     {
+      "name": "fmt",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Fmt"
+      }
+     },
+     {
+      "name": "version",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/{brief_id}/submit": {
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Submit",
+    "operationId": "submit_api_v1_briefs__brief_id__submit_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "brief_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Brief Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SubmitIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/{brief_id}/sections": {
+   "put": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Edit",
+    "operationId": "edit_api_v1_briefs__brief_id__sections_put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "brief_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Brief Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/{brief_id}/redraft": {
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Redraft",
+    "operationId": "redraft_api_v1_briefs__brief_id__redraft_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "brief_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Brief Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RedraftIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/{brief_id}/publish": {
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Publish",
+    "operationId": "publish_api_v1_briefs__brief_id__publish_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "brief_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Brief Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PublishIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/briefs/{brief_id}/supersede": {
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Supersede",
+    "operationId": "supersede_api_v1_briefs__brief_id__supersede_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "brief_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Brief Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SupersedeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/review/queue": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Review Queue",
+    "operationId": "review_queue_api_v1_review_queue_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/review-items/{item_id}/respond": {
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Respond",
+    "operationId": "respond_api_v1_review_items__item_id__respond_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RespondIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/review-items/{item_id}/comments": {
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Comment",
+    "operationId": "comment_api_v1_review_items__item_id__comments_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommentIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/publications": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "List Publications",
+    "operationId": "list_publications_api_v1_publications_get",
+    "parameters": [
+     {
+      "name": "include_history",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Include History"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/publications/{pub_id}": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Get Publication",
+    "operationId": "get_publication_api_v1_publications__pub_id__get",
+    "parameters": [
+     {
+      "name": "pub_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Pub Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/publications/{pub_id}/download/{fmt}": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Download",
+    "operationId": "download_api_v1_publications__pub_id__download__fmt__get",
+    "parameters": [
+     {
+      "name": "pub_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Pub Id"
+      }
+     },
+     {
+      "name": "fmt",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Fmt"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/questions": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "List Questions",
+    "operationId": "list_questions_api_v1_questions_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Create Question",
+    "operationId": "create_question_api_v1_questions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuestionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/questions/{question_id}": {
+   "patch": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Update Question",
+    "operationId": "update_question_api_v1_questions__question_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "question_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Question Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuestionUpdateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/verification-requests": {
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Create Verification",
+    "operationId": "create_verification_api_v1_verification_requests_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VerificationIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "List Verifications",
+    "operationId": "list_verifications_api_v1_verification_requests_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "brief_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Brief Id"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 200,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/verification-requests/{vr_id}/response": {
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Verification Response",
+    "operationId": "verification_response_api_v1_verification_requests__vr_id__response_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "vr_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Vr Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VerificationResponseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/decisions": {
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Create Decision",
+    "operationId": "create_decision_api_v1_decisions_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "List Decisions",
+    "operationId": "list_decisions_api_v1_decisions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/decisions/{decision_id}": {
+   "patch": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Revise Decision",
+    "operationId": "revise_decision_api_v1_decisions__decision_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "decision_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Decision Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecisionReviseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/decisions/{decision_id}/actions": {
+   "post": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Create Action",
+    "operationId": "create_action_api_v1_decisions__decision_id__actions_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "decision_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Decision Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/actions/{action_id}": {
+   "patch": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Update Action",
+    "operationId": "update_action_api_v1_actions__action_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "action_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Action Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActionUpdateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/actions": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "List Actions",
+    "operationId": "list_actions_api_v1_actions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "overdue",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Overdue"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 200,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/register/summary": {
+   "get": {
+    "tags": [
+     "review-publication"
+    ],
+    "summary": "Register Summary",
+    "operationId": "register_summary_api_v1_register_summary_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/watch/rules": {
+   "get": {
+    "tags": [
+     "early-warning"
+    ],
+    "summary": "Rules",
+    "operationId": "rules_api_v1_watch_rules_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/watch/alerts": {
+   "get": {
+    "tags": [
+     "early-warning"
+    ],
+    "summary": "Alerts",
+    "operationId": "alerts_api_v1_watch_alerts_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": "open",
+       "title": "Status"
+      }
+     },
+     {
+      "name": "iso3",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Iso3"
+      }
+     },
+     {
+      "name": "rule_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rule Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 200,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/watch/evaluate": {
+   "post": {
+    "tags": [
+     "early-warning"
+    ],
+    "summary": "Evaluate",
+    "operationId": "evaluate_api_v1_watch_evaluate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EvaluateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/watch/alerts/{alert_id}/review": {
+   "post": {
+    "tags": [
+     "early-warning"
+    ],
+    "summary": "Review Alert",
+    "operationId": "review_alert_api_v1_watch_alerts__alert_id__review_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Alert Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AlertReviewIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/products/rainfall_anomaly_summary/run": {
+   "post": {
+    "tags": [
+     "early-warning"
+    ],
+    "summary": "Rainfall Run",
+    "operationId": "rainfall_run_api_v1_products_rainfall_anomaly_summary_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RainfallIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/climate/{iso3}/summary": {
+   "get": {
+    "tags": [
+     "early-warning"
+    ],
+    "summary": "Climate Summary",
+    "description": "Latest national rainfall anomaly (not persisted) and latest ASIS readings, for profiles and module views.",
+    "operationId": "climate_summary_api_v1_climate__iso3__summary_get",
+    "parameters": [
+     {
+      "name": "iso3",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Iso3"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/products/rainfall_anomaly_summary/runs": {
+   "get": {
+    "tags": [
+     "early-warning"
+    ],
+    "summary": "Rainfall Runs",
+    "operationId": "rainfall_runs_api_v1_products_rainfall_anomaly_summary_runs_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "iso3",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Iso3"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/health": {
+   "get": {
+    "tags": [
+     "operations"
+    ],
+    "summary": "Health",
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
   }
+ },
+ "components": {
+  "schemas": {
+   "ActionIn": {
+    "properties": {
+     "description": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 3,
+      "title": "Description"
+     },
+     "responsible_institution": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Responsible Institution"
+     },
+     "responsible_person": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Responsible Person"
+     },
+     "deadline": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deadline"
+     },
+     "follow_up_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Follow Up Date"
+     },
+     "supporting_evidence": {
+      "items": {
+       "$ref": "#/components/schemas/EvidenceRef"
+      },
+      "type": "array",
+      "title": "Supporting Evidence"
+     }
+    },
+    "type": "object",
+    "required": [
+     "description",
+     "responsible_institution"
+    ],
+    "title": "ActionIn"
+   },
+   "ActionUpdateIn": {
+    "properties": {
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(planned|in_progress|done|blocked|cancelled)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "add_evidence": {
+      "items": {
+       "$ref": "#/components/schemas/EvidenceRef"
+      },
+      "type": "array",
+      "title": "Add Evidence"
+     },
+     "follow_up_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Follow Up Date"
+     },
+     "deadline": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deadline"
+     }
+    },
+    "type": "object",
+    "title": "ActionUpdateIn"
+   },
+   "AffordabilityIn": {
+    "properties": {
+     "iso3": {
+      "type": "string",
+      "title": "Iso3"
+     },
+     "market_id": {
+      "type": "string",
+      "title": "Market Id"
+     },
+     "period": {
+      "type": "string",
+      "format": "date",
+      "title": "Period"
+     },
+     "basket_name": {
+      "type": "string",
+      "title": "Basket Name",
+      "description": "Name of the basket definition; label analyst baskets as such"
+     },
+     "basket": {
+      "items": {
+       "$ref": "#/components/schemas/BasketLine"
+      },
+      "type": "array",
+      "maxItems": 40,
+      "minItems": 1,
+      "title": "Basket"
+     },
+     "basket_basis": {
+      "type": "string",
+      "title": "Basket Basis",
+      "default": "per_household_per_month"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "price_type": {
+      "type": "string",
+      "title": "Price Type",
+      "default": "retail"
+     },
+     "non_food_assumption": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Non Food Assumption"
+     }
+    },
+    "type": "object",
+    "required": [
+     "iso3",
+     "market_id",
+     "period",
+     "basket_name",
+     "basket",
+     "currency"
+    ],
+    "title": "AffordabilityIn"
+   },
+   "AlertReviewIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "pattern": "^(open|dismissed|escalated|resolved)$",
+      "title": "Status"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 3,
+      "title": "Note"
+     },
+     "question_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "note"
+    ],
+    "title": "AlertReviewIn"
+   },
+   "BasketIn": {
+    "properties": {
+     "basket_key": {
+      "type": "string",
+      "pattern": "^[a-z0-9\\-_.]{3,80}$",
+      "title": "Basket Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "iso3": {
+      "type": "string",
+      "title": "Iso3"
+     },
+     "kind": {
+      "type": "string",
+      "pattern": "^(official_meb|analyst_illustrative|programme)$",
+      "title": "Kind"
+     },
+     "basis": {
+      "type": "string",
+      "pattern": "^(per_household_per_month|per_person_per_month|other)$",
+      "title": "Basis"
+     },
+     "household_size": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Household Size"
+     },
+     "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency"
+     },
+     "items": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "maxItems": 40,
+      "minItems": 1,
+      "title": "Items"
+     },
+     "owner_institution": {
+      "type": "string",
+      "title": "Owner Institution"
+     },
+     "source_reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Reference"
+     },
+     "non_food_assumption": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Non Food Assumption"
+     }
+    },
+    "type": "object",
+    "required": [
+     "basket_key",
+     "name",
+     "iso3",
+     "kind",
+     "basis",
+     "currency",
+     "items",
+     "owner_institution"
+    ],
+    "title": "BasketIn"
+   },
+   "BasketLine": {
+    "properties": {
+     "commodity_id": {
+      "type": "string",
+      "title": "Commodity Id"
+     },
+     "quantity": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Quantity"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "commodity_id",
+     "quantity",
+     "unit"
+    ],
+    "title": "BasketLine"
+   },
+   "BasketRunIn": {
+    "properties": {
+     "basket_id": {
+      "type": "string",
+      "title": "Basket Id"
+     },
+     "market_id": {
+      "type": "string",
+      "title": "Market Id"
+     },
+     "period": {
+      "type": "string",
+      "format": "date",
+      "title": "Period"
+     }
+    },
+    "type": "object",
+    "required": [
+     "basket_id",
+     "market_id",
+     "period"
+    ],
+    "title": "BasketRunIn"
+   },
+   "BriefIn": {
+    "properties": {
+     "workflow": {
+      "type": "string",
+      "pattern": "^(price_affordability|supply_import_risk)$",
+      "title": "Workflow"
+     },
+     "pack_id": {
+      "type": "string",
+      "title": "Pack Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "audience": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Audience"
+     },
+     "geography": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Geography"
+     },
+     "period": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Period"
+     },
+     "question_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question Id"
+     },
+     "review_stages": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Stages"
+     }
+    },
+    "type": "object",
+    "required": [
+     "workflow",
+     "pack_id",
+     "title"
+    ],
+    "title": "BriefIn"
+   },
+   "CommentIn": {
+    "properties": {
+     "body": {
+      "type": "string",
+      "maxLength": 8000,
+      "minLength": 1,
+      "title": "Body"
+     }
+    },
+    "type": "object",
+    "required": [
+     "body"
+    ],
+    "title": "CommentIn"
+   },
+   "ConcentrationIn": {
+    "properties": {
+     "iso3": {
+      "type": "string",
+      "title": "Iso3"
+     },
+     "commodity": {
+      "type": "string",
+      "title": "Commodity"
+     },
+     "year": {
+      "type": "integer",
+      "maximum": 2030.0,
+      "minimum": 2000.0,
+      "title": "Year"
+     },
+     "basis": {
+      "type": "string",
+      "pattern": "^(value|quantity)$",
+      "title": "Basis",
+      "default": "value"
+     },
+     "min_coverage": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.5,
+      "title": "Min Coverage",
+      "default": 0.9
+     }
+    },
+    "type": "object",
+    "required": [
+     "iso3",
+     "commodity",
+     "year"
+    ],
+    "title": "ConcentrationIn"
+   },
+   "DecisionIn": {
+    "properties": {
+     "question_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question Id"
+     },
+     "publication_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Publication Id"
+     },
+     "decided_by_institution": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Decided By Institution"
+     },
+     "decision_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Decision Date"
+     },
+     "summary": {
+      "type": "string",
+      "maxLength": 8000,
+      "minLength": 5,
+      "title": "Summary"
+     }
+    },
+    "type": "object",
+    "required": [
+     "decided_by_institution",
+     "decision_date",
+     "summary"
+    ],
+    "title": "DecisionIn"
+   },
+   "DecisionReviseIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "pattern": "^(revised|rescinded)$",
+      "title": "Status"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Summary"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 3,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "note"
+    ],
+    "title": "DecisionReviseIn"
+   },
+   "DependenceIn": {
+    "properties": {
+     "iso3": {
+      "type": "string",
+      "title": "Iso3"
+     },
+     "commodity": {
+      "type": "string",
+      "title": "Commodity"
+     },
+     "year": {
+      "type": "integer",
+      "maximum": 2030.0,
+      "minimum": 2000.0,
+      "title": "Year"
+     },
+     "assume_zero_exports_when_unreported": {
+      "type": "boolean",
+      "title": "Assume Zero Exports When Unreported",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "iso3",
+     "commodity",
+     "year"
+    ],
+    "title": "DependenceIn"
+   },
+   "EditIn": {
+    "properties": {
+     "sections": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "minProperties": 1,
+      "title": "Sections"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sections"
+    ],
+    "title": "EditIn"
+   },
+   "EvaluateIn": {
+    "properties": {
+     "rule_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule Ids"
+     },
+     "countries": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 54
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Countries"
+     }
+    },
+    "type": "object",
+    "title": "EvaluateIn"
+   },
+   "EvidenceRef": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "pattern": "^(brief|publication|observation|url|note)$",
+      "title": "Kind"
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Id"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "id"
+    ],
+    "title": "EvidenceRef"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "ImportBillIn": {
+    "properties": {
+     "iso3": {
+      "type": "string",
+      "title": "Iso3"
+     },
+     "commodity": {
+      "type": "string",
+      "title": "Commodity"
+     },
+     "year": {
+      "type": "integer",
+      "maximum": 2030.0,
+      "minimum": 2000.0,
+      "title": "Year"
+     },
+     "scenarios": {
+      "items": {
+       "$ref": "#/components/schemas/ScenarioIn"
+      },
+      "type": "array",
+      "maxItems": 10,
+      "minItems": 1,
+      "title": "Scenarios"
+     },
+     "fx_observation_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fx Observation Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "iso3",
+     "commodity",
+     "year",
+     "scenarios"
+    ],
+    "title": "ImportBillIn"
+   },
+   "IngestIn": {
+    "properties": {
+     "dataset_id": {
+      "type": "string",
+      "title": "Dataset Id"
+     },
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 10,
+      "minItems": 1,
+      "title": "Countries"
+     }
+    },
+    "type": "object",
+    "required": [
+     "dataset_id",
+     "countries"
+    ],
+    "title": "IngestIn"
+   },
+   "LoginIn": {
+    "properties": {
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "password": {
+      "type": "string",
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "email",
+     "password"
+    ],
+    "title": "LoginIn"
+   },
+   "PackIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "product_run_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Product Run Ids"
+     },
+     "question_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "product_run_ids"
+    ],
+    "title": "PackIn"
+   },
+   "PriceChangeIn": {
+    "properties": {
+     "iso3": {
+      "type": "string",
+      "title": "Iso3"
+     },
+     "market_id": {
+      "type": "string",
+      "title": "Market Id"
+     },
+     "commodity_id": {
+      "type": "string",
+      "title": "Commodity Id"
+     },
+     "price_type": {
+      "type": "string",
+      "title": "Price Type",
+      "default": "retail"
+     },
+     "current_period": {
+      "type": "string",
+      "format": "date",
+      "title": "Current Period"
+     },
+     "reference_period": {
+      "type": "string",
+      "format": "date",
+      "title": "Reference Period"
+     },
+     "reference_market_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Market Id"
+     },
+     "reference_commodity_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Commodity Id"
+     },
+     "reference_price_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference Price Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "iso3",
+     "market_id",
+     "commodity_id",
+     "current_period",
+     "reference_period"
+    ],
+    "title": "PriceChangeIn"
+   },
+   "PricePressureIn": {
+    "properties": {
+     "iso3": {
+      "type": "string",
+      "title": "Iso3"
+     },
+     "market_id": {
+      "type": "string",
+      "title": "Market Id"
+     },
+     "commodity_id": {
+      "type": "string",
+      "title": "Commodity Id"
+     },
+     "price_type": {
+      "type": "string",
+      "title": "Price Type",
+      "default": "retail"
+     },
+     "period": {
+      "type": "string",
+      "format": "date",
+      "title": "Period"
+     },
+     "min_years": {
+      "type": "integer",
+      "maximum": 20.0,
+      "minimum": 2.0,
+      "title": "Min Years",
+      "default": 3
+     },
+     "watch_threshold_pct": {
+      "type": "number",
+      "maximum": 500.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Watch Threshold Pct",
+      "default": 20.0
+     }
+    },
+    "type": "object",
+    "required": [
+     "iso3",
+     "market_id",
+     "commodity_id",
+     "period"
+    ],
+    "title": "PricePressureIn"
+   },
+   "PublishIn": {
+    "properties": {
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(correction|update)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "title": "PublishIn"
+   },
+   "QuestionIn": {
+    "properties": {
+     "question": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 5,
+      "title": "Question"
+     },
+     "workflow": {
+      "type": "string",
+      "pattern": "^(price_affordability|supply_import_risk|other)$",
+      "title": "Workflow"
+     },
+     "owner_institution": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Institution"
+     },
+     "deadline": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deadline"
+     },
+     "geography": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Geography"
+     },
+     "period": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Period"
+     },
+     "evidence_requirements": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Evidence Requirements"
+     }
+    },
+    "type": "object",
+    "required": [
+     "question",
+     "workflow"
+    ],
+    "title": "QuestionIn"
+   },
+   "QuestionUpdateIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "pattern": "^(open|answered|closed)$",
+      "title": "Status"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 3,
+      "title": "Note"
+     },
+     "deadline": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deadline"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "note"
+    ],
+    "title": "QuestionUpdateIn"
+   },
+   "RainfallIn": {
+    "properties": {
+     "iso3": {
+      "type": "string",
+      "title": "Iso3"
+     },
+     "dekad": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dekad"
+     },
+     "indicator": {
+      "type": "string",
+      "title": "Indicator",
+      "default": "rainfall_3m_anomaly_pct"
+     },
+     "min_coverage": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.5,
+      "title": "Min Coverage",
+      "default": 0.9
+     }
+    },
+    "type": "object",
+    "required": [
+     "iso3"
+    ],
+    "title": "RainfallIn"
+   },
+   "RedraftIn": {
+    "properties": {
+     "pack_id": {
+      "type": "string",
+      "title": "Pack Id"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pack_id"
+    ],
+    "title": "RedraftIn"
+   },
+   "RespondIn": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "pattern": "^(approve|request_changes)$",
+      "title": "Decision"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 8000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     }
+    },
+    "type": "object",
+    "required": [
+     "decision"
+    ],
+    "title": "RespondIn"
+   },
+   "ScenarioIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "price_change_pct": {
+      "type": "number",
+      "maximum": 500.0,
+      "minimum": -90.0,
+      "title": "Price Change Pct",
+      "default": 0
+     },
+     "quantity_change_pct": {
+      "type": "number",
+      "maximum": 500.0,
+      "minimum": -100.0,
+      "title": "Quantity Change Pct",
+      "default": 0
+     },
+     "fx_change_pct": {
+      "type": "number",
+      "maximum": 500.0,
+      "minimum": -90.0,
+      "title": "Fx Change Pct",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "ScenarioIn"
+   },
+   "SubmitIn": {
+    "properties": {
+     "stages": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stages"
+     }
+    },
+    "type": "object",
+    "title": "SubmitIn"
+   },
+   "SupersedeIn": {
+    "properties": {
+     "by_brief_id": {
+      "type": "string",
+      "title": "By Brief Id"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 3,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "by_brief_id",
+     "note"
+    ],
+    "title": "SupersedeIn"
+   },
+   "SupplyBriefingIn": {
+    "properties": {
+     "rec": {
+      "type": "string",
+      "title": "Rec"
+     },
+     "commodity": {
+      "type": "string",
+      "title": "Commodity"
+     },
+     "year": {
+      "type": "integer",
+      "maximum": 2030.0,
+      "minimum": 2000.0,
+      "title": "Year"
+     },
+     "assume_zero_exports_when_unreported": {
+      "type": "boolean",
+      "title": "Assume Zero Exports When Unreported",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "rec",
+     "commodity",
+     "year"
+    ],
+    "title": "SupplyBriefingIn"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "VerificationIn": {
+    "properties": {
+     "brief_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Brief Id"
+     },
+     "claim_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "title": "Claim Ids"
+     },
+     "observation_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 500,
+      "title": "Observation Ids"
+     },
+     "addressed_to": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 2,
+      "title": "Addressed To"
+     },
+     "contact": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contact"
+     },
+     "question": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 5,
+      "title": "Question"
+     },
+     "blocking": {
+      "type": "boolean",
+      "title": "Blocking",
+      "default": true
+     },
+     "due_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "addressed_to",
+     "question"
+    ],
+    "title": "VerificationIn"
+   },
+   "VerificationResponseIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "pattern": "^(confirmed|disputed|withdrawn)$",
+      "title": "Status"
+     },
+     "response": {
+      "type": "string",
+      "maxLength": 8000,
+      "minLength": 2,
+      "title": "Response"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "response"
+    ],
+    "title": "VerificationResponseIn"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ }
 }

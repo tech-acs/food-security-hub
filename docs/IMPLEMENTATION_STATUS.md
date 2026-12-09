@@ -13,17 +13,30 @@ Last updated: 2026-12-09. Read this first when resuming work.
 - **Assumption:** WFP `USD/LCU` is treated as local currency units per USD and flagged `direction_assumed`.
 - REC memberships are a curated reference list with validity dates; CEN-SAD and IGAD carry verification notes.
 - The pilot basket is **analyst-illustrative**, not an official MEB; an agreed national basket is needed (A08).
+- **Review stages** default to `technical` only (`FSH_REVIEW_STAGES_DEFAULT`); a brief can require
+  technical → statistical → policy. Self-review is refused unless `FSH_ALLOW_SELF_REVIEW=true` (dev only).
+- **Watch rules are experimental.** They create alerts for analyst review and never trigger anything
+  automatically. None has been evaluated against outcomes yet.
 
-## Data loaded (authentic sources, 2026-12-09)
+## Data loaded (authentic sources, 2026-12-09; 3.12M observations, DB 3.9 GB)
 | Dataset | Coverage | Records | Mode |
 |---|---|---|---|
-| WFP market prices (HDX) | 46 of 54 countries; 8 publish none on HDX (BWA, COM, GNQ, MAR, MUS, STP, SYC, TUN) | ~2.40M | operational bulk download |
+| WFP market prices (HDX) | 46 of 54; 8 publish none on HDX (BWA, COM, GNQ, MAR, MUS, STP, SYC, TUN) | ~2.40M | operational bulk download |
 | FAOSTAT QCL Africa bulk | 54 countries, 20 staple items, 2000–2024 | 44,038 | operational bulk download |
-| UN Comtrade annual HS 1001/1005/1006/1007 | see SOURCE_ACCESS_MATRIX.md; limited by the public-preview call quota | growing | operational (preview, quota-limited) |
+| UN Comtrade annual HS 1001/1005/1006/1007, 2019–2024 | 54 reporters (gap rows where a reporter has not reported) | 35,932 | public preview, quota-limited |
+| World Bank WDI population (SP.POP.TOTL) | 54 | 1,404 | operational API |
+| World Bank PIP poverty headcount and Gini | 51 | 546 | operational API |
+| UNICEF/WHO/WB JME stunting, wasting, overweight | 54 | 3,745 | operational API |
+| UNHCR refugees, asylum seekers, IDPs, stateless | 52 | 2,420 | operational API |
+| WFP/HDX dekadal rainfall and anomalies (admin 1, CHIRPS-based) | 52; GAB and MUS publish none | 417,897 | operational bulk download |
+| FAO ASIS agricultural stress index | 51; CPV, DJI and SYC files are header-only | 222,837 | operational bulk download (non-commercial licence) |
+
+Earlier the World Bank APIs failed TLS from this host; they now work. ETH spot checks match the upstream
+sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted = 1,008,826).
 
 ## Milestones
 ### M1 Repository and foundations: done
-- [x] Shared schema + Alembic migrations `0001`–`0003` (observation coverage materialized view)
+- [x] Shared schema + Alembic migrations (now `0001`–`0006`; coverage materialized view in `0003`)
 - [x] 54 member States, 8 RECs with dated memberships, modules M1–M9, 21 source families, datasets
 - [x] Roles: viewer (anonymous), analyst, reviewer, publisher, admin; restricted-data flag; country scope
 - [x] UI shell (Next.js): nine module pages, profiles, evidence explorer, sources, EN/FR
@@ -33,54 +46,95 @@ Last updated: 2026-12-09. Read this first when resuming work.
 - [x] Source-linked chart and evidence panel; 54 profiles with indicator-level coverage
 
 ### M3 Price and affordability workflow: done for the pilot scope
-- [x] Price change, price pressure (experimental watch rule), basket cost, purchasing power with fallback
-- [x] Versioned basket store with kind, owner, basis and non-food assumption
-- [x] Wage terms of trade on real WFP casual-labour wages; persisted runs with lineage
-- [x] Frozen evidence packs and deterministic draft briefs with automated claim verification and the
-      affordability language rule (`scripts/pilot_price_workflow.py` runs it end to end on real data)
+- [x] Price change, price pressure, basket cost, purchasing power with fallback, wage terms of trade
+- [x] Versioned basket store; persisted runs with lineage; frozen evidence packs; draft briefs with
+      automated claim verification and the affordability language rule
+- [x] Workbench UI for the workflow
 - [ ] Agreed national baskets/MEBs and household resource series (institutional dependency)
-- [ ] Workbench UI for the workflow (in progress)
 
 ### M4 Supply and import-risk workflow: done for the pilot scope
-- [x] Comtrade adapter (per-year bounded requests, cap → quarantine, World/partner rows, explicit reporting gaps)
-- [x] FAOSTAT QCL adapter (flags → evidence type, M → null with reason, boundary-change warnings)
-- [x] Supplier concentration (HHI + coverage), import dependence (explicit denominator, rice blocked),
-      import-bill sensitivity scenarios, three-state reporting status, REC briefing assembler
-- [x] Regional briefing → evidence pack → draft brief (`scripts/pilot_supply_workflow.py`, real data, ECCAS wheat 2023)
-- [ ] Comtrade for all 54 reporters (quota-limited; a free subscription key removes this)
-- [ ] Workbench UI and trade-coverage grid (in progress)
+- [x] Comtrade and FAOSTAT adapters; supplier concentration, import dependence, import-bill sensitivity,
+      three-state reporting status, REC briefing → evidence pack → draft brief
+- [x] Comtrade for all 54 reporters (2019–2024, preview mode, resumed across quota resets)
+- [x] Workbench UI and trade-coverage grid
 
-### M5 Review and publication: schema only
-- [ ] Item-level human review, server-enforced brief state machine, publication (HTML/PDF/DOCX), corrections,
-      decision/action register
+### M5 Review and publication: done for both pilot products
+- [x] Server-enforced brief state machine (draft → in_review → changes_requested/approved → published →
+      corrected/superseded); invalid transitions are refused with 409
+- [x] Item-level human review per stage × section; ordered stages; no self-review; request changes needs a
+      comment; approvals carry forward only for sections unchanged since the last reviewed version
+- [x] Automated claim checks are reported separately and never count as human review
+- [x] Publication blockers: approval, item hashes, claim check, frozen and non-restricted pack, open or disputed
+      blocking verification requests, version already published
+- [x] Versioned exports (HTML, PDF, DOCX, JSON, CSV), each rendered once per publication into the write-once
+      object store with a SHA-256 (`X-Content-SHA256`); public exports withhold values whose licence does not
+      allow redistribution
+- [x] Corrections with a public notice; supersession; publication history
+- [x] Verification requests (blocking or not), decision questions, decisions with revision history, actions
+      with owners, due dates, evidence of completion and overdue/follow-up flags
+- [x] UI: library, brief page, review workspace, verification panel, decision register
+- [x] End-to-end on real data: IGAD wheat 2023 brief (published, corrected, superseded) and the test suite for both products
+- [ ] Review queue lists only `in_review` briefs; a per-reviewer "assigned to me" view is not built
 
-### M6 Continental baseline and further modules: partly started
-- [x] WFP prices for 46 countries; FAOSTAT production for 54
-- [ ] Population denominators (WB/WPP blocked from this host), IPC/CH (key needed), climate products, watch rules
+### M6 Continental baseline and further modules: done for the sources reachable from this host
+- [x] Population, poverty, nutrition and displacement baselines for 51–54 countries (table above)
+- [x] Every one of the 54 profiles shows each indicator as available or missing, with the reason (last
+      acquisition status and error, or "source publishes none")
+- [x] Climate: dekadal rainfall anomalies (admin 1) and ASIS agricultural stress; country rainfall anomaly
+      summary product (pixel-weighted, ineligible below 90% coverage)
+- [x] Raster methods implemented and tested: area-weighted agricultural stress exposure and count-preserving
+      population exposure. **No operational raster input yet** (see blocked dependencies)
+- [x] Forecast gating: local numerical forecasts need evaluated, leakage-free hindcast skill; attributed
+      outlooks stay contextual
+- [x] Documented watch rules W-PRICE-01 (v1.1.0), W-TRADE-01, W-RAIN-01, W-ASI-01, all labelled experimental;
+      W-FCST-01 is registered but inactive. Alerts are idempotent and older rule versions retire their open
+      alerts. Current open alerts: price 367, ASI 35, rainfall 5, trade 3
+- [x] UI: early-warning queue and rule list, climate panel, baseline indicators, continental coverage grid
+- [ ] Re-check live: the ETH profile fix (React #441) and the 375 px layout of `/early-warning` were built
+      and pass lint/build, but the database went down before the browser re-check
+- API gaps found by the UI: no `attrs` on observations; no total count on paginated lists; alert counts
+  ignore filters; climate units carry admin codes without names; matrix cells have no `missing_reason`
+- [ ] IPC/CH phases (API key needed), JRC ASAP warnings (HTTP 403), raster products (stack missing)
+- [ ] Watch-rule evaluation against outcomes (needs a reference event set)
 
 ### M7 AI, operations and handoff: partly started
 - [x] Interactive benchmark (`scripts/bench.py`, results below); ingestion throughput recorded
+- [x] `watch-evaluate` CLI for scheduled evaluation
+- [x] Deployment configuration: `render.yaml` (API + PostGIS + disk), Vercel frontend, production dump and
+      restore scripts (`docs/DEPLOYMENT.md`); not yet applied to the Render/Vercel accounts
 - [ ] Optional AI drafting (must pass `check_claims`), scheduler, backup/restore test, monitoring
 
-## Benchmarks (local dev host, 2.45M observations, DB 2.9 GB, snapshots 294 MB)
+## Benchmarks (local dev host, 3.12M observations, DB 3.9 GB; median of 20 calls)
 | Query | first call ms | median ms | p95 ms |
 |---|---|---|---|
-| country list (54) | 16 | 9 | 12 |
-| country profile | 18 | 11 | 24 |
-| availability matrix | 12 | 13 | 18 |
-| observations page (100) | 176 | 150 | 177 |
-| series | 28 | 20 | 25 |
-| price_change run (persisted) | 41 | 22 | 37 |
+| country list (54) | 119 | 15 | 24 |
+| country profile ETH | 28 | 11 | 17 |
+| availability matrix | 40 | 22 | 25 |
+| observations page (100) | 288 | 274 | 441 |
+| series | 55 | 23 | 39 |
+| price_change run (persisted) | 126 | 31 | 38 |
+| watch rules | 6 | 2 | 3 |
+| climate summary ETH | 59 | 38 | 42 |
+| publications list | 14 | 7 | 8 |
+| watch alerts page (50) | 27 | 18 | 27 |
+| review queue | 12 | 7 | 8 |
+| decision register summary | 14 | 9 | 10 |
 
-Before the coverage view, the first country-list call after an ingestion took 16.8 s.
-Ingestion: WFP about 870 rows/s (2.40M rows over 46 country loads in 46 min, network-bound); FAOSTAT 44k rows
-in 30 s; Comtrade is rate- and quota-bound (about 7 calls per reporter).
+- The observations page slowed from 150 to 274 ms median as the table grew from 2.45M to 3.12M rows.
+  It is still interactive, but keyset pagination is the next step if it grows further.
+- Watch evaluation of all rules over 54 countries takes 6.5–13.7 s (price rule dominates).
+- Ingestion: WFP about 870 rows/s; FAOSTAT 44k rows in 30 s; rainfall 418k rows across 54 country files;
+  Comtrade is rate- and quota-bound (about 7 calls per reporter, 429 retries).
 
 ## Blocked dependencies
 | Dependency | Blocker | Next step |
 |---|---|---|
-| UN Comtrade (full) | Public preview: 1 period per call, 500-record cap, call quota (403 "Out of call volume quota") | Free subscription key → `FSH_COMTRADE_API_KEY` |
+| UN Comtrade (full) | Public preview: 1 period per call, 500-record cap, call quota | Free subscription key → `FSH_COMTRADE_API_KEY` |
 | IPC API | HTTP 401 without a key | Request a key; `FSH_IPC_API_KEY` |
 | FAOSTAT API | HTTP 401 without a token | Bulk downloads in use; token optional |
-| World Bank WDI/PIP | TLS renegotiation failure from this host | Retest from the deployment network, or use a UN WPP bulk snapshot |
+| JRC ASAP warnings | HTTP 403 from this host | Retest from the deployment network or request access |
+| Raster products (CHIRPS v3, VHI, WorldPop) | No GDAL/rasterio stack; no raster store | Add the stack to the worker image; register tiles |
+| CHIRPS v2 / MODIS NDVI continuity | CHIRPS v2 ends December 2026; MODIS is being retired | Move to CHIRPS v3 and VIIRS-based products |
+| Licences to confirm | PIP, JME, UNHCR (believed CC BY); ASIS is non-commercial | Confirm terms; public exports already withhold non-redistributable values |
 | Official baskets/MEBs, household resources | Institutional (A08) | Agreed baskets and resource series from NSOs/ministries |
+| Watch-rule evaluation | No reference set of past events | Agree a reference event set with analysts, then evaluate hit and false-alarm rates |

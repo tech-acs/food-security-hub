@@ -11,9 +11,12 @@ const NAV: { href: string; key: MessageKey }[] = [
   { href: "/countries", key: "nav.countries" },
   { href: "/recs", key: "nav.recs" },
   { href: "/evidence", key: "nav.evidence" },
+  { href: "/baseline", key: "nav.baseline" },
+  { href: "/early-warning", key: "nav.earlyWarning" },
   { href: "/sources", key: "nav.sources" },
   { href: "/workbench", key: "nav.workbench" },
   { href: "/review", key: "nav.review" },
+  { href: "/library", key: "nav.library" },
   { href: "/decisions", key: "nav.decisions" },
   { href: "/admin", key: "nav.admin" },
 ];

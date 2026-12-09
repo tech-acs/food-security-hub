@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Series, SeriesPoint } from "@/lib/types";
+import type { EvidenceType, SeriesPoint } from "@/lib/types";
+import type { CompactSeries } from "@/lib/compactSeries";
 import { fmtMonth, fmtNumber } from "@/lib/format";
 import { useI18n } from "./Providers";
 
@@ -43,12 +44,24 @@ function niceDomain(min: number, max: number, count = 5): { lo: number; hi: numb
   return { lo, hi, ticks };
 }
 
+function expand(c: CompactSeries): SeriesPoint[] {
+  return c.p.map(([period, value, orig, flags, ou, ev], i) => ({
+    observation_id: `${period}#${i}`,
+    period_start: period,
+    value,
+    original_value: orig === "=" ? value : orig,
+    original_unit: ou === undefined ? c.original_unit : ou,
+    flags,
+    evidence_type: (ev ?? c.evidence_type) as EvidenceType,
+  }));
+}
+
 export function PriceChart({
   series,
   title,
   subtitle,
 }: {
-  series: Series;
+  series: CompactSeries;
   title: string;
   subtitle?: string;
 }) {
@@ -70,13 +83,14 @@ export function PriceChart({
     return () => ro.disconnect();
   }, []);
 
+  const points = useMemo(() => expand(series), [series]);
   const pts: (SeriesPoint & { mi: number })[] = useMemo(
     () =>
-      series.points
+      points
         .filter((p) => p.value !== null && Number.isFinite(p.value))
         .map((p) => ({ ...p, mi: monthIndex(p.period_start) }))
         .sort((a, b) => a.mi - b.mi),
-    [series.points],
+    [points],
   );
 
   const geo = useMemo(() => {

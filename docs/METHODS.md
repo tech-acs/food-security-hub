@@ -78,6 +78,134 @@ missing.
   It also enforces the language rule: no affordability wording without an accepted purchasing-power run.
   The check is automated and never completes human review.
 
+### Human review and publication (M5, `backend/app/services/review.py`)
+- **States.** draft → in_review → (changes_requested ↔ draft) → approved → published.
+  - Later versions are drafted beside the live publication.
+  - Publishing a later version marks the earlier publication `corrected` or `superseded`.
+  - A published brief can be marked `superseded` by a different published brief.
+  - The server enforces every transition; the UI only reflects them.
+- **Review items.**
+  - There is one item per configured stage (technical, statistical, policy; default technical) and per section.
+  - Stages are answered in order.
+  - Only the reviewer role or higher can respond, and authors cannot clear their own brief
+    (`FSH_ALLOW_SELF_REVIEW=false`).
+  - Requesting changes needs a comment.
+- **Edits.**
+  - An edit or redraft creates a new version with its `changed_sections`.
+  - Approvals carry forward only for unchanged sections (`carried_forward_from`); the changed sections' clearances
+    become `invalidated`.
+  - A new evidence pack always reopens Findings.
+  - An edit that fails the automated claim check returns the brief to draft.
+- **Publication** needs the publisher role and all of the following:
+  - state approved;
+  - every current item approved and matching the content hash;
+  - a passing claim check;
+  - a frozen, non-restricted pack;
+  - no open or disputed blocking verification request.
+
+  Corrections also need a notice.
+- **Fixed content.**
+  - HTML, PDF, DOCX, JSON and CSV are rendered once at publication from one document model
+    (`exports.build_document`).
+  - Each file is stored write-once with a SHA-256 checksum, and downloads are re-verified against it.
+  - Source refreshes set `evidence_status.updates_available`; they never change published content.
+- **Exports** carry sources, units, input periods, assumptions, the automated check result and the human review
+  record.
+  - Public CSV/JSON withhold raw source values whose redistribution is not confirmed (e.g. UN Comtrade, FAO ASIS).
+    Their provenance and checksum are kept.
+  - Claim values are Hub calculations and are always included.
+- **Verification requests** record a question to a data owner about specific claims or observations.
+  - The Hub does not send them.
+  - An open or disputed blocking request prevents publication.
+- **Decisions and actions** are separate records, each with its own history.
+  - An action needs follow-up evidence before it can be marked done.
+  - It needs a note when blocked or cancelled.
+  - Marking an action done records follow-up; it does not establish causal impact.
+
+## M5 climate and M6 baseline products
+### Rainfall anomaly summary (`rainfall_anomaly_summary`, M5)
+- **Input.** WFP's CHIRPS v2 admin-1 anomalies (1- or 3-month, % of the 1989-2018 average) for one dekad.
+- **Calculation.**
+  - Pixel-weighted mean over units (weights: `n_pixels`).
+  - Area share below 75% of average (deficit) and above 125% (surplus).
+- **Coverage rule.** Units with values must cover at least 90% of the country's pixels. Otherwise the product is
+  ineligible and only the coverage is reported.
+- **Revisions.** Preliminary dekads are flagged. When WFP replaces them, the record key stays the same, so the
+  pipeline records a revision and marks dependent runs stale.
+- **Excluded data.**
+  - CHIRPS-GEFS forecast rows: no local skill evaluation exists.
+  - Admin-2 rows: not loaded by default (`ADMIN_LEVELS`).
+
+### Agricultural stress (FAO ASIS, attributed)
+- **What it is.** The percentage of cropland with mean VHI below 35 (season 1, admin 1).
+- **How it is stored.** As an attributed modelled estimate.
+- **Interpretation.** Environmental stress only. It does not establish crop loss, yield or a food-insecurity phase.
+
+### Agricultural stress exposure and population exposure (raster methods)
+Both live in `backend/app/analytics/exposure.py`. They are implemented and tested, but have no operational
+raster input yet because the host has no GDAL/rasterio stack.
+- **Stress exposure.**
+  - Weighted by true lat/lon cell area.
+  - Reports the masks, season, threshold and valid-area fraction.
+  - Ineligible when valid in-season agricultural area is below 80%: the coverage is reported, the percentage is
+    not.
+- **Population exposure.**
+  - Sums count × fractional overlap, so counts are preserved.
+  - Refuses density surfaces, population surfaces more than 5 years from the hazard year, and misaligned grids.
+  - Labels results as modelled exposure.
+
+### Forecast gating (`forecast_trigger_policy`)
+- **Local numerical forecasts** (Hub-generated) may trigger automatically only when all of these hold:
+  - an evaluated hindcast exists for the same season and lead;
+  - calibration is separated from evaluation (no leakage);
+  - the hindcast does not overlap the initialization year;
+  - skill meets the minimum.
+- **Attributed outlooks** (IPC/CH projections, FEWS NET, RCOFs) stay contextual and are never suppressed.
+
+### Watch rules (M7, `backend/app/services/watch.py`)
+The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, logic, thresholds and limitations.
+
+- **W-PRICE-01 v1.1.0, seasonal food-price anomaly.**
+  - Inputs: WFP market prices, food categories only (fuel and non-food items are excluded), one comparable series
+    per market × commodity × grade × price type × currency × unit.
+  - The country's latest month with prices must be within 120 days.
+  - Anomaly = 100 × (latest price / mean of the same calendar month in the previous 5 years − 1). At least 3 of
+    those 5 years are needed.
+  - The country median anomaly over all eligible food series that month stands in for the general food-price
+    movement (inflation and depreciation). It is not a CPI deflator.
+  - Item alert: anomaly ≥ 20% and ≥ 10 points above the country median. Warning: ≥ 50% and ≥ 20 points above.
+  - Country alert "broad food-price increase": median ≥ 20% (warning ≥ 50%) over at least 10 series.
+  - v1.0.0 compared each series with its own history only and included fuel. It flagged 632 alerts, mostly
+    general inflation. Its open alerts were retired when v1.1.0 was evaluated (367 alerts).
+- **W-TRADE-01 v1.0.0, concentrated, import-dependent staple.** Import dependence ≥ 50% and supplier HHI ≥ 2,500
+  in the same accepted runs (country, commodity, year). This is structural context, not a shock signal.
+- **W-RAIN-01 v1.0.0, widespread 3-month rainfall deficit.** The national rainfall summary must be eligible
+  (≥ 90% pixel coverage) and dated within 45 days. Watch when ≥ 30% of the area is below 75% of the
+  1989–2018 average; warning when ≥ 50%. It does not check whether the window falls in the cropping season.
+- **W-ASI-01 v1.0.0, cropland stress.** FAO ASIS season 1, latest dekad within 45 days. Watch when ASI ≥ 25% of
+  cropland in at least one admin-1 region; warning when ≥ 50%.
+- **W-FCST-01 v0.1.0.** Registered but inactive: no forecast source is acquired yet.
+- **Status.** All rules are experimental until evaluated. They prompt analyst review only and never trigger
+  automatically.
+- **Alerts.**
+  - One alert per rule version × geography × commodity × period.
+  - Re-evaluation updates the values but keeps the analyst's status and history.
+
+### Baseline sources (M6)
+- **WDI SP.POP.TOTL.** Mid-year population, in persons. The upstream key `population:<iso3>:<year>` links records
+  that share the same WPP origin.
+- **PIP.** Poverty headcount at the API's default line (US$3.00/day, 2021 PPP), stored as %, plus the Gini index
+  (0-100). Interpolated or extrapolated rows are stored as modelled estimates.
+- **JME.**
+  - Survey and modelled series use separate indicator ids and are never mixed.
+  - Only national totals are loaded, with their published 95% intervals.
+- **UNHCR.**
+  - Stocks are by country of asylum.
+  - Requests use `cf_type=ISO`, because UNHCR codes differ from ISO3.
+  - A "-" is stored as null with a reason; zeros are kept as values.
+- **Encoding.** Some ASIS country files (CMR, CAF, CIV, MAR) are Windows-1252, so the adapter falls back to that
+  encoding.
+
 ## Unit standardization (`backend/app/pipeline/units.py`)
 - Mass → per kg (G, KG, MT/TON, LB); volume → per L (ML, L, GALLON); counts kept per unit/head/bunch.
 - `"100 KG"` price 8600 → 86 per kg; the transformation text is stored on every observation.
@@ -102,6 +230,12 @@ A → official statistic; X → official (external organization, flagged); E →
 I → modelled estimate (`fao_imputed`); M → null value with reason. Former-boundary series (Sudan pre-2012,
 Ethiopia PDR) are kept out of current-boundary country series, with a `boundary_change` warning.
 
-## Defined, not yet implemented
-`ag_stress_exposure` (valid in-season area share), `population_exposure` (count-preserving, modelled).
-Their definitions, inputs and failure behaviour are in `backend/app/analytics/registry.py`.
+## Backlog (requirements not yet met)
+- **Raster ingestion** (CHIRPS v3, VHI, WorldPop) needs a GDAL/rasterio stack and raster tiles in the object
+  store.
+- **Advanced methods** each need their own data and validation:
+  - crop-yield prediction;
+  - corridor nowcasting;
+  - household targeting;
+  - causal simulation;
+  - new crisis-prediction models.

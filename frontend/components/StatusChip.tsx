@@ -11,7 +11,16 @@ export type StatusKind =
   | "eligibility"
   | "check"
   | "reporting"
-  | "brief";
+  | "brief"
+  | "review"
+  | "verification"
+  | "action"
+  | "decision"
+  | "publication"
+  | "flag"
+  | "severity"
+  | "alert"
+  | "question";
 
 // Glyph shapes differ per tone so the state never depends on colour alone.
 const GLYPH: Record<Tone, string> = {
@@ -33,7 +42,27 @@ const TONES: Record<StatusKind, Record<string, Tone>> = {
   check: { passed: "good", failed: "critical" },
   // Trade reporting: three distinct states (a reporting gap is not the same as data the Hub has not acquired).
   reporting: { reported: "good", gap: "serious", not_reported_to_comtrade: "serious", not_yet_acquired_by_hub: "neutral" },
-  brief: { draft: "warning", in_review: "warning", published: "good" },
+  // Brief workflow state (M5). Published and corrected are live releases; superseded is retired.
+  brief: {
+    draft: "warning",
+    in_review: "warning",
+    changes_requested: "serious",
+    approved: "good",
+    published: "good",
+    corrected: "good",
+    superseded: "neutral",
+  },
+  review: { pending: "warning", approved: "good", changes_requested: "serious", invalidated: "neutral" },
+  verification: { open: "warning", confirmed: "good", disputed: "serious", withdrawn: "neutral" },
+  action: { planned: "neutral", in_progress: "warning", done: "good", blocked: "critical", cancelled: "neutral" },
+  decision: { recorded: "good", revised: "warning", rescinded: "neutral" },
+  // A publication marked corrected/superseded has been replaced by a later release.
+  publication: { current: "good", corrected: "warning", superseded: "neutral" },
+  flag: { overdue: "critical", follow_up_due: "warning", blocking: "serious", non_blocking: "neutral" },
+  // Watch-rule alert severity (M7): both are analyst-review prompts, never published.
+  severity: { watch: "warning", warning: "serious" },
+  alert: { open: "warning", escalated: "serious", dismissed: "neutral", resolved: "good", retired: "neutral" },
+  question: { open: "warning", answered: "good", closed: "neutral" },
 };
 
 export function toneFor(kind: StatusKind, value: string): Tone {
