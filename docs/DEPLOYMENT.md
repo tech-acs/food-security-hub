@@ -31,6 +31,10 @@ left out (`backend/scripts/deploy/prod_dump.sh` lists them).
 3. Restore (replaces everything in the Render database's `public` schema):
    `FSH_TARGET_URL='<external URL>' sh backend/scripts/deploy/prod_restore.sh`
    The script refuses local targets. It restores only the application objects and a fresh `postgis` extension.
+   Observations are streamed from the local database in 468 batches (dataset × country), each in its own
+   connection with retries, because one long COPY dropped after 34 minutes on the first attempt. If it stops,
+   re-run with `FSH_RESUME=1` to continue from the last finished batch. On 2026-12-09 the full restore took
+   about 75 minutes from a workstation connection and ended with matching row counts (3,124,473).
 4. Copy the source snapshots so release lineage resolves (about 560 MB):
    - `tar -czf data/deploy/sources.tgz -C data/objects sources`
    - Set up SSH for `fsh-api` (an SSH key on your Render account), then upload with
