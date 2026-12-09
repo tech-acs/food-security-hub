@@ -9,7 +9,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="FSH_", env_file=str(REPO_ROOT / ".env"), extra="ignore")
+    # env_ignore_empty: a variable left blank in a hosting dashboard falls back to the default here.
+    model_config = SettingsConfigDict(env_prefix="FSH_", env_file=str(REPO_ROOT / ".env"), extra="ignore",
+                                      env_ignore_empty=True)
 
     env: str = "development"
     database_url: str = "postgresql+psycopg://fsh:fsh_dev_password@localhost:5434/fsh"

@@ -17,3 +17,11 @@ def test_cors_origins_and_preview_regex_from_environment(monkeypatch):
     import re
     assert re.match(s.cors_origin_regex, "https://food-security-hub-git-main-team.vercel.app")
     assert not re.match(s.cors_origin_regex, "https://evil.example.com")
+
+
+def test_blank_dashboard_values_fall_back_to_defaults(monkeypatch):
+    monkeypatch.setenv("FSH_CORS_ORIGINS", "")
+    monkeypatch.setenv("FSH_COMTRADE_API_KEY", "")
+    s = Settings()
+    assert s.cors_origins == ["http://localhost:3000", "http://127.0.0.1:3000"]
+    assert s.comtrade_api_key == ""
