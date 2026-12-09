@@ -1,0 +1,474 @@
+{
+  "design_date": "2026-12-01",
+  "status": "Proposed design; integrations are not deployed",
+  "architecture": "Six evidence modules and three shared decision workspaces",
+  "modules": [
+    {
+      "id": "M1",
+      "name": "Food security and nutrition",
+      "kind": "Evidence module",
+      "question": "Who is affected, how severe is the situation, and what nutrition and diet outcomes are documented?",
+      "reviewed": "P01 HungerMap; P02 FEWS NET; P03 DIEM; P04 IPC and CH; P07 FAOSTAT",
+      "additional": "A04 UNICEF JME and published national, DHS and MICS survey aggregates",
+      "analysis": "Show assessed acute severity, analysed populations, FIES and undernourishment trends, healthy-diet affordability and child nutrition as distinct measures. Retain the original assessment identity, population denominator, survey date and model status.",
+      "products": "Situation map; assessment timeline; nutrition and healthy-diet profile; source comparison.",
+      "minimum": "A dated, attributable assessment or statistical estimate with a known reporting domain. An expired assessment remains historical evidence. Food insecurity, malnutrition and population exposure are separate outcomes.",
+      "cadence": "Assessment release; survey round; annual or multi-year statistics.",
+      "pilot": "Baseline views in the pilot; subgroup nutrition analysis after data review."
+    },
+    {
+      "id": "M2",
+      "name": "Production and food availability",
+      "kind": "Evidence module",
+      "question": "How much food is produced or available, and where are crop or pastoral conditions deteriorating?",
+      "reviewed": "P02 FEWS NET; P03 DIEM; P05 GIEWS; P06 ASAP; P07 FAOSTAT; P09 ASIS; P10 WaPOR",
+      "additional": "A08 national agricultural statistics, crop estimates, livestock reports, verified stocks and crop calendars; A09 expert crop reports",
+      "analysis": "Combine production, area and yield histories with commodity balances, crop calendars, crop and pasture conditions, biomass and reported production constraints. Keep harvest estimates, remotely sensed conditions and annual balances identifiable.",
+      "products": "Commodity balance profile; production trend charts; crop and pasture bulletin; locations requiring verification.",
+      "minimum": "Comparable commodity, unit and crop year for supply calculations; valid in-season crop or pasture mask for spatial stress. Vegetation or water stress alone cannot establish crop loss, harvest yield or current grain stocks.",
+      "cadence": "Annual and crop-season statistics; dekadal environmental indicators; survey rounds.",
+      "pilot": "Production and food-balance baseline first; crop-specific yield modelling later."
+    },
+    {
+      "id": "M3",
+      "name": "Prices and affordability",
+      "kind": "Evidence module",
+      "question": "Where is food becoming more expensive, and what can households purchase with available resources?",
+      "reviewed": "P02 FEWS NET; P05 FPMA; P07 FAOSTAT; P08 IFPRI; P11 World Bank RTFP; P12 ECAStats and Price Watch",
+      "additional": "A06 poverty and social-protection context; A08 NSO CPI, matched wages, income or expenditure, programme transfers and central-bank exchange rates",
+      "analysis": "Compare like-for-like market prices, seasonality, food CPI and currency pressure. Calculate basket costs, wage-to-food or livestock-to-food terms of trade and transfer adequacy only where the required quantities and resources match the population, geography and period.",
+      "products": "Market price panel; price-pressure watch; purchasing-power analysis; monthly food-affordability review.",
+      "minimum": "Retain commodity grade, retail or wholesale status, currency and package size. Price-only evidence supports a price-pressure statement; affordability requires matched resource evidence. Show modelled RTFP estimates separately from reported prices.",
+      "cadence": "Monthly baseline; faster refresh only where source observations support it.",
+      "pilot": "One of the two complete pilot workflows."
+    },
+    {
+      "id": "M4",
+      "name": "Trade and supply chains",
+      "kind": "Evidence module",
+      "question": "Which food supplies depend on external sources, and where could trade or logistics disruptions matter?",
+      "reviewed": "P02 FEWS NET; P05 GIEWS; P07 FAOSTAT; P08 IFPRI",
+      "additional": "A01 UN Comtrade and WITS; A08 national customs, verified port or border reports, transport costs, stocks and trade-policy notices",
+      "analysis": "Map import origins, supplier concentration, intra-African trade and commodity-specific dependence. Compare reported and mirror trade transparently. Use stated quantities, prices and exchange rates for import-bill sensitivity scenarios. Add corridor performance only when direct operational evidence exists.",
+      "products": "Import exposure map; supplier concentration chart; regional supply and import-risk briefing; documented scenario table.",
+      "minimum": "Harmonize HS revisions, commodity units, valuation and reporting periods. Trade flows do not measure current warehouse stocks or real-time corridor conditions. Scenario assumptions must be explicit; causal effects require an appropriate evaluated model.",
+      "cadence": "Annual baseline; monthly where reporting is adequate; event-driven policy notices.",
+      "pilot": "Second complete pilot workflow; corridor tracking and detailed tariff scenarios later."
+    },
+    {
+      "id": "M5",
+      "name": "Climate and agricultural risks",
+      "kind": "Evidence module",
+      "question": "How do rainfall, heat, drought and agricultural water conditions affect the current production season?",
+      "reviewed": "P06 ASAP; P09 ASIS; P10 WaPOR; P02 FEWS NET contextual evidence",
+      "additional": "A02 CHIRPS and ERA5-Land; A03 C3S seasonal forecasts and national or regional outlooks; validated Water Hub services",
+      "analysis": "Calculate rainfall accumulation, anomalies and drought indicators against a consistent baseline. Interpret vegetation and water-productivity evidence within crop calendars and masks. Expose seasonal probabilities, initialization, lead time and demonstrated skill.",
+      "products": "Season monitoring maps; crop-area exposure; seasonal agricultural outlook; water-resilience diagnostics.",
+      "minimum": "Retain version, valid-pixel fraction, crop season and baseline. Validate forecast skill by location, season and lead. WaPOR rates and climate fluxes require period-aware unit conversion. Keep environmental hazard separate from food insecurity outcomes.",
+      "cadence": "Daily to dekadal monitoring; monthly seasonal forecasts; source-specific latency.",
+      "pilot": "Reuse selected validated monitoring products; expand forecasts after skill evaluation."
+    },
+    {
+      "id": "M6",
+      "name": "Livelihoods and vulnerability",
+      "kind": "Evidence module",
+      "question": "Which population groups have limited ability to absorb food-system shocks, and what support reaches them?",
+      "reviewed": "P02 FEWS NET livelihood zones; P03 DIEM; P07 FAOSTAT; P12 ECAStats",
+      "additional": "A04 household survey aggregates; A05 national population, UN WPP and WorldPop; A06 PIP and ASPIRE; A07 displacement and conflict; A08 programme records",
+      "analysis": "Describe household shocks, coping, poverty, livelihood dependence, displacement and social-protection coverage within the represented populations. Add gender, age, rural or urban and livelihood disaggregation where the sample and data permissions support it.",
+      "products": "Vulnerability profile; livelihood map; population exposure analysis; assistance-coverage and data-gap views.",
+      "minimum": "Preserve survey weights, uncertainty, sample universe and fieldwork dates. Reconcile population totals and avoid overlap between displacement sources. Spending and beneficiary counts document delivery; impact claims require an evaluation design.",
+      "cadence": "Survey rounds; programme reporting; displacement assessments; annual demographic estimates.",
+      "pilot": "National baseline and selected pilot aggregates; restricted microdata and local targeting later."
+    },
+    {
+      "id": "M7",
+      "name": "Early warning and outlooks",
+      "kind": "Shared decision workspace",
+      "question": "What is changing, what may happen next, and which signals warrant institutional review?",
+      "reviewed": "P01 HungerMap; P02 FEWS NET; P04 IPC and CH; P05 FPMA; P06 ASAP; P08 IFPRI; P09 ASIS; eligible outputs of M1 to M6",
+      "additional": "A03 climate outlooks; A07 relevant disruption context; A08 national early-warning and verification reports",
+      "analysis": "Present current conditions, published assessment projections and Hub monitoring signals in separate layers. Use documented thresholds, seasonal baselines, persistence and uncertainty to generate a review queue. Calibrate alert rules against historical cases and agreed costs of false and missed alerts.",
+      "products": "Watchlist; outlook timeline; analyst verification queue; reviewed early-warning bulletin.",
+      "minimum": "A signal must have a defined indicator, baseline, geographic footprint, evidence date and decision owner. Hub watch labels do not create an IPC or CH phase. Shared upstream observations do not count as independent corroboration.",
+      "cadence": "On accepted product updates; alert review cadence agreed with the institution.",
+      "pilot": "Simple transparent watch rules and published outlooks; predictive crisis models later."
+    },
+    {
+      "id": "M8",
+      "name": "Country and regional profiles",
+      "kind": "Shared decision workspace",
+      "question": "What is the overall evidence picture for a country or regional economic community?",
+      "reviewed": "Approved products derived from P01 to P12 through M1 to M7",
+      "additional": "A05 agreed population and geographic references; national boundaries and regional-membership tables",
+      "analysis": "Compose the existing products into a shared view with country, region, commodity, period and population filters. Show reference dates on every indicator. Build regional aggregates only from comparable definitions, denominators and periods.",
+      "products": "54 country profile shells; REC and commodity comparisons; maps and trend charts; downloadable evidence packs; coverage matrix.",
+      "minimum": "A profile may exist when some indicators are missing. Display availability, freshness and validation separately. Avoid double counting countries belonging to multiple RECs; preserve official assessed-population denominators.",
+      "cadence": "Refresh when an accepted underlying product changes.",
+      "pilot": "Common country structure across all 54; deeper operational detail in selected pilots."
+    },
+    {
+      "id": "M9",
+      "name": "Policy and action",
+      "kind": "Shared decision workspace",
+      "question": "What decision is needed, which options does the evidence support, and what happens after the review?",
+      "reviewed": "Reviewed evidence from all modules; ECAStats and national economic statistics where relevant",
+      "additional": "A08 policy instruments, programme delivery, fiscal data, costs, institutional responsibilities and local verification",
+      "analysis": "Define the decision, audience, owner and deadline; assemble required evidence; calculate statistics and charts in code; draft interpretations and options; review and publish a versioned product. Record the resulting decision, implementation milestones and follow-up evidence.",
+      "products": "Affordability review; regional import-risk briefing; policy brief; investment-screening note; action and decision register.",
+      "minimum": "Every numerical claim links to an evidence record. AI supports explanation, drafting and translation using the approved pack. Named reviewers clear institutional advice; programme completion is distinct from proven food-security impact.",
+      "cadence": "Decision calendar; monthly or seasonal briefs; event-specific review.",
+      "pilot": "Deterministic templates, review and action tracking first; AI-assisted drafting after traceability is reliable."
+    }
+  ],
+  "reviewed_source_mapping": [
+    {
+      "id": "P01",
+      "name": "WFP HungerMap LIVE",
+      "modules": [
+        "M1",
+        "M7"
+      ],
+      "role": "Context and assessment discovery. Current machine-readable feeds and full archive need confirmation."
+    },
+    {
+      "id": "P02",
+      "name": "FEWS NET",
+      "modules": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ],
+      "role": "Assessments, prices, livelihoods and trade. Preserve product-specific geography and validity."
+    },
+    {
+      "id": "P03",
+      "name": "FAO DIEM",
+      "modules": [
+        "M1",
+        "M2",
+        "M6"
+      ],
+      "role": "Survey evidence and agricultural constraints. Use permitted aggregates; handle microdata separately."
+    },
+    {
+      "id": "P04",
+      "name": "IPC and Cadre Harmonise",
+      "modules": [
+        "M1",
+        "M7"
+      ],
+      "role": "Attributed severity, populations and outlooks. Keep consensus identity and assessment validity."
+    },
+    {
+      "id": "P05",
+      "name": "FAO GIEWS and FPMA",
+      "modules": [
+        "M2",
+        "M3",
+        "M4",
+        "M7"
+      ],
+      "role": "Prices, anomalies and cereal balances. Test access and series freshness before automation."
+    },
+    {
+      "id": "P06",
+      "name": "JRC ASAP",
+      "modules": [
+        "M2",
+        "M5",
+        "M7"
+      ],
+      "role": "Crop and pasture conditions, rainfall and hotspot assessments. Preserve version breaks."
+    },
+    {
+      "id": "P07",
+      "name": "FAOSTAT",
+      "modules": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M6"
+      ],
+      "role": "Structural food-system baseline. Coverage and latest periods remain indicator-specific."
+    },
+    {
+      "id": "P08",
+      "name": "IFPRI Food Security Portal",
+      "modules": [
+        "M3",
+        "M4",
+        "M7"
+      ],
+      "role": "Global market and policy context. Keep live tools separate from legacy domestic-price products."
+    },
+    {
+      "id": "P09",
+      "name": "FAO ASIS",
+      "modules": [
+        "M2",
+        "M5",
+        "M7"
+      ],
+      "role": "Agricultural stress. Apply valid crop masks, season flags and index scaling."
+    },
+    {
+      "id": "P10",
+      "name": "FAO WaPOR",
+      "modules": [
+        "M2",
+        "M5"
+      ],
+      "role": "Water consumption and productivity. Preserve mapset, rate units, resolution and version."
+    },
+    {
+      "id": "P11",
+      "name": "World Bank RTFP",
+      "modules": [
+        "M3"
+      ],
+      "role": "Model-supported market-price series. Retain survey recency, confidence and imputation flags."
+    },
+    {
+      "id": "P12",
+      "name": "ECAStats and Price Watch",
+      "modules": [
+        "M3",
+        "M6"
+      ],
+      "role": "Institutional statistical integration. Confirm current source contracts and indicator freshness."
+    }
+  ],
+  "additional_source_groups": [
+    {
+      "id": "A01",
+      "name": "UN Comtrade and WITS",
+      "modules": "M4",
+      "contribution": "Monthly or annual bilateral trade; tariffs and trade indicators. Reporter coverage and lag vary. Confirm rights before raw-data republication. [A01a A01b]",
+      "priority": "Pilot annual trade first"
+    },
+    {
+      "id": "A02",
+      "name": "CHIRPS and ERA5-Land",
+      "modules": "M5",
+      "contribution": "Rainfall, temperature, soil moisture and land-surface context. Broad African geographic domain; test pixels and use one consistent version and baseline. [A02a A02b]",
+      "priority": "Pilot through reusable climate services"
+    },
+    {
+      "id": "A03",
+      "name": "C3S and regional outlooks",
+      "modules": "M5 M7",
+      "contribution": "Ensemble forecasts with matching hindcasts, plus national or REC expert interpretation. Global grid coverage does not establish local skill. [A03a A03b]",
+      "priority": "Published outlooks first; evaluated triggers later"
+    },
+    {
+      "id": "A04",
+      "name": "UNICEF JME and household surveys",
+      "modules": "M1 M6",
+      "contribution": "Child nutrition and subgroup context. JME separates modelled trends from survey-based records; DHS and MICS access depends on the product. [A04a A04b]",
+      "priority": "Published aggregates in the pilot"
+    },
+    {
+      "id": "A05",
+      "name": "National population UN WPP WorldPop",
+      "modules": "M6 M8",
+      "contribution": "National denominators and modelled spatial exposure. Match revision, reference date, age group and units; identify projections explicitly. [A05a A05b]",
+      "priority": "National totals first; spatial pilot later"
+    },
+    {
+      "id": "A06",
+      "name": "World Bank PIP and ASPIRE",
+      "modules": "M3 M6 M9",
+      "contribution": "Poverty and inequality, assistance coverage and adequacy. Preserve PPP basis and survey year. These are structural benchmarks, not live payment records. [A06a A06b]",
+      "priority": "Poverty baseline; deeper programme analysis later"
+    },
+    {
+      "id": "A07",
+      "name": "UNHCR IOM DTM and UCDP",
+      "modules": "M6 M7",
+      "contribution": "Displacement and organized-violence context. Population concepts, assessment footprints and provisional event releases differ. DTM API v3 requires credentials. [A07a A07b A07c]",
+      "priority": "Selected pilot need only"
+    },
+    {
+      "id": "A08",
+      "name": "National statistics and ministry systems",
+      "modules": "M1 to M6 M9",
+      "contribution": "CPI, household resources, crop estimates, customs, stocks, budgets, transfers and decision follow-up. Source agreements and validation are country-specific. [I02]",
+      "priority": "Essential partnership work"
+    },
+    {
+      "id": "A09",
+      "name": "GEOGLAM and local crop experts",
+      "modules": "M2 M5 M7",
+      "contribution": "Expert crop-condition reports for monitored crops and countries. Agree structured access before automated extraction; preserve shared input lineage. [A09]",
+      "priority": "Analyst evidence in the pilot"
+    }
+  ],
+  "references": [
+    {
+      "id": "I01",
+      "title": "ECA mandate and functions",
+      "url": "https://www.uneca.org/about-us"
+    },
+    {
+      "id": "I02",
+      "title": "African Centre for Statistics",
+      "url": "https://www.uneca.org/our-work/data-and-statistics"
+    },
+    {
+      "id": "I03",
+      "title": "ECA Regional Integration and Trade",
+      "url": "https://www.uneca.org/our-work/regional-integration-and-trade"
+    },
+    {
+      "id": "P01",
+      "title": "WFP HungerMap LIVE",
+      "url": "https://hungermap.wfp.org/"
+    },
+    {
+      "id": "P02",
+      "title": "FEWS NET data",
+      "url": "https://fews.net/data/acute-food-insecurity"
+    },
+    {
+      "id": "P03",
+      "title": "FAO DIEM microdata collection",
+      "url": "https://microdata.fao.org/index.php/catalog/Emergencies-Monitoring-Surveys"
+    },
+    {
+      "id": "P04",
+      "title": "IPC and CH dashboard",
+      "url": "https://www.ipcinfo.org/ipcinfo-website/ipc-dashboard/en/"
+    },
+    {
+      "id": "P05",
+      "title": "FAO GIEWS and FPMA",
+      "url": "https://www.fao.org/giews/food-prices/home/en/"
+    },
+    {
+      "id": "P06",
+      "title": "JRC ASAP",
+      "url": "https://agricultural-production-hotspots.ec.europa.eu/"
+    },
+    {
+      "id": "P07",
+      "title": "FAOSTAT",
+      "url": "https://www.fao.org/faostat/en/"
+    },
+    {
+      "id": "P08",
+      "title": "IFPRI Food Security Portal",
+      "url": "https://www.foodsecurityportal.org/"
+    },
+    {
+      "id": "P09",
+      "title": "FAO ASIS",
+      "url": "https://www.fao.org/giews/earthobservation/"
+    },
+    {
+      "id": "P10",
+      "title": "FAO WaPOR data",
+      "url": "https://www.fao.org/in-action/remote-sensing-for-water-productivity/wapor-data/"
+    },
+    {
+      "id": "P11",
+      "title": "World Bank Real Time Food Prices",
+      "url": "https://microdata.worldbank.org/index.php/catalog/4483"
+    },
+    {
+      "id": "P12",
+      "title": "ECAStats",
+      "url": "https://ecastats.uneca.org/data/"
+    },
+    {
+      "id": "A01a",
+      "title": "UN Comtrade API and data dimensions",
+      "url": "https://comtrade.un.org/en/api-docs"
+    },
+    {
+      "id": "A01b",
+      "title": "WITS API and tariff data",
+      "url": "https://wits.worldbank.org/witsapiintro.aspx"
+    },
+    {
+      "id": "A01c",
+      "title": "UN Comtrade usage agreement",
+      "url": "https://comtrade.un.org/en/license-agreement"
+    },
+    {
+      "id": "A02a",
+      "title": "CHIRPS version 3",
+      "url": "https://www.chc.ucsb.edu/data/chirps3"
+    },
+    {
+      "id": "A02b",
+      "title": "ERA5-Land catalogue",
+      "url": "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land?tab=overview"
+    },
+    {
+      "id": "A03a",
+      "title": "C3S seasonal monthly forecasts",
+      "url": "https://cds.climate.copernicus.eu/datasets/seasonal-monthly-single-levels?tab=overview"
+    },
+    {
+      "id": "A03b",
+      "title": "ICPAC seasonal forecast products",
+      "url": "https://www.icpac.net/seasonal-forecast/"
+    },
+    {
+      "id": "A04a",
+      "title": "UNICEF Joint Malnutrition Estimates",
+      "url": "https://data.unicef.org/resources/dataset/malnutrition-data/"
+    },
+    {
+      "id": "A04b",
+      "title": "DHS aggregate indicator API",
+      "url": "https://api.dhsprogram.com/"
+    },
+    {
+      "id": "A05a",
+      "title": "UN World Population Prospects",
+      "url": "https://population.un.org/wpp"
+    },
+    {
+      "id": "A05b",
+      "title": "WorldPop population products",
+      "url": "https://hub.worldpop.org/project/categories?id=3"
+    },
+    {
+      "id": "A06a",
+      "title": "World Bank Poverty and Inequality Platform",
+      "url": "https://pip.worldbank.org/about"
+    },
+    {
+      "id": "A06b",
+      "title": "ASPIRE data and methodology",
+      "url": "https://www.worldbank.org/en/data/datatopics/aspire/documentation"
+    },
+    {
+      "id": "A07a",
+      "title": "UNHCR population methodology",
+      "url": "https://www.unhcr.org/refugee-statistics/methodology"
+    },
+    {
+      "id": "A07b",
+      "title": "IOM DTM API",
+      "url": "https://dtm.iom.int/data-and-analysis/dtm-api"
+    },
+    {
+      "id": "A07c",
+      "title": "UCDP datasets and methods",
+      "url": "https://ucdp.uu.se/downloads/"
+    },
+    {
+      "id": "A09",
+      "title": "GEOGLAM Crop Monitor archive",
+      "url": "https://www.cropmonitor.org/data-archive"
+    }
+  ]
+}

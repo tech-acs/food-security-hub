@@ -16,7 +16,7 @@ data/backups/
 *.log
 # Source inputs that are not ours to redistribute in git
 Food_Security_Hub_Design_Package.zip
-data/
+/data/
 # Raw input documents kept local (public repository); registry JSON and diagrams are committed
 Food_Security_Hub_Implementation_Prompt.txt
 docs/design-package/*.docx
