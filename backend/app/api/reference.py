@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.analytics.registry import PRODUCTS
 from app.db import get_db
-from app.models import Country, Dataset, Indicator, Module, Observation, Rec, RecMembership
+from app.models import Country, Dataset, Indicator, IngestionRun, Module, Observation, Rec, RecMembership
 from app.registry.indicators import INDICATOR_SOURCES
 from app.security import PUBLIC as PUBLIC_VIEW, Principal, current_principal
 from app.services.status import freshness
@@ -109,9 +109,17 @@ def _coverage_query(db: Session, iso3_list: list[str], p: Principal) -> dict[str
     return out
 
 
-def _indicator_rows(db: Session, cov: dict[str, dict]) -> list[dict]:
+def _latest_runs(db: Session, iso3: str) -> dict[str, IngestionRun]:
+    """Most recent ingestion run per dataset for this country or for an all-Africa scope."""
+    rows = db.scalars(select(IngestionRun).where(IngestionRun.scope.in_((iso3, "AFRICA")))
+                      .order_by(IngestionRun.started_at)).all()
+    return {r.dataset_id: r for r in rows}
+
+
+def _indicator_rows(db: Session, cov: dict[str, dict], iso3: str | None = None) -> list[dict]:
     inds = db.scalars(select(Indicator)).all()
     datasets = {d.id: d for d in db.scalars(select(Dataset))}
+    runs = _latest_runs(db, iso3) if iso3 else {}
     rows = []
     for i in inds:
         c = cov.get(i.id)
@@ -123,8 +131,16 @@ def _indicator_rows(db: Session, cov: dict[str, dict]) -> list[dict]:
                          "freshness": freshness(c["last"], i.stale_after_days, i.expire_after_days),
                          "markets": c["markets"], "commodities": c["commodities"], "datasets": c["datasets"]})
         else:
-            reasons = [f"{d.id}: {d.adapter_status}" + (f" ({d.blocked_reason})" if d.blocked_reason else "")
-                       for d in expected]
+            reasons = []
+            for d in expected:
+                r = runs.get(d.id)
+                if r is not None and r.status in ("unavailable", "failed", "quarantined"):
+                    reasons.append(f"{d.id}: last acquisition {r.status} ({(r.error or '')[:160]})")
+                elif r is not None and r.status in ("succeeded", "no_change"):
+                    reasons.append(f"{d.id}: acquired, but the provider published no value for this country")
+                else:
+                    reasons.append(f"{d.id}: {d.adapter_status}" + (f" ({d.blocked_reason})" if d.blocked_reason else
+                                                                    "; not yet acquired for this country"))
             rows.append({"indicator_id": i.id, "indicator_name": i.name, "module_id": i.module_id,
                          "availability": "missing", "observations": 0, "reference_period": None,
                          "freshness": "unknown",
@@ -142,7 +158,7 @@ def country_profile(iso3: str, db: Session = Depends(get_db), p: Principal = Dep
     cov = _coverage(db, [c.iso3], p).get(c.iso3, {})
     return {"country": {"iso3": c.iso3, "name_en": c.name_en, "name_fr": c.name_fr, "eca_subregion": c.eca_subregion,
                         "is_island": c.is_island, "recs": sorted(_rec_map(db, date.today()).get(c.iso3, []))},
-            "indicators": _indicator_rows(db, cov)}
+            "indicators": _indicator_rows(db, cov, c.iso3)}
 
 
 @router.get("/recs")

@@ -19,7 +19,8 @@ class DecisionQuestion(Base):
     geography: Mapped[dict] = mapped_column(JSONType)  # {iso3:[...]} or {rec:...}
     period: Mapped[dict] = mapped_column(JSONType)
     evidence_requirements: Mapped[list] = mapped_column(JSONType, default=list)
-    status: Mapped[str] = mapped_column(String(20), default="open")
+    status: Mapped[str] = mapped_column(String(20), default="open")  # open|answered|closed
+    history: Mapped[list] = mapped_column(JSONType, default=list)
     created_at: Mapped[datetime] = created_at()
 
 
@@ -52,9 +53,12 @@ class Brief(Base):
     audience: Mapped[str | None] = mapped_column(String(200))
     geography: Mapped[dict] = mapped_column(JSONType)
     period: Mapped[dict] = mapped_column(JSONType)
+    # draft | in_review | changes_requested | approved | published | superseded | corrected (see services/review.py)
     state: Mapped[str] = mapped_column(String(30), default="draft")
     current_version: Mapped[int] = mapped_column(Integer, default=1)
     published_version: Mapped[int | None] = mapped_column(Integer)
+    review_stages: Mapped[list] = mapped_column(JSONType, default=lambda: ["technical"])
+    superseded_by_id: Mapped[str | None] = mapped_column(String(64))
     created_by: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -74,6 +78,9 @@ class BriefVersion(Base):
     content_hash: Mapped[str] = mapped_column(String(64))
     generation: Mapped[dict | None] = mapped_column(JSONType)  # AI provenance or 'deterministic template'
     claim_check: Mapped[dict | None] = mapped_column(JSONType)
+    edit_kind: Mapped[str] = mapped_column(String(20), default="generated")  # generated|manual_edit|redraft|correction
+    parent_version: Mapped[int | None] = mapped_column(Integer)
+    changed_sections: Mapped[list] = mapped_column(JSONType, default=list)
     created_by: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at()
     note: Mapped[str | None] = mapped_column(Text)
@@ -92,6 +99,8 @@ class ReviewItem(Base):
     status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|approved|changes_requested|invalidated
     reviewer_id: Mapped[str | None] = mapped_column(String(64))
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # approval carried from an identical section of the previous version (never from an automated check)
+    carried_forward_from: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at()
 
 
@@ -114,7 +123,8 @@ class Publication(Base):
     content_hash: Mapped[str] = mapped_column(String(64))
     published_by: Mapped[str] = mapped_column(String(64))
     published_at: Mapped[datetime] = created_at()
-    kind: Mapped[str] = mapped_column(String(20), default="original")  # original|correction|supersession
+    kind: Mapped[str] = mapped_column(String(20), default="original")  # original|correction|update
+    status: Mapped[str] = mapped_column(String(20), default="current")  # current|corrected|superseded|withdrawn
     supersedes_id: Mapped[str | None] = mapped_column(String(64))
     note: Mapped[str | None] = mapped_column(Text)
     artifacts: Mapped[dict] = mapped_column(JSONType, default=dict)  # format -> object key + checksum
@@ -128,6 +138,8 @@ class DecisionRecord(Base):
     decided_by_institution: Mapped[str] = mapped_column(String(200))
     decision_date: Mapped[date] = mapped_column(Date)
     summary: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="recorded")  # recorded|revised|rescinded
+    history: Mapped[list] = mapped_column(JSONType, default=list)
     recorded_by: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at()
 
@@ -146,3 +158,58 @@ class ActionItem(Base):
     history: Mapped[list] = mapped_column(JSONType, default=list)
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class VerificationRequest(Base):
+    """A request to a data owner (e.g. a national statistical office) to verify values used in a brief.
+    The Hub records the request and response; it never sends external communications by itself."""
+
+    __tablename__ = "verification_requests"
+    id: Mapped[str] = pk()
+    brief_id: Mapped[str | None] = mapped_column(ForeignKey("briefs.id"), index=True)
+    claim_ids: Mapped[list] = mapped_column(JSONType, default=list)
+    observation_ids: Mapped[list] = mapped_column(JSONType, default=list)
+    addressed_to: Mapped[str] = mapped_column(String(200))  # institution
+    contact: Mapped[str | None] = mapped_column(String(200))
+    question: Mapped[str] = mapped_column(Text)
+    blocking: Mapped[bool] = mapped_column(default=True)  # an open blocking request prevents publication
+    due_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="open")  # open|confirmed|disputed|withdrawn
+    response: Mapped[str | None] = mapped_column(Text)
+    responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    history: Mapped[list] = mapped_column(JSONType, default=list)
+    created_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = created_at()
+
+
+class WatchAlert(Base):
+    """An analyst-review prompt produced by a documented watch rule (M7). Never a published alert by itself.
+
+    One row per rule version x geography x commodity x period (`alert_key`); re-evaluation updates the values
+    and keeps the analyst's review status and history."""
+
+    __tablename__ = "watch_alerts"
+    id: Mapped[str] = pk()
+    alert_key: Mapped[str] = mapped_column(String(64), unique=True)
+    rule_id: Mapped[str] = mapped_column(String(40), index=True)
+    rule_version: Mapped[str] = mapped_column(String(20))
+    rule_status: Mapped[str] = mapped_column(String(20))  # experimental | evaluated
+    module_id: Mapped[str] = mapped_column(String(4))
+    iso3: Mapped[str] = mapped_column(String(3), index=True)
+    geography_label: Mapped[str | None] = mapped_column(Text)
+    commodity_id: Mapped[str | None] = mapped_column(String(64))
+    period_start: Mapped[date] = mapped_column(Date)
+    period_end: Mapped[date] = mapped_column(Date)
+    severity: Mapped[str] = mapped_column(String(20), default="watch")  # watch | warning (rule-defined bands)
+    summary: Mapped[str] = mapped_column(Text)
+    values: Mapped[dict] = mapped_column(JSONType, default=dict)
+    evidence: Mapped[dict] = mapped_column(JSONType, default=dict)  # observation_ids, run_ids, sources
+    trigger_mode: Mapped[str] = mapped_column(String(20), default="analyst_review")
+    automated_trigger_allowed: Mapped[bool] = mapped_column(default=False)
+    status: Mapped[str] = mapped_column(String(20), default="open")  # open|dismissed|escalated|resolved
+    review_note: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[str | None] = mapped_column(String(64))
+    linked_question_id: Mapped[str | None] = mapped_column(String(64))
+    history: Mapped[list] = mapped_column(JSONType, default=list)
+    first_seen_at: Mapped[datetime] = created_at()
+    last_evaluated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -67,21 +67,37 @@ PRODUCTS: dict[str, dict] = {
         failure_behaviour="Missing or incompatible inputs listed; no scenario value produced.",
     ),
     "ag_stress_exposure": dict(
-        module_id="M5", version="1.0.0", implemented=False,
+        module_id="M5", version="1.0.0", implemented=True, input_status="no operational raster input",
         question="What share of valid in-season agricultural area is under stress?",
-        required_inputs=["stress raster", "crop mask", "season flag", "threshold"],
-        method="affected valid in-season area / total valid in-season area x 100.",
+        required_inputs=["stress raster (e.g. VHI)", "crop or pasture mask", "season window", "threshold",
+                         "cell areas"],
+        method="100 x affected valid in-season agricultural area / total valid in-season agricultural area "
+               "(area weighted; app.analytics.exposure.agricultural_stress_exposure).",
         units="percent of valid area", geography="admin area", period="dekadal",
-        uncertainty="Valid-pixel fraction reported; below minimum coverage -> ineligible.",
-        failure_behaviour="Ineligible when valid-area fraction is below the configured minimum.",
+        uncertainty="Valid-area fraction reported; below the minimum (default 80%) the product is ineligible.",
+        failure_behaviour="Ineligible when the valid-area fraction is below the configured minimum; coverage is "
+                          "reported, the percentage is not. Raster reading needs a GDAL/rasterio stack (backlog); "
+                          "FAO ASIS publishes the equivalent ASI per admin 1, used as attributed evidence.",
     ),
     "population_exposure": dict(
-        module_id="M6", version="1.0.0", implemented=False,
+        module_id="M6", version="1.0.0", implemented=True, input_status="no operational raster input",
         question="How many people live within a documented hazard footprint?",
-        required_inputs=["dated population-count raster", "hazard footprint"],
-        method="Count-preserving aggregation of population within the footprint; labelled modelled exposure.",
+        required_inputs=["dated population-count raster (persons per cell)", "hazard footprint as cell overlap fraction"],
+        method="sum(count x fractional overlap) over valid cells; count preserving; labelled modelled exposure "
+               "(app.analytics.exposure.population_exposure).",
         units="persons (modelled)", geography="admin area", period="event or season",
         uncertainty="Modelled estimate; never substituted into an official assessment denominator.",
-        failure_behaviour="Ineligible without a dated count surface or documented footprint.",
+        failure_behaviour="Ineligible for density surfaces, population dates too far from the hazard year, "
+                          "misaligned grids or insufficient valid cells.",
+    ),
+    "rainfall_anomaly_summary": dict(
+        module_id="M5", version="1.0.0", implemented=True,
+        question="How does recent rainfall across a country compare with the 1989-2018 average?",
+        required_inputs=["1- or 3-month rainfall anomaly per admin unit (CHIRPS via WFP)", "admin unit pixel counts"],
+        method="pixel-weighted mean anomaly over admin units; area share below 75% (deficit) and above 125% "
+               "(surplus) of average.",
+        units="% of 1989-2018 average", geography="country", period="dekadal",
+        uncertainty="CHIRPS is a satellite-station blend; preliminary dekads are flagged and later revised.",
+        failure_behaviour="Ineligible when units with values cover < 90% of the country's pixels.",
     ),
 }

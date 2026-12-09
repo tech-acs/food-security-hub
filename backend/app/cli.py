@@ -39,8 +39,21 @@ def main(argv=None) -> int:
     cu.add_argument("--force", action="store_true", help="allow outside development")
     sub.add_parser("status")
     sub.add_parser("docs-matrix", help="regenerate docs/SOURCE_ACCESS_MATRIX.md from the database")
+    we = sub.add_parser("watch-evaluate", help="evaluate documented watch rules into the analyst review queue")
+    we.add_argument("--rule", action="append", help="rule id (default: all active rules)")
+    we.add_argument("--country", action="append", help="ISO3 (default: all 54)")
     a = p.parse_args(argv)
 
+    if a.cmd == "watch-evaluate":
+        from app.registry.countries import ISO3
+        from app.services import watch
+        rules = a.rule or [r for r, d in watch.RULES.items() if not d.get("inactive_reason")]
+        t0 = time.perf_counter()
+        with session_scope() as s:
+            stats = watch.evaluate(s, rules, [c.upper() for c in a.country] if a.country else sorted(ISO3))
+        stats["seconds"] = round(time.perf_counter() - t0, 1)
+        print(json.dumps(stats))
+        return 0
     if a.cmd == "seed":
         with session_scope() as s:
             print(json.dumps(seed_reference(s)))

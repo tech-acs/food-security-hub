@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select, text
 
 from app import __version__
-from app.api import evidence, operations, reference, workflows
+from app.api import early_warning, evidence, operations, publishing, reference, workflows
 from app.config import get_settings
 from app.db import session_scope
 from app.models import Dataset, IngestionRun
@@ -17,11 +17,14 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 app = FastAPI(title="ECA Food Security Hub API", version=__version__,
               description="Evidence modules M1-M6 and decision workspaces M7-M9 on one evidence foundation.")
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=True,
-                   allow_methods=["*"], allow_headers=["*"])
+                   allow_methods=["*"], allow_headers=["*"],
+                   expose_headers=["Content-Disposition", "X-Content-SHA256"])
 app.include_router(reference.router)
 app.include_router(evidence.router)
 app.include_router(operations.router)
 app.include_router(workflows.router)
+app.include_router(publishing.router)
+app.include_router(early_warning.router)
 
 
 @app.get("/health", tags=["operations"])

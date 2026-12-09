@@ -1,0 +1,302 @@
+"""Brief exports (HTML, PDF, DOCX, JSON, CSV) rendered from one document model.
+
+`build_document` assembles a single dict from a brief version, its frozen evidence pack, its human review record
+and (when published) its publication. Every format renders from that same dict, so the content of the outputs
+cannot drift apart. Exports always carry sources, units, reference periods, assumptions, uncertainty notes and
+review status.
+
+Redistribution: claim values are Hub calculations and are always exported. A raw source value appears in the
+public CSV/JSON only when the dataset's reuse terms permit redistribution (`attribution` or `open`); otherwise it
+is withheld with the reason, while its provenance (dataset, release, checksum) is still listed.
+"""
+import csv
+import html
+import io
+import json
+import re
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.models import Brief, BriefVersion, EvidencePack, Publication, User
+from app.services.review import items_for
+
+REDISTRIBUTABLE = {"attribution", "open"}
+FORMATS = {"html": (".html", "text/html; charset=utf-8"), "pdf": (".pdf", "application/pdf"),
+           "docx": (".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+           "json": (".json", "application/json"), "csv": (".csv", "text/csv; charset=utf-8")}
+CLAIM_REF = re.compile(r"\s?\[(c\d+)\]")
+
+
+def _names(s: Session, ids: set) -> dict:
+    ids = {i for i in ids if i}
+    return {u.id: u.name for u in s.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
+
+
+def build_document(s: Session, b: Brief, v: BriefVersion, *, publication: Publication | None = None,
+                   audience_scope: str = "internal", can_access_restricted: bool = False) -> dict:
+    pack = s.get(EvidencePack, v.evidence_pack_id)
+    snap = pack.snapshot
+    runs = {r["run_id"]: r for r in snap["runs"]}
+    items = items_for(s, b, v.version)
+    names = _names(s, {i.reviewer_id for i in items} | {v.created_by, publication.published_by if publication else None})
+    evidence, seen = [], set()
+    for c in v.claims:
+        for ref in c["refs"]:
+            run = runs[ref["run_id"]]
+            for inp in run["inputs"]:
+                if (c["id"], inp["observation_id"]) in seen:
+                    continue
+                seen.add((c["id"], inp["observation_id"]))
+                src = inp["source"]
+                withheld = None
+                if inp["restricted"] and not (audience_scope == "internal" and can_access_restricted):
+                    withheld = "restricted record"
+                elif audience_scope == "public" and src.get("redistribution") not in REDISTRIBUTABLE:
+                    withheld = f"redistribution not confirmed for this source ({src.get('redistribution') or 'unknown'})"
+                evidence.append({
+                    "claim_id": c["id"], "claim_value": c["value"], "claim_unit": c["unit"], "run_id": run["run_id"],
+                    "product_id": run["product_id"], "product_version": run["product_version"], "method": run["method"],
+                    "observation_id": inp["observation_id"], "role": inp["role"], "indicator_id": inp["indicator_id"],
+                    "iso3": inp["iso3"], "period_start": inp["period_start"], "period_end": inp["period_end"],
+                    "value_used": None if withheld else inp["value_used"], "unit": inp["unit"],
+                    "original_value": None if withheld else inp["original_value"],
+                    "original_unit": inp["original_unit"], "evidence_type": inp["evidence_type"],
+                    "quality_flags": ";".join(inp["quality_flags"] or []), "value_withheld_reason": withheld,
+                    "provider": src["provider"], "platform": src["platform"], "dataset_id": src["dataset_id"],
+                    "dataset_name": src["dataset_name"], "release_label": src["release_label"],
+                    "retrieved_at": src["retrieved_at"], "checksum_sha256": src["checksum_sha256"],
+                    "source_url": src["source_url"], "licence": src["license"], "redistribution": src["redistribution"],
+                })
+    review = [{"stage": i.stage, "section": i.target, "status": i.status,
+               "reviewer": names.get(i.reviewer_id, i.reviewer_id), "responded_at": i.responded_at.isoformat()
+               if i.responded_at else None, "carried_forward": bool(i.carried_forward_from)} for i in items]
+    return {
+        "brief_id": b.id, "title": b.title, "workflow": b.workflow, "audience": b.audience,
+        "geography": b.geography, "period": b.period, "version": v.version, "content_hash": v.content_hash,
+        "status": {"brief_state": b.state, "published": publication is not None,
+                   "publication": {"id": publication.id, "kind": publication.kind, "note": publication.note,
+                                   "published_at": (publication.published_at or datetime.now(UTC)).isoformat(),
+                                   "published_by": names.get(publication.published_by, publication.published_by)}
+                   if publication else None,
+                   "draft_notice": None if publication else "DRAFT - not reviewed for publication; not for circulation",
+                   "human_review": review,
+                   "automated_check": {"passed": (v.claim_check or {}).get("passed"),
+                                       "problems": (v.claim_check or {}).get("problems", []),
+                                       "note": "Automated checks never complete human review."}},
+        "evidence_pack": {"id": pack.id, "snapshot_hash": pack.snapshot_hash, "frozen_at": pack.frozen_at.isoformat()
+                          if pack.frozen_at else None},
+        "generation": v.generation, "sections": v.sections, "assumptions": v.assumptions,
+        "claims": [{"id": c["id"], "value": c["value"], "unit": c["unit"], "label": c.get("label"),
+                    "refs": c["refs"]} for c in v.claims],
+        "evidence": evidence, "audience_scope": audience_scope,
+        "generated_at": datetime.now(UTC).isoformat(),
+    }
+
+
+# ------------------------------------------------------------------ renderers
+def _status_lines(doc: dict) -> list[str]:
+    st = doc["status"]
+    lines = []
+    if st["draft_notice"]:
+        lines.append(st["draft_notice"])
+    if st["publication"]:
+        p = st["publication"]
+        lines.append(f"Published version {doc['version']} ({p['kind']}) on {p['published_at'][:10]} by {p['published_by']}.")
+        if p["note"]:
+            lines.append(f"Notice: {p['note']}")
+    approved = [r for r in st["human_review"] if r["status"] == "approved"]
+    lines.append(f"Human review: {len(approved)} of {len(st['human_review'])} items approved "
+                 f"({', '.join(sorted({r['stage'] for r in st['human_review']})) or 'no stages'}).")
+    lines.append(f"Automated claim check: {'passed' if st['automated_check']['passed'] else 'FAILED'} "
+                 f"(automated checks never complete human review).")
+    lines.append(f"Evidence pack {doc['evidence_pack']['id']} (SHA-256 {doc['evidence_pack']['snapshot_hash']}); "
+                 f"content hash {doc['content_hash']}.")
+    return lines
+
+
+def _claim_rows(doc: dict) -> list[list[str]]:
+    first = {}
+    for e in doc["evidence"]:
+        first.setdefault(e["claim_id"], e)
+    rows = []
+    for c in doc["claims"]:
+        e = first.get(c["id"], {})
+        rows.append([c["id"], f"{c['value']}", c["unit"] or "", e.get("product_id", ""),
+                     f"{e.get('period_start', '')[:10]} to {e.get('period_end', '')[:10]}", e.get("dataset_name", ""),
+                     e.get("release_label") or ""])
+    return rows
+
+
+CLAIM_HEAD = ["Claim", "Value", "Unit", "Product", "Input period", "Source dataset", "Release"]
+
+
+def render_html(doc: dict) -> bytes:
+    e = html.escape
+
+    def body(text: str) -> str:
+        out = []
+        for line in text.splitlines():
+            line = e(line)
+            line = CLAIM_REF.sub(lambda m: f' <sup><a href="#{m.group(1)}">[{m.group(1)}]</a></sup>', line)
+            out.append(f"<p>{line}</p>")
+        return "\n".join(out)
+
+    banner = "".join(f"<p class='status'>{e(x)}</p>" for x in _status_lines(doc))
+    sections = "".join(f"<section><h2>{e(sec['heading'])}</h2>{body(sec['body'])}</section>" for sec in doc["sections"])
+    rows = "".join("<tr id='{0}'>{1}</tr>".format(e(r[0]), "".join(f"<td>{e(x)}</td>" for x in r)) for r in _claim_rows(doc))
+    head = "".join(f"<th scope='col'>{e(h)}</th>" for h in CLAIM_HEAD)
+    review = "".join(f"<tr><td>{e(r['stage'])}</td><td>{e(r['section'])}</td><td>{e(r['status'])}</td>"
+                     f"<td>{e(r['reviewer'] or '')}</td><td>{e((r['responded_at'] or '')[:10])}</td></tr>"
+                     for r in doc["status"]["human_review"])
+    page = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(doc['title'])}</title>
+<style>
+body{{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1b2433;max-width:820px;margin:2rem auto;padding:0 1rem;line-height:1.55}}
+h1{{color:#12305a;font-size:1.6rem;margin-bottom:.25rem}} h2{{color:#12305a;font-size:1.15rem;border-bottom:2px solid #00939a;padding-bottom:.2rem;margin-top:1.8rem}}
+.status{{background:#eef6f7;border-left:4px solid #00939a;margin:.2rem 0;padding:.35rem .6rem;font-size:.9rem}}
+table{{border-collapse:collapse;width:100%;font-size:.85rem}} th,td{{border:1px solid #c9d3df;padding:.3rem .45rem;text-align:left;vertical-align:top}}
+th{{background:#12305a;color:#fff}} sup a{{color:#2a5caa;text-decoration:none}} .meta{{color:#4a5a70;font-size:.9rem}}
+</style></head><body>
+<header><h1>{e(doc['title'])}</h1>
+<p class="meta">Audience: {e(doc['audience'] or 'not specified')} | Version {doc['version']} | Workflow: {e(doc['workflow'])}</p>
+{banner}</header>
+<main>{sections}
+<section><h2>Evidence for each claim</h2><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>
+<p class="meta">Full input records, provenance and reuse terms are in the CSV and JSON exports of this version.</p></section>
+<section><h2>Review record</h2><table><thead><tr><th scope="col">Stage</th><th scope="col">Section</th><th scope="col">Status</th>
+<th scope="col">Reviewer</th><th scope="col">Date</th></tr></thead><tbody>{review}</tbody></table></section>
+</main></body></html>"""
+    return page.encode("utf-8")
+
+
+_LATIN1 = str.maketrans({"–": "-", "—": "-", "‘": "'", "’": "'", "“": '"', "”": '"',
+                         "…": "...", "≥": ">=", "≤": "<=", "→": "->", " ": " ", "•": "-"})
+
+
+def render_pdf(doc: dict) -> bytes:
+    from fpdf import FPDF
+    from fpdf.enums import XPos, YPos
+
+    pdf = FPDF(format="A4")
+    pdf.set_auto_page_break(True, margin=15)
+    pdf.set_title(doc["title"])
+    pdf.set_creation_date(datetime.fromisoformat(doc["generated_at"]))
+    font_path = get_settings().pdf_font_path
+    if font_path:
+        pdf.add_font("Body", "", font_path)
+        pdf.add_font("Body", "B", font_path)
+        family, clean = "Body", (lambda t: t)
+    else:
+        family = "Helvetica"
+
+        def clean(t: str) -> str:
+            return str(t).translate(_LATIN1).encode("latin-1", "replace").decode("latin-1")
+
+    pdf.add_page()
+    w = pdf.epw
+
+    def para(text, size=10, style="", color=(27, 36, 51)):
+        pdf.set_font(family, style, size)
+        pdf.set_text_color(*color)
+        pdf.multi_cell(w, size * 0.5, clean(text), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
+    para(doc["title"], 16, "B", (18, 48, 90))
+    para(f"Audience: {doc['audience'] or 'not specified'} | Version {doc['version']} | Workflow: {doc['workflow']}", 9)
+    pdf.ln(2)
+    for line in _status_lines(doc):
+        para(line, 8.5, "", (0, 90, 96))
+    for sec in doc["sections"]:
+        pdf.ln(3)
+        para(sec["heading"], 12, "B", (18, 48, 90))
+        for line in sec["body"].splitlines():
+            para(line, 9.5)
+    pdf.ln(3)
+    para("Evidence for each claim", 12, "B", (18, 48, 90))
+    pdf.set_font(family, "", 7)
+    pdf.set_text_color(27, 36, 51)
+    with pdf.table(col_widths=(10, 20, 14, 26, 30, 60, 20), text_align="LEFT", line_height=3.6) as table:
+        for row in [CLAIM_HEAD] + _claim_rows(doc):
+            r = table.row()
+            for cell in row:
+                r.cell(clean(cell))
+    pdf.ln(3)
+    para("Review record", 12, "B", (18, 48, 90))
+    for r in doc["status"]["human_review"]:
+        para(f"{r['stage']} / {r['section']}: {r['status']}" + (f" by {r['reviewer']} on {(r['responded_at'] or '')[:10]}"
+                                                                if r["reviewer"] else ""), 8.5)
+    return bytes(pdf.output())
+
+
+def render_docx(doc: dict) -> bytes:
+    from docx import Document
+    from docx.shared import Pt, RGBColor
+
+    d = Document()
+    d.core_properties.title = doc["title"]
+    d.add_heading(doc["title"], level=0)
+    d.add_paragraph(f"Audience: {doc['audience'] or 'not specified'} | Version {doc['version']} | Workflow: {doc['workflow']}")
+    for line in _status_lines(doc):
+        p = d.add_paragraph()
+        run = p.add_run(line)
+        run.font.size, run.font.color.rgb = Pt(9), RGBColor(0x00, 0x5A, 0x60)
+    for sec in doc["sections"]:
+        d.add_heading(sec["heading"], level=1)
+        for line in sec["body"].splitlines():
+            d.add_paragraph(line)
+    d.add_heading("Evidence for each claim", level=1)
+    rows = _claim_rows(doc)
+    t = d.add_table(rows=1 + len(rows), cols=len(CLAIM_HEAD))
+    t.style = "Table Grid"
+    for j, h in enumerate(CLAIM_HEAD):
+        t.cell(0, j).text = h
+    for i, row in enumerate(rows, start=1):
+        for j, cell in enumerate(row):
+            t.cell(i, j).text = cell
+    d.add_heading("Review record", level=1)
+    for r in doc["status"]["human_review"]:
+        d.add_paragraph(f"{r['stage']} / {r['section']}: {r['status']}" +
+                        (f" by {r['reviewer']} on {(r['responded_at'] or '')[:10]}" if r["reviewer"] else ""),
+                        style="List Bullet")
+    buf = io.BytesIO()
+    d.save(buf)
+    return buf.getvalue()
+
+
+def render_json(doc: dict) -> bytes:
+    return json.dumps(doc, indent=2, ensure_ascii=False, default=str).encode("utf-8")
+
+
+CSV_COLUMNS = ["claim_id", "claim_value", "claim_unit", "product_id", "product_version", "method", "run_id",
+               "observation_id", "role", "indicator_id", "iso3", "period_start", "period_end", "value_used", "unit",
+               "original_value", "original_unit", "evidence_type", "quality_flags", "value_withheld_reason",
+               "provider", "platform", "dataset_id", "dataset_name", "release_label", "retrieved_at",
+               "checksum_sha256", "source_url", "licence", "redistribution"]
+
+
+def render_csv(doc: dict) -> bytes:
+    buf = io.StringIO()
+    buf.write(f"# {doc['title']} | version {doc['version']} | content hash {doc['content_hash']}\n")
+    for line in _status_lines(doc):
+        buf.write(f"# {line}\n")
+    for a in doc["assumptions"]:
+        buf.write(f"# Assumption: {a}\n")
+    w = csv.DictWriter(buf, fieldnames=CSV_COLUMNS, extrasaction="ignore", lineterminator="\n")
+    w.writeheader()
+    w.writerows(doc["evidence"])
+    return buf.getvalue().encode("utf-8-sig")
+
+
+RENDERERS = {"html": render_html, "pdf": render_pdf, "docx": render_docx, "json": render_json, "csv": render_csv}
+
+
+def render(doc: dict, fmt: str) -> tuple[bytes, str, str]:
+    suffix, mime = FORMATS[fmt]
+    return RENDERERS[fmt](doc), suffix, mime
+
+
+def render_all(doc: dict) -> dict:
+    return {fmt: render(doc, fmt) for fmt in FORMATS}

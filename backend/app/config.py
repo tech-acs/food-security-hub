@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     ipc_api_key: str = Field(default="", repr=False)
     faostat_token: str = Field(default="", repr=False)
 
+    # Review: default human review stages for a new brief, and whether an author may clear their own brief.
+    review_stages_default: list[str] = ["technical"]
+    allow_self_review: bool = False
+    # Optional TTF with broad Unicode coverage for PDF exports (e.g. DejaVuSans.ttf); otherwise text is
+    # transliterated to Latin-1 for the built-in PDF font.
+    pdf_font_path: str = ""
+
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
     @field_validator("object_store_dir", "http_cache_dir", mode="after")

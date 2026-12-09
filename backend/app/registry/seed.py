@@ -50,5 +50,14 @@ def seed_reference(s: Session) -> dict:
         preserve = RUNTIME_FIELDS if existing_ds is not None and existing_ds.adapter_status == "operational" else set()
         _upsert(s, Dataset, {"id": d["id"]}, {k: v for k, v in d.items() if k != "id"}, preserve)
     s.flush()
+    # A '<family>-planned' placeholder becomes obsolete once its family has a concrete dataset; drop it if unused.
+    wanted = {d["id"] for d in DATASETS + planned_family_datasets(fams)}
+    from app.models import IngestionRun, Observation
+    for ds in s.scalars(select(Dataset).where(Dataset.id.like("%-planned"))).all():
+        if ds.id not in wanted and ds.adapter_status == "planned" \
+                and s.scalar(select(Observation.id).where(Observation.dataset_id == ds.id).limit(1)) is None \
+                and s.scalar(select(IngestionRun.id).where(IngestionRun.dataset_id == ds.id).limit(1)) is None:
+            s.delete(ds)
+    s.flush()
     return dict(modules=len(reg["modules"]), countries=len(COUNTRIES), recs=len(RECS),
                 memberships=len(REC_MEMBERSHIPS), families=len(fams))

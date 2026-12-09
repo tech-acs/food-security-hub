@@ -57,7 +57,7 @@ def register(cls):
 
 
 def _load_all() -> None:
-    from app.adapters import comtrade, faostat_qcl, wfp_hdx  # noqa: F401
+    from app.adapters import climate, comtrade, faostat_qcl, unicef_unhcr, wfp_hdx, worldbank  # noqa: F401
 
 
 def get_adapter(dataset_id: str) -> Adapter:

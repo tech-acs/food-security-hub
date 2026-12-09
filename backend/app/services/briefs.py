@@ -218,9 +218,12 @@ def check_claims(sections: list[dict], claims: list[dict], snapshot: dict) -> di
             "kind": "automated", "note": "Automated checks never complete human review."}
 
 
-def draft_brief(s: Session, *, workflow: str, pack_id: str, title: str, audience: str | None, geography: dict,
-                period: dict, question_id: str | None = None, actor_id: str | None = None) -> tuple[Brief, BriefVersion]:
-    pack = s.get(EvidencePack, pack_id)
+def content_hash(sections: list, claims: list, assumptions: list, pack_hash: str | None) -> str:
+    return _hash({"sections": sections, "claims": claims, "assumptions": assumptions, "pack": pack_hash})
+
+
+def generate_content(workflow: str, pack: EvidencePack) -> dict:
+    """Deterministic template output for a frozen pack: sections, claims, assumptions and the automated check."""
     if pack is None or pack.status != "frozen":
         raise ValueError("A frozen evidence pack is required")
     snap = pack.snapshot
@@ -242,18 +245,29 @@ def draft_brief(s: Session, *, workflow: str, pack_id: str, title: str, audience
                                                                           f"(v{r['product_version']})" for r in snap["runs"]}))},
         {"key": "sources", "heading": "Sources", "body": "\n".join(sources)},
     ]
-    check = check_claims(sections, claims, snap)
-    content = {"sections": sections, "claims": claims, "assumptions": assumptions, "pack": pack.snapshot_hash}
+    return {"sections": sections, "claims": claims, "assumptions": assumptions,
+            "claim_check": check_claims(sections, claims, snap),
+            "content_hash": content_hash(sections, claims, assumptions, pack.snapshot_hash),
+            "generation": {"method": TEMPLATE_VERSION, "ai": None, "generated_at": datetime.now(UTC).isoformat()}}
+
+
+def draft_brief(s: Session, *, workflow: str, pack_id: str, title: str, audience: str | None, geography: dict,
+                period: dict, question_id: str | None = None, actor_id: str | None = None,
+                review_stages: list[str] | None = None) -> tuple[Brief, BriefVersion]:
+    from app.config import get_settings
+    pack = s.get(EvidencePack, pack_id)
+    c = generate_content(workflow, pack)
     brief = Brief(question_id=question_id, workflow=workflow, title=title, audience=audience, geography=geography,
-                  period=period, state="draft", current_version=1, created_by=actor_id)
+                  period=period, state="draft", current_version=1, created_by=actor_id,
+                  review_stages=review_stages or list(get_settings().review_stages_default))
     s.add(brief)
     s.flush()
-    v = BriefVersion(brief_id=brief.id, version=1, evidence_pack_id=pack.id, sections=sections, claims=claims,
-                     assumptions=assumptions, figures=[], content_hash=_hash(content),
-                     generation={"method": TEMPLATE_VERSION, "ai": None, "generated_at": datetime.now(UTC).isoformat()},
-                     claim_check=check, created_by=actor_id)
+    v = BriefVersion(brief_id=brief.id, version=1, evidence_pack_id=pack.id, sections=c["sections"], claims=c["claims"],
+                     assumptions=c["assumptions"], figures=[], content_hash=c["content_hash"], generation=c["generation"],
+                     claim_check=c["claim_check"], created_by=actor_id, edit_kind="generated", changed_sections=[])
     s.add(v)
     s.add(AuditEvent(actor_id=actor_id, action="brief.drafted", entity_type="brief", entity_id=brief.id,
-                     detail={"workflow": workflow, "pack": pack.id, "claims": len(claims), "check_passed": check["passed"]}))
+                     detail={"workflow": workflow, "pack": pack.id, "claims": len(c["claims"]),
+                             "check_passed": c["claim_check"]["passed"]}))
     s.flush()
     return brief, v

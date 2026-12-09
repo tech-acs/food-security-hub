@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db, session_scope
-from app.models import AuditEvent, Basket, Brief, BriefVersion, EvidencePack, ProductRun
+from app.models import AuditEvent, Basket, EvidencePack, ProductRun
 from app.models.common import Role
 from app.registry.commodities import CROSSWALK
 from app.registry.countries import ISO3, RECS
@@ -227,6 +227,7 @@ class BriefIn(BaseModel):
     geography: dict = Field(default_factory=dict)
     period: dict = Field(default_factory=dict)
     question_id: str | None = None
+    review_stages: list[str] | None = None
 
 
 @router.post("/briefs/draft", status_code=201)
@@ -236,36 +237,11 @@ def create_brief(body: BriefIn, p: Principal = Depends(require_role(Role.analyst
         pack = s.get(EvidencePack, body.pack_id)
         if pack is None or (pack.restricted and not p.can_access_restricted):
             raise HTTPException(404, "Evidence pack not found")
+        if body.review_stages and any(x not in ("technical", "statistical", "policy") for x in body.review_stages):
+            raise HTTPException(422, "review_stages must be technical, statistical and/or policy")
         try:
             brief, v = draft_brief(s, actor_id=p.id, **body.model_dump())
         except ValueError as e:
             raise HTTPException(400, str(e))
-        return _brief_out(brief, v, pack.snapshot_hash)
-
-
-def _brief_out(b: Brief, v: BriefVersion, pack_hash: str | None = None) -> dict:
-    return {"evidence_pack_snapshot_hash": pack_hash, "id": b.id, "workflow": b.workflow, "title": b.title, "audience": b.audience, "state": b.state,
-            "geography": b.geography, "period": b.period, "version": v.version, "evidence_pack_id": v.evidence_pack_id,
-            "sections": v.sections, "claims": v.claims, "assumptions": v.assumptions, "content_hash": v.content_hash,
-            "generation": v.generation, "claim_check": v.claim_check, "published_version": b.published_version}
-
-
-@router.get("/briefs")
-def list_briefs(db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
-    q = select(Brief).order_by(Brief.created_at.desc()).limit(100)
-    if not p.at_least(Role.analyst) or not p.is_authenticated:
-        q = q.where(Brief.published_version.is_not(None))  # drafts are never public
-    return [{"id": b.id, "title": b.title, "workflow": b.workflow, "state": b.state, "created_at": b.created_at,
-             "published_version": b.published_version} for b in db.scalars(q)]
-
-
-@router.get("/briefs/{brief_id}")
-def get_brief(brief_id: str, db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
-    b = db.get(Brief, brief_id)
-    internal = p.is_authenticated and p.at_least(Role.analyst)
-    if b is None or (not internal and b.published_version is None):
-        raise HTTPException(404, "Brief not found")
-    version = b.current_version if internal else b.published_version
-    v = db.scalar(select(BriefVersion).where(BriefVersion.brief_id == b.id, BriefVersion.version == version))
-    pack = db.get(EvidencePack, v.evidence_pack_id)
-    return _brief_out(b, v, pack.snapshot_hash if pack else None)
+        from app.api.publishing import brief_out
+        return brief_out(s, brief, v, p)

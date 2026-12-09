@@ -22,3 +22,6 @@ Food_Security_Hub_Implementation_Prompt.txt
 docs/design-package/*.docx
 docs/design-package/*.pdf
 docs/design-package/*.csv
+
+# Pilot script outputs (regenerated from real data)
+backend/pilot_*_brief.json

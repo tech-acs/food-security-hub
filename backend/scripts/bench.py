@@ -18,14 +18,21 @@ QUERIES = [
     ("price_change run (persisted)", "POST", "/api/v1/products/price_change/run",
      {"iso3": "ETH", "market_id": "wfp:ETH:3657", "commodity_id": "wfp:67", "price_type": "retail",
       "current_period": "2026-09-01", "reference_period": "2026-01-01"}),
+    ("watch rules (public)", "GET", "/api/v1/watch/rules", None),
+    ("climate summary ETH (public)", "GET", "/api/v1/climate/ETH/summary", None),
+    ("publications list (public)", "GET", "/api/v1/publications", None),
+    ("watch alerts page (analyst)", "GET", "/api/v1/watch/alerts?limit=50", None),
+    ("review queue (reviewer+)", "GET", "/api/v1/review/queue", None),
+    ("decision register summary (analyst)", "GET", "/api/v1/register/summary", None),
 ]
+AUTH_ONLY = {"watch alerts page (analyst)", "review queue (reviewer+)", "decision register summary (analyst)"}
 HEADERS = {}
 with httpx.Client(base_url=BASE, timeout=60) as c:
     if len(sys.argv) > 4:
         tok = c.post("/api/v1/auth/login", json={"email": sys.argv[3], "password": sys.argv[4]}).json()["token"]
         HEADERS = {"Authorization": f"Bearer {tok}"}
     else:
-        QUERIES = [q for q in QUERIES if q[1] == "GET"]
+        QUERIES = [q for q in QUERIES if q[1] == "GET" and q[0] not in AUTH_ONLY]
     print("| Query | first call ms | median ms | p95 ms | n |\n|---|---|---|---|---|")
     for name, m, path, body in QUERIES:
         t_cold = time.perf_counter()

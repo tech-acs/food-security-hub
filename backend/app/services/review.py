@@ -1,0 +1,363 @@
+"""Human review, versioning and publication of briefs (server-enforced state machine).
+
+Brief states (`Brief.state`) describe the working (current) version:
+
+    draft ──submit──▶ in_review ──all items approved──▶ approved ──publish──▶ published
+      ▲                  │  ▲                              │                     │
+      │        request changes │ edit reopens review        │ edit reopens        │ new version (edit/redraft)
+      │                  ▼  │                              ▼                     ▼
+      └──edit── changes_requested                       in_review              draft (published version stays live)
+
+    published ──publish a correction──▶ corrected      published|corrected ──supersede──▶ superseded
+
+Rules enforced here (never in the UI only):
+- Only humans with the reviewer role (or higher) respond to review items; automated checks are stored on the
+  version (`claim_check`) and can never set a review item's status.
+- Review items are per stage and per section. An edit creates a new version; approvals carry forward only for
+  sections whose text is unchanged, and the affected clearances are explicitly invalidated.
+- Authors cannot clear their own brief unless `FSH_ALLOW_SELF_REVIEW` is set.
+- Publication requires the publisher role, an approved current version, a passing automated claim check, a
+  non-restricted frozen evidence pack and no open blocking verification request. Published content is fixed:
+  later changes create new versions, and a new publication marks the previous one corrected or superseded.
+"""
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.models import (
+    AuditEvent, Brief, BriefVersion, EvidencePack, ProductRun, Publication, ReviewComment, ReviewItem,
+    VerificationRequest,
+)
+from app.models.common import ROLE_RANK, Role
+from app.pipeline import object_store
+from app.services.briefs import check_claims, content_hash, generate_content
+
+STAGES = ("technical", "statistical", "policy")  # fixed order; a brief uses a subset
+SECTION_KEYS = ("findings", "gaps", "assumptions", "methods", "sources")
+TRANSITIONS = {
+    "draft": {"in_review"},
+    "in_review": {"changes_requested", "approved", "in_review", "draft"},
+    "changes_requested": {"draft", "in_review"},
+    "approved": {"published", "corrected", "in_review", "draft"},
+    "published": {"draft", "superseded"},
+    "corrected": {"draft", "superseded"},
+    "superseded": set(),
+}
+
+
+class WorkflowError(Exception):
+    """A request that the workflow rules refuse. `status` maps to an HTTP status code."""
+
+    def __init__(self, message: str, status: int = 409):
+        super().__init__(message)
+        self.status = status
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _audit(s: Session, actor: str | None, action: str, brief_id: str, **detail) -> None:
+    s.add(AuditEvent(actor_id=actor, action=action, entity_type="brief", entity_id=brief_id, detail=detail))
+
+
+def _transition(s: Session, b: Brief, to: str, actor: str | None, **detail) -> None:
+    if to not in TRANSITIONS.get(b.state, set()):
+        raise WorkflowError(f"A brief in state '{b.state}' cannot move to '{to}'")
+    frm, b.state, b.updated_at = b.state, to, _now()
+    _audit(s, actor, "brief.state", b.id, **{"from": frm, "to": to, **detail})
+
+
+def _rank(role: str | Role) -> int:
+    return ROLE_RANK[Role(role)]
+
+
+def get_brief(s: Session, brief_id: str) -> Brief:
+    b = s.get(Brief, brief_id)
+    if b is None:
+        raise WorkflowError("Brief not found", 404)
+    return b
+
+
+def current_version(s: Session, b: Brief, version: int | None = None) -> BriefVersion:
+    return s.scalar(select(BriefVersion).where(BriefVersion.brief_id == b.id,
+                                               BriefVersion.version == (version or b.current_version)))
+
+
+def authors(s: Session, b: Brief) -> set[str]:
+    ids = {b.created_by} | set(s.scalars(select(BriefVersion.created_by).where(BriefVersion.brief_id == b.id)))
+    return {i for i in ids if i}
+
+
+def items_for(s: Session, b: Brief, version: int | None = None) -> list[ReviewItem]:
+    v = version or b.current_version
+    rows = s.scalars(select(ReviewItem).where(ReviewItem.brief_id == b.id, ReviewItem.brief_version == v)).all()
+    return sorted(rows, key=lambda i: (STAGES.index(i.stage), SECTION_KEYS.index(i.target)
+                                       if i.target in SECTION_KEYS else 99))
+
+
+# ------------------------------------------------------------------ review items
+def _create_items(s: Session, b: Brief, v: BriefVersion) -> list[ReviewItem]:
+    """Items for every configured stage x section of version v; carry approvals for unchanged sections.
+
+    The reference is the most recent earlier version that was actually reviewed (it may be older than the parent
+    when intermediate drafts were never submitted); sections are compared with that version's text."""
+    ref_version = s.scalar(select(ReviewItem.brief_version).where(
+        ReviewItem.brief_id == b.id, ReviewItem.brief_version < v.version).order_by(ReviewItem.brief_version.desc()).limit(1))
+    prev_items = {(i.stage, i.target): i for i in items_for(s, b, ref_version)} if ref_version else {}
+    changed = set(v.changed_sections or [])
+    if ref_version and ref_version != v.parent_version:
+        ref = current_version(s, b, ref_version)
+        old = {sec["key"]: sec["body"] for sec in ref.sections}
+        changed = {sec["key"] for sec in v.sections if old.get(sec["key"]) != sec["body"]}
+        if ref.evidence_pack_id != v.evidence_pack_id:
+            changed.add("findings")
+    out = []
+    for stage in b.review_stages:
+        for key in SECTION_KEYS:
+            prev = prev_items.get((stage, key))
+            item = ReviewItem(brief_id=b.id, brief_version=v.version, content_hash=v.content_hash, stage=stage,
+                              target=key, status="pending")
+            if prev is not None and key in changed and prev.status in ("approved", "pending", "changes_requested"):
+                prev.status = "invalidated"  # the reviewed content changed: clearance no longer applies
+            elif prev is not None and prev.status == "approved" and key not in changed:
+                item.status, item.reviewer_id, item.responded_at = "approved", prev.reviewer_id, prev.responded_at
+                item.carried_forward_from = prev.id
+            s.add(item)
+            out.append(item)
+    s.flush()
+    return out
+
+
+def submit_for_review(s: Session, brief_id: str, actor: str, stages: list[str] | None = None) -> Brief:
+    b = get_brief(s, brief_id)
+    if b.state not in ("draft", "changes_requested"):
+        raise WorkflowError(f"Only a draft can be submitted for review (state is '{b.state}')")
+    if stages:
+        bad = [x for x in stages if x not in STAGES]
+        if bad:
+            raise WorkflowError(f"Unknown review stage(s): {bad}", 422)
+        b.review_stages = [x for x in STAGES if x in stages]
+    v = current_version(s, b)
+    if not (v.claim_check or {}).get("passed"):
+        raise WorkflowError("The automated claim check must pass before human review; fix the reported problems first")
+    if any(i.status != "invalidated" for i in items_for(s, b)):
+        for i in items_for(s, b):  # resubmission of the same version after requested changes: reset those items
+            if i.status == "changes_requested":
+                i.status, i.reviewer_id, i.responded_at = "pending", None, None
+    else:
+        _create_items(s, b, v)
+    _transition(s, b, "in_review", actor, version=v.version, stages=b.review_stages)
+    _maybe_approve(s, b, actor)
+    return b
+
+
+def _maybe_approve(s: Session, b: Brief, actor: str | None) -> None:
+    items = [i for i in items_for(s, b) if i.status != "invalidated"]
+    if items and all(i.status == "approved" for i in items) and b.state == "in_review":
+        _transition(s, b, "approved", actor, version=b.current_version, note="all human review items approved")
+
+
+def respond(s: Session, item_id: str, *, actor: str, actor_role: str, decision: str, comment: str | None) -> ReviewItem:
+    item = s.get(ReviewItem, item_id)
+    if item is None:
+        raise WorkflowError("Review item not found", 404)
+    if _rank(actor_role) < _rank(Role.reviewer):
+        raise WorkflowError("Requires role 'reviewer' or higher", 403)
+    b = get_brief(s, item.brief_id)
+    if item.brief_version != b.current_version or item.status == "invalidated":
+        raise WorkflowError("This review item belongs to an earlier version; review the current version")
+    if b.state != "in_review":
+        raise WorkflowError(f"The brief is not in review (state is '{b.state}')")
+    if actor in authors(s, b) and not get_settings().allow_self_review:
+        raise WorkflowError("Authors cannot clear their own brief", 403)
+    earlier = [i for i in items_for(s, b) if STAGES.index(i.stage) < STAGES.index(item.stage)
+               and i.status != "invalidated"]
+    if any(i.status != "approved" for i in earlier):
+        raise WorkflowError(f"Earlier review stages must be approved before the '{item.stage}' stage")
+    v = current_version(s, b)
+    if item.content_hash != v.content_hash:
+        raise WorkflowError("The content changed after this item was created")
+    if decision not in ("approve", "request_changes"):
+        raise WorkflowError("decision must be 'approve' or 'request_changes'", 422)
+    if decision == "request_changes" and not (comment or "").strip():
+        raise WorkflowError("A comment is required when requesting changes", 422)
+    item.status = "approved" if decision == "approve" else "changes_requested"
+    item.reviewer_id, item.responded_at, item.carried_forward_from = actor, _now(), None
+    if comment:
+        s.add(ReviewComment(review_item_id=item.id, author_id=actor, body=comment.strip()))
+    _audit(s, actor, f"review.{decision}", b.id, item=item.id, stage=item.stage, target=item.target,
+           version=item.brief_version)
+    s.flush()
+    if decision == "request_changes":
+        _transition(s, b, "changes_requested", actor, item=item.id)
+    else:
+        _maybe_approve(s, b, actor)
+    return item
+
+
+def add_comment(s: Session, item_id: str, actor: str, body: str) -> ReviewComment:
+    item = s.get(ReviewItem, item_id)
+    if item is None:
+        raise WorkflowError("Review item not found", 404)
+    if not body.strip():
+        raise WorkflowError("Empty comment", 422)
+    c = ReviewComment(review_item_id=item.id, author_id=actor, body=body.strip())
+    s.add(c)
+    _audit(s, actor, "review.comment", item.brief_id, item=item.id)
+    s.flush()
+    return c
+
+
+# ------------------------------------------------------------------ new versions
+def _new_version(s: Session, b: Brief, actor: str, *, pack: EvidencePack, sections: list, claims: list,
+                 assumptions: list, generation: dict, edit_kind: str, note: str | None) -> BriefVersion:
+    if b.state == "superseded":
+        raise WorkflowError("A superseded brief cannot be changed; create a new brief")
+    prev = current_version(s, b)
+    old = {sec["key"]: sec["body"] for sec in prev.sections}
+    changed = [sec["key"] for sec in sections if old.get(sec["key"]) != sec["body"]]
+    if prev.evidence_pack_id != pack.id:
+        changed = sorted(set(changed) | {"findings"})  # different evidence always needs fresh findings review
+    if not changed and claims == prev.claims and assumptions == prev.assumptions:
+        raise WorkflowError("No change from the current version", 422)
+    v = BriefVersion(brief_id=b.id, version=b.current_version + 1, evidence_pack_id=pack.id, sections=sections,
+                     claims=claims, assumptions=assumptions, figures=prev.figures, generation=generation,
+                     content_hash=content_hash(sections, claims, assumptions, pack.snapshot_hash),
+                     claim_check=check_claims(sections, claims, pack.snapshot), created_by=actor,
+                     edit_kind=edit_kind, parent_version=prev.version, changed_sections=changed, note=note)
+    s.add(v)
+    b.current_version, b.updated_at = v.version, _now()
+    s.flush()
+    _audit(s, actor, f"brief.{edit_kind}", b.id, version=v.version, changed_sections=changed,
+           check_passed=v.claim_check["passed"])
+    reviewing = b.state in ("in_review", "approved")
+    if reviewing:
+        _create_items(s, b, v)  # reopen: invalidates changed clearances, carries the rest
+        _transition(s, b, "in_review", actor, version=v.version, reopened_by=edit_kind)
+        if not v.claim_check["passed"]:
+            _transition(s, b, "draft", actor, reason="automated claim check failed after edit")
+        else:
+            _maybe_approve(s, b, actor)
+    elif b.state in ("published", "corrected", "changes_requested"):
+        _transition(s, b, "draft", actor, version=v.version)
+    return v
+
+
+def edit_sections(s: Session, brief_id: str, actor: str, edits: dict[str, str], note: str | None) -> BriefVersion:
+    b = get_brief(s, brief_id)
+    prev = current_version(s, b)
+    unknown = set(edits) - {sec["key"] for sec in prev.sections}
+    if unknown:
+        raise WorkflowError(f"Unknown section(s): {sorted(unknown)}", 422)
+    sections = [dict(sec, body=edits.get(sec["key"], sec["body"])) for sec in prev.sections]
+    pack = s.get(EvidencePack, prev.evidence_pack_id)
+    gen = {**(prev.generation or {}), "manual_edit": {"by": actor, "at": _now().isoformat(), "sections": sorted(edits)}}
+    return _new_version(s, b, actor, pack=pack, sections=sections, claims=prev.claims, assumptions=prev.assumptions,
+                        generation=gen, edit_kind="manual_edit", note=note)
+
+
+def redraft(s: Session, brief_id: str, actor: str, pack_id: str, note: str | None) -> BriefVersion:
+    b = get_brief(s, brief_id)
+    pack = s.get(EvidencePack, pack_id)
+    if pack is None:
+        raise WorkflowError("Evidence pack not found", 404)
+    c = generate_content(b.workflow, pack)
+    return _new_version(s, b, actor, pack=pack, sections=c["sections"], claims=c["claims"],
+                        assumptions=c["assumptions"], generation=c["generation"], edit_kind="redraft", note=note)
+
+
+# ------------------------------------------------------------------ evidence freshness after publication
+def evidence_status(s: Session, b: Brief) -> dict:
+    """Whether any product run in the current version's pack was invalidated by a later source revision."""
+    v = current_version(s, b)
+    pack = s.get(EvidencePack, v.evidence_pack_id)
+    stale = [r.id for r in s.scalars(select(ProductRun).where(ProductRun.id.in_(pack.product_run_ids)))
+             if r.status == "stale"]
+    return {"updates_available": bool(stale), "stale_runs": stale,
+            "note": ("A source revision affected evidence in this brief. Published content is unchanged; re-run "
+                     "the products, freeze a new pack and redraft to prepare a new version.") if stale else None}
+
+
+# ------------------------------------------------------------------ publication
+def publication_blockers(s: Session, b: Brief) -> list[str]:
+    v = current_version(s, b)
+    pack = s.get(EvidencePack, v.evidence_pack_id)
+    out = []
+    if b.state != "approved":
+        out.append(f"brief state is '{b.state}', not 'approved'")
+    items = [i for i in items_for(s, b) if i.status != "invalidated"]
+    if not items or any(i.status != "approved" for i in items):
+        out.append("not every human review item for the current version is approved")
+    if any(i.content_hash != v.content_hash for i in items):
+        out.append("review items do not match the current content")
+    if not (v.claim_check or {}).get("passed"):
+        out.append("automated claim check has not passed")
+    if pack is None or pack.status != "frozen":
+        out.append("evidence pack is not frozen")
+    elif pack.restricted:
+        out.append("evidence pack contains restricted data and cannot be published")
+    open_vr = s.scalars(select(VerificationRequest).where(
+        VerificationRequest.brief_id == b.id, VerificationRequest.blocking.is_(True),
+        VerificationRequest.status.in_(("open", "disputed")))).all()
+    if open_vr:
+        out.append(f"{len(open_vr)} blocking verification request(s) are open or disputed")
+    if b.published_version == b.current_version:
+        out.append("this version is already published")
+    return out
+
+
+def publish(s: Session, brief_id: str, *, actor: str, actor_role: str, kind: str | None = None,
+            note: str | None = None) -> Publication:
+    from app.services import exports
+    if _rank(actor_role) < _rank(Role.publisher):
+        raise WorkflowError("Requires role 'publisher' or higher", 403)
+    b = get_brief(s, brief_id)
+    blockers = publication_blockers(s, b)
+    if blockers:
+        raise WorkflowError("Publication refused: " + "; ".join(blockers))
+    previous = s.scalar(select(Publication).where(Publication.brief_id == b.id, Publication.status == "current"))
+    if previous is None:
+        kind = "original"
+    else:
+        kind = kind or "update"
+        if kind not in ("correction", "update"):
+            raise WorkflowError("A later publication must be a 'correction' or an 'update'", 422)
+        if kind == "correction" and not (note or "").strip():
+            raise WorkflowError("A correction notice is required", 422)
+    v = current_version(s, b)
+    pub = Publication(brief_id=b.id, brief_version=v.version, evidence_pack_id=v.evidence_pack_id,
+                      content_hash=v.content_hash, published_by=actor, kind=kind, status="current",
+                      supersedes_id=previous.id if previous else None, note=note)
+    s.add(pub)
+    s.flush()
+    doc = exports.build_document(s, b, v, publication=pub, audience_scope="public")
+    artifacts = {}
+    for fmt, (data, suffix, _mime) in exports.render_all(doc).items():
+        key, digest = object_store.put_immutable(f"publications/{b.id}/v{v.version}", data, suffix)
+        artifacts[fmt] = {"key": key, "sha256": digest, "bytes": len(data)}
+    pub.artifacts = artifacts
+    if previous is not None:
+        previous.status = "corrected" if kind == "correction" else "superseded"
+    b.published_version = v.version
+    _transition(s, b, "corrected" if kind == "correction" else "published", actor, version=v.version,
+                publication=pub.id, kind=kind)
+    s.flush()
+    return pub
+
+
+def supersede(s: Session, brief_id: str, *, actor: str, actor_role: str, by_brief_id: str, note: str) -> Brief:
+    if _rank(actor_role) < _rank(Role.publisher):
+        raise WorkflowError("Requires role 'publisher' or higher", 403)
+    b, newer = get_brief(s, brief_id), get_brief(s, by_brief_id)
+    if newer.published_version is None or newer.id == b.id:
+        raise WorkflowError("The superseding brief must be a different, published brief")
+    if b.published_version is None:
+        raise WorkflowError("Only a published brief can be superseded")
+    _transition(s, b, "superseded", actor, by=newer.id, note=note)
+    b.superseded_by_id = newer.id
+    for p in s.scalars(select(Publication).where(Publication.brief_id == b.id, Publication.status == "current")):
+        p.status = "superseded"
+    return b
