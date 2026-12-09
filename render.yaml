@@ -5,7 +5,7 @@ databases:
   - name: fsh-db
     databaseName: fsh
     user: fsh
-    plan: basic-1gb
+    plan: 0.5c-1g             # 0.5 CPU, 1 GB RAM
     diskSizeGB: 15            # 3.9 GB loaded today; room for growth and restore headroom
     region: frankfurt
     postgresMajorVersion: "16"
@@ -14,7 +14,7 @@ services:
   - type: web
     name: fsh-api
     runtime: docker
-    plan: starter
+    plan: 0.5c-512mb          # paid instance (disks need a paid plan)
     region: frankfurt
     branch: main
     dockerfilePath: ./backend/Dockerfile
@@ -38,7 +38,7 @@ services:
       - key: FSH_HTTP_CACHE_DIR
         value: /data/cache
       - key: WEB_CONCURRENCY
-        value: "1"            # starter instances have 512 MB
+        value: "1"            # 0.5c-512mb instances have 512 MB
       - key: FSH_CORS_ORIGINS  # JSON list, e.g. ["https://food-security-hub.vercel.app"]
         sync: false
       - key: FSH_CORS_ORIGIN_REGEX  # optional, for Vercel preview URLs
