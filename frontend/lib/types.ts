@@ -1,0 +1,648 @@
+// Response shapes of the FSH API (v1), derived from docs/openapi.json and live responses.
+// The OpenAPI contract does not declare response schemas, so these mirror observed payloads.
+
+export type Availability = "available" | "missing" | "restricted" | "not_applicable";
+export type Freshness = "current" | "stale" | "expired" | "unknown";
+export type Validation = "reviewed" | "provisional" | "not_assessed";
+export type AdapterStatus = "planned" | "sample-verified" | "operational" | "blocked";
+export type EvidenceType =
+  | "observation"
+  | "official_statistic"
+  | "survey_estimate"
+  | "analytical_assessment"
+  | "consensus_classification"
+  | "reanalysis"
+  | "modelled_estimate"
+  | "forecast"
+  | "projection"
+  | "scenario";
+
+export const EVIDENCE_TYPES: EvidenceType[] = [
+  "observation",
+  "official_statistic",
+  "survey_estimate",
+  "analytical_assessment",
+  "consensus_classification",
+  "reanalysis",
+  "modelled_estimate",
+  "forecast",
+  "projection",
+  "scenario",
+];
+
+export interface Health {
+  status: string;
+  version: string;
+  env: string;
+  demo_mode: boolean;
+  ai_enabled: boolean;
+  database_ms: number;
+  operational_datasets: number;
+  failed_runs_total: number;
+}
+
+export interface ModuleSummary {
+  id: string;
+  name: string;
+  kind: string;
+  question: string;
+  pilot: string;
+  indicators: string[];
+  products: string[];
+}
+
+export interface ModuleIndicator {
+  id: string;
+  name: string;
+  definition: string;
+  unit: string;
+  countries_with_data: number;
+}
+
+export interface ModuleProduct {
+  id: string;
+  question: string;
+  method: string;
+  units: string;
+  version: string;
+  implemented: boolean;
+  failure_behaviour: string;
+}
+
+export interface ModuleDataset {
+  id: string;
+  name: string;
+  family_id: string;
+  adapter_status: AdapterStatus;
+}
+
+export interface ModuleDetail {
+  id: string;
+  name: string;
+  kind: string;
+  question: string;
+  analysis: string;
+  products_text: string;
+  minimum: string;
+  cadence: string;
+  pilot: string;
+  indicators: ModuleIndicator[];
+  products: ModuleProduct[];
+  datasets: ModuleDataset[];
+}
+
+export interface CountrySummary {
+  iso3: string;
+  iso2: string;
+  name_en: string;
+  name_fr: string;
+  eca_subregion: string;
+  is_island: boolean;
+  recs: string[];
+  indicators_available: number;
+  indicators_total: number;
+  latest_period_end: string | null;
+}
+
+export interface Period {
+  start: string;
+  end: string;
+}
+
+export interface ProfileIndicator {
+  indicator_id: string;
+  indicator_name: string;
+  module_id: string;
+  availability: Availability;
+  observations: number;
+  reference_period: Period | null;
+  freshness: Freshness;
+  missing_reason?: string | null;
+  markets?: number;
+  commodities?: number;
+  datasets: string[];
+}
+
+export interface CountryProfile {
+  country: {
+    iso3: string;
+    name_en: string;
+    name_fr: string;
+    eca_subregion: string;
+    is_island: boolean;
+    recs: string[];
+  };
+  indicators: ProfileIndicator[];
+}
+
+export interface RecSummary {
+  code: string;
+  name_en: string;
+  name_fr: string;
+  verification_note: string | null;
+  members: string[];
+}
+
+export interface RecProfile {
+  rec: RecSummary & { as_of: string };
+  coverage: {
+    indicator_id: string;
+    indicator_name: string;
+    countries_with_data: string[];
+    countries_missing: string[];
+  }[];
+  note: string;
+}
+
+export interface AvailabilityMatrix {
+  countries: { iso3: string; name_en: string }[];
+  indicators: { id: string; name: string; module_id: string }[];
+  cells: {
+    iso3: string;
+    indicator_id: string;
+    availability: Availability;
+    freshness: Freshness;
+    last: string | null;
+    n: number;
+  }[];
+}
+
+export interface Market {
+  id: string;
+  name: string;
+  admin1: string | null;
+  admin2: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  observations: number;
+}
+
+export interface Commodity {
+  id: string;
+  name: string;
+  category: string;
+  indicator_id: string;
+  observations: number;
+  latest: string | null;
+}
+
+export interface SeriesPoint {
+  observation_id: string;
+  period_start: string;
+  value: number;
+  original_value: number | null;
+  original_unit: string | null;
+  flags: string[];
+  evidence_type: EvidenceType;
+}
+
+export interface Series {
+  price_type: string;
+  currency: string;
+  unit: string;
+  points: SeriesPoint[];
+}
+
+export interface SeriesSource {
+  dataset_id: string;
+  name: string;
+  license: string;
+  provider: string;
+  platform: string;
+}
+
+export interface SeriesRelease {
+  id: string;
+  label: string;
+  retrieved_at: string;
+  checksum_sha256: string;
+}
+
+export interface SeriesResponse {
+  indicator: { id: string; name: string };
+  market: { id: string; name: string; admin1: string | null } | null;
+  commodity: { id: string; name: string; category: string } | null;
+  series: Series[];
+  sources: SeriesSource[];
+  releases: SeriesRelease[];
+}
+
+export interface ObservationRow {
+  id: string;
+  iso3: string;
+  indicator_id: string;
+  market_id: string | null;
+  commodity_id: string | null;
+  price_type: string | null;
+  currency: string | null;
+  value: number | null;
+  unit: string;
+  original_value: number | null;
+  original_unit: string | null;
+  period_start: string;
+  period_end: string;
+  evidence_type: EvidenceType;
+  availability: Availability;
+  validation_status: Validation;
+  quality_flags: string[];
+  dataset_id: string;
+  market_name?: string | null;
+  commodity_name?: string | null;
+  flow?: string | null;
+  partner_iso3?: string | null;
+}
+
+export interface ObservationPage {
+  total: number;
+  page: number;
+  page_size: number;
+  items: ObservationRow[];
+}
+
+export interface ObservationDetail {
+  observation_id: string;
+  indicator: { id: string; name: string; definition: string };
+  value: number | null;
+  unit: string;
+  original_value: number | null;
+  original_unit: string | null;
+  transformation: string | null;
+  period: { start: string; end: string; publication_date: string | null };
+  geography: {
+    iso3: string;
+    level: string;
+    label: string;
+    market_id: string | null;
+    boundary_version: string | null;
+  };
+  commodity_id: string | null;
+  price_type: string | null;
+  currency: string | null;
+  grade: string | null;
+  status: {
+    evidence_type: EvidenceType;
+    availability: Availability;
+    freshness: Freshness;
+    validation: Validation;
+    missing_reason: string | null;
+    suppression_reason: string | null;
+  };
+  quality_flags: string[];
+  uncertainty: unknown;
+  source: {
+    dataset_id: string;
+    dataset_name: string;
+    family_id: string;
+    original_provider: string | null;
+    distributing_platform: string | null;
+    source_record_id: string | null;
+    source_url: string | null;
+    dataset_page: string | null;
+    release_id: string | null;
+    release_label: string | null;
+    retrieved_at: string | null;
+    checksum_sha256: string | null;
+    license: string | null;
+    redistribution: string | null;
+  };
+  method_version: string | null;
+  upstream_key: string | null;
+  is_demo: boolean;
+  revisions: unknown[];
+  shared_upstream: unknown[];
+}
+
+export interface SourceDataset {
+  id: string;
+  name: string;
+  description: string | null;
+  adapter_status: AdapterStatus;
+  adapter_implemented: boolean;
+  access_mode: string;
+  auth_required: boolean;
+  auth_note: string | null;
+  license: string | null;
+  redistribution: string | null;
+  original_provider: string | null;
+  distributing_platform: string | null;
+  docs_url: string | null;
+  cadence: string | null;
+  blocked_reason: string | null;
+  next_step: string | null;
+  last_attempt_at: string | null;
+  last_success_at: string | null;
+  observations: number;
+  verification_evidence: string | null;
+  last_run: { id: string; status: string; scope: string; started_at: string } | null;
+}
+
+export interface SourceFamily {
+  id: string;
+  name: string;
+  group: "reviewed" | "additional" | string;
+  entry_url: string | null;
+  modules: string[];
+  role: string | null;
+  priority: string | null;
+  datasets: SourceDataset[];
+}
+
+export interface EligibilityCheck {
+  check: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface ProductRun {
+  id: string;
+  product_id: string;
+  product_version: string;
+  module_id: string;
+  status: string;
+  params: Record<string, unknown>;
+  eligibility: {
+    eligible: boolean;
+    checks: EligibilityCheck[];
+    gaps: { requirement: string; status: string }[];
+  };
+  outputs: {
+    percent_change: number;
+    current_value: number;
+    reference_value: number;
+    unit: string;
+    current_period: string;
+    reference_period: string;
+    formula: string;
+    carried_flags: string[];
+  } | null;
+  stale_reason: string | null;
+  created_at: string;
+  inputs_hash: string;
+  method: string;
+  inputs: { observation_id: string; role: string; value_used: number; release_id: string }[];
+}
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+export interface IngestionRun {
+  id: string;
+  dataset_id: string;
+  scope: string;
+  trigger: string;
+  status: string;
+  started_at: string;
+  finished_at: string | null;
+  release_id: string | null;
+  stats: Record<string, unknown>;
+  error: string | null;
+  next_step: string | null;
+}
+
+export interface QuarantineResponse {
+  summary: { rule: string; severity: string; count: number }[];
+  items: {
+    id: string;
+    dataset_id: string;
+    run_id: string;
+    severity: string;
+    rule: string;
+    message: string;
+    row_ref: string | null;
+    created_at: string;
+  }[];
+}
+
+// ---------------------------------------------------------------- workbench (Milestone 4 API)
+
+export interface Vocabularies {
+  evidence_type: string[];
+  availability: string[];
+  freshness: string[];
+  validation: string[];
+  adapter_status: string[];
+  access_mode: string[];
+  price_type: string[];
+  flow: string[];
+}
+
+export type BasketKind = "official_meb" | "analyst_illustrative" | "programme";
+
+export interface BasketItem {
+  commodity_id: string;
+  quantity: number;
+  unit: string;
+  label?: string;
+}
+
+export interface Basket {
+  id: string;
+  basket_key: string;
+  version: number;
+  name: string;
+  iso3: string;
+  kind: BasketKind | string;
+  basis: string;
+  household_size?: number | null;
+  currency: string;
+  items: BasketItem[];
+  owner_institution: string;
+  source_reference: string | null;
+  non_food_assumption: string | null;
+  created_at: string;
+}
+
+export interface Gap {
+  requirement: string;
+  status: string;
+  blocking?: boolean;
+}
+
+export interface Eligibility {
+  eligible: boolean;
+  checks: EligibilityCheck[];
+  gaps: Gap[];
+  fallback?: string;
+  language_rule?: string;
+}
+
+/** Generic persisted product run (price_pressure, import_bill_sensitivity, …). */
+export interface GenericRun<O = Record<string, unknown>> {
+  id: string;
+  product_id: string;
+  product_version?: string;
+  status: string;
+  params: Record<string, unknown>;
+  eligibility: Eligibility;
+  outputs: O | null;
+  created_at: string;
+}
+
+export interface PricePressureOutputs {
+  anomaly_pct: number;
+  current_value: number;
+  baseline_mean: number;
+  baseline_years: number[];
+  unit: string;
+  period: string;
+  watch_flag: boolean;
+  watch_threshold_pct: number;
+  rule_status: string;
+  formula: string;
+  baseline_observation_ids: string[];
+}
+
+export interface BasketRunResult {
+  basket_run_id: string;
+  purchasing_power_run_id: string;
+  basket: Eligibility & {
+    outputs: {
+      basket_cost: number;
+      currency: string;
+      price_type: string;
+      lines: {
+        commodity_id: string;
+        quantity: number;
+        unit: string;
+        unit_price: number;
+        price_unit: string;
+        cost: number;
+        observation_id: string;
+        period: string;
+      }[];
+      formula: string;
+    } | null;
+  };
+  purchasing_power: Eligibility & {
+    outputs: {
+      resource_value: number;
+      resource_kind: string;
+      basis: string;
+      basket_cost: number;
+      currency: string;
+      baskets_per_resource_unit: number | null;
+      formula: string;
+      population: string;
+      non_food_assumption: string;
+      labour_days_per_basket?: number;
+    } | null;
+  };
+  basket_definition?: {
+    id: string;
+    key: string;
+    version: number;
+    kind: string;
+    owner_institution: string;
+    source_reference: string | null;
+  };
+}
+
+export type ReportingStatus = "reported" | "not_reported_to_comtrade" | "not_yet_acquired_by_hub";
+
+export interface SupplyRow {
+  iso3: string;
+  import_reported: boolean;
+  reporting_status: ReportingStatus | string;
+  imports_t: number | null;
+  import_quantity_reported: boolean;
+  dependence_run: string;
+  dependence_status: string;
+  import_dependence_pct: number | null;
+  concentration_run: string;
+  concentration_status: string;
+  hhi: number | null;
+  band: string | null;
+  top_partners: { partner_iso3: string; partner_name: string; share_pct: number; value: number; observation_id: string }[];
+  gaps: Gap[];
+}
+
+export interface SupplyBriefing {
+  rec: string;
+  commodity: string;
+  hs: string;
+  year: number;
+  members: string[];
+  rows: SupplyRow[];
+  product_run_ids: string[];
+  regional: {
+    members_reporting_imports: number;
+    members_total: number;
+    imports_t_reporting_members: number | null;
+    note: string;
+  };
+  reporting_gaps: string[];
+  not_yet_acquired: string[];
+}
+
+export interface ImportBillOutputs {
+  rows: {
+    scenario: string;
+    assumptions: Record<string, number>;
+    quantity_t: number | null;
+    unit_value_usd_per_t: number | null;
+    bill_usd: number | null;
+    change_vs_baseline_usd?: number | null;
+    bill_lcu: number | null;
+  }[];
+  label: string;
+  formula: string;
+  fx_source: string | null;
+}
+
+export interface EvidencePack {
+  id: string;
+  status: string;
+  snapshot_hash: string;
+  restricted: boolean;
+  runs?: number;
+  title?: string;
+  frozen_at?: string;
+}
+
+export interface BriefClaim {
+  id: string;
+  kind: string;
+  value: number | string | null;
+  unit: string | null;
+  refs: { run_id: string; path: string }[];
+  label: string | null;
+  observation_ids: string[];
+}
+
+export interface Brief {
+  id: string;
+  workflow: string;
+  title: string;
+  audience: string | null;
+  state: string;
+  geography: Record<string, unknown>;
+  period: Record<string, unknown>;
+  version: number;
+  evidence_pack_id: string;
+  sections: { key: string; heading: string; body: string }[];
+  claims: BriefClaim[];
+  assumptions: string[];
+  content_hash: string;
+  generation: { method: string; ai: unknown; generated_at: string };
+  claim_check: { passed: boolean; problems: unknown[]; checked_at: string; kind: string; note: string };
+  published_version: number | null;
+}
+
+export interface BriefSummary {
+  id: string;
+  title: string;
+  workflow: string;
+  state: string;
+  created_at: string;
+  published_version: number | null;
+}
+
+export interface TradeCoverageCell {
+  iso3: string;
+  year: number;
+  status: "reported" | "gap" | string;
+}

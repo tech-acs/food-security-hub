@@ -103,6 +103,10 @@ def run_affordability(s: Session, *, iso3: str, market_id: str, period: date, ba
     found = {it.commodity_id: find_price(s, iso3=iso3, market_id=market_id, commodity_id=it.commodity_id,
                                          price_type=price_type, period=period) for it in items}
     bres = P.basket_cost(items, {k: to_price_obs(v) for k, v in found.items()}, currency, price_type)
+    from app.models import Commodity
+    for line in (bres.get("outputs") or {}).get("lines", []) + (bres.get("outputs") or {}).get("partial_lines", []):
+        comm = s.get(Commodity, line["commodity_id"])
+        line["commodity_name"] = comm.name if comm else None
     common = dict(iso3=iso3, market_id=market_id, period=period.isoformat(), basket_name=basket_name,
                   basket=basket, basket_basis=basket_basis, currency=currency, price_type=price_type)
     basket_run = persist_run(s, "basket_cost", common, bres,

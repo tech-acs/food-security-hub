@@ -240,11 +240,11 @@ def create_brief(body: BriefIn, p: Principal = Depends(require_role(Role.analyst
             brief, v = draft_brief(s, actor_id=p.id, **body.model_dump())
         except ValueError as e:
             raise HTTPException(400, str(e))
-        return _brief_out(brief, v)
+        return _brief_out(brief, v, pack.snapshot_hash)
 
 
-def _brief_out(b: Brief, v: BriefVersion) -> dict:
-    return {"id": b.id, "workflow": b.workflow, "title": b.title, "audience": b.audience, "state": b.state,
+def _brief_out(b: Brief, v: BriefVersion, pack_hash: str | None = None) -> dict:
+    return {"evidence_pack_snapshot_hash": pack_hash, "id": b.id, "workflow": b.workflow, "title": b.title, "audience": b.audience, "state": b.state,
             "geography": b.geography, "period": b.period, "version": v.version, "evidence_pack_id": v.evidence_pack_id,
             "sections": v.sections, "claims": v.claims, "assumptions": v.assumptions, "content_hash": v.content_hash,
             "generation": v.generation, "claim_check": v.claim_check, "published_version": b.published_version}
@@ -267,4 +267,5 @@ def get_brief(brief_id: str, db: Session = Depends(get_db), p: Principal = Depen
         raise HTTPException(404, "Brief not found")
     version = b.current_version if internal else b.published_version
     v = db.scalar(select(BriefVersion).where(BriefVersion.brief_id == b.id, BriefVersion.version == version))
-    return _brief_out(b, v)
+    pack = db.get(EvidencePack, v.evidence_pack_id)
+    return _brief_out(b, v, pack.snapshot_hash if pack else None)

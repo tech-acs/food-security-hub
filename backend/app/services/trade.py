@@ -113,6 +113,7 @@ def regional_supply_briefing(s: Session, *, rec: str, commodity: str, year: int,
         run_ids += [dep.id, hhi.id]
     reporting = [r for r in rows if r["import_reported"]]
     return {"rec": rec, "commodity": commodity, "hs": c["hs"], "year": year, "members": members,
+            "assumptions": {"assume_zero_exports_when_unreported": assume_zero_exports_when_unreported},
             "rows": rows, "product_run_ids": run_ids,
             "regional": {"members_reporting_imports": len(reporting), "members_total": len(members),
                          "imports_t_reporting_members": round(sum(r["imports_t"] or 0 for r in reporting), 1),

@@ -1,0 +1,151 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { apiGet } from "@/lib/api";
+import { getI18n } from "@/lib/locale-server";
+import { subregionLabel } from "@/lib/i18n";
+import { fmtInt, fmtPeriod } from "@/lib/format";
+import type { CountryProfile } from "@/lib/types";
+import { ErrorState } from "@/components/States";
+import { StatusChip } from "@/components/StatusChip";
+import { MarketPricePanel } from "@/components/MarketPricePanel";
+
+type SP = Promise<Record<string, string | string[] | undefined>>;
+
+export async function generateMetadata({ params }: { params: Promise<{ iso3: string }> }): Promise<Metadata> {
+  const { iso3 } = await params;
+  return { title: iso3.toUpperCase() };
+}
+
+export default async function CountryPage({ params, searchParams }: { params: Promise<{ iso3: string }>; searchParams: SP }) {
+  const { iso3: raw } = await params;
+  const sp = await searchParams;
+  const iso3 = raw.toUpperCase();
+  if (!/^[A-Z]{3}$/.test(iso3)) notFound();
+  const { locale, t } = await getI18n();
+  const res = await apiGet<CountryProfile>(`/api/v1/countries/${iso3}/profile`);
+  if (!res.ok) {
+    if (res.status === 404) notFound();
+    return (
+      <>
+        <h1>{iso3}</h1>
+        <ErrorState t={t} status={res.status} message={res.message} />
+      </>
+    );
+  }
+  const { country, indicators } = res.data;
+  const name = locale === "fr" ? country.name_fr : country.name_en;
+  const mp = indicators.find((i) => i.indicator_id === "market_price");
+  const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+
+  return (
+    <>
+      <p className="breadcrumb">
+        <Link href="/countries">{t("countries.title")}</Link> / {iso3}
+      </p>
+      <div className="page-header">
+        <p className="eyebrow">M8 · {iso3}</p>
+        <h1>{name}</h1>
+        <p className="lede">
+          {t("country.subregion")}: {subregionLabel(locale, country.eca_subregion)} · {t("countries.recs")}:{" "}
+          {country.recs.map((r, i) => (
+            <span key={r}>
+              {i > 0 ? ", " : ""}
+              <Link href={`/recs/${r}`}>{r}</Link>
+            </span>
+          ))}
+          {country.is_island ? (locale === "fr" ? " · État insulaire" : " · Island State") : ""}
+        </p>
+      </div>
+
+      <section aria-labelledby="cov-h">
+        <h2 id="cov-h">{t("country.coverage")}</h2>
+        <p className="muted small">{t("country.coverageIntro")}</p>
+        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="cov-h">
+          <table className="data">
+            <thead>
+              <tr>
+                <th scope="col">{t("common.indicator")}</th>
+                <th scope="col">{t("common.module")}</th>
+                <th scope="col">{t("common.availability")}</th>
+                <th scope="col">{t("common.referencePeriod")}</th>
+                <th scope="col">{t("common.freshness")}</th>
+                <th scope="col" className="num">
+                  {t("common.observations")}
+                </th>
+                <th scope="col">{t("common.datasets")}</th>
+                <th scope="col">{t("common.missingReason")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {indicators.map((i) => (
+                <tr key={i.indicator_id}>
+                  <th scope="row">
+                    {i.indicator_name}
+                    <br />
+                    <code className="muted">{i.indicator_id}</code>
+                  </th>
+                  <td>
+                    <Link href={`/modules/${i.module_id}`}>{i.module_id}</Link>
+                  </td>
+                  <td>
+                    <StatusChip kind="availability" value={i.availability} locale={locale} />
+                  </td>
+                  <td className="nowrap">{fmtPeriod(i.reference_period, locale)}</td>
+                  <td>
+                    <StatusChip kind="freshness" value={i.freshness} locale={locale} />
+                  </td>
+                  <td className="num">
+                    {i.availability === "available" ? (
+                      <Link href={`/evidence?iso3=${iso3}&indicator=${i.indicator_id}`}>{fmtInt(i.observations, locale)}</Link>
+                    ) : (
+                      fmtInt(i.observations, locale)
+                    )}
+                    {i.markets !== undefined ? (
+                      <div className="small muted">
+                        {fmtInt(i.markets, locale)} / {fmtInt(i.commodities ?? 0, locale)} {t("country.marketsCommodities")}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td>
+                    {i.datasets.length
+                      ? i.datasets.map((d) => (
+                          <code key={d} style={{ display: "block" }}>
+                            {d}
+                          </code>
+                        ))
+                      : "—"}
+                  </td>
+                  <td className="reason">{i.availability === "available" ? "—" : i.missing_reason ?? t("common.notProvided")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="mpp-h">
+        <h2 id="mpp-h">{t("country.marketPanel")}</h2>
+        {mp && mp.availability === "available" ? (
+          <MarketPricePanel
+            iso3={iso3}
+            indicator={mp}
+            selection={{ market: str(sp.market), commodity: str(sp.commodity), ptype: str(sp.ptype) }}
+            locale={locale}
+            t={t}
+          />
+        ) : (
+          <div className="callout">
+            <span className="callout__icon" aria-hidden="true">
+              ○
+            </span>
+            <div>
+              <p>{t("country.noMarketPrice")}</p>
+              {mp?.missing_reason ? <p className="reason">{mp.missing_reason}</p> : null}
+            </div>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
