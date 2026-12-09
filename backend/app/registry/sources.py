@@ -97,7 +97,8 @@ DATASETS: list[dict] = [
         license="UN Comtrade terms of use", redistribution="restricted",
         cadence="annual (monthly available)", expected_cadence_days=400, adapter_status="sample-verified",
         verification_evidence="2026-12-09: public preview returned HTTP 200 JSON for reporter 231, HS 1001, 2022.",
-        next_step="Implement adapter (Milestone 4). Confirm whether raw-record republication is permitted; until "
+        next_step="Obtain a Comtrade subscription key (FSH_COMTRADE_API_KEY): the public preview has a daily call quota and a "
+                  "500-row cap. Confirm whether raw-record republication is permitted; until "
                   "then export only derived shares and concentration indices.",
     ),
     dict(
@@ -109,7 +110,8 @@ DATASETS: list[dict] = [
         license="Verify current FAO statistical database terms", redistribution="unknown",
         cadence="annual", expected_cadence_days=400, adapter_status="sample-verified",
         verification_evidence="2026-12-09: bulk dataset index (datasets_E.json) returned HTTP 200.",
-        next_step="Implement bounded Africa-only bulk adapter for production, area and yield (Milestone 4).",
+        next_step="Run `python -m app.cli ingest faostat-bulk-qcl --country AFRICA` to refresh; add trade (TCL) and "
+                  "food balance (FBS) domains for M4 supply-balance products.",
     ),
     dict(
         id="faostat-api", family_id="P07", name="FAOSTAT data API",
