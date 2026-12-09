@@ -14,10 +14,10 @@ import logging
 import traceback
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.adapters import wfp_hdx  # noqa: F401  (registers adapter)
+from app.adapters import comtrade, faostat_qcl, wfp_hdx  # noqa: F401  (registers adapters)
 from app.adapters.base import get_adapter
 from app.adapters.http import AcquisitionError
 from app.db import session_factory
@@ -68,6 +68,9 @@ def run_ingestion(dataset_id: str, scope: str, trigger: str = "manual", actor_id
     except AcquisitionError as e:
         if e.unavailable:
             return finish(status="unavailable", error=str(e), next_step=e.next_step, stats={"stage": "acquisition"})
+        if e.quota:
+            return finish(status="failed", error=str(e), next_step=e.next_step,
+                          stats={"stage": "acquisition", "quota_exhausted": True, "retry_after_seconds": e.retry_after})
         return finish(status="failed", error=str(e), next_step=e.next_step or "Retry later.",
                       stats={"stage": "acquisition"})
     except Exception as e:  # noqa: BLE001
@@ -106,7 +109,7 @@ def run_ingestion(dataset_id: str, scope: str, trigger: str = "manual", actor_id
     stats = {"rows_in_file": parsed.total_rows, "rows_valid": len(parsed.rows), "row_errors": len(errors),
              "warnings": len(warnings), "checksum": checksum}
     ratio = len(errors) / parsed.total_rows if parsed.total_rows else 0
-    quarantine_release = parsed.structural_error is not None or ratio > wfp_hdx.ROW_ERROR_QUARANTINE_RATIO
+    quarantine_release = parsed.structural_error is not None or ratio > getattr(adapter, "row_error_ratio", 0.05)
 
     with Session_() as s:
         for i in (errors + warnings)[:MAX_QUARANTINE_ITEMS]:
@@ -146,13 +149,25 @@ def run_ingestion(dataset_id: str, scope: str, trigger: str = "manual", actor_id
         return finish(status="failed", release_id=release_id, error=f"{type(e).__name__}: {e}",
                       next_step="Harmonization failed; accepted data unchanged. Inspect the error and re-run.",
                       stats=stats | {"stage": "harmonize", "trace": traceback.format_exc()[-2000:]})
+    try:  # keep the coverage summary current, off the request path
+        from app.services import coverage
+        from app.db import get_engine
+        with get_engine().begin() as conn:
+            coverage.refresh(conn)
+        result["coverage_refreshed"] = True
+    except Exception as e:  # noqa: BLE001  (summary staleness must not fail an accepted load)
+        result["coverage_refreshed"] = f"failed: {type(e).__name__}"
     return finish(status="succeeded", release_id=release_id, stats=stats | result | {"stage": "complete"})
 
 
 def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: str, run_id: str,
                          rows: list[dict]) -> dict:
-    existing = {o.record_key: o for o in s.scalars(select(Observation).where(
-        Observation.dataset_id == dataset_id, Observation.iso3 == scope))}
+    # Look up by natural key (not by scope): multi-country scopes such as 'AFRICA' stay idempotent.
+    keys = [r["record_key"] for r in rows]
+    existing: dict[str, Observation] = {}
+    for i in range(0, len(keys), 5000):
+        existing.update({o.record_key: o for o in s.scalars(select(Observation).where(
+            Observation.dataset_id == dataset_id, Observation.record_key.in_(keys[i:i + 5000])))})
     inserts, revised_ids = [], []
     now = _now()
     incoming_keys = set()
@@ -175,13 +190,19 @@ def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: st
             cur.quality_flags = list(cur.quality_flags or []) + ["revised_by_provider"]
             revised_ids.append(cur.id)
     if inserts:
+        # executemany needs identical keys in every row of a batch; adapters may omit optional fields
+        all_keys = set().union(*(r.keys() for r in inserts))
+        empty = {"quality_flags": [], "attrs": {}}
+        inserts = [{k: r.get(k, empty.get(k)) for k in all_keys} for r in inserts]
         for i in range(0, len(inserts), 5000):
             s.execute(Observation.__table__.insert(), inserts[i:i + 5000])
     unchanged = [o.id for k, o in existing.items() if k in incoming_keys and o.id not in set(revised_ids)]
     for i in range(0, len(unchanged), 5000):
         s.execute(update(Observation).where(Observation.id.in_(unchanged[i:i + 5000]))
                   .values(release_id=release_id))
-    absent = len(existing.keys() - incoming_keys)
+    in_scope = s.scalar(select(func.count()).select_from(Observation).where(
+        Observation.dataset_id == dataset_id, Observation.iso3 == scope)) if len(scope) == 3 else None
+    absent = None if in_scope is None else max(in_scope - len(incoming_keys), 0)
     stale = _invalidate_dependents(s, revised_ids)
     return {"inserted": len(inserts), "revised": len(revised_ids), "unchanged": len(unchanged),
             "absent_from_release": absent, "product_runs_marked_stale": stale}
@@ -199,4 +220,23 @@ def _invalidate_dependents(s: Session, observation_ids: list[str]) -> int:
         run.status = "stale"
         run.stale_reason = "An input observation was revised by the provider; recalculate or review."
         n += 1
+    return n
+
+
+def reap_interrupted_runs(max_age_minutes: int = 60) -> int:
+    """Mark runs left 'running' by a killed process as failed so status never lies. Data is untouched:
+    the harmonize stage is a single transaction, so an interrupted run committed nothing."""
+    from datetime import timedelta
+    cutoff = _now() - timedelta(minutes=max_age_minutes)
+    n = 0
+    with session_factory()() as s:
+        for r in s.scalars(select(IngestionRun).where(IngestionRun.status == "running",
+                                                      IngestionRun.started_at < cutoff)):
+            r.status, r.finished_at = "failed", _now()
+            r.error = f"Interrupted: no completion recorded within {max_age_minutes} minutes (process stopped)."
+            r.next_step = "Re-run the ingestion for this scope; accepted data was not modified."
+            s.add(AuditEvent(action="ingestion.reaped", entity_type="ingestion_run", entity_id=r.id,
+                             detail={"dataset": r.dataset_id, "scope": r.scope}))
+            n += 1
+        s.commit()
     return n

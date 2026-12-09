@@ -71,11 +71,21 @@ def test_restricted_observations_hidden_from_unauthorized(client):
     assert oid not in public_ids
 
 
+PC = {"iso3": "ETH", "market_id": "wfp:ETH:1", "commodity_id": "wfp:67", "price_type": "retail",
+      "current_period": "2026-09-01", "reference_period": "2026-01-01"}
+
+
+def test_anonymous_cannot_persist_product_runs(client):
+    ingest(BASE)
+    assert client.post("/api/v1/products/price_change/run", json=PC).status_code == 401
+    assert client.post("/api/v1/workflows/supply-import-risk",
+                       json={"rec": "IGAD", "commodity": "wheat", "year": 2023}).status_code == 401
+
+
 def test_price_change_run_persisted_with_lineage(client):
     ingest(BASE)
-    r = client.post("/api/v1/products/price_change/run", json={
-        "iso3": "ETH", "market_id": "wfp:ETH:1", "commodity_id": "wfp:67", "price_type": "retail",
-        "current_period": "2026-09-01", "reference_period": "2026-01-01"}).json()
+    make_user("analyst")
+    r = client.post("/api/v1/products/price_change/run", json=PC, headers=token(client, "analyst")).json()
     assert r["status"] == "accepted" and len(r["inputs"]) == 2
     again = client.get(f"/api/v1/products/runs/{r['id']}").json()
     assert again["outputs"] == r["outputs"]
@@ -86,9 +96,9 @@ def test_price_change_run_persisted_with_lineage(client):
 
 def test_price_change_unit_mismatch_rejected_via_api(client):
     ingest(BASE)
-    r = client.post("/api/v1/products/price_change/run", json={
-        "iso3": "ETH", "market_id": "wfp:ETH:1", "commodity_id": "wfp:67", "price_type": "retail",
-        "current_period": "2026-09-01", "reference_period": "2026-09-01", "reference_commodity_id": "wfp:900"}).json()
+    make_user("analyst")
+    r = client.post("/api/v1/products/price_change/run", json=PC | {
+        "reference_period": "2026-09-01", "reference_commodity_id": "wfp:900"}, headers=token(client, "analyst")).json()
     assert r["status"] == "ineligible" and r["outputs"] is None
 
 
@@ -98,7 +108,8 @@ def test_health(client):
 
 
 def _afford(client, basket, period="2026-09-01"):
-    return client.post("/api/v1/products/affordability/run", json={
+    make_user("analyst")
+    return client.post("/api/v1/products/affordability/run", headers=token(client, "analyst"), json={
         "iso3": "ETH", "market_id": "wfp:ETH:1", "period": period, "basket_name": "test analyst basket",
         "basket": basket, "currency": "ETB"}).json()
 

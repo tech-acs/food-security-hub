@@ -11,6 +11,7 @@ from app.models import (
     Commodity, Dataset, Indicator, Market, Observation, ObservationRevision, SourceRelease,
 )
 from app.security import Principal, current_principal
+from app.services.status import freshness
 
 router = APIRouter(prefix="/api/v1", tags=["evidence"])
 MAX_PAGE = 500
@@ -43,9 +44,12 @@ def list_observations(
     total = db.scalar(select(func.count()).select_from(q.subquery()))
     rows = db.scalars(q.order_by(Observation.period_start.desc(), Observation.id)
                       .offset((page - 1) * page_size).limit(page_size)).all()
+    mnames = {m.id: m.name for m in db.scalars(select(Market).where(Market.id.in_({o.market_id for o in rows if o.market_id})))}
+    cnames = {c.id: c.name for c in db.scalars(select(Commodity).where(Commodity.id.in_({o.commodity_id for o in rows if o.commodity_id})))}
     return {"total": total, "page": page, "page_size": page_size, "items": [
         {"id": o.id, "iso3": o.iso3, "indicator_id": o.indicator_id, "market_id": o.market_id,
-         "commodity_id": o.commodity_id, "price_type": o.price_type, "currency": o.currency, "value": o.value,
+         "market_name": mnames.get(o.market_id), "commodity_id": o.commodity_id,
+         "commodity_name": cnames.get(o.commodity_id), "flow": o.flow, "partner_iso3": o.partner_iso3, "price_type": o.price_type, "currency": o.currency, "value": o.value,
          "unit": o.unit, "original_value": o.original_value, "original_unit": o.original_unit,
          "period_start": o.period_start, "period_end": o.period_end, "evidence_type": o.evidence_type,
          "availability": o.availability, "validation_status": o.validation_status,
@@ -92,6 +96,9 @@ def series(iso3: str, market_id: str, commodity_id: str, price_type: str | None 
         "indicator": {"id": ind.id, "name": ind.name} if ind else None,
         "market": {"id": market.id, "name": market.name, "admin1": market.admin1} if market else None,
         "commodity": {"id": comm.id, "name": comm.name, "category": comm.category} if comm else None,
+        "freshness": freshness(obs[-1].period_end, ind.stale_after_days, ind.expire_after_days) if obs and ind else "unknown",
+        "method_versions": sorted({o.method_version for o in obs}),
+        "validation_status": sorted({o.validation_status for o in obs}),
         "series": [{"price_type": k[0], "currency": k[1], "unit": k[2],
                     "points": [{"observation_id": o.id, "period_start": o.period_start, "value": o.value,
                                 "original_value": o.original_value, "original_unit": o.original_unit,
@@ -136,3 +143,13 @@ def shared_upstream(limit: int = Query(50, le=500), db: Session = Depends(get_db
                       .where(Observation.upstream_key.is_not(None)).group_by(Observation.upstream_key)
                       .having(func.count(func.distinct(Observation.dataset_id)) > 1).limit(limit)).all()
     return [{"upstream_key": k, "datasets": n} for k, n in rows]
+
+
+@router.get("/vocabularies")
+def vocabularies():
+    """Controlled vocabularies used for filters and status display."""
+    from app.models.common import AccessMode, AdapterStatus, Availability, EvidenceType, Freshness, Validation
+    return {"evidence_type": [e.value for e in EvidenceType], "availability": [e.value for e in Availability],
+            "freshness": [e.value for e in Freshness], "validation": [e.value for e in Validation],
+            "adapter_status": [e.value for e in AdapterStatus], "access_mode": [e.value for e in AccessMode],
+            "price_type": ["retail", "wholesale", "farmgate", "producer"], "flow": ["import", "export"]}

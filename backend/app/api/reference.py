@@ -9,7 +9,7 @@ from app.analytics.registry import PRODUCTS
 from app.db import get_db
 from app.models import Country, Dataset, Indicator, Module, Observation, Rec, RecMembership
 from app.registry.indicators import INDICATOR_SOURCES
-from app.security import Principal, current_principal
+from app.security import PUBLIC as PUBLIC_VIEW, Principal, current_principal
 from app.services.status import freshness
 
 router = APIRouter(prefix="/api/v1", tags=["reference"])
@@ -58,10 +58,8 @@ def _rec_map(db: Session, on: date) -> dict[str, list[str]]:
 @router.get("/countries")
 def list_countries(db: Session = Depends(get_db)):
     recs = _rec_map(db, date.today())
-    cov = {}
-    for iso3, n_ind, last in db.execute(select(Observation.iso3, func.count(func.distinct(Observation.indicator_id)),
-                                               func.max(Observation.period_end)).group_by(Observation.iso3)):
-        cov[iso3] = (n_ind, last)
+    full = _coverage(db, [c.iso3 for c in db.scalars(select(Country))], PUBLIC_VIEW)
+    cov = {iso3: (len(inds), max(v["last"] for v in inds.values())) for iso3, inds in full.items() if inds}
     n_total = db.scalar(select(func.count()).select_from(Indicator))
     return [{"iso3": c.iso3, "iso2": c.iso2, "name_en": c.name_en, "name_fr": c.name_fr,
              "eca_subregion": c.eca_subregion, "is_island": c.is_island, "recs": sorted(recs.get(c.iso3, [])),
@@ -70,19 +68,44 @@ def list_countries(db: Session = Depends(get_db)):
             for c in db.scalars(select(Country).order_by(Country.name_en))]
 
 
+_COVERAGE_CACHE: dict[tuple, tuple[str, dict]] = {}
+
+
+def _data_version(db: Session) -> str:
+    """Changes whenever an ingestion run finishes, so cached coverage can never outlive the data."""
+    from app.models import IngestionRun
+    v = db.execute(select(func.max(IngestionRun.finished_at), func.count()).select_from(IngestionRun)).one()
+    return f"{v[0]}|{v[1]}"
+
+
 def _coverage(db: Session, iso3_list: list[str], p: Principal) -> dict[str, dict]:
-    q = (select(Observation.iso3, Observation.indicator_id, func.count(), func.min(Observation.period_start),
-                func.max(Observation.period_end), func.count(func.distinct(Observation.market_id)),
-                func.count(func.distinct(Observation.commodity_id)), func.array_agg(func.distinct(Observation.dataset_id))
-                if db.bind.dialect.name == "postgresql" else func.group_concat(func.distinct(Observation.dataset_id)))
-         .where(Observation.iso3.in_(iso3_list)))
-    if not p.can_access_restricted:
-        q = q.where(Observation.restricted.is_(False))
+    key = (tuple(sorted(iso3_list)), p.can_access_restricted)
+    version = _data_version(db)
+    hit = _COVERAGE_CACHE.get(key)
+    if hit and hit[0] == version:
+        return hit[1]
+    out = _coverage_query(db, iso3_list, p)
+    if len(_COVERAGE_CACHE) > 500:
+        _COVERAGE_CACHE.clear()
+    _COVERAGE_CACHE[key] = (version, out)
+    return out
+
+
+def _coverage_query(db: Session, iso3_list: list[str], p: Principal) -> dict[str, dict]:
+    """Reads the precomputed `observation_coverage` view; only records with available values count."""
+    from sqlalchemy import bindparam, text
+    sql = text("""
+        SELECT iso3, indicator_id, sum(n_available) AS n, min(first_period) AS first, max(last_period) AS last,
+               sum(markets) AS markets, sum(commodities) AS commodities,
+               array_agg(DISTINCT dataset_id) AS datasets
+        FROM observation_coverage
+        WHERE iso3 IN :isos AND n_available > 0 AND (:restricted OR NOT restricted)
+        GROUP BY iso3, indicator_id""").bindparams(bindparam("isos", expanding=True))
     out: dict[str, dict] = {}
-    for iso3, ind, n, first, last, nm, nc, ds in db.execute(q.group_by(Observation.iso3, Observation.indicator_id)):
-        ds_list = ds if isinstance(ds, list) else (ds or "").split(",")
-        out.setdefault(iso3, {})[ind] = dict(n=n, first=first, last=last, markets=nm, commodities=nc,
-                                             datasets=sorted(x for x in ds_list if x))
+    for iso3, ind, n, first, last, nm, nc, ds in db.execute(sql, {"isos": iso3_list,
+                                                                    "restricted": p.can_access_restricted}):
+        out.setdefault(iso3, {})[ind] = dict(n=int(n), first=first, last=last, markets=int(nm), commodities=int(nc),
+                                             datasets=sorted(ds))
     return out
 
 

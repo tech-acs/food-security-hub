@@ -74,6 +74,10 @@ def run_price_change(s: Session, *, iso3: str, market_id: str, commodity_id: str
                          commodity_id=reference_commodity_id or commodity_id,
                          price_type=reference_price_type or price_type, period=reference_period)
     result = P.price_change(to_price_obs(cur), to_price_obs(ref))
+    if current_period.day != 1 or reference_period.day != 1:
+        result.setdefault("checks", []).append({"check": "period_normalization", "passed": True,
+                                                "detail": "Monthly series: requested dates were mapped to the month "
+                                                          f"({current_period:%Y-%m}, {reference_period:%Y-%m})."})
     params = dict(iso3=iso3, market_id=market_id, commodity_id=commodity_id, price_type=price_type,
                   current_period=current_period.isoformat(), reference_period=reference_period.isoformat(),
                   reference_market_id=reference_market_id, reference_commodity_id=reference_commodity_id,
@@ -115,3 +119,39 @@ def run_affordability(s: Session, *, iso3: str, market_id: str, period: date, ba
                          pres, pp_inputs, actor_id)
     return {"basket_run_id": basket_run.id, "purchasing_power_run_id": pp_run.id,
             "basket": bres, "purchasing_power": pres}
+
+
+def run_price_pressure(s: Session, *, iso3: str, market_id: str, commodity_id: str, price_type: str, period: date,
+                       min_years: int = 3, watch_threshold_pct: float = 20.0, actor_id: str | None = None):
+    cur = find_price(s, iso3=iso3, market_id=market_id, commodity_id=commodity_id, price_type=price_type,
+                     period=period)
+    hist_rows = [] if cur is None else list(s.scalars(select(Observation).where(
+        Observation.iso3 == iso3, Observation.indicator_id == "market_price", Observation.market_id == market_id,
+        Observation.commodity_id == commodity_id, Observation.price_type == price_type, Observation.unit == cur.unit,
+        Observation.period_start < cur.period_start, Observation.restricted.is_(False))))
+    # one observation per year-month (prefer 'actual' over WFP 'aggregate')
+    by_month: dict[date, Observation] = {}
+    for o in sorted(hist_rows, key=lambda o: "wfp_aggregate" in (o.quality_flags or []), reverse=True):
+        by_month[o.period_start] = o
+    hist = [o for o in by_month.values() if o.period_start.month == period.month]
+    res = P.price_pressure(to_price_obs(cur), [to_price_obs(o) for o in hist], min_years, watch_threshold_pct)
+    params = dict(iso3=iso3, market_id=market_id, commodity_id=commodity_id, price_type=price_type,
+                  period=period.isoformat(), min_years=min_years, watch_threshold_pct=watch_threshold_pct)
+    used = set((res.get("outputs") or {}).get("baseline_observation_ids", []))
+    inputs = ([("current", cur)] if cur else []) + [("baseline", o) for o in hist if o.id in used]
+    return persist_run(s, "price_pressure", params, res, inputs, actor_id)
+
+
+def run_affordability_for_basket(s: Session, *, basket_id: str, market_id: str, period: date,
+                                 actor_id: str | None = None) -> dict:
+    from app.models import Basket
+    b = s.get(Basket, basket_id)
+    if b is None:
+        raise KeyError("basket not found")
+    out = run_affordability(s, iso3=b.iso3, market_id=market_id, period=period, basket=b.items,
+                            basket_name=f"{b.name} v{b.version} ({b.kind}, {b.owner_institution})",
+                            basket_basis=b.basis, currency=b.currency,
+                            non_food_assumption=b.non_food_assumption, actor_id=actor_id)
+    out["basket_definition"] = {"id": b.id, "key": b.basket_key, "version": b.version, "kind": b.kind,
+                                "owner_institution": b.owner_institution, "source_reference": b.source_reference}
+    return out

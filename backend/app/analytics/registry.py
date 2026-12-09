@@ -30,8 +30,26 @@ PRODUCTS: dict[str, dict] = {
         failure_behaviour="Without matched resource evidence, the product falls back to a food-price pressure review "
                           "and affordability language is blocked.",
     ),
+    "price_pressure": dict(
+        module_id="M3", version="1.0.0", implemented=True,
+        question="Is a price unusually high for the season compared with prior years?",
+        required_inputs=["current market_price", ">= 3 prior same-month observations, same comparable series"],
+        method="100 x (current / mean(same month in prior years) - 1); watch flag at >= 20% (experimental rule).",
+        units="percent", geography="market", period="monthly",
+        uncertainty="Short baselines are sensitive to single years; years used are listed.",
+        failure_behaviour="Ineligible with fewer than 3 comparable baseline years.",
+    ),
+    "import_dependence": dict(
+        module_id="M4", version="1.0.0", implemented=True,
+        question="What share of apparent supply of a commodity is imported?",
+        required_inputs=["production (t, FAOSTAT)", "imports (t, Comtrade)", "exports (t, Comtrade)", "same year"],
+        method="100 x imports / (production + imports - exports); explicit apparent-supply denominator.",
+        units="percent", geography="country", period="annual",
+        uncertainty="Stock changes unknown; crop-year vs calendar-year alignment assumed and stated.",
+        failure_behaviour="Ineligible when any quantity is missing or classifications are not comparable (e.g. rice).",
+    ),
     "supplier_concentration": dict(
-        module_id="M4", version="1.0.0", implemented=False,
+        module_id="M4", version="1.0.0", implemented=True,
         question="How concentrated are a country's import origins for a commodity?",
         required_inputs=["import_value or import_quantity by partner, one basis, one period"],
         method="HHI = sum(partner share^2) on a declared basis, 0-10,000 scale; partner coverage reported.",
@@ -40,7 +58,7 @@ PRODUCTS: dict[str, dict] = {
         failure_behaviour="Ineligible when partner coverage is below the configured threshold.",
     ),
     "import_bill_sensitivity": dict(
-        module_id="M4", version="1.0.0", implemented=False,
+        module_id="M4", version="1.0.0", implemented=True,
         question="How would an import bill change under explicit price, quantity or currency assumptions?",
         required_inputs=["import quantity", "compatible price", "exchange rate with direction"],
         method="quantity x price x FX conversion for baseline and each scenario; a mechanical sensitivity scenario.",

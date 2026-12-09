@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select, text
 
 from app import __version__
-from app.api import evidence, operations, reference
+from app.api import evidence, operations, reference, workflows
 from app.config import get_settings
 from app.db import session_scope
 from app.models import Dataset, IngestionRun
@@ -21,6 +21,7 @@ app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, al
 app.include_router(reference.router)
 app.include_router(evidence.router)
 app.include_router(operations.router)
+app.include_router(workflows.router)
 
 
 @app.get("/health", tags=["operations"])

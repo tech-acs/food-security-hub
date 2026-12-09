@@ -108,7 +108,8 @@ def _run_bg(dataset_id: str, countries: list[str], actor: str):
 def start_ingestion(body: IngestIn, bg: BackgroundTasks, p: Principal = Depends(require_role(Role.admin))):
     if body.dataset_id not in implemented_adapters():
         raise HTTPException(400, f"No adapter implemented for {body.dataset_id}")
-    bad = [c for c in body.countries if c.upper() not in ISO3]
+    allowed = ISO3 | ({"AFRICA"} if body.dataset_id == "faostat-bulk-qcl" else set())
+    bad = [c for c in body.countries if c.upper() not in allowed]
     if bad:
         raise HTTPException(400, f"Not ECA member State codes: {bad}")
     bg.add_task(_run_bg, body.dataset_id, [c.upper() for c in body.countries], p.id)
@@ -149,8 +150,8 @@ class PriceChangeIn(BaseModel):
 
 
 @router.post("/products/price_change/run")
-def run_price_change(body: PriceChangeIn, p: Principal = Depends(current_principal)):
-    """Deterministic and persisted. Public viewers may compute; runs are attributed when signed in."""
+def run_price_change(body: PriceChangeIn, p: Principal = Depends(require_role(Role.analyst))):
+    """Deterministic and persisted with input lineage, so it is attributed to a signed-in analyst."""
     from app.services.products import run_price_change as svc
     with session_scope() as s:
         run = svc(s, actor_id=p.id, **body.model_dump())
@@ -176,7 +177,7 @@ class AffordabilityIn(BaseModel):
 
 
 @router.post("/products/affordability/run")
-def run_affordability(body: AffordabilityIn, p: Principal = Depends(current_principal)):
+def run_affordability(body: AffordabilityIn, p: Principal = Depends(require_role(Role.analyst))):
     from app.services.products import run_affordability as svc
     with session_scope() as s:
         data = body.model_dump()

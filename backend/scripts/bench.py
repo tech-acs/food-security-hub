@@ -1,4 +1,5 @@
-"""Measure representative interactive API queries (median/p95 over N calls). Usage: python scripts/bench.py [base] [n]"""
+"""Measure representative interactive API queries (median/p95 over N calls).
+Usage: python scripts/bench.py [base] [n] [analyst-email] [password]   (credentials needed for product runs)"""
 import statistics
 import sys
 import time
@@ -18,15 +19,23 @@ QUERIES = [
      {"iso3": "ETH", "market_id": "wfp:ETH:3657", "commodity_id": "wfp:67", "price_type": "retail",
       "current_period": "2026-09-01", "reference_period": "2026-01-01"}),
 ]
+HEADERS = {}
 with httpx.Client(base_url=BASE, timeout=60) as c:
-    print(f"| Query | median ms | p95 ms | n |\n|---|---|---|---|")
+    if len(sys.argv) > 4:
+        tok = c.post("/api/v1/auth/login", json={"email": sys.argv[3], "password": sys.argv[4]}).json()["token"]
+        HEADERS = {"Authorization": f"Bearer {tok}"}
+    else:
+        QUERIES = [q for q in QUERIES if q[1] == "GET"]
+    print("| Query | first call ms | median ms | p95 ms | n |\n|---|---|---|---|---|")
     for name, m, path, body in QUERIES:
-        c.request(m, path, json=body)  # warm
+        t_cold = time.perf_counter()
+        c.request(m, path, json=body, headers=HEADERS)  # warm (first call may fill caches)
+        cold = (time.perf_counter() - t_cold) * 1000
         ts = []
         for _ in range(N):
             t0 = time.perf_counter()
-            r = c.request(m, path, json=body)
+            r = c.request(m, path, json=body, headers=HEADERS)
             ts.append((time.perf_counter() - t0) * 1000)
             r.raise_for_status()
         ts.sort()
-        print(f"| {name} | {statistics.median(ts):.0f} | {ts[int(0.95 * (len(ts) - 1))]:.0f} | {N} |")
+        print(f"| {name} | {cold:.0f} | {statistics.median(ts):.0f} | {ts[int(0.95 * (len(ts) - 1))]:.0f} | {N} |")

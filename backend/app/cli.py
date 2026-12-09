@@ -45,15 +45,24 @@ def main(argv=None) -> int:
         with session_scope() as s:
             print(json.dumps(seed_reference(s)))
     elif a.cmd == "ingest":
-        from app.pipeline.runner import run_ingestion
+        from app.pipeline.runner import reap_interrupted_runs, run_ingestion
+        reaped = reap_interrupted_runs()
+        if reaped:
+            print(json.dumps({"reaped_interrupted_runs": reaped}))
         code = 0
-        for c in a.country:
+        countries = [c.upper() for c in a.country]
+        for i, c in enumerate(countries):
             t0 = time.perf_counter()
-            res = run_ingestion(a.dataset, c.upper(), trigger="cli")
+            res = run_ingestion(a.dataset, c, trigger="cli")
             res["seconds"] = round(time.perf_counter() - t0, 1)
             res["stats"] = {k: v for k, v in (res.get("stats") or {}).items() if k != "trace"}
-            print(json.dumps(res, default=str))
+            print(json.dumps(res, default=str), flush=True)
             code |= res["status"] in ("failed", "quarantined")
+            if res["stats"].get("quota_exhausted"):  # circuit breaker: never spend calls that must fail
+                print(json.dumps({"stopped": "provider quota exhausted", "retry_after_seconds":
+                                  res["stats"].get("retry_after_seconds"), "not_attempted": countries[i + 1:]}),
+                      flush=True)
+                break
         return code
     elif a.cmd == "create-user":
         from app.security import hash_password

@@ -143,3 +143,28 @@ class UnpublishedAdapter(FixtureAdapter):
 def test_unpublished_scope_is_unavailable_not_failed(db):
     r = run_ingestion("wfp-hdx-food-prices", "SYC", trigger="test", adapter=UnpublishedAdapter())
     assert r["status"] == "unavailable" and r["next_step"]
+
+
+def test_interrupted_run_is_reaped_with_next_step(db):
+    from datetime import timedelta
+    from app.models.common import utcnow
+    from app.pipeline.runner import reap_interrupted_runs
+    with session_scope() as s:
+        s.add(IngestionRun(dataset_id="wfp-hdx-food-prices", scope="ETH", status="running",
+                           started_at=utcnow() - timedelta(hours=3), stats={}, log=[]))
+    assert reap_interrupted_runs(60) == 1
+    with session_scope() as s:
+        r = s.scalar(select(IngestionRun))
+        assert r.status == "failed" and "Interrupted" in r.error and r.next_step
+
+
+class QuotaAdapter(FixtureAdapter):
+    def acquire(self, scope):
+        raise AcquisitionError("Provider call quota exhausted", "Resume after reset.", 403, quota=True, retry_after="2894")
+
+
+def test_quota_exhaustion_is_recorded_as_actionable_failure(db):
+    ingest(BASE)
+    r = run_ingestion("wfp-hdx-food-prices", "ETH", trigger="test", adapter=QuotaAdapter())
+    assert r["status"] == "failed" and r["stats"]["quota_exhausted"] and r["stats"]["retry_after_seconds"] == "2894"
+    assert obs_count() == 3

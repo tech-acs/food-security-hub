@@ -35,8 +35,13 @@ def engine(tmp_path_factory):
 
 @pytest.fixture()
 def db(engine):
+    from app.services import coverage
+    with engine.begin() as c:
+        c.exec_driver_sql(coverage.DROP_SQL)
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+    with engine.begin() as c:
+        coverage.create(c)
     with session_scope() as s:
         seed_reference(s)
     yield engine

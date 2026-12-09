@@ -22,7 +22,7 @@ class Observation(Base):
     ingestion_run_id: Mapped[str] = mapped_column(ForeignKey("ingestion_runs.id"))
     record_key: Mapped[str] = mapped_column(String(64))  # deterministic natural key hash
     source_record_id: Mapped[str | None] = mapped_column(String(200))
-    original_provider: Mapped[str | None] = mapped_column(String(240))
+    original_provider: Mapped[str | None] = mapped_column(Text)
     upstream_key: Mapped[str | None] = mapped_column(String(200), index=True)  # shared-upstream lineage key
     # meaning
     indicator_id: Mapped[str] = mapped_column(ForeignKey("indicators.id"), index=True)
@@ -30,11 +30,15 @@ class Observation(Base):
     # geography
     iso3: Mapped[str] = mapped_column(ForeignKey("countries.iso3"), index=True)
     geography_level: Mapped[str] = mapped_column(String(20), default="market")  # country|admin1|admin2|market|raster
-    geography_label: Mapped[str | None] = mapped_column(String(240))
+    geography_label: Mapped[str | None] = mapped_column(Text)
     boundary_version: Mapped[str | None] = mapped_column(String(80))
     market_id: Mapped[str | None] = mapped_column(ForeignKey("markets.id"))
     represented_population: Mapped[float | None] = mapped_column(Float)
     denominator: Mapped[dict | None] = mapped_column(JSONType)
+    # trade descriptors (bilateral flows)
+    flow: Mapped[str | None] = mapped_column(String(10))  # import | export
+    partner_iso3: Mapped[str | None] = mapped_column(String(8), index=True)  # 'WLD' = world total
+    partner_m49: Mapped[int | None] = mapped_column()
     # commodity / price descriptors
     commodity_id: Mapped[str | None] = mapped_column(ForeignKey("commodities.id"))
     grade: Mapped[str | None] = mapped_column(String(120))

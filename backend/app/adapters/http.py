@@ -21,11 +21,13 @@ _lock = threading.Lock()
 
 class AcquisitionError(Exception):
     def __init__(self, message: str, next_step: str | None = None, status: int | None = None,
-                 unavailable: bool = False):
+                 unavailable: bool = False, quota: bool = False, retry_after: str | None = None):
         super().__init__(message)
         self.next_step = next_step
         self.status = status
         self.unavailable = unavailable  # provider publishes nothing for this scope (coverage fact, not a fault)
+        self.quota = quota  # provider call quota exhausted: stop the batch, resume after reset
+        self.retry_after = retry_after
 
 
 @dataclass
@@ -53,13 +55,15 @@ def _cache_paths(url: str):
 
 
 def fetch(url: str, *, params: dict | None = None, headers: dict | None = None, use_cache: bool = True,
-          client: httpx.Client | None = None) -> Fetched:
+          client: httpx.Client | None = None, max_age_seconds: int | None = None) -> Fetched:
     cfg = get_settings()
     max_bytes = cfg.max_download_mb * 1024 * 1024
     full_url = str(httpx.URL(url, params=params)) if params else url
     body_p, meta_p = _cache_paths(full_url)
     req_headers = {"User-Agent": "eca-food-security-hub/0.1 (+evidence ingestion)"} | (headers or {})
     cached_meta = json.loads(meta_p.read_text()) if use_cache and meta_p.exists() and body_p.exists() else None
+    if cached_meta and max_age_seconds is not None and time.time() - body_p.stat().st_mtime < max_age_seconds:
+        return Fetched(full_url, body_p.read_bytes(), 200, cached_meta.get("headers", {}), True)  # fresh: no call
     if cached_meta:
         if cached_meta.get("etag"):
             req_headers["If-None-Match"] = cached_meta["etag"]
@@ -83,6 +87,14 @@ def fetch(url: str, *, params: dict | None = None, headers: dict | None = None, 
                         log.warning("retryable status %s from %s; sleeping %.1fs", r.status_code, host, delay)
                         time.sleep(min(delay, 60))
                         continue
+                    if r.status_code in (403, 429):
+                        body = r.read()[:2000].decode("utf-8", "replace")
+                        if "quota" in body.lower() or r.status_code == 429:
+                            raise AcquisitionError(
+                                f"Provider call quota exhausted at {host}: {body[:200]}",
+                                "Resume after the quota resets (see retry_after), or configure the provider's "
+                                "subscription key server-side for higher limits.",
+                                r.status_code, quota=True, retry_after=r.headers.get("Retry-After"))
                     if r.status_code in (401, 403):
                         raise AcquisitionError(f"HTTP {r.status_code} from {host}: credentials or permission required",
                                                "Obtain access credentials and configure them server-side.",

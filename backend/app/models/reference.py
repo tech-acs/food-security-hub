@@ -1,11 +1,11 @@
 """Reference entities: geography, RECs, modules, commodities, markets and indicators."""
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.common import JSONType, pk
+from app.models.common import JSONType, pk, utcnow
 
 
 class Country(Base):
@@ -87,3 +87,26 @@ class Market(Base):
     longitude: Mapped[float | None] = mapped_column(Float)
     source_system: Mapped[str] = mapped_column(String(40))
     source_code: Mapped[str] = mapped_column(String(40))
+
+
+class Basket(Base):
+    """A versioned food-basket definition with an accountable owner. Versions are immutable once used."""
+
+    __tablename__ = "baskets"
+    __table_args__ = (UniqueConstraint("basket_key", "version"),)
+    id: Mapped[str] = pk()
+    basket_key: Mapped[str] = mapped_column(String(80), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    name: Mapped[str] = mapped_column(String(240))
+    iso3: Mapped[str] = mapped_column(ForeignKey("countries.iso3"))
+    kind: Mapped[str] = mapped_column(String(40))  # official_meb | analyst_illustrative | programme
+    basis: Mapped[str] = mapped_column(String(40))  # per_household_per_month | per_person_per_month | other
+    household_size: Mapped[float | None] = mapped_column(Float)
+    currency: Mapped[str] = mapped_column(String(3))
+    items: Mapped[list] = mapped_column(JSONType)  # [{commodity_id, quantity, unit, label}]
+    owner_institution: Mapped[str] = mapped_column(String(200))
+    source_reference: Mapped[str | None] = mapped_column(Text)
+    non_food_assumption: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="active")  # active | retired
+    created_by: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

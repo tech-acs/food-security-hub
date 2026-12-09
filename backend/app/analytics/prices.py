@@ -161,3 +161,39 @@ def purchasing_power(basket: dict, resource: ResourceObs | None, basket_basis: s
     if resource.kind == "wage_rate" and b_out["basket_cost"]:
         out["labour_days_per_basket"] = round(b_out["basket_cost"] / resource.value, 4)
     return {"eligible": True, "checks": checks, "gaps": gaps, "outputs": out}
+
+
+def price_pressure(current: PriceObs | None, same_month_history: list[PriceObs], min_years: int = 3,
+                   watch_threshold_pct: float = 20.0) -> dict:
+    """Seasonal anomaly: current vs mean of the same calendar month in prior years, same comparable series.
+
+    A watch flag is an analyst-review prompt (experimental rule until evaluated), never an alert.
+    """
+    checks, gaps = [], []
+    if current is None or current.value is None:
+        gaps.append({"requirement": "current price", "status": "missing"})
+        return {"eligible": False, "checks": [_check("current_present", False, "No current observation")],
+                "gaps": gaps, "outputs": None}
+    hist = [h for h in same_month_history if h.value is not None and h.period_start.month == current.period_start.month
+            and h.period_start < current.period_start
+            and all(getattr(h, f) == getattr(current, f) for f in PRICE_COMPARABILITY_FIELDS)
+            and h.evidence_type == "observation"]
+    years = sorted({h.period_start.year for h in hist})
+    checks.append(_check("baseline_years", len(years) >= min_years,
+                         f"{len(years)} comparable prior same-month observations (minimum {min_years})"))
+    if len(years) < min_years:
+        gaps.append({"requirement": f">= {min_years} prior years of the same month, same series", "status": "insufficient"})
+        return {"eligible": False, "checks": checks, "gaps": gaps, "outputs": None}
+    base = sum(h.value for h in hist) / len(hist)
+    checks.append(_check("baseline_nonzero", base > 0, f"baseline mean {base:.4g}"))
+    if base <= 0:
+        return {"eligible": False, "checks": checks, "gaps": gaps, "outputs": None}
+    anomaly = 100 * (current.value / base - 1)
+    return {"eligible": True, "checks": checks, "gaps": gaps, "outputs": {
+        "anomaly_pct": round(anomaly, 2), "current_value": current.value, "baseline_mean": round(base, 4),
+        "baseline_years": years, "unit": current.unit, "period": current.period_start.isoformat(),
+        "watch_flag": anomaly >= watch_threshold_pct, "watch_threshold_pct": watch_threshold_pct,
+        "rule_status": "experimental - not yet evaluated; prompts analyst review only",
+        "formula": "100 x (current / mean(same month, prior years) - 1)",
+        "baseline_observation_ids": [h.id for h in hist],
+    }}

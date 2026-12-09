@@ -56,11 +56,17 @@ def register(cls):
     return cls
 
 
+def _load_all() -> None:
+    from app.adapters import comtrade, faostat_qcl, wfp_hdx  # noqa: F401
+
+
 def get_adapter(dataset_id: str) -> Adapter:
+    _load_all()
     if dataset_id not in _REGISTRY:
         raise KeyError(f"No adapter implemented for dataset '{dataset_id}'")
     return _REGISTRY[dataset_id]()
 
 
 def implemented_adapters() -> list[str]:
+    _load_all()
     return sorted(_REGISTRY)
