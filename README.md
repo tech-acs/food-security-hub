@@ -3,8 +3,14 @@
 Evidence-based food-security platform for the UN Economic Commission for Africa: six evidence modules
 (M1–M6) and three decision workspaces (M7–M9) on one shared, traceable evidence foundation.
 
-**Status:** Milestones 1–2 complete (foundations and one real vertical slice). Milestone 3 has started:
-the deterministic price analytics and eligibility rules are done. See
+**Status:** Milestones 1–6 are done for the pilot scope:
+- foundations and a real vertical slice;
+- the price and affordability workflow;
+- the supply and import-risk workflow;
+- review and publication;
+- the continental baseline with climate products and watch rules.
+
+Milestone 7 (AI assistance, operations, handoff) is next. See
 [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md), the durable checklist for resuming work.
 
 ## Architecture (modular monolith)
@@ -15,7 +21,8 @@ backend/   FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL/PostGIS
   app/adapters/   bounded acquisition (timeouts, retry/backoff, rate limit, size cap, cache) + source adapters
   app/pipeline/   immutable snapshots, validation/quarantine, harmonization, idempotent upsert, revisions
   app/analytics/  deterministic product functions with executable eligibility rules
-  app/services/   persisted product runs with input lineage; derived status
+  app/services/   persisted product runs with input lineage; review/publication state machine; exports;
+                  decisions and actions; watch rules (analyst review queue)
   app/api/        typed REST API (/api/v1, OpenAPI at /docs)
 frontend/  Next.js · TypeScript (pages for the nine modules, profiles, evidence explorer, sources)
 docs/      status checklist, methods, data dictionary, source access matrix, design package
@@ -34,6 +41,14 @@ python -m venv .venv && .venv/Scripts/pip install -r requirements.lock   # (.ven
 .venv/Scripts/alembic upgrade head
 .venv/Scripts/python -m app.cli seed
 .venv/Scripts/python -m app.cli ingest wfp-hdx-food-prices --country ETH   # real data; re-run = no_change
+# all-Africa sources (one bounded request each)
+for ds in faostat-bulk-qcl wb-wdi-population wb-pip-poverty unicef-jme-nutrition unhcr-population; do
+  .venv/Scripts/python -m app.cli ingest $ds --country AFRICA; done
+# per-country sources (repeat --country; Comtrade's public preview is quota-limited)
+.venv/Scripts/python -m app.cli ingest wfp-hdx-rainfall --country ETH --country KEN
+.venv/Scripts/python -m app.cli ingest fao-asis-asi --country ETH --country KEN
+.venv/Scripts/python -m app.cli ingest comtrade-annual-bilateral --country ETH
+.venv/Scripts/python -m app.cli watch-evaluate      # documented watch rules -> analyst review queue
 .venv/Scripts/python -m app.cli create-user --email you@example.org --name "You" --role admin  # dev only; prints a generated password
 .venv/Scripts/uvicorn app.main:app --port 8000      # API + /docs
 
@@ -56,4 +71,5 @@ Tests (they use an isolated `fsh_test` database and synthetic fixtures):
 - [docs/SOURCE_ACCESS_MATRIX.md](docs/SOURCE_ACCESS_MATRIX.md): every family/dataset, access mode, status, next step
 - [docs/METHODS.md](docs/METHODS.md): formulas, eligibility rules, unit handling, validation
 - [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md): evidence entities and fields
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): API and database on Render, web on Vercel, production data load
 - [docs/design-package/](docs/design-package/): the design blueprint, module registry and workflow diagrams

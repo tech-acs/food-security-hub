@@ -16,7 +16,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 app = FastAPI(title="ECA Food Security Hub API", version=__version__,
               description="Evidence modules M1-M6 and decision workspaces M7-M9 on one evidence foundation.")
-app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=True,
+app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins,
+                   allow_origin_regex=get_settings().cors_origin_regex or None, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["Content-Disposition", "X-Content-SHA256"])
 app.include_router(reference.router)

@@ -1,0 +1,49 @@
+# Render Blueprint for the ECA Food Security Hub API and its PostGIS database.
+# The web frontend is deployed separately on Vercel (see docs/DEPLOYMENT.md).
+# Secrets marked `sync: false` are entered in the Render dashboard when the Blueprint is applied.
+databases:
+  - name: fsh-db
+    databaseName: fsh
+    user: fsh
+    plan: basic-1gb
+    diskSizeGB: 15            # 3.9 GB loaded today; room for growth and restore headroom
+    region: frankfurt
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: fsh-api
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    disk:                     # write-once object store: source snapshots and published exports
+      name: fsh-store
+      mountPath: /data
+      sizeGB: 10
+    envVars:
+      - key: FSH_ENV
+        value: production
+      - key: FSH_DATABASE_URL
+        fromDatabase:
+          name: fsh-db
+          property: connectionString
+      - key: FSH_SECRET_KEY
+        generateValue: true
+      - key: FSH_OBJECT_STORE_DIR
+        value: /data/objects
+      - key: FSH_HTTP_CACHE_DIR
+        value: /data/cache
+      - key: WEB_CONCURRENCY
+        value: "1"            # starter instances have 512 MB
+      - key: FSH_CORS_ORIGINS  # JSON list, e.g. ["https://food-security-hub.vercel.app"]
+        sync: false
+      - key: FSH_CORS_ORIGIN_REGEX  # optional, for Vercel preview URLs
+        sync: false
+      - key: FSH_COMTRADE_API_KEY
+        sync: false
+      - key: FSH_IPC_API_KEY
+        sync: false

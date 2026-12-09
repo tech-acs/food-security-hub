@@ -6,8 +6,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-co
 COPY requirements.lock .
 RUN pip install --no-cache-dir -r requirements.lock
 COPY . .
-RUN useradd -m fsh && mkdir -p /data && chown fsh /data
-USER fsh
+# The entrypoint starts as root only to make a mounted disk writable, then drops to `fsh` (see the script).
+RUN useradd -m fsh && mkdir -p /data && chown fsh /data \
+    && sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh
 EXPOSE 8000
-HEALTHCHECK CMD python -c "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"
-CMD ["sh", "-c", "alembic upgrade head && python -m app.cli seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"]
+HEALTHCHECK CMD python -c "import os,urllib.request;urllib.request.urlopen(f'http://localhost:{os.environ.get(\"PORT\",\"8000\")}/health')"
+ENTRYPOINT ["/app/docker-entrypoint.sh"]

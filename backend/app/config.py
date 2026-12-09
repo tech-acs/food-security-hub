@@ -42,6 +42,18 @@ class Settings(BaseSettings):
     pdf_font_path: str = ""
 
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    # Optional regex for extra allowed origins, e.g. Vercel preview deployments:
+    # ^https://food-security-hub(-[a-z0-9-]+)?\.vercel\.app$
+    cors_origin_regex: str = ""
+
+    @field_validator("database_url", mode="after")
+    @classmethod
+    def _psycopg_driver(cls, v: str) -> str:
+        # Hosted providers (Render, Heroku-style) hand out postgres:// or postgresql:// URLs.
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     @field_validator("object_store_dir", "http_cache_dir", mode="after")
     @classmethod
