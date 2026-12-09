@@ -25,3 +25,14 @@ def test_blank_dashboard_values_fall_back_to_defaults(monkeypatch):
     s = Settings()
     assert s.cors_origins == ["http://localhost:3000", "http://127.0.0.1:3000"]
     assert s.comtrade_api_key == ""
+
+
+def test_cors_origins_accept_plain_or_comma_separated_urls(monkeypatch):
+    for raw in ("https://food-security-hub.vercel.app", "https://food-security-hub.vercel.app/",
+                '["https://food-security-hub.vercel.app"]', " https://food-security-hub.vercel.app , "):
+        monkeypatch.setenv("FSH_CORS_ORIGINS", raw)
+        assert Settings().cors_origins == ["https://food-security-hub.vercel.app"]
+    monkeypatch.setenv("FSH_CORS_ORIGINS", "https://a.example, https://b.example")
+    assert Settings().cors_origins == ["https://a.example", "https://b.example"]
+    monkeypatch.setenv("FSH_CORS_ORIGINS", " ")
+    assert Settings().cors_origins == []

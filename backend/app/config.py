@@ -1,9 +1,11 @@
 """Validated application configuration. All secrets are read server-side from the environment."""
+import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -43,10 +45,20 @@ class Settings(BaseSettings):
     # transliterated to Latin-1 for the built-in PDF font.
     pdf_font_path: str = ""
 
-    cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    # A JSON list (["https://a", "https://b"]) or a comma-separated list (https://a, https://b).
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     # Optional regex for extra allowed origins, e.g. Vercel preview deployments:
     # ^https://food-security-hub(-[a-z0-9-]+)?\.vercel\.app$
     cors_origin_regex: str = ""
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _origin_list(cls, v):
+        if isinstance(v, str):
+            s = v.strip()
+            items = json.loads(s) if s.startswith("[") else s.split(",")
+            return [str(o).strip().strip('"').rstrip("/") for o in items if str(o).strip()]
+        return v
 
     @field_validator("database_url", mode="after")
     @classmethod
