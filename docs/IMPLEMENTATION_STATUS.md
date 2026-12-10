@@ -1,6 +1,10 @@
 # Implementation status (durable checklist)
 
-Last updated: 2026-12-09. Read this first when resuming work.
+Last updated: 2026-12-10. Read this first when resuming work.
+
+**Production is live** (see `docs/DEPLOYMENT.md`): web https://food-security-hub.vercel.app, API
+https://fsh-api-d889.onrender.com (Render, Frankfurt), loaded from the development database without its
+accounts and test records.
 
 ## Context and decisions
 - The GitHub repository `tech-acs/food-security-hub` was empty, so this is a new build following the prompt's
@@ -36,7 +40,7 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 
 ## Milestones
 ### M1 Repository and foundations: done
-- [x] Shared schema + Alembic migrations (now `0001`–`0006`; coverage materialized view in `0003`)
+- [x] Shared schema + Alembic migrations (now `0001`–`0007`; coverage materialized view in `0003`; newest-first observation index in `0007`)
 - [x] 54 member States, 8 RECs with dated memberships, modules M1–M9, 21 source families, datasets
 - [x] Roles: viewer (anonymous), analyst, reviewer, publisher, admin; restricted-data flag; country scope
 - [x] UI shell (Next.js): nine module pages, profiles, evidence explorer, sources, EN/FR
@@ -90,9 +94,10 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       W-FCST-01 is registered but inactive. Alerts are idempotent and older rule versions retire their open
       alerts. Current open alerts: price 367, ASI 35, rainfall 5, trade 3
 - [x] UI: early-warning queue and rule list, climate panel, baseline indicators, continental coverage grid
-- [ ] Re-check live: the ETH profile fix (React #441) and the 375 px layout of `/early-warning` were built
-      and pass lint/build, but the database went down before the browser re-check
-- API gaps found by the UI: no `attrs` on observations; no total count on paginated lists; alert counts
+- [x] ETH profile fix (React #441): `/countries/ETH` renders in production with no error states (2026-12-10)
+- [ ] Re-check the 375 px layout of `/early-warning` in a browser (CSS fix built, not yet viewed)
+- API gaps found by the UI: no `attrs` on observations; no total count on paginated lists other than
+  `/observations` (which caps its count at 10,000 and reports `total_capped`); alert counts
   ignore filters; climate units carry admin codes without names; matrix cells have no `missing_reason`
 - [ ] IPC/CH phases (API key needed), JRC ASAP warnings (HTTP 403), raster products (stack missing)
 - [ ] Watch-rule evaluation against outcomes (needs a reference event set)
@@ -101,7 +106,17 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 - [x] Interactive benchmark (`scripts/bench.py`, results below); ingestion throughput recorded
 - [x] `watch-evaluate` CLI for scheduled evaluation
 - [x] Deployment configuration: `render.yaml` (API + PostGIS + disk), Vercel frontend, production dump and
-      restore scripts (`docs/DEPLOYMENT.md`); not yet applied to the Render/Vercel accounts
+      batched, resumable restore scripts (`docs/DEPLOYMENT.md`)
+- [x] **Deployed 2026-12-09/10.** Render: `fsh-api` (`0.5c-512mb`, 10 GB disk) and `fsh-db` (Postgres 16,
+      `0.5c-1g`, 15 GB). Vercel: `frontend`. Data restored with matching counts (3,124,473 observations),
+      208 of 208 source snapshots on the disk, 1 admin, 407 open alerts (price 367, ASI 35, rainfall 5).
+      All 30 public pages return 200 without error states, EN and FR; CORS checked from the Vercel origin
+- [x] Deploy fixes found on the way: blank and plain-URL CORS values, the module registry JSON excluded by an
+      unanchored `data/` ignore rule, plan IDs, and an evidence explorer that took 20–50 s unfiltered
+      (index `0007` + capped count: 0.22 s on Render)
+- [ ] Restrict `fsh-db` inbound IPs in Render (open during the restore); confirm when done
+- [ ] Check the signed-in pages in a browser on production (`/early-warning` review controls, `/admin`)
+- [ ] Remove the local deploy files once settled: `data/deploy/fsh_prod.dump`, `sources.tgz`, `restore.log`
 - [ ] Optional AI drafting (must pass `check_claims`), scheduler, backup/restore test, monitoring
 
 ## Benchmarks (local dev host, 3.12M observations, DB 3.9 GB; median of 20 calls)
@@ -121,7 +136,11 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 | decision register summary | 14 | 9 | 10 |
 
 - The observations page slowed from 150 to 274 ms median as the table grew from 2.45M to 3.12M rows.
-  It is still interactive, but keyset pagination is the next step if it grows further.
+  On the smaller production database the unfiltered page took 20–50 s (a full count plus a full sort).
+  Since `0007` it uses the newest-first index and counts at most 10,000 matches: 0.05–0.22 s on Render.
+  Keyset pagination remains the next step for deep pages.
+- Production (Render, warm connection from the office): country profile, matrix and series under 0.7 s;
+  the full unfiltered `/commodities` list takes about 17 s (not used by any page without a country filter).
 - Watch evaluation of all rules over 54 countries takes 6.5–13.7 s (price rule dominates).
 - Ingestion: WFP about 870 rows/s; FAOSTAT 44k rows in 30 s; rainfall 418k rows across 54 country files;
   Comtrade is rate- and quota-bound (about 7 calls per reporter, 429 retries).
