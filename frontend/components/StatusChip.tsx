@@ -20,7 +20,8 @@ export type StatusKind =
   | "flag"
   | "severity"
   | "alert"
-  | "question";
+  | "question"
+  | "ops";
 
 // Glyph shapes differ per tone so the state never depends on colour alone.
 const GLYPH: Record<Tone, string> = {
@@ -37,7 +38,7 @@ const TONES: Record<StatusKind, Record<string, Tone>> = {
   validation: { reviewed: "good", provisional: "warning", not_assessed: "neutral" },
   adapter: { operational: "good", "sample-verified": "warning", blocked: "critical", planned: "neutral" },
   implemented: { implemented: "good", not_implemented: "neutral" },
-  run: { success: "good", succeeded: "good", no_change: "good", accepted: "good", running: "warning", partial: "warning", failed: "critical", ineligible: "critical" },
+  run: { success: "good", succeeded: "good", no_change: "good", accepted: "good", running: "warning", requested: "warning", partial: "warning", skipped: "neutral", failed: "critical", ineligible: "critical" },
   eligibility: { eligible: "good", ineligible: "critical" },
   check: { passed: "good", failed: "critical" },
   // Trade reporting: three distinct states (a reporting gap is not the same as data the Hub has not acquired).
@@ -63,6 +64,8 @@ const TONES: Record<StatusKind, Record<string, Tone>> = {
   severity: { watch: "warning", warning: "serious" },
   alert: { open: "warning", escalated: "serious", dismissed: "neutral", resolved: "good", retired: "neutral" },
   question: { open: "warning", answered: "good", closed: "neutral" },
+  // Operations monitoring: overall state, issue severity and source lag.
+  ops: { ok: "good", warning: "warning", critical: "critical", late: "warning", overdue: "critical", never: "serious", unknown: "neutral" },
 };
 
 export function toneFor(kind: StatusKind, value: string): Tone {

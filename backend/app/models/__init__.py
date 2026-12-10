@@ -1,5 +1,6 @@
 """Import every model so metadata is complete for Alembic and tests."""
 from app.models.evidence import Observation, ObservationRevision  # noqa: F401
+from app.models.ops import JobRun  # noqa: F401
 from app.models.products import AuditEvent, ProductRun, ProductRunInput, User  # noqa: F401
 from app.models.reference import Basket, Commodity, Country, Indicator, Market, Module, Rec, RecMembership  # noqa: F401
 from app.models.sources import Dataset, IngestionRun, QuarantineItem, SourceFamily, SourceRelease  # noqa: F401

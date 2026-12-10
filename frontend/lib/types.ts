@@ -980,3 +980,102 @@ export interface UncertaintyInterval {
   upper_bound: number | null;
   type?: string;
 }
+
+// ---------------------------------------------------------------- operations (admin)
+export interface OpsIssue {
+  severity: "warning" | "critical";
+  area: string;
+  subject: string;
+  message: string;
+}
+export interface OpsJob {
+  job: string;
+  kind: string;
+  description: string;
+  interval_hours: number | null;
+  last_status: string | null;
+  last_started_at: string | null;
+  last_finished_at: string | null;
+  next_due_at: string | null;
+  overdue: boolean;
+  active: boolean;
+}
+export interface OpsSource {
+  dataset_id: string;
+  name: string;
+  expected_cadence_days: number | null;
+  last_success_at: string | null;
+  days_since_success: number | null;
+  state: string;
+  latest_period_end: string | null;
+  data_age_days: number | null;
+}
+export interface OpsGrowth {
+  since: string;
+  database_bytes: number;
+  object_bytes: number;
+}
+export interface OpsStatus {
+  overall: "ok" | "warning" | "critical";
+  issues: OpsIssue[];
+  scheduler: { enabled: boolean; this_process_active: boolean; last_tick: string | null; current_job: string | null; active_somewhere?: boolean };
+  jobs: OpsJob[];
+  sources: OpsSource[];
+  storage: {
+    latest: null | {
+      database_bytes: number;
+      object_store: { files: number; bytes: number };
+      backups: { files: number; bytes: number };
+      disk: { total_bytes: number; free_bytes: number } | null;
+    };
+    recorded_at?: string;
+    growth_7d?: OpsGrowth | null;
+    growth_30d?: OpsGrowth | null;
+    note?: string;
+  };
+  backups: { keep: number; interval_days: number; sets: { timestamp: string; created_at: string; database_bytes: number; objects_bytes: number; observations: number | null }[] };
+  restore_test: null | { status: string; started_at: string; finished_at: string | null; detail: Record<string, unknown> };
+}
+export interface JobRunRow {
+  id: string;
+  job: string;
+  trigger: string;
+  status: string;
+  started_at: string;
+  finished_at: string | null;
+  seconds: number | null;
+  error: string | null;
+  detail: Record<string, unknown>;
+}
+
+// ---------------------------------------------------------------- overview
+export interface InsightCard {
+  kind: "publication" | "alert";
+  id: string;
+  title: string;
+  where: string;
+  period: Record<string, unknown> | null;
+  what_changed: string;
+  why_it_matters: string;
+  limitations: string | null;
+  evidence: { href: string; claims?: number; observations?: number; evidence_pack_id?: string };
+  review_status: string;
+  publication_status: string;
+  publication_kind?: string;
+  date: string | null;
+}
+export interface DeadlineItem {
+  kind: "action_deadline" | "action_follow_up" | "verification_due" | "question_deadline";
+  date: string;
+  overdue: boolean;
+  status: string;
+  title: string;
+  owner: string | null;
+  href: string;
+  blocking?: boolean;
+}
+export interface OverviewData {
+  insights: InsightCard[];
+  alerts: { open: number; escalated: number; by_status: Record<string, number> } | null;
+  deadlines: DeadlineItem[] | null;
+}

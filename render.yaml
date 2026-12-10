@@ -37,6 +37,10 @@ services:
         value: /data/objects
       - key: FSH_HTTP_CACHE_DIR
         value: /data/cache
+      - key: FSH_BACKUP_DIR     # backup sets on the same disk; copy them off-site (docs/DEPLOYMENT.md)
+        value: /data/backups
+      - key: FSH_SCHEDULER_ENABLED  # refreshes, watch rules, metrics, weekly backup, monthly restore test
+        value: "true"
       - key: WEB_CONCURRENCY
         value: "1"            # 0.5c-512mb instances have 512 MB
       - key: FSH_CORS_ORIGINS  # JSON list, e.g. ["https://food-security-hub.vercel.app"]

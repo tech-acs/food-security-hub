@@ -4,6 +4,10 @@
   python -m app.cli ingest wfp-hdx-food-prices --country ETH [--country KEN ...]
   python -m app.cli create-user --email a@b.org --name "A" --role analyst   (development only unless --force)
   python -m app.cli status
+  python -m app.cli jobs                       schedule, last result and next due time of every job
+  python -m app.cli run-job watch              run one job now (refresh:<dataset>, watch, metrics, backup, restore-test)
+  python -m app.cli ops-status                 monitoring summary (source lag, failures, storage, backups)
+  python -m app.cli scheduler                  run the scheduler in the foreground (normally started with the API)
 """
 import argparse
 import json
@@ -42,7 +46,44 @@ def main(argv=None) -> int:
     we = sub.add_parser("watch-evaluate", help="evaluate documented watch rules into the analyst review queue")
     we.add_argument("--rule", action="append", help="rule id (default: all active rules)")
     we.add_argument("--country", action="append", help="ISO3 (default: all 54)")
+    rj = sub.add_parser("run-job", help="run one operational job now and record it")
+    rj.add_argument("name")
+    rj.add_argument("--job-run-id", help=argparse.SUPPRESS)
+    rj.add_argument("--trigger", default="cli", help=argparse.SUPPRESS)
+    sub.add_parser("jobs", help="list jobs with their schedule and last result")
+    sub.add_parser("ops-status", help="monitoring summary as JSON")
+    sub.add_parser("scheduler", help="run the scheduler loop in the foreground")
     a = p.parse_args(argv)
+
+    if a.cmd == "run-job":
+        from app.ops.jobs import run_job
+        res = run_job(a.name, trigger=a.trigger, job_run_id=a.job_run_id)
+        print(json.dumps(res, default=str), flush=True)
+        return 0 if res["status"] in ("succeeded", "skipped") else 1
+    if a.cmd == "jobs":
+        from app.ops.jobs import schedule_overview
+        with session_scope() as s:
+            for j in schedule_overview(s):
+                every = f"every {j['interval_hours'] / 24:g} d" if j["interval_hours"] else "manual"
+                print(f"{j['job']:36} {every:13} last={j['last_status'] or '-':9} "
+                      f"{str(j['last_started_at'] or '')[:16]:16} next={str(j['next_due_at'] or '')[:16]}"
+                      f"{'  DUE' if j['overdue'] else ''}{'  RUNNING' if j['active'] else ''}")
+        return 0
+    if a.cmd == "ops-status":
+        from app.ops.monitor import ops_status
+        with session_scope() as s:
+            st = ops_status(s)
+        print(json.dumps({k: st[k] for k in ("overall", "issues", "scheduler", "sources", "backups")}, default=str,
+                         indent=2))
+        return 0
+    if a.cmd == "scheduler":
+        from app.ops.scheduler import Scheduler
+        sch = Scheduler()
+        try:
+            sch.run()
+        except KeyboardInterrupt:
+            sch.stop()
+        return 0
 
     if a.cmd == "watch-evaluate":
         from app.registry.countries import ISO3

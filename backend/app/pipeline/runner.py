@@ -37,7 +37,9 @@ def _now():
 
 
 def run_ingestion(dataset_id: str, scope: str, trigger: str = "manual", actor_id: str | None = None,
-                  adapter=None) -> dict:
+                  adapter=None, refresh_coverage: bool = True) -> dict:
+    """Run one acquisition. A batch caller (scheduled refresh) may pass refresh_coverage=False and refresh the
+    coverage summary once at the end instead of after every successful scope."""
     Session_ = session_factory()
     adapter = adapter or get_adapter(dataset_id)
     with Session_() as bk:  # bookkeeping session: committed independently of the data transaction
@@ -149,6 +151,9 @@ def run_ingestion(dataset_id: str, scope: str, trigger: str = "manual", actor_id
         return finish(status="failed", release_id=release_id, error=f"{type(e).__name__}: {e}",
                       next_step="Harmonization failed; accepted data unchanged. Inspect the error and re-run.",
                       stats=stats | {"stage": "harmonize", "trace": traceback.format_exc()[-2000:]})
+    if not refresh_coverage:
+        result["coverage_refreshed"] = "deferred"
+        return finish(status="succeeded", release_id=release_id, stats=stats | result | {"stage": "complete"})
     try:  # keep the coverage summary current, off the request path
         from app.services import coverage
         from app.db import get_engine

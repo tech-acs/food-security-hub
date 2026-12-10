@@ -45,6 +45,20 @@ class Settings(BaseSettings):
     # transliterated to Latin-1 for the built-in PDF font.
     pdf_font_path: str = ""
 
+    # Operations: in-process scheduler (one runner per database, guarded by an advisory lock). Jobs run as
+    # subprocesses so a large refresh cannot take the API's memory with it.
+    scheduler_enabled: bool = False
+    scheduler_tick_seconds: int = 60
+    job_timeout_minutes: int = 180
+    # Backups (pg_dump custom format + object-store archive) and the periodic restore test. 0 disables a job.
+    backup_dir: Path = REPO_ROOT / "data" / "backups"
+    backup_keep: int = 3
+    backup_interval_days: int = 7
+    restore_test_interval_days: int = 30
+    watch_interval_hours: int = 24
+    # Source lag: a dataset is "late" after its expected cadence and "overdue" after this multiple of it.
+    source_overdue_factor: float = 2.0
+
     # A JSON list (["https://a", "https://b"]) or a comma-separated list (https://a, https://b).
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     # Optional regex for extra allowed origins, e.g. Vercel preview deployments:
@@ -69,7 +83,7 @@ class Settings(BaseSettings):
                 return "postgresql+psycopg://" + v[len(prefix):]
         return v
 
-    @field_validator("object_store_dir", "http_cache_dir", mode="after")
+    @field_validator("object_store_dir", "http_cache_dir", "backup_dir", mode="after")
     @classmethod
     def _absolute(cls, v: Path) -> Path:
         return v if v.is_absolute() else (REPO_ROOT / v).resolve()

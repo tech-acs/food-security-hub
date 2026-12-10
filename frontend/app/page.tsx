@@ -4,18 +4,22 @@ import type { Locale, Translator } from "@/lib/i18n";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import { fmtDate, fmtDateTime, fmtInt } from "@/lib/format";
-import type { AvailabilityMatrix, CountrySummary, ModuleSummary, Publication, SourceFamily } from "@/lib/types";
+import type { AvailabilityMatrix, CountrySummary, ModuleSummary, OverviewData, Publication, SourceFamily } from "@/lib/types";
+import { getServerToken } from "@/lib/auth-server";
+import { OverviewInsights } from "@/components/overview/Insights";
 import { ErrorState, EmptyState, LoadingState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { EvidencePanel } from "@/components/EvidencePanel";
 
 export default async function OverviewPage() {
   const { locale, t } = await getI18n();
-  const [countries, sources, modules, pubs] = await Promise.all([
+  const token = await getServerToken();
+  const [countries, sources, modules, pubs, overview] = await Promise.all([
     apiGet<CountrySummary[]>("/api/v1/countries"),
     apiGet<SourceFamily[]>("/api/v1/sources"),
     apiGet<ModuleSummary[]>("/api/v1/modules"),
     apiGet<Publication[]>("/api/v1/publications"),
+    apiGet<OverviewData>("/api/v1/overview", { locale }, token),
   ]);
 
   const datasets = sources.ok ? sources.data.flatMap((f) => f.datasets.map((d) => ({ ...d, family_id: f.id }))) : [];
@@ -97,6 +101,8 @@ export default async function OverviewPage() {
           ))}
         />
       </div>
+
+      {overview.ok ? <OverviewInsights data={overview.data} t={t} locale={locale} /> : null}
 
       <section className="card" aria-labelledby="briefs-h">
         <h2 id="briefs-h">{t("overview.briefs")}</h2>

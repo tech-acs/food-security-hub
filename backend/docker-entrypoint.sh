@@ -4,7 +4,7 @@
 set -e
 DATA_DIR="${FSH_DATA_DIR:-/data}"
 if [ "$(id -u)" = "0" ]; then
-  mkdir -p "$DATA_DIR/objects" "$DATA_DIR/cache"
+  mkdir -p "$DATA_DIR/objects" "$DATA_DIR/cache" "$DATA_DIR/backups"
   chown -R fsh:fsh "$DATA_DIR"
   exec setpriv --reuid=fsh --regid=fsh --init-groups "$0" "$@"
 fi

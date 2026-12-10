@@ -1871,3 +1871,50 @@ td.cov-cell i {
 .rule-list > article {
   min-width: 0;
 }
+
+/* ---------------------------------------------------------------- operations (admin) */
+.ops-issues {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.ops-issues li {
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- overview insight cards */
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.insight {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.insight__title {
+  font-size: 1.05rem;
+  margin: 0 0 0.25rem;
+  overflow-wrap: anywhere;
+}
+.insight__body {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.insight__body dt {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+.insight__body dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
