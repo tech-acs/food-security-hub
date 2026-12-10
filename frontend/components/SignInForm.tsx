@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
@@ -27,9 +28,14 @@ export function SignInForm() {
           {t("auth.signedInAs")} <strong>{auth.user.name}</strong> ({auth.user.email}) — {t("auth.role")}:{" "}
           <strong>{auth.user.role}</strong>
         </p>
-        <button type="button" className="btn btn--secondary" onClick={signOut}>
-          {t("auth.signOut")}
-        </button>
+        <p className="actions">
+          <Link className="btn" href="/account">
+            {t("account.title")}
+          </Link>{" "}
+          <button type="button" className="btn btn--secondary" onClick={signOut}>
+            {t("auth.signOut")}
+          </button>
+        </p>
       </div>
     );
   }
@@ -49,7 +55,9 @@ export function SignInForm() {
     }
     signIn({ token: res.data.token, user: res.data.user });
     setPassword("");
-    router.push(safeNext(search.get("next")));
+    const to = safeNext(search.get("next"));
+    // A temporary password (new account or reset) must be replaced before anything else.
+    router.push(res.data.user.must_change_password ? `/account?next=${encodeURIComponent(to)}` : to);
   }
 
   return (

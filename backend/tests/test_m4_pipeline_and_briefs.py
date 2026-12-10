@@ -52,7 +52,9 @@ def faostat_zip(rows):
     head = "Area Code,Area Code (M49),Area,Item Code,Item Code (CPC),Item,Element Code,Element,Unit,Y2023,Y2023F,Y2023N\n"
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("Production_Crops_Livestock_E_Africa.csv", head + "".join(rows))
+        # fixed timestamp: identical content must give identical bytes (no_change is checksum-based)
+        z.writestr(zipfile.ZipInfo("Production_Crops_Livestock_E_Africa.csv", date_time=(2025, 1, 1, 0, 0, 0)),
+                   head + "".join(rows))
     return buf.getvalue()
 
 

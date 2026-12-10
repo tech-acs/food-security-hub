@@ -169,6 +169,30 @@ def _admin_conn():
     return psycopg.connect(_libpq_url(), autocommit=True)
 
 
+def _drop_scratch(scratch: str, attempts: int = 12, wait_s: float = 10.0) -> bool:
+    """Drop the scratch database; True when it is gone.
+
+    On managed Postgres another role (the provider's monitoring) may hold a session on the new database, and
+    `WITH (FORCE)` may not terminate it. New connections are refused first, then the drop is retried until
+    that session has ended.
+    """
+    with _admin_conn() as c:
+        if c.execute("select 1 from pg_database where datname = %s", (scratch,)).fetchone() is None:
+            return True
+        try:
+            c.execute(f'ALTER DATABASE "{scratch}" ALLOW_CONNECTIONS false')
+        except psycopg.Error as e:
+            log.warning("could not block connections to %s: %s", scratch, e)
+        for i in range(attempts):
+            try:
+                c.execute(f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
+                return True
+            except (psycopg.errors.InsufficientPrivilege, psycopg.errors.ObjectInUse) as e:
+                log.info("scratch database busy (%s); retry %d of %d", type(e).__name__, i + 1, attempts)
+                time.sleep(wait_s)
+    return False
+
+
 def run_restore_test() -> dict:
     cfg = get_settings()
     sets = list_sets()
@@ -190,8 +214,9 @@ def run_restore_test() -> dict:
     toc = _run([_pg_tool("pg_restore"), "--list", str(dump)], timeout_s=600).stdout
     listing = cfg.backup_dir / f"restore-{m['timestamp']}.list"
     listing.write_text(restorable_toc(toc), encoding="utf-8")
+    if not _drop_scratch(scratch):
+        raise RuntimeError(f"A previous scratch database {scratch} is still in use and could not be dropped")
     with _admin_conn() as c:
-        c.execute(f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
         c.execute(f'CREATE DATABASE "{scratch}"')
     try:
         t_r = time.perf_counter()
@@ -221,9 +246,9 @@ def run_restore_test() -> dict:
         out["restored_counts"] = restored
     finally:
         listing.unlink(missing_ok=True)
-        with _admin_conn() as c:
-            c.execute(f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
-        out["scratch_dropped"] = True
+        # A failed clean-up must not hide the restore result; monitoring reports the leftover database.
+        out["scratch_dropped"] = _drop_scratch(scratch)
+        out["scratch_database"] = scratch
     out["seconds"] = round(time.perf_counter() - t0, 1)
     out["passed"] = all(out["checks"].values())
     return out

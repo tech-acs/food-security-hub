@@ -144,6 +144,11 @@ def issues(lag, failures, suspects, store, bk, restore, schedule, scheduler_stat
     if restore is not None and restore.status != "succeeded":
         out.append({"severity": "critical", "area": "backup", "subject": "restore-test",
                     "message": f"Last restore test {restore.status}: {restore.error or 'see job detail'}"})
+    if restore is not None and (restore.detail or {}).get("scratch_dropped") is False:
+        name = (restore.detail or {}).get("scratch_database", "the scratch database")
+        out.append({"severity": "warning", "area": "storage", "subject": "restore-test",
+                    "message": f"{name} was left behind by the restore test and uses database disk; "
+                               "the next restore test retries the drop, or drop it by hand."})
     if scheduler_state.get("enabled") and not scheduler_state.get("active_somewhere", True):
         out.append({"severity": "critical", "area": "scheduler", "subject": "scheduler",
                     "message": "Scheduler enabled but no runner holds the lock."})

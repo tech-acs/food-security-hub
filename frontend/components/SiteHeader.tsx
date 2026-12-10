@@ -64,11 +64,12 @@ function AuthStatus() {
   }
   return (
     <span className="auth-status">
-      <span className="role-badge role-badge--signed" title={`${t("auth.signedInAs")} ${auth.user.email}`}>
+      <Link className="role-badge role-badge--signed" href="/account" title={`${t("auth.signedInAs")} ${auth.user.email} — ${t("account.title")}`}>
         <span className="visually-hidden">{t("auth.role")}: </span>
         {auth.user.role}
         <span className="role-badge__name"> · {auth.user.name}</span>
-      </span>
+        {auth.user.must_change_password ? <span className="role-badge__flag"> !</span> : null}
+      </Link>
       <button
         type="button"
         className="header-btn"

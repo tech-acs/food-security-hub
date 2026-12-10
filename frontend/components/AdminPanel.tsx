@@ -8,6 +8,7 @@ import { fmtDateTime, fmtInt } from "@/lib/format";
 import { useAuth, useI18n } from "./Providers";
 import { StatusChip } from "./StatusChip";
 import { OpsPanel } from "./admin/OpsPanel";
+import { UsersPanel } from "./admin/UsersPanel";
 
 type Loaded = { token: string; runs: ApiResult<IngestionRun[]>; quarantine: ApiResult<QuarantineResponse> };
 
@@ -94,7 +95,12 @@ export function AdminPanel() {
 
   return (
     <>
-      {auth?.user.role === "admin" ? <OpsPanel token={token} /> : null}
+      {auth?.user.role === "admin" ? (
+        <>
+          <UsersPanel token={token} selfId={auth.user.id} />
+          <OpsPanel token={token} />
+        </>
+      ) : null}
       <section aria-labelledby="adm-runs">
         <h2 id="adm-runs">{t("admin.runs")}</h2>
         {!runs.ok ? (

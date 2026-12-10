@@ -389,6 +389,26 @@ export interface AuthUser {
   name: string;
   email: string;
   role: string;
+  must_change_password?: boolean;
+}
+
+export interface UserRow {
+  id: string;
+  email: string;
+  name: string;
+  role: "viewer" | "analyst" | "reviewer" | "publisher" | "admin";
+  country_scope: string[] | null;
+  can_access_restricted: boolean;
+  is_active: boolean;
+  must_change_password: boolean;
+  created_at: string | null;
+  last_login_at: string | null;
+  password_changed_at: string | null;
+}
+
+export interface UserWithTempPassword {
+  user: UserRow;
+  temporary_password: string;
 }
 
 export interface IngestionRun {

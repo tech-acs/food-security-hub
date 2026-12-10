@@ -200,3 +200,41 @@ def test_restore_listing_skips_entries_managed_postgres_cannot_restore():
            "5103; 0 16501 TABLE public spatial_ref_sys_notes fsh")
     assert restorable_toc(toc).splitlines() == ["5102; 0 16500 TABLE DATA public observations fsh",
                                                 "5103; 0 16501 TABLE public spatial_ref_sys_notes fsh"]
+
+
+def test_scratch_drop_waits_for_a_session_it_may_not_terminate(monkeypatch):
+    """Managed Postgres: another role's session on the scratch DB makes DROP ... WITH (FORCE) fail until it ends."""
+    import psycopg
+    from app.ops import backup
+
+    calls = []
+
+    class Conn:
+        def __init__(self, busy):
+            self.busy = busy
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, sql, params=None):
+            calls.append(sql)
+            if sql.startswith("DROP") and self.busy:
+                self.busy -= 1
+                raise psycopg.errors.InsufficientPrivilege("permission denied to terminate process")
+
+            class R:
+                def fetchone(self):
+                    return (1,)
+            return R()
+
+    monkeypatch.setattr(backup.time, "sleep", lambda s: None)
+    monkeypatch.setattr(backup, "_admin_conn", lambda: Conn(busy=2))
+    assert backup._drop_scratch("x_restore_test") is True
+    assert any("ALLOW_CONNECTIONS false" in c for c in calls)
+    assert sum(c.startswith("DROP") for c in calls) == 3
+
+    monkeypatch.setattr(backup, "_admin_conn", lambda: Conn(busy=99))
+    assert backup._drop_scratch("x_restore_test", attempts=3) is False
