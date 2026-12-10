@@ -2,7 +2,7 @@
 from app.models.ai import AIRequest  # noqa: F401
 from app.models.evidence import Observation, ObservationRevision  # noqa: F401
 from app.models.ops import JobRun  # noqa: F401
-from app.models.products import AuditEvent, ProductRun, ProductRunInput, User  # noqa: F401
+from app.models.products import AuditEvent, LoginAttempt, ProductRun, ProductRunInput, User  # noqa: F401
 from app.models.reference import Basket, Commodity, Country, Indicator, Market, Module, Rec, RecMembership  # noqa: F401
 from app.models.sources import Dataset, IngestionRun, QuarantineItem, SourceFamily, SourceRelease  # noqa: F401
 from app.models.workflow import (  # noqa: F401

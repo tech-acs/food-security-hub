@@ -1,7 +1,8 @@
 """Source catalogue, ingestion jobs, quarantine queue, product runs and authentication."""
+import math
 from datetime import UTC, date, datetime
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -15,6 +16,7 @@ from app.models import (
 )
 from app.models.common import Role
 from app.registry.countries import ISO3
+from app.services import login_limits
 from app.security import Principal, current_principal, issue_token, require_role, verify_password
 
 router = APIRouter(prefix="/api/v1", tags=["operations"])
@@ -27,10 +29,21 @@ class LoginIn(BaseModel):
 
 
 @router.post("/auth/login")
-def login(body: LoginIn, db: Session = Depends(get_db)):
-    u = db.scalar(select(User).where(User.email == body.email.lower()))
+def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+    email = body.email.strip().lower()
+    ip = request.client.host if request.client else None
+    wait = login_limits.blocked_for(db, email, ip)
+    if wait:
+        raise HTTPException(429, f"Too many failed sign-in attempts. Try again in {math.ceil(wait / 60)} minute(s).",
+                            headers={"Retry-After": str(wait)})
+    u = db.scalar(select(User).where(User.email == email))
     if u is None or not u.is_active or not verify_password(body.password, u.password_hash):
+        login_limits.record(db, email, ip, succeeded=False)
+        db.add(AuditEvent(actor_id=None, actor_role=None, action="auth.login_failed", entity_type="user",
+                          entity_id=u.id if u else None, detail={"ip": ip}))
+        db.commit()
         raise HTTPException(401, "Invalid credentials")
+    login_limits.record(db, email, ip, succeeded=True)
     u.last_login_at = datetime.now(UTC)
     db.add(AuditEvent(actor_id=u.id, actor_role=u.role, action="auth.login", entity_type="user", entity_id=u.id))
     db.commit()

@@ -145,3 +145,53 @@ def test_token_without_iat_is_rejected_after_a_password_change(client):
         from app.security import mark_password_changed
         mark_password_changed(s.get(User, uid), "another-password-1", must_change=False)
     assert client.get("/api/v1/auth/me", headers=lh).status_code == 401
+
+
+def test_sign_in_is_rate_limited_per_account(client):
+    make_user("analyst")
+    make_user("admin")
+    for _ in range(5):
+        assert _login(client, "analyst@test.local", "wrong-password").status_code == 401
+    locked = _login(client, "analyst@test.local", "pw-analyst")  # right password, still refused while locked
+    assert locked.status_code == 429 and int(locked.headers["Retry-After"]) > 0
+    assert "Try again" in locked.json()["detail"]
+    # other accounts are unaffected
+    assert _login(client, "admin@test.local", "pw-admin").status_code == 200
+    with session_scope() as s:
+        assert s.scalars(select(AuditEvent).where(AuditEvent.action == "auth.login_failed")).all()
+
+    # an administrator's reset clears the lock
+    h = token(client, "admin")
+    uid = next(x["id"] for x in client.get("/api/v1/users", headers=h).json() if x["role"] == "analyst")
+    temp = client.post(f"/api/v1/users/{uid}/reset-password", headers=h).json()["temporary_password"]
+    assert _login(client, "analyst@test.local", temp).status_code == 200
+
+
+def test_a_successful_sign_in_resets_the_account_count(client):
+    make_user("reviewer")
+    for _ in range(4):
+        _login(client, "reviewer@test.local", "nope")
+    assert _login(client, "Reviewer@Test.local ", "pw-reviewer").status_code == 200  # email normalised
+    for _ in range(4):
+        assert _login(client, "reviewer@test.local", "nope").status_code == 401
+    assert _login(client, "reviewer@test.local", "pw-reviewer").status_code == 200
+
+
+def test_one_address_trying_many_accounts_is_limited(client, monkeypatch):
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "login_max_failures_per_ip", 6)
+    for i in range(6):
+        assert _login(client, f"guess{i}@test.local", "x").status_code == 401
+    assert _login(client, "guess99@test.local", "x").status_code == 429
+
+
+def test_old_attempts_are_pruned(client):
+    from datetime import UTC, datetime, timedelta
+    from app.models import LoginAttempt
+    from app.services import login_limits
+    with session_scope() as s:
+        s.add(LoginAttempt(email_hash="a" * 64, ip="1.2.3.4", succeeded=False,
+                           at=datetime.now(UTC) - timedelta(days=40)))
+        s.add(LoginAttempt(email_hash="b" * 64, ip="1.2.3.4", succeeded=False))
+    with session_scope() as s:
+        assert login_limits.prune(s) == 1

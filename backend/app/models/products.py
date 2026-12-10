@@ -1,7 +1,7 @@
 """Analytical product runs and their lineage to input observations."""
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, String, Text
+from sqlalchemy import DateTime, Float, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -64,3 +64,16 @@ class User(Base):
     # Tokens issued before this instant are rejected (password change/reset ends every session).
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     must_change_password: Mapped[bool] = mapped_column(default=False)
+
+
+class LoginAttempt(Base):
+    """One sign-in attempt, for rate limiting. The email is stored only as a SHA-256 hash."""
+    __tablename__ = "login_attempts"
+    id: Mapped[str] = pk()
+    at: Mapped[datetime] = created_at()
+    email_hash: Mapped[str] = mapped_column(String(64))
+    ip: Mapped[str | None] = mapped_column(String(64))
+    succeeded: Mapped[bool] = mapped_column(default=False)
+
+    __table_args__ = (Index("ix_login_attempts_email_at", "email_hash", "at"),
+                      Index("ix_login_attempts_ip_at", "ip", "at"))

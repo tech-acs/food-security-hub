@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://fsh:fsh_dev_password@localhost:5434/fsh"
     secret_key: str = Field(default="", repr=False)
     token_ttl_minutes: int = 8 * 60
+    # Sign-in rate limits: failed attempts allowed within the window, per account and per client address.
+    # Per account is the main guard (a client can fake its forwarded address); a success resets the account.
+    login_window_minutes: int = 15
+    login_max_failures_per_account: int = 5
+    login_max_failures_per_ip: int = 30
 
     object_store_dir: Path = REPO_ROOT / "data" / "objects"
     http_cache_dir: Path = REPO_ROOT / "data" / "cache"

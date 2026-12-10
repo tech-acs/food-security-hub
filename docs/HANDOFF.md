@@ -16,7 +16,7 @@ does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checkli
 | Briefs (M5) | draft → review (item-level, staged, no self-review) → publish; frozen evidence packs; exports in HTML, PDF, DOCX, JSON and CSV with checksums; corrections and supersession; decision register |
 | AI assistance | built and tested, **off** until a provider key is set; drafts are checked number by number against the evidence pack |
 | Operations | scheduler, monitoring, weekly backup, monthly restore test, admin job control |
-| Users | admin user management, country scope, restricted-data flag, forced password change, session revocation, audit trail |
+| Users | admin user management, country scope, restricted-data flag, forced password change, session revocation, sign-in lockout after repeated failures, audit trail |
 | Languages | English and French throughout |
 
 Screenshots: [screenshots/](screenshots/) (desktop `01`–`14`, mobile 375 px `m1`–`m4`).
@@ -46,7 +46,7 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 | IPC/CH, JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
-- Backend: **120 passed, 1 skipped** (the skip is the local backup round trip, which needs PostgreSQL client
+- Backend: **124 passed, 1 skipped** (the skip is the local backup round trip, which needs PostgreSQL client
   tools on the host; the same path runs as the production restore test).
 - Frontend: TypeScript and ESLint clean.
 - Interactive queries (local, 3.12M rows, median of 20): profile 11 ms, matrix 22 ms, series 23 ms,
@@ -81,7 +81,7 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 - Watch rules are experimental and not evaluated against past events (B4).
 - Comtrade runs in preview mode; IPC/CH and JRC ASAP are not connected; no raster products yet.
 - Backups sit on the API's disk until someone copies them off-site (BACKLOG P1-2).
-- No sign-in rate limiting yet (P1-6); sessions live in the browser tab.
+- Sessions live in the browser tab (sessionStorage plus a mirror cookie), not in an HTTP-only cookie.
 - Deep pages of the evidence explorer use offset pagination (slower far down the list).
 - Production runs on small Render plans (`0.5c-512mb` API); no load test yet.
 
@@ -90,4 +90,4 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 2. Copy the newest backup set off-site; schedule that monthly.
 3. Decide on AI assistance (provider key and monthly budget), or leave it off.
 4. Request the Comtrade subscription key and the IPC API key.
-5. Add sign-in rate limiting; then keyset pagination for the evidence explorer.
+5. Keyset pagination for the evidence explorer, then the "assigned to me" review queue.

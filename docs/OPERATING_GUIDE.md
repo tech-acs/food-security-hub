@@ -43,10 +43,14 @@ alerts. Deployment and first-time setup are in [DEPLOYMENT.md](DEPLOYMENT.md). F
 - Role, scope and restricted-data changes apply on the person's next request; nobody needs to sign out.
 - You cannot remove your own admin role or deactivate yourself; ask another administrator. Keep at least
   **two** administrators so a lost password never locks everyone out.
+- **Locked out after failed sign-ins:** 5 wrong passwords on one account within 15 minutes lock it for the
+  rest of those 15 minutes, even with the right password (30 failures from one address lock that address).
+  The person can wait, or an administrator can **Reset password**, which also lifts the lock. Limits:
+  `FSH_LOGIN_MAX_FAILURES_PER_ACCOUNT`, `FSH_LOGIN_MAX_FAILURES_PER_IP`, `FSH_LOGIN_WINDOW_MINUTES`.
 - Everyone can change their own password under **Your account** (click your name in the header). Doing so
   signs out their other sessions.
 - Every change is written to the audit log (`audit_events`: `user.created`, `user.updated` with before and
-  after values, `user.password_reset`, `auth.password_changed`, `auth.login`). Passwords never appear there.
+  after values, `user.password_reset`, `auth.password_changed`, `auth.login`, `auth.login_failed`). Passwords never appear there.
 
 Emergency access if every administrator is locked out (Render Shell on `fsh-api`):
 ```

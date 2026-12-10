@@ -41,7 +41,7 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 
 ## Milestones
 ### M1 Repository and foundations: done
-- [x] Shared schema + Alembic migrations (now `0001`–`0011`; coverage materialized view in `0003`; newest-first observation index in `0007`)
+- [x] Shared schema + Alembic migrations (now `0001`–`0012`; coverage materialized view in `0003`; newest-first observation index in `0007`)
 - [x] 54 member States, 8 RECs with dated memberships, modules M1–M9, 21 source families, datasets
 - [x] Roles: viewer (anonymous), analyst, reviewer, publisher, admin; restricted-data flag; country scope
 - [x] UI shell (Next.js): nine module pages, profiles, evidence explorer, sources, EN/FR
@@ -147,6 +147,9 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 - [x] **Users and permissions** (`0011`): admin list/create/edit/reset, one-time temporary passwords, forced
       change at first sign-in, self-service password change, sessions end on any password change, self-lockout
       refused, all changes audited
+- [x] **Sign-in rate limiting** (`0012`): 5 failures per account and 30 per address within 15 minutes →
+      HTTP 429 with `Retry-After`; a success or an admin reset clears the account; failures audited; attempts
+      stored as hashed emails and pruned after 30 days by the metrics job
 - [x] Screenshots (`docs/screenshots/`, desktop and 375 px), operating guide, backlog, handoff document
 - [x] Mobile check at 375 px: overview, KEN profile, early warning and a commodity page have no horizontal
       overflow (production, 2026-12-10)

@@ -15,6 +15,7 @@ from app.db import get_db
 from app.models import AuditEvent, User
 from app.models.common import Role
 from app.registry.countries import ISO3
+from app.services import login_limits
 from app.security import (
     Principal, current_principal, issue_token, mark_password_changed, require_role, verify_password,
 )
@@ -152,6 +153,7 @@ def reset_password(user_id: str, db: Session = Depends(get_db), p: Principal = D
         raise HTTPException(404, "User not found")
     temp = _temp_password()
     mark_password_changed(u, temp, must_change=True)
+    login_limits.clear(db, u.email)  # a locked-out person can sign in with the new password straight away
     _audit(db, p, "user.password_reset", u)
     db.commit()
     return {"user": _out(u), "temporary_password": temp}

@@ -196,6 +196,9 @@ def collect_metrics() -> dict:
 
 def _metrics(job: JobDef, record: dict) -> str:
     record.update(collect_metrics())
+    from app.services import login_limits
+    with session_scope() as s:
+        record["login_attempts_pruned"] = login_limits.prune(s)
     return "succeeded"
 
 

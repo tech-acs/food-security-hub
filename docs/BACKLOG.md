@@ -11,7 +11,7 @@ on someone outside the team; the owner and next step are given.
 | 3 | Second administrator | One admin account exists in production | Create it under Admin → Users |
 | 4 | Decide on AI assistance | Off by default; needs a provider key and a budget | If yes: set `FSH_AI_PROVIDER=anthropic`, `FSH_AI_API_KEY`, monthly limits; review the first drafts against the claim check |
 | 5 | Comtrade subscription key | Preview mode caps records and calls | Free key → `FSH_COMTRADE_API_KEY`; re-run `refresh:comtrade-annual-bilateral` |
-| 6 | Sign-in rate limiting | Password guessing is only slowed by PBKDF2 | Per-account and per-IP attempt limits with back-off on `/auth/login`; audit failed attempts |
+| 6 | ~~Sign-in rate limiting~~ | Done 2026-12-10 | 5 failures per account and 30 per address in 15 min; reset clears the lock |
 
 ## P2: needed for wider use
 | # | Item | Concrete task |
