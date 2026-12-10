@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select, text
 
 from app import __version__
-from app.api import ai, commodities, early_warning, evidence, operations, ops, overview, publishing, reference, workflows
+from app.api import ai, commodities, early_warning, evidence, operations, ops, overview, publishing, reference, users, workflows
 from app.config import get_settings
 from app.db import session_scope
 from app.models import Dataset, IngestionRun
@@ -39,6 +39,7 @@ app.include_router(ops.router)
 app.include_router(overview.router)
 app.include_router(ai.router)
 app.include_router(commodities.router)
+app.include_router(users.router)
 
 
 @app.get("/health", tags=["operations"])

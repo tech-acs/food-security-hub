@@ -34,13 +34,16 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
     u.last_login_at = datetime.now(UTC)
     db.add(AuditEvent(actor_id=u.id, actor_role=u.role, action="auth.login", entity_type="user", entity_id=u.id))
     db.commit()
-    return {"token": issue_token(u), "user": {"id": u.id, "name": u.name, "email": u.email, "role": u.role}}
+    return {"token": issue_token(u), "user": {"id": u.id, "name": u.name, "email": u.email, "role": u.role,
+                                              "must_change_password": u.must_change_password}}
 
 
 @router.get("/auth/me")
-def me(p: Principal = Depends(current_principal)):
+def me(p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
+    u = db.get(User, p.id) if p.id else None
     return {"id": p.id, "name": p.name, "email": p.email, "role": p.role.value, "authenticated": p.is_authenticated,
-            "country_scope": p.country_scope, "can_access_restricted": p.can_access_restricted}
+            "country_scope": p.country_scope, "can_access_restricted": p.can_access_restricted,
+            "must_change_password": bool(u and u.must_change_password)}
 
 
 # ---------------------------------------------------------------- sources

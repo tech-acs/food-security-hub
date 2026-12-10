@@ -16,6 +16,7 @@ import hashlib
 import json
 import logging
 import shutil
+import re
 import subprocess
 import tarfile
 import time
@@ -153,6 +154,17 @@ def run_backup() -> dict:
     return manifest
 
 
+# Entries a non-superuser cannot restore on managed Postgres, and that the target recreates by itself:
+# extension comments, and the PostGIS `spatial_ref_sys` rows that `CREATE EXTENSION postgis` installs
+# (the hub uses only SRID 4326 and adds no custom reference systems).
+_SKIP_TOC = (re.compile(r"\bCOMMENT - EXTENSION\b"), re.compile(r"\bTABLE DATA \S+ spatial_ref_sys\b"))
+
+
+def restorable_toc(toc: str) -> str:
+    """A `pg_restore --list` listing without the entries in `_SKIP_TOC` (for `pg_restore -L`)."""
+    return "\n".join(line for line in toc.splitlines() if not any(p.search(line) for p in _SKIP_TOC))
+
+
 def _admin_conn():
     return psycopg.connect(_libpq_url(), autocommit=True)
 
@@ -176,10 +188,8 @@ def run_restore_test() -> dict:
     if scratch == live or not scratch.endswith(SCRATCH_SUFFIX):  # defensive: never restore over the live database
         raise RuntimeError("Refusing: scratch database name equals the live database")
     toc = _run([_pg_tool("pg_restore"), "--list", str(dump)], timeout_s=600).stdout
-    # Extension comments need superuser on managed services; everything else is restored.
     listing = cfg.backup_dir / f"restore-{m['timestamp']}.list"
-    listing.write_text("\n".join(line for line in toc.splitlines() if "COMMENT - EXTENSION" not in line),
-                       encoding="utf-8")
+    listing.write_text(restorable_toc(toc), encoding="utf-8")
     with _admin_conn() as c:
         c.execute(f'DROP DATABASE IF EXISTS "{scratch}" WITH (FORCE)')
         c.execute(f'CREATE DATABASE "{scratch}"')

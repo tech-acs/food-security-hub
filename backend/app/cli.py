@@ -119,7 +119,7 @@ def main(argv=None) -> int:
                 break
         return code
     elif a.cmd == "create-user":
-        from app.security import hash_password
+        from app.security import hash_password, mark_password_changed
         if get_settings().is_production and not a.force:
             print("Refusing to create accounts from the CLI in production without --force", file=sys.stderr)
             return 2
@@ -130,7 +130,8 @@ def main(argv=None) -> int:
                 u = User(email=a.email.lower(), name=a.name, role=a.role, password_hash=hash_password(pw))
                 s.add(u)
             else:
-                u.name, u.role, u.password_hash = a.name, a.role, hash_password(pw)
+                u.name, u.role = a.name, a.role
+                mark_password_changed(u, pw, must_change=False)
             u.country_scope = [c.strip().upper() for c in a.countries.split(",")] if a.countries else None
             u.can_access_restricted = a.restricted
         print(json.dumps({"email": a.email.lower(), "role": a.role, "password": pw if not a.password else "(as given)"}))

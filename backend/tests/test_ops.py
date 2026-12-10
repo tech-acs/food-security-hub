@@ -190,3 +190,13 @@ def test_backup_and_restore_test_round_trip(client, backup_dir):
     assert m["row_counts"]["observations"] == 3 and (backup_dir / m["database"]["file"]).exists()
     res = backup.run_restore_test()
     assert res["passed"], res
+
+
+def test_restore_listing_skips_entries_managed_postgres_cannot_restore():
+    from app.ops.backup import restorable_toc
+    toc = ("4275; 0 0 COMMENT - EXTENSION postgis \n"
+           "5101; 0 16390 TABLE DATA public spatial_ref_sys postgres\n"
+           "5102; 0 16500 TABLE DATA public observations fsh\n"
+           "5103; 0 16501 TABLE public spatial_ref_sys_notes fsh")
+    assert restorable_toc(toc).splitlines() == ["5102; 0 16500 TABLE DATA public observations fsh",
+                                                "5103; 0 16501 TABLE public spatial_ref_sys_notes fsh"]

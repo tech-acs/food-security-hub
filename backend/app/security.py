@@ -41,8 +41,28 @@ def verify_password(password: str, stored: str) -> bool:
 
 def issue_token(user: User) -> str:
     cfg = get_settings()
-    payload = {"sub": user.id, "role": user.role, "exp": datetime.now(UTC) + timedelta(minutes=cfg.token_ttl_minutes)}
+    now = datetime.now(UTC)
+    # `auth_ms` (issue time in milliseconds) lets a password change end every earlier session; `iat` is whole seconds.
+    payload = {"sub": user.id, "role": user.role, "iat": int(now.timestamp()), "auth_ms": int(now.timestamp() * 1000),
+               "exp": now + timedelta(minutes=cfg.token_ttl_minutes)}
     return jwt.encode(payload, cfg.require_secret(), algorithm="HS256")
+
+
+def mark_password_changed(user: User, password: str, *, must_change: bool) -> None:
+    """Set a new password and end every session issued before now."""
+    user.password_hash = hash_password(password)
+    user.password_changed_at = datetime.now(UTC)
+    user.must_change_password = must_change
+
+
+def token_still_valid(user: User, payload: dict) -> bool:
+    if user.password_changed_at is None:
+        return True
+    issued = payload.get("auth_ms")
+    changed = user.password_changed_at
+    if changed.tzinfo is None:
+        changed = changed.replace(tzinfo=UTC)
+    return isinstance(issued, int) and issued >= int(changed.timestamp() * 1000)
 
 
 @dataclass
@@ -79,6 +99,8 @@ def current_principal(creds: HTTPAuthorizationCredentials | None = Depends(beare
     user = db.get(User, payload.get("sub"))
     if user is None or not user.is_active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Account inactive")
+    if not token_still_valid(user, payload):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session ended by a password change; sign in again")
     return Principal(id=user.id, role=Role(user.role), name=user.name, email=user.email,
                      country_scope=user.country_scope, can_access_restricted=user.can_access_restricted)
 
