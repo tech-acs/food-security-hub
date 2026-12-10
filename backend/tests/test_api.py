@@ -136,3 +136,17 @@ def test_affordability_without_resource_blocks_language(client):
     assert r["basket"]["eligible"]  # price evidence alone is fine for price pressure
     pp = r["purchasing_power"]
     assert not pp["eligible"] and pp["outputs"] is None and "not permitted" in pp["language_rule"]
+
+
+def test_observation_total_is_capped_for_broad_filters(client, monkeypatch):
+    from app.api import evidence
+    ingest(BASE)
+    full = client.get("/api/v1/observations?page_size=5").json()
+    assert full["total_capped"] is False and full["total"] >= 3
+    monkeypatch.setattr(evidence, "COUNT_CAP", 2)
+    capped = client.get("/api/v1/observations?page_size=5").json()
+    assert capped["total"] == 2 and capped["total_capped"] is True
+    assert len(capped["items"]) == min(5, full["total"])
+    # newest first, ties broken by id
+    keys = [(x["period_start"], x["id"]) for x in full["items"]]
+    assert [k[0] for k in keys] == sorted([k[0] for k in keys], reverse=True)

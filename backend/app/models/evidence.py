@@ -1,7 +1,7 @@
 """Evidence records. Every observation resolves to provider, platform, dataset, release and method."""
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Float, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import Date, DateTime, Float, ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -13,6 +13,8 @@ class Observation(Base):
     __table_args__ = (
         UniqueConstraint("dataset_id", "record_key", name="uq_observation_natural_key"),
         Index("ix_obs_series", "indicator_id", "iso3", "commodity_id", "market_id", "period_start"),
+        # newest-first listing in the evidence explorer without sorting the whole table
+        Index("ix_obs_period_start_id", text("period_start DESC"), "id"),
     )
     id: Mapped[str] = pk()
     # provenance

@@ -60,7 +60,11 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
 
   const current = qs({ ...f });
   const pageHref = (p: number) => `/evidence${qs({ ...f, page: p > 1 ? p : undefined })}`;
-  const totalPages = obs.ok ? Math.max(1, Math.ceil(obs.data.total / PAGE_SIZE)) : 1;
+  const capped = obs.ok && obs.data.total_capped === true;
+  // A capped total is only a floor: offer the next page while pages come back full.
+  const totalPages = !obs.ok ? 1
+    : capped ? page + (obs.data.items.length === PAGE_SIZE ? 1 : 0)
+    : Math.max(1, Math.ceil(obs.data.total / PAGE_SIZE));
   const hasFilters = KEYS.some((k) => f[k]);
 
   return (
@@ -187,7 +191,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
           <EmptyState>{t("state.empty")}</EmptyState>
         ) : (
           <>
-            <Pager t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} prev={pageHref(page - 1)} next={pageHref(page + 1)} />
+            <Pager t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={pageHref(page - 1)} next={pageHref(page + 1)} />
             <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="ev-results">
               <table className="data">
                 <thead>
@@ -256,7 +260,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
                 </tbody>
               </table>
             </div>
-            <Pager t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} prev={pageHref(page - 1)} next={pageHref(page + 1)} />
+            <Pager t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={pageHref(page - 1)} next={pageHref(page + 1)} />
           </>
         )}
       </section>
@@ -270,6 +274,7 @@ function Pager({
   page,
   totalPages,
   total,
+  capped,
   prev,
   next,
 }: {
@@ -278,13 +283,16 @@ function Pager({
   page: number;
   totalPages: number;
   total: number;
+  capped: boolean;
   prev: string;
   next: string;
 }) {
   return (
     <nav className="pager" aria-label={t("common.page")}>
       <span role="status">
-        {t("common.page")} {fmtInt(page, locale)} {t("common.of")} {fmtInt(totalPages, locale)} · {fmtInt(total, locale)} {t("common.records")}
+        {t("common.page")} {fmtInt(page, locale)}
+        {capped ? null : <> {t("common.of")} {fmtInt(totalPages, locale)}</>} · {fmtInt(total, locale)}
+        {capped ? "+" : ""} {t("common.records")}
       </span>
       <span className="pager__links">
         {page > 1 ? (

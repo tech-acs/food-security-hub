@@ -15,6 +15,8 @@ from app.services.status import freshness
 
 router = APIRouter(prefix="/api/v1", tags=["evidence"])
 MAX_PAGE = 500
+# Counting every match of a broad filter reads millions of rows; past this cap the total is reported as a floor.
+COUNT_CAP = 10_000
 
 
 def _visible(q, p: Principal):
@@ -41,12 +43,14 @@ def list_observations(
         q = q.where(Observation.period_end >= period_from)
     if period_to:
         q = q.where(Observation.period_start <= period_to)
-    total = db.scalar(select(func.count()).select_from(q.subquery()))
+    total = db.scalar(select(func.count()).select_from(q.limit(COUNT_CAP + 1).subquery()))
+    total_capped = total > COUNT_CAP
+    total = min(total, COUNT_CAP)
     rows = db.scalars(q.order_by(Observation.period_start.desc(), Observation.id)
                       .offset((page - 1) * page_size).limit(page_size)).all()
     mnames = {m.id: m.name for m in db.scalars(select(Market).where(Market.id.in_({o.market_id for o in rows if o.market_id})))}
     cnames = {c.id: c.name for c in db.scalars(select(Commodity).where(Commodity.id.in_({o.commodity_id for o in rows if o.commodity_id})))}
-    return {"total": total, "page": page, "page_size": page_size, "items": [
+    return {"total": total, "total_capped": total_capped, "page": page, "page_size": page_size, "items": [
         {"id": o.id, "iso3": o.iso3, "indicator_id": o.indicator_id, "market_id": o.market_id,
          "market_name": mnames.get(o.market_id), "commodity_id": o.commodity_id,
          "commodity_name": cnames.get(o.commodity_id), "flow": o.flow, "partner_iso3": o.partner_iso3, "price_type": o.price_type, "currency": o.currency, "value": o.value,

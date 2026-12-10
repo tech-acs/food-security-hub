@@ -254,6 +254,8 @@ export interface ObservationRow {
 
 export interface ObservationPage {
   total: number;
+  /** true when the match count passed the API's cap: `total` is then a floor ("10,000+"). */
+  total_capped?: boolean;
   page: number;
   page_size: number;
   items: ObservationRow[];
