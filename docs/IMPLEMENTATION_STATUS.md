@@ -1,6 +1,7 @@
 # Implementation status (durable checklist)
 
-Last updated: 2026-12-10. Read this first when resuming work.
+Last updated: 2026-12-10. Read this first when resuming work. Handoff summary: `docs/HANDOFF.md`;
+remaining work: `docs/BACKLOG.md`; day-to-day running: `docs/OPERATING_GUIDE.md`.
 
 **Production is live** (see `docs/DEPLOYMENT.md`): web https://food-security-hub.vercel.app, API
 https://fsh-api-d889.onrender.com (Render, Frankfurt), loaded from the development database without its
@@ -11,8 +12,8 @@ accounts and test records.
   recommended stack (FastAPI + SQLAlchemy/Alembic + PostGIS; Next.js TypeScript).
 - Local PostGIS runs as compose project `fsh` on port **5434**. Ports 5433/6380 belong to a separate
   Water Hub stack that is deliberately left untouched.
-- Jobs: CLI runs plus FastAPI background tasks for admin-triggered runs. The CLI has a quota circuit breaker
-  and reaps interrupted runs. A scheduler/queue is a Milestone 7 item.
+- Jobs: an in-process scheduler (M7) plus CLI runs. The CLI has a quota circuit breaker and reaps
+  interrupted runs.
 - **Assumption:** WFP VAM market prices (HDX) are registered under family P01 (WFP). Confirm with WFP.
 - **Assumption:** WFP `USD/LCU` is treated as local currency units per USD and flagged `direction_assumed`.
 - REC memberships are a curated reference list with validity dates; CEN-SAD and IGAD carry verification notes.
@@ -40,7 +41,7 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 
 ## Milestones
 ### M1 Repository and foundations: done
-- [x] Shared schema + Alembic migrations (now `0001`–`0007`; coverage materialized view in `0003`; newest-first observation index in `0007`)
+- [x] Shared schema + Alembic migrations (now `0001`–`0011`; coverage materialized view in `0003`; newest-first observation index in `0007`)
 - [x] 54 member States, 8 RECs with dated memberships, modules M1–M9, 21 source families, datasets
 - [x] Roles: viewer (anonymous), analyst, reviewer, publisher, admin; restricted-data flag; country scope
 - [x] UI shell (Next.js): nine module pages, profiles, evidence explorer, sources, EN/FR
@@ -95,14 +96,14 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       alerts. Current open alerts: price 367, ASI 35, rainfall 5, trade 3
 - [x] UI: early-warning queue and rule list, climate panel, baseline indicators, continental coverage grid
 - [x] ETH profile fix (React #441): `/countries/ETH` renders in production with no error states (2026-12-10)
-- [ ] Re-check the 375 px layout of `/early-warning` in a browser (CSS fix built, not yet viewed)
+- [x] 375 px layout of `/early-warning` checked in a browser (no horizontal overflow, 2026-12-10)
 - API gaps found by the UI: no `attrs` on observations; no total count on paginated lists other than
   `/observations` (which caps its count at 10,000 and reports `total_capped`); alert counts
   ignore filters; climate units carry admin codes without names; matrix cells have no `missing_reason`
 - [ ] IPC/CH phases (API key needed), JRC ASAP warnings (HTTP 403), raster products (stack missing)
 - [ ] Watch-rule evaluation against outcomes (needs a reference event set)
 
-### M7 AI, operations and handoff: partly started
+### M7 AI, operations and handoff: done (two follow-ups for the operator)
 - [x] Interactive benchmark (`scripts/bench.py`, results below); ingestion throughput recorded
 - [x] `watch-evaluate` CLI for scheduled evaluation
 - [x] Deployment configuration: `render.yaml` (API + PostGIS + disk), Vercel frontend, production dump and
@@ -114,10 +115,41 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 - [x] Deploy fixes found on the way: blank and plain-URL CORS values, the module registry JSON excluded by an
       unanchored `data/` ignore rule, plan IDs, and an evidence explorer that took 20–50 s unfiltered
       (index `0007` + capped count: 0.22 s on Render)
-- [ ] Restrict `fsh-db` inbound IPs in Render (open during the restore); confirm when done
+- [ ] Restrict `fsh-db` inbound IPs in Render (open during the restore): **operator action**, see
+      OPERATING_GUIDE §8
 - [x] Admin sign-in on production confirmed by the user (2026-12-10)
 - [x] Local deploy files removed (2026-12-10); re-create the dump with `prod_dump.sh` when needed
-- [ ] Optional AI drafting (must pass `check_claims`), scheduler, backup/restore test, monitoring
+- [x] **Scheduler** in the API process (advisory lock, one job at a time, each in a subprocess): source
+      refreshes at ¼ of each cadence, watch rules daily, metrics daily, weekly backup, monthly restore test;
+      admin "run now"; job history in `job_runs` (`0008`)
+- [x] **Monitoring** on Admin → Operations: source lag (late/overdue), failed jobs and ingestion runs, schema
+      change suspects, disk use, backup age, restore-test result, scheduler heartbeat
+- [x] **Backups**: `pg_dump` + object-store archive + manifest (checksums, row counts, migration), newest 3
+      kept. The image installs the PGDG client matching the server major (16); tools are chosen by server
+      version. Production backup 2026-12-10: 104 s, dump 261 MB, objects 75 MB (208 files)
+- [x] **Restore test**: restores the newest set into a scratch database, compares counts, checksums and
+      snapshot files, drops it. Two production failures fixed on the way: pg_restore 17 against a 16 server
+      (`transaction_timeout`), and `spatial_ref_sys` rows a managed-Postgres role cannot write.
+      **Passed on production 2026-12-10**: 778 s in total (restore 692 s), all six checks green
+      (checksums, row counts incl. 3,124,473 observations, migration, 208 snapshot files); scratch database
+      dropped. A third fix on the way: the scratch drop now blocks new connections and retries, because
+      a provider session on the new database cannot be terminated by the service role
+- [x] **Overview** alerts, deadlines and insight cards
+- [x] **Optional AI assistance** (`0009`): draft, explain, translate, questions from a frozen evidence pack
+      only; cited numbers checked against the pack; restricted packs never sent; monthly token and cost
+      budget; every request logged in `ai_requests`; applying a draft creates an ordinary version that still
+      needs review. Off by default (no provider key configured)
+- [x] **Maps**: coverage share on `/countries`, locator on profiles, indicator freshness on `/baseline`,
+      year-on-year price change on commodity pages. Natural Earth 1:50m, UN boundary disclaimer, built by
+      `backend/scripts/build_africa_map.py`
+- [x] **Commodity view** (`0010` materialized view): index of commodities and a per-commodity page across 54
+      countries with the main series, latest price and median year-on-year change
+- [x] **Users and permissions** (`0011`): admin list/create/edit/reset, one-time temporary passwords, forced
+      change at first sign-in, self-service password change, sessions end on any password change, self-lockout
+      refused, all changes audited
+- [x] Screenshots (`docs/screenshots/`, desktop and 375 px), operating guide, backlog, handoff document
+- [x] Mobile check at 375 px: overview, KEN profile, early warning and a commodity page have no horizontal
+      overflow (production, 2026-12-10)
 
 ## Benchmarks (local dev host, 3.12M observations, DB 3.9 GB; median of 20 calls)
 | Query | first call ms | median ms | p95 ms |

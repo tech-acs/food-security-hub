@@ -51,6 +51,7 @@ for ds in faostat-bulk-qcl wb-wdi-population wb-pip-poverty unicef-jme-nutrition
 .venv/Scripts/python -m app.cli watch-evaluate      # documented watch rules -> analyst review queue
 .venv/Scripts/python -m app.cli create-user --email you@example.org --name "You" --role admin  # dev only; prints a generated password
 .venv/Scripts/uvicorn app.main:app --port 8000      # API + /docs
+.venv/Scripts/python -m app.cli scheduler          # optional, second terminal: refreshes, backups, restore test
 
 cd ../frontend && npm ci && npm run dev             # http://localhost:3000
 ```
@@ -67,6 +68,9 @@ Tests (they use an isolated `fsh_test` database and synthetic fixtures):
 - **Demo mode:** `FSH_DEMO_MODE=true` shows a permanent banner. No demo data is loaded by default.
 
 ## Key documents
+- [docs/HANDOFF.md](docs/HANDOFF.md): what works, how to run it, results, limitations, unmet criteria
+- [docs/OPERATING_GUIDE.md](docs/OPERATING_GUIDE.md): users, jobs, sources, backups and recovery, troubleshooting
+- [docs/BACKLOG.md](docs/BACKLOG.md): prioritized remaining work and blocked dependencies
 - [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md): milestone checklist, blocked dependencies, next tasks
 - [docs/SOURCE_ACCESS_MATRIX.md](docs/SOURCE_ACCESS_MATRIX.md): every family/dataset, access mode, status, next step
 - [docs/METHODS.md](docs/METHODS.md): formulas, eligibility rules, unit handling, validation

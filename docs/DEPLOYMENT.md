@@ -118,9 +118,19 @@ second 4 GB copy inside Docker Desktop's disk image filled drive C: during devel
   deploy with the same `CREATE INDEX CONCURRENTLY IF NOT EXISTS ...` statement over the external connection
   (migration `0007` is written that way). The startup migration is then a no-op, and the deploy does not wait on
   an index build behind Render's health check. `ix_obs_period_start_id` took 43 s this way.
-- **Refresh sources** from the Render Shell, for example `python -m app.cli ingest wfp-hdx-food-prices`, then
-  re-run `watch-evaluate` per country. A scheduler is a Milestone 7 item.
-- **Backups**: Render's database snapshots do not cover the object store disk; copy `/data/objects` as well
-  (`scp -s <ssh address>:/data/objects/... .`). A restore test is still to be done (Milestone 7).
+- **Refresh sources**: the scheduler in `fsh-api` (`FSH_SCHEDULER_ENABLED=true`) refreshes every operational
+  source, evaluates watch rules, records metrics, backs up weekly and tests a restore monthly. Admin →
+  Operations shows the schedule and lets an admin queue a job. One-off runs from the Shell:
+  `python -m app.cli run-job <name>` or `python -m app.cli ingest <dataset-id> --country KEN`.
+- **Backups**: the `backup` job writes database dump, object-store archive and manifest to `/data/backups`
+  (newest 3 kept); `restore-test` proves the newest set restores. The image installs the PostgreSQL client
+  matching the database major (`PG_CLIENT_MAJOR`, 16); change both together when upgrading Postgres. Copy
+  sets off-site monthly; the full recovery procedure is in [OPERATING_GUIDE.md](OPERATING_GUIDE.md) §6.
+- **Users**: create and manage accounts under Admin → Users and permissions (OPERATING_GUIDE §2). The CLI
+  `create-user --force` is for emergencies only.
+- **AI assistance** is off until `FSH_AI_PROVIDER=anthropic` and `FSH_AI_API_KEY` are set on `fsh-api`
+  (budgets and options: OPERATING_GUIDE §5).
+- **Network**: remove `0.0.0.0/0` from `fsh-db` → Networking once no external load is running
+  (OPERATING_GUIDE §8).
 - **Memory**: the API uses about 160 MB of the 512 MB limit; the rest is file cache. Check
   `/sys/fs/cgroup/memory.events` over SSH for `oom_kill` after heavy jobs.
