@@ -115,8 +115,8 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       unanchored `data/` ignore rule, plan IDs, and an evidence explorer that took 20–50 s unfiltered
       (index `0007` + capped count: 0.22 s on Render)
 - [ ] Restrict `fsh-db` inbound IPs in Render (open during the restore); confirm when done
-- [ ] Check the signed-in pages in a browser on production (`/early-warning` review controls, `/admin`)
-- [ ] Remove the local deploy files once settled: `data/deploy/fsh_prod.dump`, `sources.tgz`, `restore.log`
+- [x] Admin sign-in on production confirmed by the user (2026-12-10)
+- [x] Local deploy files removed (2026-12-10); re-create the dump with `prod_dump.sh` when needed
 - [ ] Optional AI drafting (must pass `check_claims`), scheduler, backup/restore test, monitoring
 
 ## Benchmarks (local dev host, 3.12M observations, DB 3.9 GB; median of 20 calls)
