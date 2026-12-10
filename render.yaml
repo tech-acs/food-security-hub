@@ -51,3 +51,9 @@ services:
         sync: false
       - key: FSH_IPC_API_KEY
         sync: false
+      - key: FSH_AI_PROVIDER    # optional AI drafting: "anthropic" to enable, empty = off
+        sync: false
+      - key: FSH_AI_API_KEY
+        sync: false
+      - key: FSH_AI_MONTHLY_COST_LIMIT_USD
+        value: "25"
