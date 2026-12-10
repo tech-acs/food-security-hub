@@ -2,8 +2,14 @@ FROM python:3.13-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 FSH_PDF_FONT_PATH=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 # DejaVu gives PDF exports full Latin/French coverage (otherwise text is transliterated to Latin-1);
-# postgresql-client provides pg_dump/pg_restore for the backup and restore-test jobs (v17 dumps a v16 server)
-RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core postgresql-client && rm -rf /var/lib/apt/lists/*
+# pg_dump/pg_restore for the backup and restore-test jobs must match the server's major version (16): Debian
+# trixie ships only v17, whose pg_restore sends settings a v16 server rejects, so add the PGDG repository.
+# Change PG_CLIENT_MAJOR together with the Render database version.
+ARG PG_CLIENT_MAJOR=16
+RUN export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core postgresql-common \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y --no-install-recommends postgresql-client-${PG_CLIENT_MAJOR} \
+    && rm -rf /var/lib/apt/lists/*
 COPY requirements.lock .
 RUN pip install --no-cache-dir -r requirements.lock
 COPY . .

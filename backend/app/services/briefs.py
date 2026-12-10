@@ -22,7 +22,9 @@ from app.models import (
 from app.models.common import new_id
 
 TEMPLATE_VERSION = "deterministic-template/1.0.0"
-AFFORD_TERMS = re.compile(r"\b(afford\w*|purchasing power|labour days|can buy|cannot buy)\b", re.I)
+AFFORD_TERMS = re.compile(r"\b(afford\w*|purchasing power|labour days|can buy|cannot buy|pouvoir d'achat|abordab\w*|"
+                          r"jours de travail)\b", re.I)
+CITED_NUMBER = re.compile(r"([-\u2212]?)(\d[\d,]*(?:\.\d+)?)$")
 
 
 def _hash(obj) -> str:
@@ -181,7 +183,40 @@ def _supply_sections(snap: dict) -> tuple[list, list, list, list]:
     return findings, gaps, sorted(set(assumptions)), b.claims
 
 
-def check_claims(sections: list[dict], claims: list[dict], snapshot: dict) -> dict:
+def _cited_value_problems(sections: list[dict], claims: list[dict]) -> list[dict]:
+    """Each `[cN]` must directly follow the claim's value (optionally followed by its unit), as displayed.
+
+    The shown number may be rounded but not changed: a draft that cites c1 for "45%" when the pack holds 12.3
+    fails, as does a dropped minus sign."""
+    by_id, out = {c["id"]: c for c in claims}, []
+    for sec in sections:
+        body = sec["body"]
+        for m in re.finditer(r"\[(c\d+)\]", body):
+            c = by_id.get(m.group(1))
+            v = c["value"] if c else None
+            if c is None or isinstance(v, bool) or not isinstance(v, (int, float)):
+                continue
+            before = body[:m.start()].rstrip()
+            unit = (c.get("unit") or "").strip()
+            if unit and before.lower().endswith(unit.lower()):
+                before = before[: -len(unit)].rstrip()
+            nm = CITED_NUMBER.search(before)
+            if nm is None:
+                out.append({"claim": c["id"], "problem": f"[{c['id']}] in section '{sec['key']}' is not directly "
+                                                         f"preceded by its value ({_fmt(v, 2)} {unit})".rstrip()})
+                continue
+            digits = nm.group(2).replace(",", "")
+            shown = float(digits) * (-1 if nm.group(1) else 1)
+            decimals = len(digits.split(".")[1]) if "." in digits else 0
+            if abs(shown - float(v)) > 0.5 * 10 ** -decimals + 1e-9:
+                out.append({"claim": c["id"], "problem": f"text shows {nm.group(1)}{nm.group(2)} for [{c['id']}] in "
+                                                         f"section '{sec['key']}' but the pack value is {v}"})
+    return out
+
+
+def check_claims(sections: list[dict], claims: list[dict], snapshot: dict,
+                 numeric_sections: tuple[str, ...] = ("findings",)) -> dict:
+    """Automated checks of a draft against its frozen pack. `numeric_sections` must carry no uncited numbers."""
     problems = []
     for c in claims:
         for ref in c["refs"]:
@@ -195,9 +230,10 @@ def check_claims(sections: list[dict], claims: list[dict], snapshot: dict) -> di
     cited = {m for sec in sections for m in re.findall(r"\[(c\d+)\]", sec["body"])}
     known = {c["id"] for c in claims}
     problems += [{"claim": x, "problem": "cited in text but not defined"} for x in sorted(cited - known)]
+    problems += _cited_value_problems(sections, claims)
     cited_number = re.compile(r"-?\d[\d,]*(\.\d+)?(%|\s[^\[\]\d\n]*?)?\s\[c\d+\]")
     for sec in sections:
-        if sec["key"] != "findings":
+        if sec["key"] not in numeric_sections:
             continue
         for line in sec["body"].splitlines():
             # entity names (markets, commodities) and quoted names may legitimately contain digits

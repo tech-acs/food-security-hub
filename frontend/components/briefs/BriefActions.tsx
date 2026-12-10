@@ -9,6 +9,7 @@ import { REVIEW_STAGES, roleAtLeast } from "@/lib/roles";
 import type { ClaimCheck, Publication } from "@/lib/types";
 import { useAuth, useI18n } from "../Providers";
 import { OutcomeBox, type Outcome } from "../m5common";
+import { AIAssist } from "./AIAssist";
 import { ClaimCheckBox } from "./ClaimCheckBox";
 import { claimMarkers } from "./BriefBody";
 
@@ -84,6 +85,7 @@ export function BriefActions({
       {canSubmit ? <SubmitForm briefId={briefId} reviewStages={reviewStages} token={auth.token} onDone={done} /> : null}
       {canPublish ? <PublishForm briefId={briefId} hasEarlier={publishedVersion !== null} token={auth.token} onDone={done} /> : null}
       {canEdit && sections ? <EditForm key={currentVersion} briefId={briefId} sections={sections} token={auth.token} onDone={done} /> : null}
+      {canEdit ? <AIAssist key={`ai-${currentVersion}`} briefId={briefId} token={auth.token} onApplied={done} /> : null}
       {canRedraft ? <RedraftForm briefId={briefId} token={auth.token} onDone={done} /> : null}
       {canSupersede ? <SupersedeForm briefId={briefId} token={auth.token} onDone={done} /> : null}
       {!publisher && state === "approved" ? <p className="small muted">{t("act.publishNeedsRole")}</p> : null}

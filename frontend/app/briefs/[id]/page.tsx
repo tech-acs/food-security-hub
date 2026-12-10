@@ -149,6 +149,12 @@ function PublicationNotice({ pub, t, locale, latestHref }: { pub: Publication; t
   );
 }
 
+function aiLine(ai: unknown, label: string): string {
+  if (!ai || typeof ai !== "object") return " · AI: none";
+  const a = ai as { model?: string; prompt_version?: string; request_id?: string; applied_by?: string };
+  return ` · ${label}: ${a.model ?? "?"} (${a.prompt_version ?? "?"}, request ${a.request_id ?? "?"})`;
+}
+
 export default async function BriefPage({
   params,
   searchParams,
@@ -463,7 +469,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
                 <dt>{t("brief.generation")}</dt>
                 <dd>
                   {b.generation?.method}
-                  {b.generation?.ai ? ` · AI: ${JSON.stringify(b.generation.ai)}` : " · AI: none"} · {fmtDateTime(b.generation?.generated_at, locale)}
+                  {aiLine(b.generation?.ai, t("brief.aiAssisted"))} · {fmtDateTime(b.generation?.generated_at, locale)}
                 </dd>
               </div>
               <div>

@@ -1079,3 +1079,85 @@ export interface OverviewData {
   alerts: { open: number; escalated: number; by_status: Record<string, number> } | null;
   deadlines: DeadlineItem[] | null;
 }
+
+export interface AIStatus {
+  enabled: boolean;
+  provider: string | null;
+  model: string | null;
+  prompt_version: string;
+  tasks: string[];
+  reason: string | null;
+  limits: { monthly_tokens: number; monthly_cost_usd: number; max_tokens_per_request: number; timeout_seconds: number; restricted_packs_allowed: boolean };
+  usage?: { since: string; tokens: number; cost_usd: number; requests: number };
+}
+
+export interface AIProposal {
+  sections?: { key: string; heading: string; body: string }[];
+  explanation?: string;
+  questions?: { question: string; claim_ids: string[]; why: string }[];
+  missing_evidence?: string[];
+  conflicts?: string[];
+  reviewer_notes?: string[];
+  claims_no_longer_cited?: string[];
+}
+
+export interface AIRequestRow {
+  id: string;
+  task: "draft" | "explain" | "translate" | "questions";
+  target_locale: string | null;
+  brief_id: string;
+  brief_version: number;
+  evidence_pack_id: string;
+  evidence_pack_hash: string | null;
+  provider: string;
+  model: string;
+  served_model: string | null;
+  prompt_version: string;
+  status: "succeeded" | "refused" | "failed" | "blocked";
+  usage: { input_tokens: number; output_tokens: number; cost_usd: number; duration_ms: number | null };
+  proposal: AIProposal | null;
+  claim_check: ClaimCheck | null;
+  error: string | null;
+  created_at: string;
+  applied_version: number | null;
+}
+
+export interface CommodityIndexRow {
+  id: string;
+  name: string;
+  category: string | null;
+  countries: number;
+  markets: number;
+  observations: number;
+  latest_period_end: string | null;
+}
+
+export interface CommodityCountryRow {
+  iso3: string;
+  name_en: string;
+  name_fr: string;
+  is_island: boolean;
+  availability: "available" | "missing";
+  freshness: Freshness;
+  series_count?: number;
+  price_type?: string | null;
+  currency?: string | null;
+  unit?: string | null;
+  markets?: number;
+  observations?: number;
+  first_period?: string;
+  last_period?: string;
+  latest_month?: string;
+  latest_median_price?: number | null;
+  latest_markets?: number;
+  yoy_change_pct?: number | null;
+  yoy_matched_markets?: number;
+  yoy_note?: string;
+}
+
+export interface CommodityOverview {
+  commodity: { id: string; name: string; category: string | null; hs_codes: string[] | null };
+  countries: CommodityCountryRow[];
+  method: string;
+  summary: { countries_with_data: number; countries_missing: number; countries_with_change: number };
+}

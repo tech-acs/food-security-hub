@@ -42,10 +42,27 @@ def _libpq_url(database: str | None = None) -> str:
     return url.render_as_string(hide_password=False)
 
 
+def _server_major() -> int | None:
+    try:
+        with psycopg.connect(_libpq_url(), connect_timeout=15) as c:
+            return int(c.execute("show server_version_num").fetchone()[0]) // 10000
+    except Exception:  # noqa: BLE001 - fall back to whichever client is on PATH
+        return None
+
+
 def _pg_tool(name: str) -> str:
+    """The client tool matching the server's major version when installed (Debian/PGDG layout), else PATH.
+
+    A newer pg_restore emits settings an older server rejects (v17 sends `SET transaction_timeout`, which
+    a v16 server does not know), so the restore test must use the server's own major version."""
+    major = _server_major()
+    if major:
+        versioned = Path(f"/usr/lib/postgresql/{major}/bin/{name}")
+        if versioned.exists():
+            return str(versioned)
     path = shutil.which(name)
     if path is None:
-        raise RuntimeError(f"{name} not found: install the PostgreSQL client tools (postgresql-client)")
+        raise RuntimeError(f"{name} not found: install the PostgreSQL client tools (postgresql-client-<server major>)")
     return path
 
 

@@ -29,10 +29,20 @@ class Settings(BaseSettings):
 
     demo_mode: bool = False
 
+    # AI assistance (optional). "anthropic" plus a key enables it; anything else leaves every workflow manual.
     ai_provider: str = ""
     ai_api_key: str = Field(default="", repr=False)
-    ai_model: str = "claude-sonnet-5-5"
-    ai_max_tokens: int = 4000
+    ai_model: str = "claude-opus-5-5"
+    ai_effort: str = "medium"  # low|medium|high: thinking depth and token spend per request
+    ai_max_tokens: int = 16000  # per request, thinking included
+    ai_timeout_seconds: float = 120.0
+    ai_max_input_chars: int = 150_000  # larger evidence payloads are refused, never truncated
+    ai_monthly_token_limit: int = 2_000_000  # input + output, all users, calendar month (UTC)
+    ai_monthly_cost_limit_usd: float = 25.0
+    ai_price_input_per_mtok: float = 4.0  # for the cost estimate; set to the provider's current prices
+    ai_price_output_per_mtok: float = 20.0
+    ai_allow_restricted: bool = False  # restricted evidence packs are never sent to an external model unless set
+    ai_server_fallbacks: bool = True  # let the API retry a declined request on its recommended fallback model
 
     comtrade_api_key: str = Field(default="", repr=False)
     ipc_api_key: str = Field(default="", repr=False)

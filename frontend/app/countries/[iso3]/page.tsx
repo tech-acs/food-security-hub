@@ -5,7 +5,8 @@ import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import { subregionLabel } from "@/lib/i18n";
 import { fmtInt, fmtPeriod } from "@/lib/format";
-import type { CountryProfile } from "@/lib/types";
+import type { CountryProfile, CountrySummary } from "@/lib/types";
+import { AfricaMap, type MapCell } from "@/components/AfricaMap";
 import { ErrorState, LoadingState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { MarketPricePanel } from "@/components/MarketPricePanel";
@@ -26,7 +27,10 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
   const iso3 = raw.toUpperCase();
   if (!/^[A-Z]{3}$/.test(iso3)) notFound();
   const { locale, t } = await getI18n();
-  const res = await apiGet<CountryProfile>(`/api/v1/countries/${iso3}/profile`);
+  const [res, list] = await Promise.all([
+    apiGet<CountryProfile>(`/api/v1/countries/${iso3}/profile`),
+    apiGet<CountrySummary[]>("/api/v1/countries"),
+  ]);
   if (!res.ok) {
     if (res.status === 404) notFound();
     return (
@@ -60,6 +64,31 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
           {country.is_island ? (locale === "fr" ? " · État insulaire" : " · Island State") : ""}
         </p>
       </div>
+
+      {list.ok ? (
+        <AfricaMap
+          id={`loc-${iso3}`}
+          compact
+          title={`${t("country.mapTitle")}: ${name}`}
+          description={`${name} ${t("country.mapDesc")}`}
+          cells={Object.fromEntries(
+            list.data.map((c): [string, MapCell] => {
+              const n = locale === "fr" ? c.name_fr : c.name_en;
+              const fill = c.iso3 === iso3 ? "s4" : c.eca_subregion === country.eca_subregion ? "s1" : "mid";
+              return [c.iso3, { fill, title: n, href: `/countries/${c.iso3}` }];
+            }),
+          )}
+          legend={[
+            { fill: "s4", label: t("country.mapThis") },
+            { fill: "s1", label: `${t("country.mapSub")} (${subregionLabel(locale, country.eca_subregion)})` },
+            { fill: "mid", label: t("country.mapOthers") },
+          ]}
+          highlight={iso3}
+          missingLabel={t("map.noData")}
+          otherLabel={t("map.other")}
+          disclaimer={t("map.disclaimer")}
+        />
+      ) : null}
 
       <nav aria-label={t("ew.onThisPage")} className="jump-links small">
         <a href="#cov-h">{t("country.coverage")}</a> · <a href={`#base-M1-${iso3}`}>{t("base.titleM1")}</a> · <a href={`#base-M6-${iso3}`}>{t("base.titleM6")}</a> ·{" "}

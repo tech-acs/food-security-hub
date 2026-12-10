@@ -9,6 +9,7 @@ import type { MessageKey } from "@/lib/i18n";
 const NAV: { href: string; key: MessageKey }[] = [
   { href: "/", key: "nav.overview" },
   { href: "/countries", key: "nav.countries" },
+  { href: "/commodities", key: "nav.commodities" },
   { href: "/recs", key: "nav.recs" },
   { href: "/evidence", key: "nav.evidence" },
   { href: "/baseline", key: "nav.baseline" },

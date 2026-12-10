@@ -7,6 +7,7 @@ import { fmtMonth } from "@/lib/format";
 import type { CountrySummary } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
+import { AfricaMap, shareFill, type MapCell } from "@/components/AfricaMap";
 
 export const metadata: Metadata = { title: "Countries" };
 
@@ -67,6 +68,41 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
           {rows.length} / {all.length} {t("countries.count")}
         </p>
       </form>
+
+      <section aria-labelledby="cmap-h">
+        <h2 id="cmap-h" className="visually-hidden">
+          {t("countries.mapTitle")}
+        </h2>
+        <AfricaMap
+          id="countries-map"
+          title={t("countries.mapTitle")}
+          description={`${t("countries.mapDesc")} ${t("map.tableNote")}`}
+          cells={Object.fromEntries(
+            all.map((c): [string, MapCell] => {
+              const name = locale === "fr" ? c.name_fr : c.name_en;
+              const share = c.indicators_total ? c.indicators_available / c.indicators_total : 0;
+              return [
+                c.iso3,
+                {
+                  fill: c.indicators_available > 0 ? shareFill(share) : "missing",
+                  title: c.indicators_available > 0 ? `${name}: ${c.indicators_available} / ${c.indicators_total} ${t("countries.mapShare")}` : `${name}: ${t("map.noData")}`,
+                  href: `/countries/${c.iso3}`,
+                },
+              ];
+            }),
+          )}
+          legend={[
+            { fill: "s1", label: `< 20% ${t("countries.mapShare")}` },
+            { fill: "s2", label: "20–39%" },
+            { fill: "s3", label: "40–59%" },
+            { fill: "s4", label: "60–79%" },
+            { fill: "s5", label: "≥ 80%" },
+          ]}
+          missingLabel={t("map.noData")}
+          otherLabel={t("map.other")}
+          disclaimer={t("map.disclaimer")}
+        />
+      </section>
 
       {rows.length === 0 ? (
         <EmptyState>{t("state.empty")}</EmptyState>

@@ -1918,3 +1918,66 @@ td.cov-cell i {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* AI assistance proposals: plain text, clearly marked as unreviewed */
+.ai-proposal {
+  border-left: 3px solid var(--border-strong, #888);
+  padding-left: 0.75rem;
+  margin-top: 0.75rem;
+}
+.ai-text {
+  white-space: pre-wrap;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0.25rem 0 0.75rem;
+}
+
+/* Africa choropleth (components/AfricaMap.tsx). Sequential/ordinal: one blue ramp; diverging: blue <-> red with a
+   grey midpoint; "no accepted data" is a hatched texture (never a ramp step), non-member territory plain grey. */
+:root {
+  --map-s1: #cce3fd; --map-s2: #84b9f3; --map-s3: #338ced; --map-s4: #1b64be; --map-s5: #0e3d7e;
+  --map-dn3: #1757ac; --map-dn2: #519ced; --map-dn1: #b6d5f8; --map-mid: #efefef;
+  --map-up1: #fbc9c8; --map-up2: #ef7b7c; --map-up3: #b8282a;
+  --map-other: #ffffff; --map-hatch-bg: #ffffff; --map-hatch-line: #8a94a3; --map-stroke: #ffffff;
+  --map-hl: #17202e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --map-s1: #0f4a96; --map-s2: #2370cd; --map-s3: #338ced; --map-s4: #6aabf1; --map-s5: #b6d5f8;
+    --map-dn3: #9dc8f7; --map-dn2: #338ced; --map-dn1: #1757ac; --map-mid: #383838;
+    --map-up1: #8e2a2b; --map-up2: #d9484a; --map-up3: #f59c9b;
+    --map-other: #191919; --map-hatch-bg: #191919; --map-hatch-line: #6b7280; --map-stroke: #191919;
+    --map-hl: #ececec;
+  }
+}
+.africa-map { margin: 0 0 1rem; }
+.africa-map svg[role="img"] { width: 100%; max-width: 640px; height: auto; display: block; }
+.africa-map--compact svg[role="img"] { max-width: 280px; }
+.map-shape { stroke: var(--map-stroke); stroke-width: 0.8; stroke-linejoin: round; }
+.map-link:hover .map-shape, .map-link:focus .map-shape { stroke: var(--map-hl); stroke-width: 2; }
+.map-link:focus { outline: none; }
+.map-link:focus-visible .map-shape { stroke: var(--focus); stroke-width: 3; }
+.map-hl { stroke: var(--map-hl); stroke-width: 2.5; }
+.map-hatch-bg { fill: var(--map-hatch-bg); }
+.map-hatch-line { stroke: var(--map-hatch-line); stroke-width: 1.5; }
+.map-other { fill: var(--map-other); stroke: var(--map-hatch-line); stroke-width: 2; stroke-dasharray: 4 3; }
+.map-other-fill { fill: var(--map-other); stroke: none; }
+.map-s1 { fill: var(--map-s1); } .map-s2 { fill: var(--map-s2); } .map-s3 { fill: var(--map-s3); }
+.map-s4 { fill: var(--map-s4); } .map-s5 { fill: var(--map-s5); }
+.map-dn3 { fill: var(--map-dn3); } .map-dn2 { fill: var(--map-dn2); } .map-dn1 { fill: var(--map-dn1); }
+.map-mid { fill: var(--map-mid); }
+.map-up1 { fill: var(--map-up1); } .map-up2 { fill: var(--map-up2); } .map-up3 { fill: var(--map-up3); }
+.map-plain { fill: var(--map-s2); }
+.map-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; padding: 0; margin: 0.5rem 0 0.25rem; font-size: 0.85rem; }
+.map-legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.map-legend .map-shape { stroke: var(--border); stroke-width: 1; }
+.map-disclaimer { margin: 0.25rem 0 0; }
+@media (forced-colors: active) {
+  .map-shape { stroke: CanvasText; }
+}
+/* Freshness on the baseline map: the same status hues as the coverage grid below it (state, labelled in the
+   legend and every hover title) */
+.map-current { fill: color-mix(in srgb, var(--status-good) 55%, var(--chart-surface)); }
+.map-stale { fill: color-mix(in srgb, var(--status-warning) 60%, var(--chart-surface)); }
+.map-expired { fill: color-mix(in srgb, var(--status-serious) 65%, var(--chart-surface)); }
+.map-unknown { fill: var(--surface-3, #e5e8ec); }

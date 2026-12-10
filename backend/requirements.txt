@@ -12,3 +12,4 @@ pyarrow
 python-docx
 fpdf2
 pytest
+anthropic>=2.19  # optional AI assistance; unused unless FSH_AI_PROVIDER=anthropic
