@@ -1,15 +1,15 @@
 # Remaining backlog (prioritized)
 
-Last updated: 2026-12-10. P1 = do next; P2 = needed for wider use; P3 = improvements. "Blocked" items wait
+Last updated: 2026-12-11. P1 = do next; P2 = needed for wider use; P3 = improvements. "Blocked" items wait
 on someone outside the team; the owner and next step are given.
 
 ## P1: do next
 | # | Item | Why | Concrete task |
 |---|---|---|---|
-| 1 | Restrict `fsh-db` network access | Inbound `0.0.0.0/0` was opened for the data load | Render → `fsh-db` → Networking: remove `0.0.0.0/0` (OPERATING_GUIDE §8) |
+| 1 | ~~Restrict `fsh-db` network access~~ | Done 2026-12-10 | `0.0.0.0/0` removed; outside connections are refused |
 | 2 | Off-site backup copy | Backups share the disk they protect | Monthly `scp` of the newest set to ECA storage; later automate to S3-compatible storage (`FSH_BACKUP_DIR` → object store) |
-| 3 | Second administrator | One admin account exists in production | Create it under Admin → Users |
-| 4 | Decide on AI assistance | Off by default; needs a provider key and a budget | If yes: set `FSH_AI_PROVIDER=anthropic`, `FSH_AI_API_KEY`, monthly limits; review the first drafts against the claim check |
+| 3 | ~~Second administrator~~ | Done 2026-12-11 | Two active admins in production |
+| 4 | ~~AI assistance~~ | Enabled 2026-12-11 (Anthropic, 25 USD/month cap) | Review the first AI drafts against the claim check |
 | 5 | Comtrade subscription key | Preview mode caps records and calls | Free key → `FSH_COMTRADE_API_KEY`; re-run `refresh:comtrade-annual-bilateral` |
 | 6 | ~~Sign-in rate limiting~~ | Done 2026-12-10 | 5 failures per account and 30 per address in 15 min; reset clears the lock |
 

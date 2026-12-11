@@ -73,7 +73,7 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 | 12 | Automated validation cannot complete review; unauthorized publication fails | Met (tests) |
 | 13 | Published content fixed after refresh; changes versioned | Met (tests) |
 | 14 | Every published number resolves to a source value or a reproducible calculation | Met (claim check and lineage) |
-| 15 | Works with AI off; unsupported generated claims surfaced | Met (AI off in production; claim validation tested) |
+| 15 | Works with AI off; unsupported generated claims surfaced | Met (AI-off path tested; AI enabled in production since 2026-12-11; claim validation tested) |
 | 16 | Exports match the approved product | Met (exports rendered once per publication, with checksums) |
 | 17 | Measured queries, a processing job and a restore | Met (benchmarks above; production restore test passed 2026-12-10) |
 
@@ -86,8 +86,7 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 - Production runs on small Render plans (`0.5c-512mb` API); no load test yet.
 
 ## Next concrete tasks
-1. Remove `0.0.0.0/0` from `fsh-db` networking; create a second administrator.
-2. Copy the newest backup set off-site; schedule that monthly.
-3. Decide on AI assistance (provider key and monthly budget), or leave it off.
-4. Request the Comtrade subscription key and the IPC API key.
-5. Keyset pagination for the evidence explorer, then the "assigned to me" review queue.
+1. Copy the newest backup set off-site; schedule that monthly.
+2. Review the first AI-assisted drafts against the claim check.
+3. Request the Comtrade subscription key and the IPC API key.
+4. Keyset pagination for the evidence explorer, then the "assigned to me" review queue.

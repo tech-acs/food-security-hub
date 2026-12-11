@@ -128,7 +128,7 @@ second 4 GB copy inside Docker Desktop's disk image filled drive C: during devel
   sets off-site monthly; the full recovery procedure is in [OPERATING_GUIDE.md](OPERATING_GUIDE.md) §6.
 - **Users**: create and manage accounts under Admin → Users and permissions (OPERATING_GUIDE §2). The CLI
   `create-user --force` is for emergencies only.
-- **AI assistance** is off until `FSH_AI_PROVIDER=anthropic` and `FSH_AI_API_KEY` are set on `fsh-api`
+- **AI assistance** is on only while `FSH_AI_PROVIDER=anthropic` and `FSH_AI_API_KEY` are set on `fsh-api` (set in production since 2026-12-11)
   (budgets and options: OPERATING_GUIDE §5).
 - **Network**: remove `0.0.0.0/0` from `fsh-db` → Networking once no external load is running
   (OPERATING_GUIDE §8).
