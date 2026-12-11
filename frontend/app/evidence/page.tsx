@@ -31,13 +31,24 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
   const dateOk = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
   if (f.from && !dateOk(f.from)) f.from = "";
   if (f.to && !dateOk(f.to)) f.to = "";
-  const page = Math.max(1, Number.parseInt(typeof sp.page === "string" ? sp.page : "1", 10) || 1);
+  // Paging uses keyset cursors (after/before), so deep pages are as fast as the first; `page` is only the
+  // label shown, except for old bookmarked links without a cursor, which still page by offset.
+  const cursorOk = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{1,200}$/.test(v);
+  const after = cursorOk(sp.after) ? sp.after : undefined;
+  const before = !after && cursorOk(sp.before) ? sp.before : undefined;
+  const pageParam = Math.max(1, Number.parseInt(typeof sp.page === "string" ? sp.page : "1", 10) || 1);
   const { locale, t } = await getI18n();
 
   const [countries, modules, obs, markets, commodities, vocab] = await Promise.all([
     apiGet<CountrySummary[]>("/api/v1/countries"),
     apiGet<ModuleSummary[]>("/api/v1/modules"),
-    apiGet<ObservationPage>("/api/v1/observations", { ...f, page, page_size: PAGE_SIZE }),
+    apiGet<ObservationPage>("/api/v1/observations", {
+      ...f,
+      after,
+      before,
+      page: after || before ? undefined : pageParam,
+      page_size: PAGE_SIZE,
+    }),
     f.iso3 ? apiGet<Market[]>("/api/v1/markets", { iso3: f.iso3 }) : Promise.resolve(null),
     f.iso3 ? apiGet<Commodity[]>("/api/v1/commodities", { iso3: f.iso3 }) : Promise.resolve(null),
     apiGet<Vocabularies>("/api/v1/vocabularies"),
@@ -58,13 +69,18 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
   // /modules lists indicator IDs per module; the slower availability matrix is not needed for this list.
   const indicators = (modules.ok ? modules.data : []).flatMap((m) => m.indicators.map((id) => ({ id, module_id: m.id })));
 
-  const current = qs({ ...f });
-  const pageHref = (p: number) => `/evidence${qs({ ...f, page: p > 1 ? p : undefined })}`;
+  const nextCursor = obs.ok ? obs.data.next_cursor ?? null : null;
+  const prevCursor = obs.ok ? obs.data.prev_cursor ?? null : null;
+  // Stepping back onto the first rows resets the label to 1 whatever the link said.
+  const page = obs.ok && !prevCursor ? 1 : pageParam;
+  const current = qs({ ...f, after, before, page: page > 1 ? page : undefined });
+  const prevHref = !prevCursor ? null
+    : page <= 2 ? `/evidence${qs({ ...f })}`
+    : `/evidence${qs({ ...f, before: prevCursor, page: page - 1 })}`;
+  const nextHref = nextCursor ? `/evidence${qs({ ...f, after: nextCursor, page: page + 1 })}` : null;
   const capped = obs.ok && obs.data.total_capped === true;
-  // A capped total is only a floor: offer the next page while pages come back full.
-  const totalPages = !obs.ok ? 1
-    : capped ? page + (obs.data.items.length === PAGE_SIZE ? 1 : 0)
-    : Math.max(1, Math.ceil(obs.data.total / PAGE_SIZE));
+  // A capped total is only a floor, so no page count is shown then.
+  const totalPages = obs.ok && !capped ? Math.max(page, Math.ceil(obs.data.total / PAGE_SIZE)) : null;
   const hasFilters = KEYS.some((k) => f[k]);
 
   return (
@@ -191,7 +207,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
           <EmptyState>{t("state.empty")}</EmptyState>
         ) : (
           <>
-            <Pager t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={pageHref(page - 1)} next={pageHref(page + 1)} />
+            <Pager t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={prevHref} next={nextHref} />
             <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="ev-results">
               <table className="data">
                 <thead>
@@ -260,7 +276,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
                 </tbody>
               </table>
             </div>
-            <Pager t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={pageHref(page - 1)} next={pageHref(page + 1)} />
+            <Pager t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={prevHref} next={nextHref} />
           </>
         )}
       </section>
@@ -281,21 +297,21 @@ function Pager({
   t: (k: "common.page" | "common.of" | "common.records" | "common.previous" | "common.next") => string;
   locale: "en" | "fr";
   page: number;
-  totalPages: number;
+  totalPages: number | null;
   total: number;
   capped: boolean;
-  prev: string;
-  next: string;
+  prev: string | null;
+  next: string | null;
 }) {
   return (
     <nav className="pager" aria-label={t("common.page")}>
       <span role="status">
         {t("common.page")} {fmtInt(page, locale)}
-        {capped ? null : <> {t("common.of")} {fmtInt(totalPages, locale)}</>} · {fmtInt(total, locale)}
+        {totalPages === null ? null : <> {t("common.of")} {fmtInt(totalPages, locale)}</>} · {fmtInt(total, locale)}
         {capped ? "+" : ""} {t("common.records")}
       </span>
       <span className="pager__links">
-        {page > 1 ? (
+        {prev ? (
           <Link className="btn btn--secondary" href={prev} rel="prev">
             ← {t("common.previous")}
           </Link>
@@ -304,7 +320,7 @@ function Pager({
             ← {t("common.previous")}
           </span>
         )}
-        {page < totalPages ? (
+        {next ? (
           <Link className="btn btn--secondary" href={next} rel="next">
             {t("common.next")} →
           </Link>

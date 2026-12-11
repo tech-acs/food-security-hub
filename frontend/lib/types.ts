@@ -258,6 +258,9 @@ export interface ObservationPage {
   total_capped?: boolean;
   page: number;
   page_size: number;
+  /** Keyset cursors: pass as `after` / `before` for the next / previous page; null when there is none. */
+  next_cursor?: string | null;
+  prev_cursor?: string | null;
   items: ObservationRow[];
 }
 

@@ -173,7 +173,8 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 - The observations page slowed from 150 to 274 ms median as the table grew from 2.45M to 3.12M rows.
   On the smaller production database the unfiltered page took 20–50 s (a full count plus a full sort).
   Since `0007` it uses the newest-first index and counts at most 10,000 matches: 0.05–0.22 s on Render.
-  Keyset pagination remains the next step for deep pages.
+  Since 2026-12-11 the explorer pages with keyset cursors (`after`/`before` on `(period_start, id)`), so depth
+  no longer matters: locally, 2M rows deep fell from 2.6 s (offset) to 27 ms.
 - Production (Render, warm connection from the office): country profile, matrix and series under 0.7 s;
   the full unfiltered `/commodities` list takes about 17 s (not used by any page without a country filter).
 - Watch evaluation of all rules over 54 countries takes 6.5–13.7 s (price rule dominates).

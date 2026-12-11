@@ -150,3 +150,38 @@ def test_observation_total_is_capped_for_broad_filters(client, monkeypatch):
     # newest first, ties broken by id
     keys = [(x["period_start"], x["id"]) for x in full["items"]]
     assert [k[0] for k in keys] == sorted([k[0] for k in keys], reverse=True)
+
+def test_observation_cursor_paging_matches_offset_order(client):
+    """Walking next/prev cursors visits every row once, in the same order as the offset listing, ties included."""
+    ingest(BASE)
+    with session_scope() as s:  # copies sharing one period_start, so the id tie-break is exercised
+        src = s.scalars(select(Observation)).first()
+        cols = {c.key: getattr(src, c.key) for c in Observation.__table__.columns if c.key not in ("id", "created_at")}
+        for i in range(4):
+            s.add(Observation(**{**cols, "record_key": f"tie-{i}"}))
+    full = [x["id"] for x in client.get("/api/v1/observations?page_size=500").json()["items"]]
+    assert len(full) >= 7
+    first = client.get("/api/v1/observations?page_size=2").json()
+    assert first["prev_cursor"] is None and first["next_cursor"]
+    pages, r = [first], first
+    while r["next_cursor"]:
+        r = client.get(f"/api/v1/observations?page_size=2&after={r['next_cursor']}").json()
+        assert r["prev_cursor"]
+        pages.append(r)
+    assert [x["id"] for pg in pages for x in pg["items"]] == full
+    # back from the last page to the first through prev cursors
+    back, r = [pages[-1]], pages[-1]
+    while r["prev_cursor"]:
+        r = client.get(f"/api/v1/observations?page_size=2&before={r['prev_cursor']}").json()
+        assert r["next_cursor"]
+        back.append(r)
+    assert [[x["id"] for x in pg["items"]] for pg in reversed(back)] == [[x["id"] for x in pg["items"]] for pg in pages]
+    assert back[-1]["prev_cursor"] is None
+    # same filters apply in cursor mode
+    eth = client.get(f"/api/v1/observations?iso3=ETH&page_size=1&after={first['next_cursor']}").json()
+    assert all(x["iso3"] == "ETH" for x in eth["items"])
+
+
+def test_observation_cursor_rejects_bad_input(client):
+    assert client.get("/api/v1/observations?after=not-a-cursor").status_code == 422
+    assert client.get("/api/v1/observations?after=MjAyNi0wMS0wMQ&before=MjAyNi0wMS0wMQ").status_code == 422

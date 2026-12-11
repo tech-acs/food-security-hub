@@ -46,7 +46,7 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 | IPC/CH, JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
-- Backend: **124 passed, 1 skipped** (the skip is the local backup round trip, which needs PostgreSQL client
+- Backend: **126 passed, 1 skipped** (the skip is the local backup round trip, which needs PostgreSQL client
   tools on the host; the same path runs as the production restore test).
 - Frontend: TypeScript and ESLint clean.
 - Interactive queries (local, 3.12M rows, median of 20): profile 11 ms, matrix 22 ms, series 23 ms,
@@ -82,11 +82,10 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 - Comtrade runs in preview mode; IPC/CH and JRC ASAP are not connected; no raster products yet.
 - Backups sit on the API's disk until someone copies them off-site (BACKLOG P1-2).
 - Sessions live in the browser tab (sessionStorage plus a mirror cookie), not in an HTTP-only cookie.
-- Deep pages of the evidence explorer use offset pagination (slower far down the list).
 - Production runs on small Render plans (`0.5c-512mb` API); no load test yet.
 
 ## Next concrete tasks
 1. Copy the newest backup set off-site; schedule that monthly.
 2. Review the first AI-assisted drafts against the claim check.
 3. Request the Comtrade subscription key and the IPC API key.
-4. Keyset pagination for the evidence explorer, then the "assigned to me" review queue.
+4. The "assigned to me" review queue.

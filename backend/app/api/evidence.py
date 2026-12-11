@@ -1,8 +1,10 @@
 """Evidence explorer: observations, series, markets, commodities, lineage."""
+import base64
+import binascii
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.serializers import evidence_panel
@@ -23,15 +25,37 @@ def _visible(q, p: Principal):
     return q if p.can_access_restricted else q.where(Observation.restricted.is_(False))
 
 
+# Keyset cursors for the newest-first listing: (period_start, id) of a boundary row, matching the
+# ix_obs_period_start_id index (period_start DESC, id). Deep pages then cost the same as the first one.
+def encode_cursor(o: Observation) -> str:
+    return base64.urlsafe_b64encode(f"{o.period_start.isoformat()}|{o.id}".encode()).decode().rstrip("=")
+
+
+def decode_cursor(raw: str) -> tuple[date, str]:
+    try:
+        ps, oid = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)).decode().split("|", 1)
+        if not oid:
+            raise ValueError
+        return date.fromisoformat(ps), oid
+    except (ValueError, UnicodeDecodeError, binascii.Error):
+        raise HTTPException(422, "Invalid page cursor") from None
+
+
 @router.get("/observations")
 def list_observations(
     iso3: str | None = None, indicator: str | None = None, commodity_id: str | None = None,
     market_id: str | None = None, price_type: str | None = None, evidence_type: str | None = None,
     dataset_id: str | None = None, period_from: date | None = Query(None, alias="from"),
     period_to: date | None = Query(None, alias="to"), page: int = Query(1, ge=1),
-    page_size: int = Query(100, ge=1, le=MAX_PAGE), db: Session = Depends(get_db),
-    p: Principal = Depends(current_principal),
+    page_size: int = Query(100, ge=1, le=MAX_PAGE),
+    after: str | None = Query(None, description="next_cursor of the previous response: the rows after it"),
+    before: str | None = Query(None, description="prev_cursor of the previous response: the rows before it"),
+    db: Session = Depends(get_db), p: Principal = Depends(current_principal),
 ):
+    """Newest first. Page with `after`/`before` cursors (constant cost at any depth); `page` is an
+    offset kept for shallow pages and existing callers, and is ignored when a cursor is given."""
+    if after and before:
+        raise HTTPException(422, "Give either after or before, not both")
     q = _visible(select(Observation), p)
     for col, val in ((Observation.iso3, iso3 and iso3.upper()), (Observation.indicator_id, indicator),
                      (Observation.commodity_id, commodity_id), (Observation.market_id, market_id),
@@ -46,11 +70,31 @@ def list_observations(
     total = db.scalar(select(func.count()).select_from(q.limit(COUNT_CAP + 1).subquery()))
     total_capped = total > COUNT_CAP
     total = min(total, COUNT_CAP)
-    rows = db.scalars(q.order_by(Observation.period_start.desc(), Observation.id)
-                      .offset((page - 1) * page_size).limit(page_size)).all()
+    if after:
+        ps, oid = decode_cursor(after)
+        # period_start <= ps bounds the index range scan; the OR then skips the boundary row and its ties.
+        page_q = q.where(Observation.period_start <= ps,
+                         or_(Observation.period_start < ps, and_(Observation.period_start == ps, Observation.id > oid)))
+        rows = db.scalars(page_q.order_by(Observation.period_start.desc(), Observation.id).limit(page_size + 1)).all()
+        has_prev, has_next = True, len(rows) > page_size
+        rows = rows[:page_size]
+    elif before:
+        ps, oid = decode_cursor(before)
+        page_q = q.where(Observation.period_start >= ps,
+                         or_(Observation.period_start > ps, and_(Observation.period_start == ps, Observation.id < oid)))
+        rows = db.scalars(page_q.order_by(Observation.period_start.asc(), Observation.id.desc()).limit(page_size + 1)).all()
+        has_prev, has_next = len(rows) > page_size, True
+        rows = list(reversed(rows[:page_size]))
+    else:
+        rows = db.scalars(q.order_by(Observation.period_start.desc(), Observation.id)
+                          .offset((page - 1) * page_size).limit(page_size + 1)).all()
+        has_prev, has_next = page > 1, len(rows) > page_size
+        rows = rows[:page_size]
     mnames = {m.id: m.name for m in db.scalars(select(Market).where(Market.id.in_({o.market_id for o in rows if o.market_id})))}
     cnames = {c.id: c.name for c in db.scalars(select(Commodity).where(Commodity.id.in_({o.commodity_id for o in rows if o.commodity_id})))}
-    return {"total": total, "total_capped": total_capped, "page": page, "page_size": page_size, "items": [
+    return {"total": total, "total_capped": total_capped, "page": page, "page_size": page_size,
+            "next_cursor": encode_cursor(rows[-1]) if rows and has_next else None,
+            "prev_cursor": encode_cursor(rows[0]) if rows and has_prev else None, "items": [
         {"id": o.id, "iso3": o.iso3, "indicator_id": o.indicator_id, "market_id": o.market_id,
          "market_name": mnames.get(o.market_id), "commodity_id": o.commodity_id,
          "commodity_name": cnames.get(o.commodity_id), "flow": o.flow, "partner_iso3": o.partner_iso3, "price_type": o.price_type, "currency": o.currency, "value": o.value,
