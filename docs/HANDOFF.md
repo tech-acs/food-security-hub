@@ -1,13 +1,14 @@
 # Handoff: ECA Food Security Hub
 
-Status on 2026-12-10. All seven milestones are built and deployed. This page summarizes what works and what
+Status on 2026-12-11. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*). This page summarizes what works and what
 does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checklist and benchmarks),
 [OPERATING_GUIDE.md](OPERATING_GUIDE.md) (day-to-day running), [BACKLOG.md](BACKLOG.md) (what is left).
 
 ## What works
 | Area | In production |
 |---|---|
-| Country evidence | 54 country profiles with indicator-level coverage, reference periods and missing reasons; coverage map; evidence explorer with source panel |
+| Country evidence | 54 country profiles with indicator-level coverage, reference periods, quality flags and a missing-data category; coverage map; evidence explorer with source panel and a filter for records with or without a value |
+| Coverage and readiness | One shared model (`backend/app/services/readiness.py`): coverage counts only records holding a value (a reported zero counts, a placeholder for missing data does not); source families shown as connected, partly connected (naming the component), sample verified, blocked or planned; "collecting now" only while a refresh runs; reference periods after today shown as "dated after today"; each product's stage from method to published |
 | Prices and affordability (M3) | price change, price pressure, basket cost, purchasing power, wage terms of trade; affordability language blocked unless a matched resource series exists |
 | Trade and supply (M4) | supplier concentration, import dependence, import-bill sensitivity, reporting status grid, REC briefings |
 | Baseline and climate (M6) | population, poverty, nutrition, displacement; dekadal rainfall anomalies; agricultural stress; freshness map |
@@ -17,22 +18,28 @@ does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checkli
 | AI assistance | on since 2026-12-11 (Anthropic, 25 USD/month cap); drafts are checked number by number against the evidence pack |
 | Operations | scheduler, monitoring, weekly backup, monthly restore test, admin job control |
 | Users | admin user management, country scope, restricted-data flag, forced password change, session revocation, sign-in lockout after repeated failures, audit trail |
-| Site and navigation | public landing page at `/` (features, modules, data flow, sources, principles, roles, FAQ); the working pages (dashboard at `/overview`) use a left sidebar with collapsible groups that folds to an icon rail, or a drawer on phones |
-| Languages | English and French throughout |
+| Site and navigation | public landing page at `/`: country search with a map/list switch and a preview on hover, focus or tap; KPIs that link to their pages with a definition and date (a failed call shows "Unavailable", never zero); entry points for the two priority products that keep the selection through sign-in; live feature and module cards; a source-to-decision step selector; source families with their components; FAQ. The overview at `/overview` has filters held in the page address (geography, module, indicator, period), reset and copy link, a table or map view, country lists with missing reasons, sorting and a CSV of the selection; reviewed insights are kept apart from experimental signals. The working pages use a left sidebar that folds to an icon rail, or a drawer on phones |
+| Languages | English and French throughout, including module texts and indicator names; product method text and indicator definitions are still English in French mode (BACKLOG P2-19) |
 
 Screenshots: [screenshots/](screenshots/). Public pages retaken 2026-12-11 from production after the landing and overview update: landing page `00` (`00b` full page, `00c` French, `00d` country preview, `00e` the two priority products, `00f` the source-to-decision steps), overview `01` (`01b` with the sidebar folded, `01c` filtered to IGAD and M4 with a country list open, `01d` coverage map for market prices), public pages `02`–`09` (`09b` M3, `09c` M4 coverage, `09d` M8 in French), mobile 375 px `m0`–`m4` (`m1b` with the menu open). Signed-in pages `10`–`15` were retaken the same day on a local stack with temporary accounts: users and permissions `10`, operations `10b`, adding a user `11`, the one-time temporary password `12` (masked), your account `13`, the forced password change `14` and the review queue's "Assigned to me" view `15`. The operations panel in `10b` shows that machine's local state, not production.
 
 ## How to run it
 - **Production**: web https://food-security-hub.vercel.app, API https://fsh-api-d889.onrender.com. A push
-  to `main` redeploys both; migrations run at API start. Setup and checks: [DEPLOYMENT.md](DEPLOYMENT.md).
+  to `main` redeploys both, including pushes that only change the frontend or docs. The API has a persistent
+  disk, so Render stops it before starting the new version: expect about 30 s of 502s per push, and longer
+  when a migration runs at start (migration 0014 builds indexes over all observations and kept the API down
+  for several minutes). Setup and checks: [DEPLOYMENT.md](DEPLOYMENT.md).
 - **Locally**: see [README.md](../README.md) → *Run locally* (Docker PostGIS on 5434, FastAPI on 8000,
   Next.js on 3000, optional scheduler in a second terminal).
 - **Tests**: `cd backend && .venv/Scripts/python -m pytest` (isolated `fsh_test` database, synthetic
-  fixtures). Frontend: `npx tsc --noEmit` and `npm run lint`.
+  fixtures). Frontend: `npx tsc --noEmit`, `npm run lint` and `npm test` (coverage slicing and CSV).
+- **Build check while a local server runs**: `NEXT_DIST_DIR=.next-check NEXT_TSCONFIG=<a tsconfig without
+  .next/types> npx next build` builds into a separate folder (both variables are read by `next.config.ts`).
 
 ## Sources and data modes
-Production holds 3,124,473 observations from authentic snapshots (each stored with SHA-256, provider
-timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures exist only in the tests.
+Production holds 3,124,473 observation records from authentic snapshots (each stored with SHA-256, provider
+timestamp and licence); 3,081,199 hold a value, the rest are placeholders recording that a source returned
+no value. No demo or synthetic data is loaded; synthetic fixtures exist only in the tests.
 
 | Source | Mode | Verified |
 |---|---|---|
@@ -40,16 +47,18 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 | FAOSTAT production (bulk) | operational bulk download | 54 countries |
 | World Bank WDI population, PIP poverty | operational API | 54 / 51 countries; ETH spot-checked |
 | UNICEF/WHO/WB nutrition (JME) | operational API | 54 countries; ETH spot-checked |
-| UNHCR displacement | operational API | 52 countries; ETH spot-checked |
+| UNHCR displacement | operational API | 52 countries; ETH spot-checked; current-year rows are dated 31 December and shown as "dated after today" until UNHCR confirms their basis (B7) |
 | WFP/HDX rainfall (CHIRPS-based) | operational bulk download | 52 countries |
 | FAO ASIS agricultural stress | operational bulk download, non-commercial licence | 51 countries |
-| UN Comtrade | public preview, quota-limited | 54 reporters, 2019–2024 |
+| UN Comtrade | public preview, quota-limited | 54 reporters queried, 2019–2024; 45 returned import values |
 | IPC/CH, JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
-- Backend: **129 passed, 1 skipped** (the skip is the local backup round trip, which needs PostgreSQL client
-  tools on the host; the same path runs as the production restore test).
-- Frontend: TypeScript and ESLint clean.
+- Backend: **135 passed, 1 skipped** on 2026-12-11 (the skip is the local backup round trip, which needs
+  PostgreSQL client tools on the host; the same path runs as the production restore test).
+- Frontend: TypeScript and ESLint clean; 7 of 7 unit tests pass; production build passes.
+- Production after the 2026-12-11 update: evidence filtered to Comtrade 0.28 s (was 32.5 s); `/sources`
+  0.2 s (was 1.5 s); `/modules/M4` 0.37 s; availability matrix 0.46 s.
 - Interactive queries (local, 3.12M rows, median of 20): profile 11 ms, matrix 22 ms, series 23 ms,
   evidence page 274 ms; production evidence page 0.05–0.22 s.
 - Processing: WFP ingestion about 870 rows/s; watch evaluation over 54 countries 6.5–13.7 s.
@@ -84,9 +93,25 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 - Backups sit on the API's disk until someone copies them off-site (BACKLOG P1-2).
 - Sessions live in the browser tab (sessionStorage plus a mirror cookie), not in an HTTP-only cookie.
 - Production runs on small Render plans (`0.5c-512mb` API); no load test yet.
+- Every push to `main` briefly takes the API down (see *How to run it*).
+- Affordability stays blocked: no country has household resource data (B3).
+- The evidence-record 502 reported in the 11 Dec audit did not reproduce; failed page loads now retry once (B8).
 
 ## Next concrete tasks
 1. Copy the newest backup set off-site; schedule that monthly.
 2. Review the first AI-assisted drafts against the claim check.
 3. Request the Comtrade subscription key and the IPC API key.
 4. Notifications for review requests and overdue actions (needs an ECA mail relay; BACKLOG P2-9).
+5. Add a Render build filter (`backend/**`, `render.yaml`) so frontend and docs pushes stop restarting the API.
+6. Ask UNHCR how current-year figures are dated (B7).
+
+## Changes on 2026-12-11 (landing page and overview)
+- **Fixed**: M4 showed 54 of 54 countries with trade data because placeholders for missing values were
+  counted (now 45 of 54); "Collecting" badges came from a family-wide flag instead of its components;
+  UNHCR current-year rows showed as current; "Not reported to UN Comtrade" claimed more than the Hub knows
+  (now "No record returned at retrieval"); a reported zero import was treated as missing.
+- **Faster**: migration 0014 adds three listing indexes and a quality-flag summary view; `/sources` reads
+  the coverage view instead of counting observations.
+- **New**: shared readiness model, landing-page interactions, overview filters and exports, French module
+  texts and indicator names (commits `323a6b0`, `753570e`; screenshots `eea4513`).
+- **Security**: the sign-in return address now also rejects `/\host`, which browsers read as another site.
