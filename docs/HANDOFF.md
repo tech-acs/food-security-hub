@@ -46,7 +46,7 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 | IPC/CH, JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
-- Backend: **126 passed, 1 skipped** (the skip is the local backup round trip, which needs PostgreSQL client
+- Backend: **129 passed, 1 skipped** (the skip is the local backup round trip, which needs PostgreSQL client
   tools on the host; the same path runs as the production restore test).
 - Frontend: TypeScript and ESLint clean.
 - Interactive queries (local, 3.12M rows, median of 20): profile 11 ms, matrix 22 ms, series 23 ms,
@@ -88,4 +88,4 @@ timestamp and licence). No demo or synthetic data is loaded; synthetic fixtures 
 1. Copy the newest backup set off-site; schedule that monthly.
 2. Review the first AI-assisted drafts against the claim check.
 3. Request the Comtrade subscription key and the IPC API key.
-4. The "assigned to me" review queue.
+4. Notifications for review requests and overdue actions (needs an ECA mail relay; BACKLOG P2-9).

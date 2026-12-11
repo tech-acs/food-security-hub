@@ -798,6 +798,10 @@ export interface BriefReview {
   review_stages: string[];
   self_review_allowed: boolean;
   is_author: boolean;
+  /** Who is expected to clear each stage (advisory; any reviewer may respond). */
+  assignments: ReviewAssignment[];
+  /** The caller may change assignments (an author, or a reviewer or higher, while the brief is not yet approved). */
+  can_assign: boolean;
   items: ReviewItem[];
   verification_requests: VerificationRequest[];
   publication_blockers: string[];
@@ -814,7 +818,26 @@ export interface ReviewQueueEntry {
   pending: number;
   approved: number;
   total: number;
+  review_stages: string[];
+  assignments: ReviewAssignment[];
+  /** Stages of this brief assigned to the caller. */
+  assigned_to_me: string[];
+  /** Pending items in the stages assigned to the caller. */
+  my_pending: number;
   items: { id: string; stage: string; target: string; status: string; carried_forward: boolean }[];
+}
+
+export interface ReviewAssignment {
+  stage: string;
+  reviewer_id: string;
+  reviewer_name: string | null;
+}
+
+/** GET /reviewers: active users who can be assigned a review stage. */
+export interface Reviewer {
+  id: string;
+  name: string;
+  role: string;
 }
 
 export interface DecisionQuestion {

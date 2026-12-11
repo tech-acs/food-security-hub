@@ -16,6 +16,9 @@ Rules enforced here (never in the UI only):
 - Review items are per stage and per section. An edit creates a new version; approvals carry forward only for
   sections whose text is unchanged, and the affected clearances are explicitly invalidated.
 - Authors cannot clear their own brief unless `FSH_ALLOW_SELF_REVIEW` is set.
+- Stage assignments route work to a named reviewer's queue. They are advisory: any reviewer may still respond.
+  Only the brief's authors or a reviewer (or higher) may assign; the assignee must be an active reviewer (or
+  higher) and, unless self-review is allowed, not an author.
 - Publication requires the publisher role, an approved current version, a passing automated claim check, a
   non-restricted frozen evidence pack and no open blocking verification request. Published content is fixed:
   later changes create new versions, and a new publication marks the previous one corrected or superseded.
@@ -27,8 +30,8 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import (
-    AuditEvent, Brief, BriefVersion, EvidencePack, ProductRun, Publication, ReviewComment, ReviewItem,
-    VerificationRequest,
+    AuditEvent, Brief, BriefVersion, EvidencePack, ProductRun, Publication, ReviewAssignment, ReviewComment,
+    ReviewItem, User, VerificationRequest,
 )
 from app.models.common import ROLE_RANK, Role
 from app.pipeline import object_store
@@ -140,6 +143,9 @@ def submit_for_review(s: Session, brief_id: str, actor: str, stages: list[str] |
         if bad:
             raise WorkflowError(f"Unknown review stage(s): {bad}", 422)
         b.review_stages = [x for x in STAGES if x in stages]
+        for a in s.scalars(select(ReviewAssignment).where(ReviewAssignment.brief_id == b.id,
+                                                          ReviewAssignment.stage.not_in(b.review_stages))):
+            s.delete(a)  # a stage dropped from the review takes its assignment with it
     v = current_version(s, b)
     if not (v.claim_check or {}).get("passed"):
         raise WorkflowError("The automated claim check must pass before human review; fix the reported problems first")
@@ -151,6 +157,46 @@ def submit_for_review(s: Session, brief_id: str, actor: str, stages: list[str] |
         _create_items(s, b, v)
     _transition(s, b, "in_review", actor, version=v.version, stages=b.review_stages)
     _maybe_approve(s, b, actor)
+    return b
+
+
+ASSIGNABLE_STATES = ("draft", "in_review", "changes_requested")
+
+
+def assignments(s: Session, b: Brief) -> dict[str, str]:
+    """stage -> reviewer user id."""
+    return {a.stage: a.reviewer_id for a in s.scalars(select(ReviewAssignment).where(ReviewAssignment.brief_id == b.id))}
+
+
+def assign(s: Session, brief_id: str, *, actor: str, actor_role: str, stage: str, reviewer_id: str | None) -> Brief:
+    """Assign (or, with reviewer_id None, unassign) the reviewer expected to clear one stage of a brief."""
+    b = get_brief(s, brief_id)
+    if stage not in STAGES:
+        raise WorkflowError(f"Unknown review stage '{stage}'", 422)
+    if stage not in (b.review_stages or []):
+        raise WorkflowError(f"This brief has no '{stage}' review stage", 422)
+    if b.state not in ASSIGNABLE_STATES:
+        raise WorkflowError(f"Reviewers cannot be assigned to a brief in state '{b.state}'")
+    brief_authors = authors(s, b)
+    if actor not in brief_authors and _rank(actor_role) < _rank(Role.reviewer):
+        raise WorkflowError("Only the brief's authors or a reviewer can assign reviewers", 403)
+    if reviewer_id:
+        u = s.get(User, reviewer_id)
+        if u is None or not u.is_active or _rank(u.role) < _rank(Role.reviewer):
+            raise WorkflowError("The assignee must be an active user with the reviewer role or higher", 422)
+        if u.id in brief_authors and not get_settings().allow_self_review:
+            raise WorkflowError("An author of the brief cannot be assigned to review it", 422)
+    row = s.scalar(select(ReviewAssignment).where(ReviewAssignment.brief_id == b.id, ReviewAssignment.stage == stage))
+    previous = row.reviewer_id if row else None
+    if previous == reviewer_id:
+        return b
+    if row and not reviewer_id:
+        s.delete(row)
+    elif row:
+        row.reviewer_id, row.assigned_by, row.assigned_at = reviewer_id, actor, _now()
+    else:
+        s.add(ReviewAssignment(brief_id=b.id, stage=stage, reviewer_id=reviewer_id, assigned_by=actor))
+    _audit(s, actor, "brief.assignment", b.id, stage=stage, **{"from": previous, "to": reviewer_id})
     return b
 
 

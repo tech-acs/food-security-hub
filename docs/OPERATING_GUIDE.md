@@ -92,6 +92,12 @@ Draft (analyst) → review (reviewer; technical, optionally statistical and poli
 (publisher). Each version records its evidence pack. Publication freezes the version and its exports.
 Corrections create a new version with a visible correction note; published versions are never overwritten.
 
+**Assigning reviewers.** When submitting, the author can name a reviewer for each stage; a reviewer (or the
+author) can change it later on the Review page while the brief is still in review. The assignee sees the brief
+under *Assigned to me*; stages nobody has taken show under *Unassigned*. Assignment only routes the work: any
+reviewer can still clear the items, and an author can never be assigned their own brief (unless self-review
+is enabled).
+
 **AI assistance** (optional, off by default). When enabled, the brief editor offers *Draft*, *Explain*,
 *Translate* and *Suggested questions*. The model only sees the frozen evidence pack. Every cited number is
 checked against the pack, and a draft that fails the check cannot be applied. Applying creates an ordinary

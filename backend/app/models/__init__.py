@@ -7,5 +7,5 @@ from app.models.reference import Basket, Commodity, Country, Indicator, Market, 
 from app.models.sources import Dataset, IngestionRun, QuarantineItem, SourceFamily, SourceRelease  # noqa: F401
 from app.models.workflow import (  # noqa: F401
     ActionItem, Brief, BriefVersion, DecisionQuestion, DecisionRecord, EvidencePack, Publication,
-    ReviewComment, ReviewItem, VerificationRequest, WatchAlert,
+    ReviewAssignment, ReviewComment, ReviewItem, VerificationRequest, WatchAlert,
 )

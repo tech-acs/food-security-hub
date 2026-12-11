@@ -79,7 +79,7 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       with owners, due dates, evidence of completion and overdue/follow-up flags
 - [x] UI: library, brief page, review workspace, verification panel, decision register
 - [x] End-to-end on real data: IGAD wheat 2023 brief (published, corrected, superseded) and the test suite for both products
-- [ ] Review queue lists only `in_review` briefs; a per-reviewer "assigned to me" view is not built
+- [x] Review queue lists `in_review` briefs with per-stage assignments; views "Assigned to me", "Unassigned" and "All" (assignment is advisory: any reviewer may still respond)
 
 ### M6 Continental baseline and further modules: done for the sources reachable from this host
 - [x] Population, poverty, nutrition and displacement baselines for 51–54 countries (table above)

@@ -9,6 +9,7 @@ import { REVIEW_STAGES, roleAtLeast } from "@/lib/roles";
 import type { ClaimCheck, Publication } from "@/lib/types";
 import { useAuth, useI18n } from "../Providers";
 import { OutcomeBox, type Outcome } from "../m5common";
+import { ReviewerSelect, useReviewers } from "../review/assignees";
 import { AIAssist } from "./AIAssist";
 import { ClaimCheckBox } from "./ClaimCheckBox";
 import { claimMarkers } from "./BriefBody";
@@ -95,7 +96,10 @@ export function BriefActions({
 
 function SubmitForm({ briefId, reviewStages, token, onDone }: { briefId: string; reviewStages: string[]; token: string; onDone: Done }) {
   const { locale, t } = useI18n();
+  const { auth } = useAuth();
   const [stages, setStages] = useState<string[]>(reviewStages.length ? reviewStages : ["technical"]);
+  const reviewers = useReviewers(token);
+  const [assignees, setAssignees] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
@@ -106,7 +110,10 @@ function SubmitForm({ briefId, reviewStages, token, onDone }: { briefId: string;
     const res = await apiRequest<{ state: string; review_stages: string[] }>(`/api/v1/briefs/${encodeURIComponent(briefId)}/submit`, {
       method: "POST",
       token,
-      body: { stages },
+      body: {
+        stages,
+        assignees: Object.fromEntries(stages.filter((s) => assignees[s]).map((s) => [s, assignees[s]])),
+      },
     });
     setBusy(false);
     if (!res.ok) return setOutcome({ ok: false, status: res.status, message: res.message });
@@ -130,6 +137,23 @@ function SubmitForm({ briefId, reviewStages, token, onDone }: { briefId: string;
         ))}
       </fieldset>
       <p className="small muted">{t("act.stagesHint")}</p>
+      {reviewers && reviewers.length && stages.length ? (
+        <fieldset className="stage-fieldset">
+          <legend>{t("act.assignees")}</legend>
+          {REVIEW_STAGES.filter((s) => stages.includes(s)).map((s) => (
+            <ReviewerSelect
+              key={s}
+              id={`sub-as-${s}`}
+              label={t(`stage.${s}`)}
+              value={assignees[s] ?? ""}
+              reviewers={reviewers}
+              selfId={auth?.user.id}
+              onChange={(v) => setAssignees((cur) => ({ ...cur, [s]: v }))}
+            />
+          ))}
+          <p className="small muted">{t("rv.assignHint")}</p>
+        </fieldset>
+      ) : null}
       <button className="btn" type="submit" disabled={busy || stages.length === 0} aria-describedby={stages.length === 0 ? "submit-why" : undefined}>
         {busy ? t("wb.running") : t("act.submit")}
       </button>

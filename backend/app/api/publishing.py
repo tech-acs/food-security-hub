@@ -5,6 +5,8 @@ and errors. Drafts and internal review records are never served to anonymous or 
 """
 from datetime import date
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -15,7 +17,7 @@ from app.models import (
     ActionItem, AuditEvent, Brief, BriefVersion, DecisionQuestion, DecisionRecord, EvidencePack, Publication,
     ReviewComment, ReviewItem, User, VerificationRequest,
 )
-from app.models.common import Role
+from app.models.common import ROLE_RANK, Role
 from app.pipeline import object_store
 from app.security import Principal, current_principal, require_role
 from app.services import exports, review, tracking
@@ -137,6 +139,9 @@ def brief_review(brief_id: str, db: Session = Depends(get_db), p: Principal = De
     return {"brief_id": b.id, "state": b.state, "current_version": b.current_version, "review_stages": b.review_stages,
             "self_review_allowed": review.get_settings().allow_self_review,
             "is_author": p.id in review.authors(db, b),
+            "assignments": _assignments_out(db, b),
+            "can_assign": b.state in review.ASSIGNABLE_STATES and (
+                p.id in review.authors(db, b) or p.at_least(Role.reviewer)),
             "items": [{"id": i.id, "version": i.brief_version, "stage": i.stage, "target": i.target, "status": i.status,
                        "reviewer": names.get(i.reviewer_id, i.reviewer_id), "responded_at": i.responded_at,
                        "carried_forward_from": i.carried_forward_from, "current": i.brief_version == b.current_version,
@@ -178,6 +183,15 @@ def export_draft(brief_id: str, fmt: str, version: int | None = None, db: Sessio
 # ------------------------------------------------------------------ briefs: change
 class SubmitIn(BaseModel):
     stages: list[str] | None = None
+    # optional stage -> reviewer user id, applied with the submission (all or nothing)
+    assignees: dict[str, str] | None = None
+
+
+def _assignments_out(db: Session, b: Brief) -> list[dict]:
+    rows = review.assignments(db, b)
+    names = _names(db, rows.values())
+    return [{"stage": st, "reviewer_id": rows[st], "reviewer_name": names.get(rows[st])}
+            for st in review.STAGES if st in rows and st in (b.review_stages or [])]
 
 
 @router.post("/briefs/{brief_id}/submit")
@@ -185,9 +199,36 @@ def submit(brief_id: str, body: SubmitIn, p: Principal = Depends(require_role(Ro
     with session_scope() as s:
         try:
             b = review.submit_for_review(s, brief_id, p.id, body.stages)
+            for stage, reviewer_id in (body.assignees or {}).items():
+                review.assign(s, brief_id, actor=p.id, actor_role=p.role, stage=stage, reviewer_id=reviewer_id or None)
         except WorkflowError as e:
             _err(e)
-        return {"id": b.id, "state": b.state, "review_stages": b.review_stages}
+        return {"id": b.id, "state": b.state, "review_stages": b.review_stages,
+                "assignments": _assignments_out(s, b)}
+
+
+class AssignIn(BaseModel):
+    reviewer_id: str | None = Field(default=None, max_length=64)
+
+
+@router.put("/briefs/{brief_id}/assignments/{stage}")
+def assign_reviewer(brief_id: str, stage: str, body: AssignIn, p: Principal = Depends(require_role(Role.analyst))):
+    """Assign the reviewer expected to clear one stage; `reviewer_id: null` removes the assignment."""
+    with session_scope() as s:
+        try:
+            b = review.assign(s, brief_id, actor=p.id, actor_role=p.role, stage=stage, reviewer_id=body.reviewer_id)
+        except WorkflowError as e:
+            _err(e)
+        s.flush()
+        return {"id": b.id, "assignments": _assignments_out(s, b)}
+
+
+@router.get("/reviewers")
+def list_reviewers(db: Session = Depends(get_db), p: Principal = Depends(require_role(Role.analyst))):
+    """Active users who can be assigned a review stage (names and roles only)."""
+    eligible = [r.value for r in Role if ROLE_RANK[r] >= ROLE_RANK[Role.reviewer]]
+    rows = db.scalars(select(User).where(User.is_active.is_(True), User.role.in_(eligible)).order_by(User.name))
+    return [{"id": u.id, "name": u.name, "role": u.role} for u in rows]
 
 
 class EditIn(BaseModel):
@@ -261,17 +302,35 @@ def supersede(brief_id: str, body: SupersedeIn, p: Principal = Depends(require_r
 
 # ------------------------------------------------------------------ review queue and responses
 @router.get("/review/queue")
-def review_queue(db: Session = Depends(get_db), p: Principal = Depends(require_role(Role.reviewer))):
+def review_queue(assigned: Literal["me", "unassigned"] | None = None,
+                 stage: Literal["technical", "statistical", "policy"] | None = None,
+                 db: Session = Depends(get_db), p: Principal = Depends(require_role(Role.reviewer))):
+    """Briefs in review. `assigned=me`: a stage is assigned to the caller; `assigned=unassigned`: some stage has
+    nobody assigned. `stage` narrows both to that stage (alone: briefs with pending items in it)."""
     briefs = db.scalars(select(Brief).where(Brief.state == "in_review").order_by(Brief.updated_at)).all()
     out = []
     for b in briefs:
         items = [i for i in review.items_for(db, b) if i.status != "invalidated"]
+        assigned_rows = _assignments_out(db, b)
+        by_stage = {a["stage"]: a["reviewer_id"] for a in assigned_rows}
+        stages = [st for st in (b.review_stages or []) if not stage or st == stage]
+        my_stages = [st for st in stages if by_stage.get(st) == p.id]
+        open_stages = [st for st in stages if st not in by_stage]
+        if assigned == "me" and not my_stages:
+            continue
+        if assigned == "unassigned" and not open_stages:
+            continue
+        if stage and not assigned and not any(i.stage == stage and i.status == "pending" for i in items):
+            continue
         mine = p.id in review.authors(db, b)
         out.append({"brief_id": b.id, "title": b.title, "workflow": b.workflow, "version": b.current_version,
                     "updated_at": b.updated_at, "is_author": mine,
                     "can_review": not mine or review.get_settings().allow_self_review,
                     "pending": sum(i.status == "pending" for i in items),
                     "approved": sum(i.status == "approved" for i in items), "total": len(items),
+                    "review_stages": b.review_stages, "assignments": assigned_rows,
+                    "assigned_to_me": [st for st in (b.review_stages or []) if by_stage.get(st) == p.id],
+                    "my_pending": sum(i.status == "pending" and by_stage.get(i.stage) == p.id for i in items),
                     "items": [{"id": i.id, "stage": i.stage, "target": i.target, "status": i.status,
                                "carried_forward": bool(i.carried_forward_from)} for i in items]})
     return out

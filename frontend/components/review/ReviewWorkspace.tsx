@@ -13,8 +13,13 @@ import { StatusChip } from "../StatusChip";
 import { EmptyState, ErrorState, LoadingState } from "../States";
 import { BriefBody } from "../briefs/BriefBody";
 import { DisabledReason, OutcomeBox, RoleCallout, SignInCallout, type Outcome } from "../m5common";
+import { StageAssignment, useReviewers } from "./assignees";
 
 type Detail = { key: string; brief: ApiResult<Brief>; review: ApiResult<BriefReview> };
+type QueueView = "all" | "me" | "unassigned";
+const VIEWS: QueueView[] = ["me", "unassigned", "all"];
+
+const hasOpenStage = (q: ReviewQueueEntry) => q.review_stages.some((s) => !q.assignments.some((a) => a.stage === s));
 
 /** Reviewer queue (GET /review/queue) and the per-item review of one brief (?brief=ID). */
 export function ReviewWorkspace() {
@@ -43,7 +48,16 @@ export function ReviewWorkspace() {
     };
   }, [token, reviewer, queueKey]);
 
-  const queueRows = queue?.res.ok ? queue.res.data : [];
+  const allRows = queue?.res.ok ? queue.res.data : [];
+  const counts: Record<QueueView, number> = {
+    all: allRows.length,
+    me: allRows.filter((q) => q.assigned_to_me.length > 0).length,
+    unassigned: allRows.filter(hasOpenStage).length,
+  };
+  // Without an explicit choice, open on "assigned to me" whenever something is assigned to the caller.
+  const viewParam = search.get("queue");
+  const view: QueueView = VIEWS.includes(viewParam as QueueView) ? (viewParam as QueueView) : counts.me > 0 ? "me" : "all";
+  const queueRows = view === "me" ? allRows.filter((q) => q.assigned_to_me.length > 0) : view === "unassigned" ? allRows.filter(hasOpenStage) : allRows;
   const selected = selectedParam ?? (queueRows[0]?.brief_id || null);
   const detailKey = `${token}|${selected}|${tick}`;
 
@@ -74,6 +88,13 @@ export function ReviewWorkspace() {
     p.set("brief", id);
     router.replace(`${pathname}?${p.toString()}`, { scroll: false });
   };
+  const setView = (v: QueueView) => {
+    const p = new URLSearchParams(search.toString());
+    p.set("queue", v);
+    p.delete("brief");
+    router.replace(`${pathname}?${p.toString()}`, { scroll: false });
+  };
+  const viewLabel = { all: t("rv.filterAll"), me: t("rv.filterMine"), unassigned: t("rv.filterUnassigned") };
 
   return (
     <>
@@ -89,6 +110,15 @@ export function ReviewWorkspace() {
 
       <section aria-labelledby="rq-h">
         <h2 id="rq-h">{t("rv.queue")}</h2>
+        {reviewer && queue?.res.ok ? (
+          <div className="seg" role="group" aria-label={t("rv.queue")}>
+            {VIEWS.map((v) => (
+              <button key={v} type="button" className="seg__btn" aria-pressed={view === v} onClick={() => setView(v)}>
+                {viewLabel[v]} <span className="seg__count">{counts[v]}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         {!reviewer ? (
           <RoleCallout body={`${t("rv.needsReviewer")} (${t("auth.role")}: ${auth.user.role})`} />
         ) : !queue ? (
@@ -96,7 +126,7 @@ export function ReviewWorkspace() {
         ) : !queue.res.ok ? (
           <ErrorState t={t} status={queue.res.status} message={queue.res.message} />
         ) : queueRows.length === 0 ? (
-          <EmptyState>{t("rv.queueEmpty")}</EmptyState>
+          <EmptyState>{view === "me" ? t("rv.queueMineEmpty") : view === "unassigned" ? t("rv.queueUnassignedEmpty") : t("rv.queueEmpty")}</EmptyState>
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="rq-h">
             <table className="data">
@@ -108,6 +138,7 @@ export function ReviewWorkspace() {
                     {t("brief.version")}
                   </th>
                   <th scope="col">{t("rv.progress")}</th>
+                  <th scope="col">{t("rv.assigned")}</th>
                   <th scope="col">{t("rv.youCan")}</th>
                   <th scope="col">
                     <span className="visually-hidden">{t("common.open")}</span>
@@ -127,6 +158,25 @@ export function ReviewWorkspace() {
                     <td className="num">v{q.version}</td>
                     <td className="nowrap">
                       {q.approved}/{q.total} {t("rv.approved")} · {q.pending} {t("rv.pending")}
+                      {q.my_pending ? (
+                        <div className="small">
+                          <strong>{q.my_pending}</strong> {t("rv.forYou")}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td>
+                      <ul className="assign-list">
+                        {q.review_stages.map((s) => {
+                          const a = q.assignments.find((x) => x.stage === s);
+                          const mine = a?.reviewer_id === auth.user.id;
+                          return (
+                            <li key={s} className="small">
+                              {t(`stage.${s}` as "stage.technical")}:{" "}
+                              {a ? mine ? <strong>{t("rv.you")}</strong> : a.reviewer_name ?? a.reviewer_id : <span className="muted">{t("rv.nobody")}</span>}
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </td>
                     <td>
                       {q.can_review ? (
@@ -155,7 +205,7 @@ export function ReviewWorkspace() {
         !detail || detail.key.split("|")[1] !== selected ? (
           <LoadingState label={t("state.loading")} />
         ) : (
-          <ReviewDetail detail={detail} canRespondRole={reviewer} token={auth.token} onChanged={changed} />
+          <ReviewDetail detail={detail} canRespondRole={reviewer} token={auth.token} selfId={auth.user.id} onChanged={changed} />
         )
       ) : null}
     </>
@@ -166,14 +216,18 @@ function ReviewDetail({
   detail,
   canRespondRole,
   token,
+  selfId,
   onChanged,
 }: {
   detail: Detail;
   canRespondRole: boolean;
   token: string;
+  selfId: string;
   onChanged: (o: Outcome) => void;
 }) {
   const { locale, t } = useI18n();
+  const canAssign = detail.review.ok && detail.review.data.can_assign;
+  const reviewers = useReviewers(token, canAssign);
   if (!detail.brief.ok) return <ErrorState t={t} status={detail.brief.status} message={detail.brief.message} />;
   if (!detail.review.ok) return <ErrorState t={t} status={detail.review.status} message={detail.review.message} />;
   const b = detail.brief.data;
@@ -223,20 +277,34 @@ function ReviewDetail({
       ) : null}
 
       {items.length === 0 ? <EmptyState>{t("rv.noItems")}</EmptyState> : null}
+      {r.can_assign ? <p className="small muted">{t("rv.assignHint")}</p> : null}
 
       {stages.map((stage) => {
         const earlier = items.filter((i) => REVIEW_STAGES.indexOf(i.stage as (typeof REVIEW_STAGES)[number]) < REVIEW_STAGES.indexOf(stage));
         const earlierOpen = earlier.some((i) => i.status !== "approved");
         const stageItems = items.filter((i) => i.stage === stage);
-        if (!stageItems.length) return null;
+        const assignment = r.assignments.find((a) => a.stage === stage);
+        if (!stageItems.length && !r.can_assign && !assignment) return null;
         return (
           <section key={stage} className="review-stage" aria-labelledby={`st-${stage}`}>
             <h3 id={`st-${stage}`}>
               {t("rv.stage")}: {t(`stage.${stage}`)}{" "}
-              <span className="small muted">
-                ({stageItems.filter((i) => i.status === "approved").length}/{stageItems.length} {t("rv.approved")})
-              </span>
+              {stageItems.length ? (
+                <span className="small muted">
+                  ({stageItems.filter((i) => i.status === "approved").length}/{stageItems.length} {t("rv.approved")})
+                </span>
+              ) : null}
             </h3>
+            <StageAssignment
+              briefId={b.id}
+              stage={stage}
+              current={assignment}
+              reviewers={reviewers}
+              selfId={selfId}
+              canAssign={r.can_assign}
+              token={token}
+              onChanged={onChanged}
+            />
             {earlierOpen ? <DisabledReason id={`st-${stage}-why`}>{t("rv.earlierFirst")}</DisabledReason> : null}
             {SECTION_KEYS.map((key) => {
               const item = stageItems.find((i) => i.target === key);

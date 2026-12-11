@@ -17,7 +17,7 @@ on someone outside the team; the owner and next step are given.
 | # | Item | Concrete task |
 |---|---|---|
 | 7 | ~~Keyset pagination for deep evidence pages~~ | Done 2026-12-11: `after`/`before` cursors on the newest-first index; a page 2M rows deep went from 2.6 s to 27 ms locally |
-| 8 | "Assigned to me" review queue | Reviewer assignment on briefs; filter `/review` by assignee and stage |
+| 8 | ~~"Assigned to me" review queue~~ | Done 2026-12-11: a reviewer per stage (advisory), set at submit or later; queue views "Assigned to me" / "Unassigned" / "All" |
 | 9 | Notifications | Email or Teams message for review requests, new critical ops issues and overdue actions (needs an ECA mail relay) |
 | 10 | API gaps found by the UI | `attrs` on observations; totals on paginated lists; alert counts that honour filters; admin-1 names on climate units; `missing_reason` on matrix cells |
 | 11 | Raster stack | GDAL/rasterio in the worker image and a raster store; then CHIRPS v3, VHI and WorldPop through the raster methods already tested |

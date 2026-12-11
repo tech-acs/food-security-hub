@@ -1,7 +1,7 @@
 """Policy workflow: decision question -> evidence pack -> brief -> review -> publication -> decision/action."""
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -102,6 +102,21 @@ class ReviewItem(Base):
     # approval carried from an identical section of the previous version (never from an automated check)
     carried_forward_from: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at()
+
+
+class ReviewAssignment(Base):
+    """Who is expected to clear one stage of a brief. Advisory: it routes work to a reviewer's queue but never
+    grants or limits the right to respond (the review rules in services/review.py still decide that)."""
+
+    __tablename__ = "review_assignments"
+    __table_args__ = (UniqueConstraint("brief_id", "stage", name="uq_review_assignment_stage"),
+                      Index("ix_review_assignments_reviewer", "reviewer_id"))
+    id: Mapped[str] = pk()
+    brief_id: Mapped[str] = mapped_column(ForeignKey("briefs.id"))
+    stage: Mapped[str] = mapped_column(String(20))  # technical|statistical|policy
+    reviewer_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    assigned_by: Mapped[str | None] = mapped_column(String(64))
+    assigned_at: Mapped[datetime] = created_at()
 
 
 class ReviewComment(Base):
