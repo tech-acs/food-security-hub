@@ -20,6 +20,13 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /health
+    # Deploy only when the API's own files change. The service has a disk, so every deploy stops the running
+    # instance first (about 30 s of 502s); frontend, docs and test-only pushes no longer cause that.
+    buildFilter:
+      paths:
+        - backend/**
+      ignoredPaths:
+        - backend/tests/**
     disk:                     # write-once object store: source snapshots and published exports
       name: fsh-store
       mountPath: /data

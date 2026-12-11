@@ -1,7 +1,11 @@
 # Deployment: API on Render, web on Vercel
 
 The API and its PostGIS database run on Render from `render.yaml` (a Blueprint). The Next.js frontend runs on
-Vercel. Both redeploy automatically on every push to `main` of `tech-acs/food-security-hub`.
+Vercel. Both redeploy automatically on pushes to `main` of `tech-acs/food-security-hub`: Vercel on every push,
+the API only when a file under `backend/` changes (other than `backend/tests/`), through the `buildFilter` in
+`render.yaml`. Because the API has a persistent disk, Render stops the running instance before starting the new
+one: each API deploy means about 30 s of 502s, longer when a migration runs at start. To deploy the API without
+a backend change, use **Manual Deploy** on the `fsh-api` page.
 
 ## Current production (live since 2026-12-10)
 | Part | Where | Notes |

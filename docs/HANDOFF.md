@@ -25,10 +25,10 @@ Screenshots: [screenshots/](screenshots/). Public pages retaken 2026-12-11 from 
 
 ## How to run it
 - **Production**: web https://food-security-hub.vercel.app, API https://fsh-api-d889.onrender.com. A push
-  to `main` redeploys both, including pushes that only change the frontend or docs. The API has a persistent
-  disk, so Render stops it before starting the new version: expect about 30 s of 502s per push, and longer
-  when a migration runs at start (migration 0014 builds indexes over all observations and kept the API down
-  for several minutes). Setup and checks: [DEPLOYMENT.md](DEPLOYMENT.md).
+  to `main` redeploys the site; the API redeploys only when files under `backend/` change (tests excluded;
+  `buildFilter` in `render.yaml`). The API has a persistent disk, so Render stops it before starting the new
+  version: expect about 30 s of 502s per API deploy, and longer when a migration runs at start (migration 0014
+  builds indexes over all observations and kept the API down for several minutes). Setup and checks: [DEPLOYMENT.md](DEPLOYMENT.md).
 - **Locally**: see [README.md](../README.md) → *Run locally* (Docker PostGIS on 5434, FastAPI on 8000,
   Next.js on 3000, optional scheduler in a second terminal).
 - **Tests**: `cd backend && .venv/Scripts/python -m pytest` (isolated `fsh_test` database, synthetic
@@ -93,7 +93,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 - Backups sit on the API's disk until someone copies them off-site (BACKLOG P1-2).
 - Sessions live in the browser tab (sessionStorage plus a mirror cookie), not in an HTTP-only cookie.
 - Production runs on small Render plans (`0.5c-512mb` API); no load test yet.
-- Every push to `main` briefly takes the API down (see *How to run it*).
+- Every API deploy briefly takes the API down (see *How to run it*).
 - Affordability stays blocked: no country has household resource data (B3).
 - The evidence-record 502 reported in the 11 Dec audit did not reproduce; failed page loads now retry once (B8).
 
@@ -102,8 +102,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 2. Review the first AI-assisted drafts against the claim check.
 3. Request the Comtrade subscription key and the IPC API key.
 4. Notifications for review requests and overdue actions (needs an ECA mail relay; BACKLOG P2-9).
-5. Add a Render build filter (`backend/**`, `render.yaml`) so frontend and docs pushes stop restarting the API.
-6. Ask UNHCR how current-year figures are dated (B7).
+5. Ask UNHCR how current-year figures are dated (B7).
 
 ## Changes on 2026-12-11 (landing page and overview)
 - **Fixed**: M4 showed 54 of 54 countries with trade data because placeholders for missing values were
