@@ -62,6 +62,8 @@ export interface ModuleSummary {
     latest_period_end: string | null;
   };
   product_stages?: Record<string, ProductStage>;
+  /** Products whose input has alternatives: countries per alternative used, e.g. {household_resource: 0, wage_rate: 5}. */
+  product_input_basis?: Record<string, Record<string, number>>;
 }
 
 export interface ModuleIndicator {
@@ -84,6 +86,10 @@ export interface ProductReadiness {
   input_status: string | null;
   inputs_missing_everywhere: string[];
   countries_with_inputs: string[];
+  /** Inputs that can be met by any one of several indicators, in order of preference. */
+  input_alternatives?: string[][];
+  /** For those inputs, the indicator each country would use. */
+  input_basis_by_country?: Record<string, string> | null;
   eligible_results: number;
   published_briefs: number;
   workflow: string | null;

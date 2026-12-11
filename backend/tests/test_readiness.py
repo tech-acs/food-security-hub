@@ -111,3 +111,20 @@ def test_regional_briefing_labels_gaps_as_no_record_at_retrieval(db):
     assert status["KEN"] == "no_record_at_retrieval"
     assert status["SSD"] == "not_yet_acquired_by_hub"
     assert "KEN" in b["reporting_gaps"] and "SSD" in b["not_yet_acquired"]
+
+
+def test_wage_series_gives_wage_terms_of_trade_not_household_affordability(db):
+    cov = {"ETH": {"market_price", "wage_rate"}, "KEN": {"market_price", "household_resource", "wage_rate"},
+           "UGA": {"market_price"}, "MLI": {"wage_rate"}}
+    with session_scope() as s:
+        pp = next(r for r in R.product_readiness(s, cov, "M3") if r["id"] == "purchasing_power")
+        assert pp["countries_with_inputs"] == ["ETH", "KEN"]  # UGA has no resource series, MLI no prices
+        assert pp["input_alternatives"] == [["household_resource", "wage_rate"]]
+        # household resources are preferred; a wage-only country is labelled as such
+        assert pp["input_basis_by_country"] == {"ETH": "wage_rate", "KEN": "household_resource"}
+        assert pp["stage"] == "inputs_available"
+        wage_only = next(r for r in R.product_readiness(s, {"ETH": {"market_price", "wage_rate"}}, "M3")
+                         if r["id"] == "purchasing_power")
+        assert wage_only["inputs_missing_everywhere"] == ["household_resource"]
+        plain = next(r for r in R.product_readiness(s, cov, "M3") if r["id"] == "price_change")
+        assert plain["input_alternatives"] == [] and plain["input_basis_by_country"] is None

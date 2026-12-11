@@ -1,4 +1,5 @@
 """Modules, countries, RECs, profiles and the availability matrix."""
+from collections import Counter
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -35,7 +36,11 @@ def list_modules(db: Session = Depends(get_db), p: Principal = Depends(current_p
                     "coverage": {"indicators_with_data": len(with_data), "indicators_total": len(ids),
                                  "countries_with_any": len(countries),
                                  "latest_period_end": max(lasts).isoformat() if lasts else None},
-                    "product_stages": {pr["id"]: pr["stage"] for pr in prods if pr["module_id"] == m.id}})
+                    "product_stages": {pr["id"]: pr["stage"] for pr in prods if pr["module_id"] == m.id},
+                    # products whose input has alternatives: countries per alternative used (e.g. wage-only)
+                    "product_input_basis": {pr["id"]: dict(Counter(pr["input_basis_by_country"].values()))
+                                            for pr in prods if pr["module_id"] == m.id
+                                            and pr.get("input_basis_by_country")}})
     return out
 
 

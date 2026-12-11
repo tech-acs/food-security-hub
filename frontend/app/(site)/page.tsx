@@ -58,6 +58,13 @@ export default async function LandingPage() {
     const s = stageOf(pid);
     return s !== null && STAGE_ORDER.indexOf(s) >= STAGE_ORDER.indexOf(stage);
   };
+  // Affordability needs household resources; a market wage alone gives only wage terms of trade
+  const affordBasis = modById.get("M3")?.product_input_basis?.purchasing_power ?? {};
+  const affordText = (affordBasis.household_resource ?? 0) > 0
+    ? t("prio.price.affordOk")
+    : (affordBasis.wage_rate ?? 0) > 0
+      ? `${t("prio.price.affordWage")} (${fmtInt(affordBasis.wage_rate ?? 0, locale)} ${t("prio.countries")})`
+      : t("prio.price.affordNo");
   const recList = recs.ok ? recs.data : [];
   const published = pubs.ok ? pubs.data.filter((p) => p.status === "current") : [];
 
@@ -229,11 +236,12 @@ export default async function LandingPage() {
                 {prices?.last_period ? ` · ${t("prio.latest")} ${fmtDate(prices.last_period, locale)}` : ""}
               </li>
               <li>
-                {reached("purchasing_power", "inputs_available") ? (
-                  <StatusChip kind="stage" value="inputs_available" locale={locale} label={t("prio.price.affordOk")} />
-                ) : (
-                  <StatusChip kind="stage" value="method_implemented" locale={locale} label={t("prio.price.affordNo")} />
-                )}
+                <StatusChip
+                  kind="stage"
+                  value={reached("purchasing_power", "inputs_available") ? "inputs_available" : "method_implemented"}
+                  locale={locale}
+                  label={affordText}
+                />
               </li>
               <li>{reached("price_change", "published") ? t("prio.published") : t("prio.notPublished")}</li>
             </ul>
@@ -367,7 +375,7 @@ export default async function LandingPage() {
           <Feature n={3} icon="grain" href="/modules/M3" t={t}>
             <p className="feature__live">
               {prices?.countries_with_data ? `${t("prio.price.prices")}: ${fmtInt(prices.countries_with_data, locale)} ${t("prio.countries")}.` : t("prio.price.noPrices")}{" "}
-              {reached("purchasing_power", "inputs_available") ? t("prio.price.affordOk") : t("prio.price.affordNo")}
+              {affordText}
             </p>
             <form className="feature__form" method="get" action="/countries/go">
               <input type="hidden" name="section" value="mpp-h" />

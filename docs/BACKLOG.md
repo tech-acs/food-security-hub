@@ -9,7 +9,7 @@ on someone outside the team; the owner and next step are given.
 | 1 | ~~Restrict `fsh-db` network access~~ | Done 2026-12-10 | `0.0.0.0/0` removed; outside connections are refused |
 | 2 | Off-site backup copy | Backups share the disk they protect | Monthly `scp` of the newest set to ECA storage; later automate to S3-compatible storage (`FSH_BACKUP_DIR` → object store) |
 | 3 | ~~Second administrator~~ | Done 2026-12-11 | Two active admins in production |
-| 4 | ~~AI assistance~~ | Enabled 2026-12-11 (Anthropic, 25 USD/month cap) | Review the first AI drafts against the claim check |
+| 4 | ~~AI assistance~~ | Enabled 2026-12-11 (Anthropic, 25 USD/month cap) | Review the first AI drafts against the claim check: an analyst runs `backend/scripts/export_ai_drafts.py` (read-only; password prompted, never stored) and the review reads the saved file under `data/ai-review/` |
 | 5 | Comtrade subscription key | Preview mode caps records and calls | Free key → `FSH_COMTRADE_API_KEY`; re-run `refresh:comtrade-annual-bilateral` |
 | 6 | ~~Sign-in rate limiting~~ | Done 2026-12-10 | 5 failures per account and 30 per address in 15 min; reset clears the lock |
 
@@ -41,7 +41,7 @@ on someone outside the team; the owner and next step are given.
 |---|---|---|---|
 | B1 | IPC/CH phases | IPC GSU | Request an API key → `FSH_IPC_API_KEY`, then build the adapter; projections stay contextual (METHODS.md) |
 | B2 | JRC ASAP warnings | JRC | HTTP 403 from the development host; retest from Render or request access |
-| B3 | National baskets/MEBs and household resource series (A08) | NSOs, ministries, WFP | Agree baskets per country; until then affordability language stays blocked by design |
+| B3 | National baskets/MEBs and household resource series (A08) | NSOs, ministries, WFP | Agree baskets per country; until then affordability language stays blocked by design. Since 2026-12-11 readiness counts WFP casual-labour wages (`wage_rate`) as an alternative resource input: in those countries the product gives wage terms of trade (labour days per basket), labelled as such, never household affordability. Only an illustrative analyst basket exists (ETH) |
 | B4 | Reference event set for watch rules | Analysts | Agree past events per country and hazard to evaluate rules against |
 | B5 | Licence confirmations | Data owners | Confirm PIP, JME and UNHCR terms; ASIS is non-commercial |
 | B6 | WFP family registration | WFP | Confirm WFP VAM prices under family P01 and the `USD/LCU` direction assumption |

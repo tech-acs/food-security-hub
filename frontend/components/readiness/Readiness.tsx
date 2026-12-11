@@ -9,6 +9,8 @@ import { StatusChip } from "@/components/StatusChip";
  */
 export function ReadinessSteps({ r, locale, t }: { r: ProductReadiness; locale: Locale; t: Translator }) {
   const inputsOk = r.countries_with_inputs.length > 0;
+  // Countries that meet a resource input only with a market wage: wage terms of trade, not household affordability
+  const wageOnly = Object.values(r.input_basis_by_country ?? {}).filter((b) => b === "wage_rate").length;
   const steps: { key: string; done: boolean; label: string; detail: string }[] = [
     {
       key: "method",
@@ -23,7 +25,8 @@ export function ReadinessSteps({ r, locale, t }: { r: ProductReadiness; locale: 
       detail: r.input_status
         ? t("ready.inputsRaster")
         : inputsOk
-          ? `${fmtInt(r.countries_with_inputs.length, locale)} ${t("ready.countries")}`
+          ? `${fmtInt(r.countries_with_inputs.length, locale)} ${t("ready.countries")}` +
+            (wageOnly ? ` (${fmtInt(wageOnly, locale)} ${t("ready.wageOnly")})` : "")
           : r.inputs_missing_everywhere.length
             ? `${t("ready.noData")}: ${r.inputs_missing_everywhere.join(", ")}`
             : t("ready.noCountryAll"),

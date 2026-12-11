@@ -217,11 +217,14 @@ def latest_runs_by_scope(db: Session) -> dict[tuple[str, str], IngestionRun]:
 
 # --------------------------------------------------------------------------------------------- product readiness
 # Indicators each product needs for a country before any result can be eligible. Products whose inputs are not
-# indicators (rasters) carry `input_status` in the analytics registry instead.
-PRODUCT_INPUTS: dict[str, list[str]] = {
+# indicators (rasters) carry `input_status` in the analytics registry instead. A tuple is a set of alternatives,
+# in order of preference: any one of them satisfies the input.
+PRODUCT_INPUTS: dict[str, list[str | tuple[str, ...]]] = {
     "price_change": ["market_price"],
     "basket_cost": ["market_price"],
-    "purchasing_power": ["market_price", "household_resource"],
+    # Household resources give affordability; a market-reported casual-labour wage gives only wage terms of trade
+    # (labour days per basket), which the method accepts without any household-income inference.
+    "purchasing_power": ["market_price", ("household_resource", "wage_rate")],
     "price_pressure": ["market_price"],
     "import_dependence": ["production_quantity", "import_quantity", "export_quantity"],
     "supplier_concentration": ["import_value"],
@@ -249,12 +252,16 @@ def product_readiness(db: Session, cov_all: dict[str, dict], module_id: str | No
         if module_id and prod["module_id"] != module_id:
             continue
         needs = PRODUCT_INPUTS.get(pid, [])
+        slots = [n if isinstance(n, tuple) else (n,) for n in needs]
+        flat = [i for slot in slots for i in slot]
         input_status = prod.get("input_status")
         if input_status or not needs:
             countries: list[str] = []
         else:
-            countries = sorted(iso for iso, inds in cov_all.items() if all(i in inds for i in needs))
-        missing_everywhere = [i for i in needs if not any(i in inds for inds in cov_all.values())]
+            countries = sorted(iso for iso, inds in cov_all.items() if all(any(i in inds for i in sl) for sl in slots))
+        missing_everywhere = [i for i in flat if not any(i in inds for inds in cov_all.values())]
+        # For inputs with alternatives: which one each country would use (the first available, by preference)
+        basis = {iso: next(i for i in sl if i in cov_all[iso]) for sl in slots if len(sl) > 1 for iso in countries}
         n_runs = int(runs.get(pid, 0))
         n_pub = int(published.get(PRODUCT_WORKFLOW.get(pid, ""), 0))
         stage = "not_implemented"
@@ -267,7 +274,9 @@ def product_readiness(db: Session, cov_all: dict[str, dict], module_id: str | No
                     if n_pub:
                         stage = "published"
         out.append({"id": pid, "module_id": prod["module_id"], "version": prod["version"],
-                    "method_implemented": bool(prod.get("implemented")), "input_indicators": needs,
+                    "method_implemented": bool(prod.get("implemented")), "input_indicators": flat,
+                    "input_alternatives": [list(sl) for sl in slots if len(sl) > 1],
+                    "input_basis_by_country": basis or None,
                     "input_status": input_status, "inputs_missing_everywhere": missing_everywhere,
                     "countries_with_inputs": countries, "eligible_results": n_runs,
                     "published_briefs": n_pub, "workflow": PRODUCT_WORKFLOW.get(pid), "stage": stage})
