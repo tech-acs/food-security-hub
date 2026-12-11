@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SiteTopBar } from "@/components/site/SiteChrome";
+import { Brand } from "@/components/shell/Brand";
 import { apiGet, PUBLIC_API_BASE } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import type { Health } from "@/lib/types";
@@ -17,12 +18,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <footer className="site-foot">
         <div className="site-foot__inner">
           <div className="site-foot__about">
-            <p className="site-foot__brand">
-              <span className="brand__mark" aria-hidden="true">
-                ECA
-              </span>{" "}
-              {t("app.title")}
-            </p>
+            <div className="site-foot__brand">
+              <Brand title={t("app.title")} />
+            </div>
             <p>{t("land.footer.about")}</p>
             <p className="small">{t("footer.text")}</p>
           </div>

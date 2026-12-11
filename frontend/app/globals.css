@@ -189,15 +189,24 @@ code,
 .brand:hover {
   color: #ffffff;
 }
-.brand__mark {
-  background: var(--teal-500);
-  color: #ffffff;
-  font-weight: 800;
-  border-radius: 4px;
-  padding: 0.3rem 0.45rem;
-  font-size: 0.85rem;
-  letter-spacing: 0.06em;
+/* Official ECA logo (UN blue on transparent) on a white tile so it reads on the navy bars. */
+.brand__logo {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.brand__logo img {
+  display: block;
+  height: 30px;
+  width: auto;
+}
+.brand:hover .brand__title,
+.brand:focus-visible .brand__title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .brand__text {
   display: flex;
@@ -583,6 +592,12 @@ a.role-badge--signed:focus-visible {
 @media (max-width: 560px) {
   .app-topbar .brand__title {
     font-size: 0.95rem;
+  }
+  .brand__logo {
+    padding: 3px 6px;
+  }
+  .brand__logo img {
+    height: 24px;
   }
   .app-topbar .role-badge {
     display: none;
@@ -2801,9 +2816,7 @@ main.site__main {
   color: #ffffff;
 }
 .site-foot__brand {
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 1.05rem;
+  margin-bottom: 0.9rem;
 }
 .site-foot__about p {
   margin: 0 0 0.6rem;
@@ -2826,8 +2839,12 @@ main.site__main {
   padding: 0 1rem;
 }
 .brand-inline {
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.brand-inline .brand,
+.brand-inline .brand:hover {
+  color: var(--text);
+}
+.brand-inline .brand__logo {
+  border: 1px solid var(--border);
 }

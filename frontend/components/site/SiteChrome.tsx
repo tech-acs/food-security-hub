@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { useAuth, useI18n } from "../Providers";
+import { Brand } from "../shell/Brand";
 import { LocaleToggle } from "../shell/HeaderTools";
 import { Icon } from "../shell/Icon";
 
@@ -21,14 +22,7 @@ export function SiteTopBar() {
   return (
     <header className="site-topbar">
       <div className="site-topbar__inner">
-        <Link href="/" className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            ECA
-          </span>
-          <span className="brand__text">
-            <span className="brand__title">{t("app.title")}</span>
-          </span>
-        </Link>
+        <Brand title={t("app.title")} />
         <nav className="site-topbar__nav" aria-label={t("land.nav.label")}>
           <ul>
             {ANCHORS.map((a) => (
