@@ -47,7 +47,7 @@ alerts. Deployment and first-time setup are in [DEPLOYMENT.md](DEPLOYMENT.md). F
   rest of those 15 minutes, even with the right password (30 failures from one address lock that address).
   The person can wait, or an administrator can **Reset password**, which also lifts the lock. Limits:
   `FSH_LOGIN_MAX_FAILURES_PER_ACCOUNT`, `FSH_LOGIN_MAX_FAILURES_PER_IP`, `FSH_LOGIN_WINDOW_MINUTES`.
-- Everyone can change their own password under **Your account** (click your name in the header). Doing so
+- Everyone can change their own password under **Your account** (click your role and name at the top right). Doing so
   signs out their other sessions.
 - Every change is written to the audit log (`audit_events`: `user.created`, `user.updated` with before and
   after values, `user.password_reset`, `auth.password_changed`, `auth.login`, `auth.login_failed`). Passwords never appear there.

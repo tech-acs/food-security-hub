@@ -14,12 +14,13 @@ does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checkli
 | Commodities | index and per-commodity pages across 54 countries with year-on-year change map |
 | Early warning | four experimental watch rules feeding an analyst review queue (alerts never publish or trigger anything) |
 | Briefs (M5) | draft → review (item-level, staged, no self-review) → publish; frozen evidence packs; exports in HTML, PDF, DOCX, JSON and CSV with checksums; corrections and supersession; decision register |
-| AI assistance | built and tested, **off** until a provider key is set; drafts are checked number by number against the evidence pack |
+| AI assistance | on since 2026-12-11 (Anthropic, 25 USD/month cap); drafts are checked number by number against the evidence pack |
 | Operations | scheduler, monitoring, weekly backup, monthly restore test, admin job control |
 | Users | admin user management, country scope, restricted-data flag, forced password change, session revocation, sign-in lockout after repeated failures, audit trail |
+| Site and navigation | public landing page at `/` (features, modules, data flow, sources, principles, roles, FAQ); the working pages (dashboard at `/overview`) use a left sidebar with collapsible groups that folds to an icon rail, or a drawer on phones |
 | Languages | English and French throughout |
 
-Screenshots: [screenshots/](screenshots/) (desktop `01`–`14`, mobile 375 px `m1`–`m4`).
+Screenshots: [screenshots/](screenshots/) (desktop `01`–`14`, mobile 375 px `m1`–`m4`; taken before the 2026-12-11 redesign with the landing page and sidebar).
 
 ## How to run it
 - **Production**: web https://food-security-hub.vercel.app, API https://fsh-api-d889.onrender.com. A push
