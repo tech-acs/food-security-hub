@@ -20,7 +20,7 @@ does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checkli
 | Site and navigation | public landing page at `/` (features, modules, data flow, sources, principles, roles, FAQ); the working pages (dashboard at `/overview`) use a left sidebar with collapsible groups that folds to an icon rail, or a drawer on phones |
 | Languages | English and French throughout |
 
-Screenshots: [screenshots/](screenshots/) (desktop `01`–`14`, mobile 375 px `m1`–`m4`; taken before the 2026-12-11 redesign with the landing page and sidebar).
+Screenshots: [screenshots/](screenshots/), retaken 2026-12-11 from production after the redesign: landing page `00` (`00b` full page, `00c` French), public pages `01`–`09b` (`01b` with the sidebar folded), mobile 375 px `m0`–`m4` (`m1b` with the menu open). The signed-in pages `10`–`14` (admin, account, forced password change) still show the previous header and are due to be retaken.
 
 ## How to run it
 - **Production**: web https://food-security-hub.vercel.app, API https://fsh-api-d889.onrender.com. A push
