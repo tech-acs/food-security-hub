@@ -3313,3 +3313,11 @@ main.site__main {
     background: Highlight;
   }
 }
+@media (max-width: 560px) {
+  .ov-filters .field {
+    flex: 1 1 100%;
+  }
+  .ov-filters .field select {
+    width: 100%;
+  }
+}

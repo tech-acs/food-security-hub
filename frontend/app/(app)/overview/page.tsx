@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import type { Locale, MessageKey, Translator } from "@/lib/i18n";
-import { apiGet } from "@/lib/api";
+import { apiGet, type ApiResult } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import { fmtDate, fmtDateTime, fmtInt } from "@/lib/format";
 import { indicatorName } from "@/lib/indicators-fr";
@@ -32,14 +32,18 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const { locale, t } = await getI18n();
   const k = (key: string) => t(key as MessageKey);
   const token = await getServerToken();
-  const [countries, sources, modules, pubs, overview, recs] = await Promise.all([
+  const [countries, sources, modules, pubs, overview, recs, matrix] = await Promise.all([
     apiGet<CountrySummary[]>("/api/v1/countries"),
     apiGet<SourceFamily[]>("/api/v1/sources"),
     apiGet<ModuleSummary[]>("/api/v1/modules"),
     apiGet<Publication[]>("/api/v1/publications"),
     apiGet<OverviewData>("/api/v1/overview", { locale }, token),
     apiGet<RecSummary[]>("/api/v1/recs"),
+    // Also the source of indicator names for the filter; the coverage section reuses it (one call per request).
+    apiGet<AvailabilityMatrix>("/api/v1/availability-matrix"),
   ]);
+  const indName = (id: string) =>
+    indicatorName(locale, id, (matrix.ok ? matrix.data.indicators.find((i) => i.id === id)?.name : undefined) ?? id);
 
   const countryList = countries.ok ? countries.data : [];
   const recList = recs.ok ? recs.data : [];
@@ -126,7 +130,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             <option value="">{t("ov.allIndicators")}</option>
             {moduleIndicators.map((id) => (
               <option key={id} value={id}>
-                {indicatorName(locale, id, id)}
+                {indName(id)}
               </option>
             ))}
           </select>
@@ -219,7 +223,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         <h2 id="coverage-h">
           {t("overview.gaps")}: {geoLabel}
           {filter.module ? ` · ${filter.module}` : ""}
-          {filter.indicator ? ` · ${indicatorName(locale, filter.indicator, filter.indicator)}` : ""}
+          {filter.indicator ? ` · ${indName(filter.indicator)}` : ""}
           {filter.since ? ` · ${t("ov.sinceShort")} ${filter.since}` : ""}
         </h2>
         <p className="muted small">{t("ov.coverageIntro")}</p>
@@ -238,7 +242,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           </a>
         </p>
         <Suspense fallback={<LoadingState label={t("state.loading")} />}>
-          <CoverageSection filter={filter} sort={sort} view={view} recs={recList} locale={locale} t={t} />
+          <CoverageSection matrix={matrix} filter={filter} sort={sort} view={view} recs={recList} locale={locale} t={t} />
         </Suspense>
       </section>
 
@@ -394,15 +398,14 @@ function Stat({
       <p className="stat__label">{label}</p>
       <p className="stat__meta">
         {def}
-        {asOf ? ` ${t("kpi.asOf")} ${fmtDate(asOf, locale)}.` : ""} <span className="tag">{t("ov.globalTag")}</span>
+        {asOf ? ` ${t("kpi.asOfStart")} ${fmtDate(asOf, locale)}.` : ""} <span className="tag">{t("ov.globalTag")}</span>
       </p>
     </div>
   );
 }
 
-/** Coverage table / map for the selected slice (the availability matrix is the slower call, so it streams). */
-async function CoverageSection({ filter, sort, view, recs, locale, t }: { filter: CoverageFilter; sort: SortKey; view: string; recs: RecSummary[]; locale: Locale; t: Translator }) {
-  const matrix = await apiGet<AvailabilityMatrix>("/api/v1/availability-matrix");
+/** Coverage table / map for the selected slice. */
+async function CoverageSection({ matrix, filter, sort, view, recs, locale, t }: { matrix: ApiResult<AvailabilityMatrix>; filter: CoverageFilter; sort: SortKey; view: string; recs: RecSummary[]; locale: Locale; t: Translator }) {
   if (!matrix.ok) return <ErrorState t={t} status={matrix.status} message={matrix.message} retryHref={`/overview${overviewQuery({ ...filter, sort, view })}#coverage-h`} />;
   const names = Object.fromEntries(matrix.data.countries.map((c) => [c.iso3, locale === "fr" ? c.name_fr ?? c.name_en : c.name_en]));
   const members = Object.fromEntries(recs.map((r) => [r.code, r.members]));

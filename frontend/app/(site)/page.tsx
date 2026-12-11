@@ -207,7 +207,7 @@ export default async function LandingPage() {
               </Link>
               <span className="hero-stats__def">
                 {s.value === null && !s.result.ok ? `${t("kpi.unavailableDef")} (${s.result.status ?? t("kpi.noResponse")})` : s.def}
-                {s.asOf ? ` ${t("kpi.asOf")} ${fmtDate(s.asOf, locale)}.` : ""}
+                {s.asOf ? ` ${t("kpi.asOfStart")} ${fmtDate(s.asOf, locale)}.` : ""}
               </span>
             </li>
           ))}
@@ -679,7 +679,10 @@ function moduleLive(m: ModuleSummary, locale: Locale, t: Translator): string {
   if (m.coverage && m.coverage.indicators_total > 0) {
     parts.push(
       `${fmtInt(m.coverage.indicators_with_data, locale)}/${fmtInt(m.coverage.indicators_total, locale)} ${t("modcard.indicators")}` +
-        (m.coverage.latest_period_end ? ` · ${t("prio.latest")} ${fmtDate(m.coverage.latest_period_end, locale)}` : ""),
+        (m.coverage.latest_period_end
+          ? ` · ${t("prio.latest")} ${fmtDate(m.coverage.latest_period_end, locale)}` +
+            (m.coverage.latest_period_end > new Date().toISOString().slice(0, 10) ? ` (${t("fresh.future_dated")})` : "")
+          : ""),
     );
   } else {
     parts.push(t("modcard.composes"));

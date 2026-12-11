@@ -84,10 +84,10 @@ export function CountryExplorer({ countries, title, description, disclaimer }: {
           </span>
         </div>
         <div className="seg seg--on-dark" role="group" aria-label={t("cx.viewLabel")}>
-          <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>
+          <button type="button" className="seg__btn" aria-pressed={view === "map"} onClick={() => setView("map")}>
             {t("cx.map")}
           </button>
-          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>
+          <button type="button" className="seg__btn" aria-pressed={view === "list"} onClick={() => setView("list")}>
             {t("cx.list")}
           </button>
         </div>
@@ -175,6 +175,7 @@ export function CountryExplorer({ countries, title, description, disclaimer }: {
           </li>
           <li>
             {t("cx.latest")}: {c.latest ? fmtDate(c.latest, locale) : "—"}
+            {c.latest && c.latest > new Date().toISOString().slice(0, 10) ? ` (${t("fresh.future_dated")})` : ""}
           </li>
           <li>
             {t("cx.gaps")}: {c.modulesWithout.length ? c.modulesWithout.join(", ") : t("cx.noModuleGap")}
@@ -182,7 +183,7 @@ export function CountryExplorer({ countries, title, description, disclaimer }: {
         </ul>
         <p className="cx__actions">
           <Link className="btn btn--hero" href={`/countries/${c.iso3}`}>
-            {t("cx.openProfile")}
+            {t("cx.openProfileBtn")}
           </Link>
           <Link className="btn btn--hero-secondary" href={`/evidence?iso3=${c.iso3}&availability=available`}>
             {t("cx.openEvidence")}
