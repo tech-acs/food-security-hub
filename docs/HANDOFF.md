@@ -20,7 +20,7 @@ does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checkli
 | Site and navigation | public landing page at `/` (features, modules, data flow, sources, principles, roles, FAQ); the working pages (dashboard at `/overview`) use a left sidebar with collapsible groups that folds to an icon rail, or a drawer on phones |
 | Languages | English and French throughout |
 
-Screenshots: [screenshots/](screenshots/), retaken 2026-12-11 from production after the redesign: landing page `00` (`00b` full page, `00c` French), public pages `01`–`09b` (`01b` with the sidebar folded), mobile 375 px `m0`–`m4` (`m1b` with the menu open). The signed-in pages `10`–`14` (admin, account, forced password change) still show the previous header and are due to be retaken.
+Screenshots: [screenshots/](screenshots/), retaken 2026-12-11 from production after the redesign: landing page `00` (`00b` full page, `00c` French), public pages `01`–`09b` (`01b` with the sidebar folded), mobile 375 px `m0`–`m4` (`m1b` with the menu open). Signed-in pages `10`–`15` were retaken the same day on a local stack with temporary accounts: users and permissions `10`, operations `10b`, adding a user `11`, the one-time temporary password `12` (masked), your account `13`, the forced password change `14` and the review queue's "Assigned to me" view `15`. The operations panel in `10b` shows that machine's local state, not production.
 
 ## How to run it
 - **Production**: web https://food-security-hub.vercel.app, API https://fsh-api-d889.onrender.com. A push
