@@ -8,6 +8,7 @@ import type { Commodity, ObservationDetail } from "@/lib/types";
 import { ErrorState } from "@/components/States";
 import { StatusChip, Tag } from "@/components/StatusChip";
 import { EvidencePanel } from "@/components/EvidencePanel";
+import { indicatorDefinition } from "@/lib/indicators-fr";
 
 export const metadata: Metadata = { title: "Evidence record" };
 
@@ -94,10 +95,10 @@ export default async function EvidenceRecordPage({ params, searchParams }: { par
               </dd>
               <dt>{t("common.priceType")}</dt>
               <dd>
-                {o.price_type ?? "—"} · {o.currency ?? "—"} · grade: {o.grade ?? "—"}
+                {o.price_type ?? "—"} · {o.currency ?? "—"} · {t("evidence.grade")}: {o.grade ?? "—"}
               </dd>
               <dt>{t("evidence.definition")}</dt>
-              <dd>{o.indicator.definition}</dd>
+              <dd>{indicatorDefinition(locale, o.indicator.id, o.indicator.definition)}</dd>
             </dl>
           </section>
 

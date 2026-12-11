@@ -228,6 +228,9 @@ const en = {
   "evidence.sharedUpstream": "Shared upstream records",
   "evidence.sharedNone": "None identified.",
   "evidence.definition": "Definition",
+  "evidence.grade": "grade",
+  "commodity.methodText":
+    "Year-on-year change: median over markets reporting in both the country's latest month and the same month a year earlier of (latest / year-earlier - 1) x 100, using the country's main series (retail preferred, then most markets). Descriptive screen only, not an accepted product run; prices in different currencies are not compared across countries.",
   "evidence.published": "Published",
   "evidence.chooseCountry": "Choose a country to filter by market or commodity.",
   "sources.title": "Source catalogue",
@@ -1597,6 +1600,9 @@ const fr: Record<MessageKey, string> = {
   "evidence.sharedUpstream": "Enregistrements amont partagés",
   "evidence.sharedNone": "Aucun identifié.",
   "evidence.definition": "Définition",
+  "evidence.grade": "qualité",
+  "commodity.methodText":
+    "Variation sur un an : médiane, sur les marchés qui déclarent à la fois le dernier mois du pays et le même mois un an plus tôt, de (dernier / un an plus tôt − 1) × 100, à partir de la série principale du pays (prix de détail de préférence, puis le plus grand nombre de marchés). Simple examen descriptif, pas un résultat de produit accepté ; les prix exprimés dans des devises différentes ne sont pas comparés entre pays.",
   "evidence.published": "Publié le",
   "evidence.chooseCountry": "Choisissez un pays pour filtrer par marché ou produit.",
   "sources.title": "Catalogue des sources",

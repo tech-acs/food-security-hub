@@ -24,7 +24,7 @@ on someone outside the team; the owner and next step are given.
 | 12 | CHIRPS v2 and MODIS continuity | Move rainfall to CHIRPS v3 and vegetation to VIIRS-based products before the old series end |
 | 13 | Session store | Tokens live in `sessionStorage` plus a mirror cookie; consider HTTP-only cookies with CSRF protection |
 | 14 | ~~Map in the overview~~; REC pages | Overview coverage map done 2026-12-11 (data recency per indicator); REC membership map still to do |
-| 19 | French product text | Module texts (M1–M9) and indicator names are now French; product questions, method text and indicator definitions are still English in French mode |
+| 19 | ~~French product text~~ | Done 2026-12-11: product questions, methods, units and failure behaviour, indicator definitions, the commodity-screen method and the rainfall method are French in French mode (`frontend/lib/products-fr.ts`, `lib/indicators-fr.ts`). Stored run records keep the method text they were run with. Keep these files in step with `backend/app/analytics/registry.py` and `backend/app/registry/indicators.py` |
 | 20 | Connect the remaining family components | HungerMap LIVE (P01), Cadre Harmonisé (P04), ERA5-Land (A02), ASPIRE (A06), DTM and UCDP (A07) show as "planned" components of partly connected families |
 | 21 | Seasonal forecasts | No forecast source connected; early-warning outlooks stay limited to observed data |
 

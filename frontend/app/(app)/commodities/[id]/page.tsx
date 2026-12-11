@@ -98,7 +98,7 @@ export default async function CommodityPage({ params }: { params: Promise<{ id: 
         />
         <details className="small">
           <summary>{t("commodity.methodTitle")}</summary>
-          <p>{res.data.method}</p>
+          <p>{locale === "fr" ? t("commodity.methodText") : res.data.method}</p>
           <p>{t("commodity.notProduct")}</p>
         </details>
       </section>

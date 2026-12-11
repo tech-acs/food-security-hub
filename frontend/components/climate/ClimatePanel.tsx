@@ -90,7 +90,7 @@ export async function ClimatePanel({
                 ) : null}
               </>
             }
-            method={res.data.rainfall.rainfall_3m_anomaly_pct?.method ?? t("climate.methodRain")}
+            method={locale === "fr" ? t("climate.methodRain") : res.data.rainfall.rainfall_3m_anomaly_pct?.method ?? t("climate.methodRain")}
             status={<RowStatus row={rainRow} fresh={freshness.rainfall_3m_anomaly_pct} locale={locale} t={t} />}
           />
 

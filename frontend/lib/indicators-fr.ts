@@ -32,3 +32,53 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
 export function indicatorName(locale: "en" | "fr", id: string, english: string): string {
   return locale === "fr" ? INDICATOR_NAMES_FR[id] ?? english : english;
 }
+
+// French definitions of the registered indicators. Keep in step with backend/app/registry/indicators.py; an id
+// missing here falls back to the English definition from the API.
+export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
+  market_price:
+    "Prix déclaré pour un produit sur un marché nommé, avec unité, type de prix (détail/gros) et devise explicites. Standardisé en prix par kg ou par litre lorsque l'unité le permet.",
+  import_value: "Valeur des importations déclarée par les douanes (USD, CAF) par déclarant, partenaire, code SH et année.",
+  import_quantity: "Poids net des importations déclaré par les douanes par déclarant, partenaire, code SH et année.",
+  production_quantity: "Quantité produite par produit et par campagne agricole (FAOSTAT QCL, élément 5510).",
+  area_harvested: "Superficie récoltée par produit et par année (FAOSTAT QCL, élément 5312).",
+  crop_yield: "Production par superficie récoltée (FAOSTAT QCL, élément 5412), telle que déclarée.",
+  export_value: "Valeur des exportations déclarée par les douanes (USD, FAB) par déclarant, partenaire, code SH et année.",
+  export_quantity: "Poids net des exportations déclaré par les douanes par déclarant, partenaire, code SH et année.",
+  population_total: "Population totale en milieu d'année (référence nationale convenue pour les dénominateurs).",
+  wage_rate:
+    "Salaire journalier d'une catégorie de main-d'œuvre nommée, relevé sur un marché (par exemple « Wage (casual labour) » du PAM). Donnée sur les ressources par travailleur et par jour ; ce n'est pas un revenu des ménages.",
+  exchange_rate:
+    "Taux de change tel que déclaré, avec un sens explicite (unités de monnaie locale par USD) et le statut officiel/non officiel conservé depuis le libellé du produit.",
+  household_resource:
+    "Revenu ou dépenses des ménages, salaire ou valeur de transfert appariés, avec leur base de population (par ménage ou par personne) et leur période. Requis pour toute affirmation sur l'accessibilité financière.",
+  poverty_headcount:
+    "Part de la population sous le seuil de pauvreté international renvoyée par PIP (3,00 $ US/jour, PPA 2021), par niveau de déclaration et type de bien-être (revenu ou consommation).",
+  gini_index: "Inégalité de la distribution du bien-être mesurée par enquête, de 0 à 100.",
+  stunting_prevalence:
+    "Taille pour l'âge inférieure à −2 ET de la norme de l'OMS, enfants de 0 à 59 mois ; estimation d'enquête avec le nom de l'enquête et l'intervalle à 95 % (JME).",
+  wasting_prevalence:
+    "Poids pour la taille inférieur à −2 ET, enfants de 0 à 59 mois ; estimation d'enquête (JME). Saisonnier ; il n'existe pas de série modélisée.",
+  overweight_prevalence: "Poids pour la taille supérieur à +2 ET, enfants de 0 à 59 mois ; estimation d'enquête (JME).",
+  stunting_prevalence_modelled:
+    "Estimation annuelle modélisée du retard de croissance au niveau national (JME) ; ce n'est pas un résultat d'enquête.",
+  overweight_prevalence_modelled:
+    "Estimation annuelle modélisée du surpoids au niveau national (JME) ; ce n'est pas un résultat d'enquête.",
+  refugees_hosted: "Réfugiés relevant du mandat du HCR dans le pays d'asile (effectif en fin d'année).",
+  asylum_seekers_hosted: "Demandeurs d'asile dans le pays d'asile (effectif en fin d'année).",
+  idps_unhcr:
+    "Personnes déplacées internes du fait d'un conflit, protégées ou assistées par le HCR ; ce n'est pas un décompte complet des déplacés internes (voir la DTM de l'OIM).",
+  stateless_persons: "Personnes apatrides déclarées au HCR (effectif en fin d'année).",
+  rainfall_dekad_mm:
+    "Cumul des pluies sur la décade (8 à 11 jours), moyenné sur l'unité administrative ; CHIRPS v2 via le PAM.",
+  rainfall_1m_anomaly_pct:
+    "Pluies du mois se terminant à la décade, en % de la moyenne 1989–2018 (100 = normale).",
+  rainfall_3m_anomaly_pct:
+    "Pluies des 3 mois se terminant à la décade, en % de la moyenne 1989–2018 (100 = normale).",
+  agricultural_stress_index:
+    "Part (%) des terres cultivées de l'unité administrative dont l'indice de santé de la végétation (VHI) moyen est inférieur à 35 sur la saison en cours (FAO ASIS). Stress environnemental uniquement : ni perte de récolte, ni rendement, ni phase d'insécurité alimentaire.",
+};
+
+export function indicatorDefinition(locale: "en" | "fr", id: string, english: string): string {
+  return locale === "fr" ? INDICATOR_DEFINITIONS_FR[id] ?? english : english;
+}

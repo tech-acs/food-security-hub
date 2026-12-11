@@ -4,7 +4,8 @@ import type { MessageKey } from "@/lib/i18n";
 import type { ModuleDetail } from "@/lib/types";
 import { fmtDate, fmtInt } from "@/lib/format";
 import { moduleText } from "@/lib/modules-fr";
-import { indicatorName } from "@/lib/indicators-fr";
+import { indicatorDefinition, indicatorName } from "@/lib/indicators-fr";
+import { productText } from "@/lib/products-fr";
 import { ReadinessSteps } from "./readiness/Readiness";
 import { StatusChip } from "./StatusChip";
 
@@ -115,7 +116,7 @@ export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; loc
                       <br />
                       <code className="muted">{i.id}</code>
                     </th>
-                    <td className="reason">{i.definition}</td>
+                    <td className="reason">{indicatorDefinition(locale, i.id, i.definition)}</td>
                     <td className="nowrap">{i.unit}</td>
                     <td className="num">
                       <StatusChip
@@ -155,7 +156,7 @@ export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; loc
           <p className="muted">{t("module.productsNone")}</p>
         ) : (
           <div className="grid-2">
-            {m.products.map((p) => (
+            {m.products.map((prod) => productText(locale, prod)).map((p) => (
               <article key={p.id} className="card">
                 <h3>
                   <code>{p.id}</code>{" "}
