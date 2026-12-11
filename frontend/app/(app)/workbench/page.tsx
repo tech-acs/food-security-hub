@@ -8,7 +8,16 @@ import { Workbench } from "@/components/workbench/Workbench";
 
 export const metadata: Metadata = { title: "Workbench" };
 
-export default async function WorkbenchPage() {
+export default async function WorkbenchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const str = (v: unknown, re: RegExp) => (typeof v === "string" && re.test(v) ? v : undefined);
+  const context = {
+    workflow: sp.workflow === "price" || sp.workflow === "supply" ? sp.workflow : undefined,
+    iso3: str(sp.iso3, /^[A-Z]{3}$/),
+    rec: str(sp.rec, /^[A-Z]{2,10}$/),
+    commodity: str(sp.commodity, /^[a-z]{2,20}$/),
+    year: str(sp.year, /^\d{4}$/),
+  } as const;
   const { locale, t } = await getI18n();
   const [countries, recs, vocab] = await Promise.all([
     apiGet<CountrySummary[]>("/api/v1/countries"),
@@ -44,6 +53,7 @@ export default async function WorkbenchPage() {
             .sort((a, b) => a.name.localeCompare(b.name, locale))}
           recs={recs.data.map((r) => ({ code: r.code, name: locale === "fr" ? r.name_fr : r.name_en, members: r.members }))}
           priceTypes={vocab.data.price_type}
+          context={context}
         />
       )}
     </>

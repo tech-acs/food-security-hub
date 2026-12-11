@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import type { ProductRun } from "@/lib/types";
 import { fmtDateTime, fmtMonth, fmtNumber, fmtPercent } from "@/lib/format";
@@ -36,12 +37,17 @@ export function PriceChangeCalculator({
 }) {
   const { locale, t } = useI18n();
   const { auth } = useAuth();
+  const search = useSearchParams();
+  const router = useRouter();
   const priceTypes = Object.keys(ranges);
   const initial = ranges[defaultPriceType] ?? ranges[priceTypes[0]];
-  const [ptype, setPtype] = useState(defaultPriceType in ranges ? defaultPriceType : priceTypes[0]);
-  const [current, setCurrent] = useState(initial ? toMonth(initial.last) : "");
-  const [reference, setReference] = useState(initial ? minusMonths(toMonth(initial.last), 12) : "");
-  const [refPtype, setRefPtype] = useState("");
+  // Selections made before signing in come back through the return URL (calc_* parameters).
+  const month = (v: string | null) => (v && /^\d{4}-\d{2}$/.test(v) ? v : null);
+  const kept = { pt: search.get("calc_pt"), cur: month(search.get("calc_cur")), ref: month(search.get("calc_ref")), rpt: search.get("calc_rpt") };
+  const [ptype, setPtype] = useState(kept.pt && kept.pt in ranges ? kept.pt : defaultPriceType in ranges ? defaultPriceType : priceTypes[0]);
+  const [current, setCurrent] = useState(kept.cur ?? (initial ? toMonth(initial.last) : ""));
+  const [reference, setReference] = useState(kept.ref ?? (initial ? minusMonths(toMonth(initial.last), 12) : ""));
+  const [refPtype, setRefPtype] = useState(kept.rpt && ["retail", "wholesale", ...priceTypes].includes(kept.rpt) ? kept.rpt : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ status: number | null; message: string } | null>(null);
   const [run, setRun] = useState<ProductRun | null>(null);
@@ -52,6 +58,19 @@ export function PriceChangeCalculator({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!current || !reference) return;
+    if (!auth) {
+      // A calculation is saved as an analysis, which needs an analyst account: go to sign-in first and come back
+      // to the same market, commodity and months instead of letting the API answer 401.
+      const back = new URL(window.location.href);
+      back.searchParams.set("calc_pt", ptype);
+      back.searchParams.set("calc_cur", current);
+      back.searchParams.set("calc_ref", reference);
+      if (refPtype) back.searchParams.set("calc_rpt", refPtype);
+      else back.searchParams.delete("calc_rpt");
+      back.hash = "mpp-h";
+      router.push(`/signin?next=${encodeURIComponent(back.pathname + back.search + back.hash)}`);
+      return;
+    }
     setBusy(true);
     setError(null);
     setRun(null);
@@ -80,6 +99,14 @@ export function PriceChangeCalculator({
     <section className="card" aria-labelledby={`${resultId}-h`}>
       <h3 id={`${resultId}-h`}>{t("calc.title")}</h3>
       <p className="muted small">{t("calc.intro")}</p>
+      {!auth ? (
+        <p className="callout callout--info small" role="note">
+          <span className="callout__icon" aria-hidden="true">
+            ○
+          </span>
+          <span>{t("calc.signinFirst")}</span>
+        </p>
+      ) : null}
       <form className="filters" onSubmit={submit} style={{ boxShadow: "none" }}>
         <div className="field">
           <label htmlFor={`${resultId}-pt`}>{t("common.priceType")}</label>
@@ -129,7 +156,7 @@ export function PriceChangeCalculator({
           </select>
         </div>
         <button className="btn" type="submit" disabled={busy}>
-          {busy ? t("calc.running") : t("calc.run")}
+          {busy ? t("calc.running") : auth ? t("calc.run") : t("calc.signinToRun")}
         </button>
         {range ? (
           <p className="small muted" style={{ margin: 0, flexBasis: "100%" }}>

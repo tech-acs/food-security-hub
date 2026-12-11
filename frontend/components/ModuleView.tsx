@@ -1,25 +1,65 @@
 import Link from "next/link";
 import type { Locale, Translator } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n";
 import type { ModuleDetail } from "@/lib/types";
-import { fmtInt } from "@/lib/format";
-import { EmptyState } from "./States";
+import { fmtDate, fmtInt } from "@/lib/format";
+import { moduleText } from "@/lib/modules-fr";
+import { indicatorName } from "@/lib/indicators-fr";
+import { ReadinessSteps } from "./readiness/Readiness";
 import { StatusChip } from "./StatusChip";
 
-const TOTAL_COUNTRIES = 54;
+/** Shared workspaces (M7–M9): the working tools come first, then what they compose. */
+const WORKSPACE_ACTIONS: Record<string, { href: string; key: string; signIn?: boolean }[]> = {
+  M7: [
+    { href: "/early-warning#rules-h", key: "ws.m7.rules" },
+    { href: "/early-warning#ew-queue-h", key: "ws.m7.queue", signIn: true },
+  ],
+  M8: [
+    { href: "/countries", key: "ws.m8.countries" },
+    { href: "/recs", key: "ws.m8.recs" },
+    { href: "/commodities", key: "ws.m8.commodities" },
+    { href: "/baseline", key: "ws.m8.baseline" },
+  ],
+  M9: [
+    { href: "/library", key: "ws.m9.library" },
+    { href: "/workbench", key: "ws.m9.workbench", signIn: true },
+    { href: "/decisions", key: "ws.m9.decisions", signIn: true },
+  ],
+};
 
 /** Reusable page body for every module / workspace (M1–M9). */
 export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; locale: Locale; t: Translator }) {
+  const txt = moduleText(locale, m);
+  const k = (key: string) => t(key as MessageKey);
+  const actions = WORKSPACE_ACTIONS[m.id];
   return (
     <>
       <div className="page-header">
         <p className="eyebrow">
-          {m.id} · {m.kind}
+          {m.id} · {txt.kind}
         </p>
-        <h1>{m.name}</h1>
+        <h1>{txt.name}</h1>
         <p className="lede">
-          <strong>{t("module.question")}:</strong> {m.question}
+          <strong>{t("module.question")}:</strong> {txt.question}
         </p>
       </div>
+
+      {actions ? (
+        <section className="card" aria-labelledby="mod-ws">
+          <h2 id="mod-ws">{t("ws.title")}</h2>
+          <ul className="action-list">
+            {actions.map((a) => (
+              <li key={a.href}>
+                <Link className="btn btn--secondary" href={a.href}>
+                  {k(a.key)}
+                </Link>
+                {a.signIn ? <span className="small muted"> {t("ws.signInNote")}</span> : null}
+              </li>
+            ))}
+          </ul>
+          <p className="small">{k(`ws.${m.id.toLowerCase()}.composes`)}</p>
+        </section>
+      ) : null}
 
       <section className="card" aria-labelledby="mod-about">
         <h2 id="mod-about" className="visually-hidden">
@@ -27,13 +67,13 @@ export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; loc
         </h2>
         <dl className="kv">
           <dt>{t("module.analysis")}</dt>
-          <dd>{m.analysis}</dd>
+          <dd>{txt.analysis}</dd>
           <dt>{t("module.productsPlanned")}</dt>
-          <dd>{m.products_text}</dd>
+          <dd>{txt.products}</dd>
           <dt>{t("module.cadence")}</dt>
-          <dd>{m.cadence}</dd>
+          <dd>{txt.cadence}</dd>
           <dt>{t("module.pilot")}</dt>
-          <dd>{m.pilot}</dd>
+          <dd>{txt.pilot}</dd>
         </dl>
       </section>
 
@@ -43,15 +83,17 @@ export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; loc
         </span>
         <div>
           <p className="callout__title">{t("module.minimum")}</p>
-          <p>{m.minimum}</p>
+          <p>{txt.minimum}</p>
         </div>
       </div>
 
       <section aria-labelledby="mod-ind">
         <h2 id="mod-ind">{t("module.indicators")}</h2>
         {m.indicators.length === 0 ? (
-          <EmptyState>{t("module.indicatorsNone")}</EmptyState>
+          <p className="muted">{k(`ws.${m.id.toLowerCase()}.noOwnIndicators`)}</p>
         ) : (
+          <>
+          <p className="small muted">{t("module.coverageDefinition")}</p>
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="mod-ind">
             <table className="data">
               <thead>
@@ -62,13 +104,14 @@ export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; loc
                   <th scope="col" className="num">
                     {t("module.countriesWithData")}
                   </th>
+                  <th scope="col">{t("common.referencePeriod")}</th>
                 </tr>
               </thead>
               <tbody>
                 {m.indicators.map((i) => (
                   <tr key={i.id}>
                     <th scope="row">
-                      {i.name}
+                      {indicatorName(locale, i.id, i.name)}
                       <br />
                       <code className="muted">{i.id}</code>
                     </th>
@@ -79,29 +122,37 @@ export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; loc
                         kind="availability"
                         value={i.countries_with_data > 0 ? "available" : "missing"}
                         locale={locale}
-                        label={`${fmtInt(i.countries_with_data, locale)} / ${TOTAL_COUNTRIES}`}
+                        label={`${fmtInt(i.countries_with_data, locale)} / ${fmtInt(i.countries_total ?? 54, locale)}`}
                       />
                       {i.countries_with_data > 0 ? (
                         <>
                           <br />
-                          <Link className="small" href={`/evidence?indicator=${encodeURIComponent(i.id)}`}>
+                          <Link className="small" href={`/evidence?indicator=${encodeURIComponent(i.id)}&availability=available`}>
                             {t("nav.evidence")}
+                          </Link>{" "}
+                          ·{" "}
+                          <Link className="small" href={`/overview?module=${m.id}&indicator=${encodeURIComponent(i.id)}#coverage-h`}>
+                            {t("module.whichCountries")}
                           </Link>
                         </>
                       ) : null}
+                    </td>
+                    <td className="nowrap small">
+                      {i.first_period && i.last_period ? `${fmtDate(i.first_period, locale)} – ${fmtDate(i.last_period, locale)}` : "—"}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
       <section aria-labelledby="mod-prod">
         <h2 id="mod-prod">{t("module.products")}</h2>
         {m.products.length === 0 ? (
-          <EmptyState>{t("module.productsNone")}</EmptyState>
+          <p className="muted">{t("module.productsNone")}</p>
         ) : (
           <div className="grid-2">
             {m.products.map((p) => (
@@ -116,6 +167,7 @@ export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; loc
                   />
                 </h3>
                 <p>{p.question}</p>
+                {p.readiness ? <ReadinessSteps r={p.readiness} locale={locale} t={t} /> : null}
                 <dl className="kv small">
                   <dt>{t("common.method")}</dt>
                   <dd>{p.method}</dd>
@@ -135,7 +187,7 @@ export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; loc
       <section aria-labelledby="mod-ds">
         <h2 id="mod-ds">{t("module.datasets")}</h2>
         {m.datasets.length === 0 ? (
-          <EmptyState>{t("module.datasetsNone")}</EmptyState>
+          <p className="muted">{t("module.datasetsNone")}</p>
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="mod-ds">
             <table className="data">

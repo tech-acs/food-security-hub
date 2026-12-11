@@ -35,15 +35,18 @@ function monthMinus(ym: string, n: number): string {
 export function PriceWorkflowPanel({
   countries,
   priceTypes,
+  initialIso3,
 }: {
   countries: { iso3: string; name: string }[];
   priceTypes: string[];
+  /** Country chosen before arriving (landing page, profile); kept through sign-in via the URL. */
+  initialIso3?: string;
 }) {
   const { locale, t } = useI18n();
   const { auth } = useAuth();
   const token = auth?.token ?? null;
 
-  const [iso3, setIso3] = useState("ETH");
+  const [iso3, setIso3] = useState(initialIso3 && countries.some((c) => c.iso3 === initialIso3) ? initialIso3 : "ETH");
   const [marketSel, setMarketSel] = useState("");
   const [commoditySel, setCommoditySel] = useState("");
   const [monthSel, setMonthSel] = useState("");

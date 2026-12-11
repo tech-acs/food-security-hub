@@ -3,6 +3,8 @@ observations.
 
 - `observation_coverage`: per country, indicator, dataset (migration 0003).
 - `commodity_coverage`: market prices per commodity, country, price type, currency and unit (migration 0010).
+- `observation_flags`: quality flags carried by available records, per country, indicator and flag (migration 0014),
+  so cards and profiles can repeat a provisional-basis warning without reading the records.
 
 Refreshed by the ingestion job after each successful load (off the request path). CONCURRENTLY keeps
 readers unblocked during refresh.
@@ -44,8 +46,22 @@ GROUP BY commodity_id, iso3, coalesce(price_type, ''), coalesce(currency, ''), c
 COMMODITY_INDEX_SQL = (f"CREATE UNIQUE INDEX IF NOT EXISTS ux_{COMMODITY_VIEW} ON {COMMODITY_VIEW} "
                        "(commodity_id, iso3, price_type, currency, unit, restricted)")
 COMMODITY_DROP_SQL = f"DROP MATERIALIZED VIEW IF EXISTS {COMMODITY_VIEW}"
+
+FLAGS_VIEW = "observation_flags"
+FLAGS_CREATE_SQL = f"""
+CREATE MATERIALIZED VIEW IF NOT EXISTS {FLAGS_VIEW} AS
+SELECT o.iso3, o.indicator_id, o.restricted, f.flag, count(*) AS n, max(o.period_end) AS last_period
+FROM observations o
+CROSS JOIN LATERAL json_array_elements_text(o.quality_flags) AS f(flag)
+WHERE o.availability = 'available' AND json_typeof(o.quality_flags) = 'array'
+  AND o.quality_flags::text <> '[]'
+GROUP BY o.iso3, o.indicator_id, o.restricted, f.flag
+"""
+FLAGS_INDEX_SQL = (f"CREATE UNIQUE INDEX IF NOT EXISTS ux_{FLAGS_VIEW} ON {FLAGS_VIEW} "
+                   "(iso3, indicator_id, restricted, flag)")
+FLAGS_DROP_SQL = f"DROP MATERIALIZED VIEW IF EXISTS {FLAGS_VIEW}"
 # Drops both: the commodity view must go before observations can be dropped (tests, 0003 downgrade).
-DROP_SQL = f"DROP MATERIALIZED VIEW IF EXISTS {COMMODITY_VIEW}, {VIEW}"
+DROP_SQL = f"DROP MATERIALIZED VIEW IF EXISTS {FLAGS_VIEW}, {COMMODITY_VIEW}, {VIEW}"
 
 
 def create(conn: Connection) -> None:
@@ -53,11 +69,13 @@ def create(conn: Connection) -> None:
     conn.execute(text(INDEX_SQL))
     conn.execute(text(COMMODITY_CREATE_SQL))
     conn.execute(text(COMMODITY_INDEX_SQL))
+    conn.execute(text(FLAGS_CREATE_SQL))
+    conn.execute(text(FLAGS_INDEX_SQL))
 
 
 def refresh(conn: Connection, concurrently: bool = True) -> None:
     mode = "CONCURRENTLY " if concurrently else ""
     conn.execute(text(f"REFRESH MATERIALIZED VIEW {mode}{VIEW}"))
-    exists = conn.execute(text("select to_regclass(:v)"), {"v": COMMODITY_VIEW}).scalar()
-    if exists:  # absent only between a code deploy and migration 0010
-        conn.execute(text(f"REFRESH MATERIALIZED VIEW {mode}{COMMODITY_VIEW}"))
+    for view in (COMMODITY_VIEW, FLAGS_VIEW):  # absent only between a code deploy and its migration
+        if conn.execute(text("select to_regclass(:v)"), {"v": view}).scalar():
+            conn.execute(text(f"REFRESH MATERIALIZED VIEW {mode}{view}"))

@@ -46,9 +46,35 @@ function errorMessage(body: unknown, fallback: string): string {
   return fallback;
 }
 
+// A read that fails with a gateway error (502/503/504) or a dropped connection is retried once, after a short pause,
+// when the first attempt failed quickly. Writes are never retried; a slow failure (a timeout) is not repeated.
+const RETRY_STATUSES = new Set([502, 503, 504]);
+const RETRY_WITHIN_MS = 8000;
+const RETRY_DELAY_MS = 600;
+
 export async function apiRequest<T>(
   path: string,
-  init: { method?: "GET" | "POST" | "PUT" | "PATCH"; body?: unknown; token?: string | null; query?: Query; timeoutMs?: number } = {},
+  init: {
+    method?: "GET" | "POST" | "PUT" | "PATCH";
+    body?: unknown;
+    token?: string | null;
+    query?: Query;
+    timeoutMs?: number;
+    signal?: AbortSignal;
+  } = {},
+): Promise<ApiResult<T>> {
+  const started = Date.now();
+  const first = await requestOnce<T>(path, init);
+  const isRead = (init.method ?? "GET") === "GET";
+  const transient = !first.ok && (first.status === null ? !init.signal?.aborted : RETRY_STATUSES.has(first.status));
+  if (!isRead || !transient || Date.now() - started > RETRY_WITHIN_MS) return first;
+  await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+  return requestOnce<T>(path, init);
+}
+
+async function requestOnce<T>(
+  path: string,
+  init: { method?: "GET" | "POST" | "PUT" | "PATCH"; body?: unknown; token?: string | null; query?: Query; timeoutMs?: number; signal?: AbortSignal },
 ): Promise<ApiResult<T>> {
   const url = `${apiBase()}${path}${init.query ? qs(init.query) : ""}`;
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -60,7 +86,9 @@ export async function apiRequest<T>(
       headers,
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
-      signal: AbortSignal.timeout(init.timeoutMs ?? 20000),
+      signal: init.signal
+        ? AbortSignal.any([init.signal, AbortSignal.timeout(init.timeoutMs ?? 20000)])
+        : AbortSignal.timeout(init.timeoutMs ?? 20000),
     });
     let body: unknown = null;
     const text = await res.text();
@@ -81,8 +109,8 @@ export async function apiRequest<T>(
   }
 }
 
-export function apiGet<T>(path: string, query?: Query, token?: string | null): Promise<ApiResult<T>> {
-  return apiRequest<T>(path, { query, token });
+export function apiGet<T>(path: string, query?: Query, token?: string | null, signal?: AbortSignal): Promise<ApiResult<T>> {
+  return apiRequest<T>(path, { query, token, signal });
 }
 
 export interface DownloadedFile {

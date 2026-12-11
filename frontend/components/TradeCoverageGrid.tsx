@@ -36,7 +36,7 @@ export async function TradeCoverageGrid({ commodity, locale, t }: { commodity: s
   const legend = (
     <p className="chip-row" aria-label={t("trade.legend")}>
       <StatusChip kind="reporting" value="reported" locale={locale} label={t("wb.rs.reported")} />
-      <StatusChip kind="reporting" value="gap" locale={locale} label={`${statusLabel(locale, "gap")} = ${t("wb.rs.not_reported_to_comtrade")}`} />
+      <StatusChip kind="reporting" value="gap" locale={locale} label={`${statusLabel(locale, "gap")} = ${t("wb.rs.no_record_at_retrieval")}`} />
       <StatusChip kind="reporting" value="not_yet_acquired_by_hub" locale={locale} label={t("wb.rs.not_yet_acquired_by_hub")} />
     </p>
   );

@@ -2,7 +2,13 @@
 // The OpenAPI contract does not declare response schemas, so these mirror observed payloads.
 
 export type Availability = "available" | "missing" | "restricted" | "not_applicable";
-export type Freshness = "current" | "stale" | "expired" | "unknown";
+/** future_dated: the reference period ends after today, so its basis is unconfirmed (never shown as current). */
+export type Freshness = "current" | "stale" | "expired" | "unknown" | "future_dated";
+/** Why a country has no available value for an indicator (see the availability-matrix definitions). */
+export type MissingCategory = "no_value_returned" | "failed_retrieval" | "not_acquired" | "blocked" | "no_source";
+/** Family-level acquisition summary, derived from named components. */
+export type ConnectionStatus = "connected" | "partial" | "sample-verified" | "blocked" | "planned";
+export type ProductStage = "not_implemented" | "method_implemented" | "inputs_available" | "eligible_result" | "published";
 export type Validation = "reviewed" | "provisional" | "not_assessed";
 export type AdapterStatus = "planned" | "sample-verified" | "operational" | "blocked";
 export type EvidenceType =
@@ -49,6 +55,13 @@ export interface ModuleSummary {
   pilot: string;
   indicators: string[];
   products: string[];
+  coverage?: {
+    indicators_with_data: number;
+    indicators_total: number;
+    countries_with_any: number;
+    latest_period_end: string | null;
+  };
+  product_stages?: Record<string, ProductStage>;
 }
 
 export interface ModuleIndicator {
@@ -57,6 +70,24 @@ export interface ModuleIndicator {
   definition: string;
   unit: string;
   countries_with_data: number;
+  countries_total?: number;
+  first_period?: string | null;
+  last_period?: string | null;
+}
+
+export interface ProductReadiness {
+  id: string;
+  module_id: string;
+  version: string;
+  method_implemented: boolean;
+  input_indicators: string[];
+  input_status: string | null;
+  inputs_missing_everywhere: string[];
+  countries_with_inputs: string[];
+  eligible_results: number;
+  published_briefs: number;
+  workflow: string | null;
+  stage: ProductStage;
 }
 
 export interface ModuleProduct {
@@ -67,6 +98,7 @@ export interface ModuleProduct {
   version: string;
   implemented: boolean;
   failure_behaviour: string;
+  readiness?: ProductReadiness | null;
 }
 
 export interface ModuleDataset {
@@ -89,6 +121,7 @@ export interface ModuleDetail {
   indicators: ModuleIndicator[];
   products: ModuleProduct[];
   datasets: ModuleDataset[];
+  coverage_definition?: string;
 }
 
 export interface CountrySummary {
@@ -101,6 +134,10 @@ export interface CountrySummary {
   recs: string[];
   indicators_available: number;
   indicators_total: number;
+  indicators_current?: number;
+  indicators_stale?: number;
+  indicators_unconfirmed?: number;
+  modules_without_data?: string[];
   latest_period_end: string | null;
 }
 
@@ -118,6 +155,8 @@ export interface ProfileIndicator {
   reference_period: Period | null;
   freshness: Freshness;
   missing_reason?: string | null;
+  missing_category?: MissingCategory;
+  quality_flags?: string[];
   markets?: number;
   commodities?: number;
   datasets: string[];
@@ -154,17 +193,23 @@ export interface RecProfile {
   note: string;
 }
 
+export interface MatrixCell {
+  iso3: string;
+  indicator_id: string;
+  availability: Availability;
+  freshness: Freshness;
+  first?: string | null;
+  last: string | null;
+  n: number;
+  flags?: string[];
+  missing_category?: MissingCategory;
+}
+
 export interface AvailabilityMatrix {
-  countries: { iso3: string; name_en: string }[];
-  indicators: { id: string; name: string; module_id: string }[];
-  cells: {
-    iso3: string;
-    indicator_id: string;
-    availability: Availability;
-    freshness: Freshness;
-    last: string | null;
-    n: number;
-  }[];
+  countries: { iso3: string; name_en: string; name_fr?: string; is_island?: boolean; recs?: string[] }[];
+  indicators: { id: string; name: string; module_id: string; unit?: string; stale_after_days?: number | null }[];
+  cells: MatrixCell[];
+  definitions?: Record<string, string>;
 }
 
 export interface Market {
@@ -336,9 +381,36 @@ export interface SourceDataset {
   next_step: string | null;
   last_attempt_at: string | null;
   last_success_at: string | null;
+  /** Accepted records holding an available value. */
   observations: number;
+  /** All records, including placeholders for values the source did not return. */
+  records?: number;
+  countries_with_data?: number;
+  first_period?: string | null;
+  last_period?: string | null;
+  indicators?: string[];
+  modules?: string[];
+  restricted?: boolean;
   verification_evidence: string | null;
-  last_run: { id: string; status: string; scope: string; started_at: string } | null;
+  last_run: { id: string; status: string; scope: string; started_at: string; finished_at?: string | null } | null;
+}
+
+export interface FamilyComponent {
+  key: string;
+  name_en: string;
+  name_fr: string;
+  datasets: string[];
+  status: AdapterStatus;
+}
+
+export interface FamilyConnection {
+  status: ConnectionStatus;
+  components: FamilyComponent[];
+  connected_datasets: string[];
+  /** Datasets with an ingestion run in progress right now (not merely operational). */
+  running: string[];
+  stalled: string[];
+  last_success_at: string | null;
 }
 
 export interface SourceFamily {
@@ -350,6 +422,7 @@ export interface SourceFamily {
   role: string | null;
   priority: string | null;
   datasets: SourceDataset[];
+  connection?: FamilyConnection;
 }
 
 export interface EligibilityCheck {
@@ -566,7 +639,8 @@ export interface BasketRunResult {
   };
 }
 
-export type ReportingStatus = "reported" | "not_reported_to_comtrade" | "not_yet_acquired_by_hub";
+/** not_reported_to_comtrade: legacy value kept for briefs frozen before it was renamed no_record_at_retrieval. */
+export type ReportingStatus = "reported" | "no_record_at_retrieval" | "not_reported_to_comtrade" | "not_yet_acquired_by_hub";
 
 export interface SupplyRow {
   iso3: string;

@@ -17,16 +17,22 @@ type Scenario = { name: string; price_change_pct: string; quantity_change_pct: s
 export function SupplyWorkflowPanel({
   recs,
   countryNames,
+  initial,
 }: {
   recs: { code: string; name: string; members: string[] }[];
   countryNames: Record<string, string>;
+  initial?: { rec?: string; commodity?: string; year?: string };
 }) {
   const { locale, t } = useI18n();
   const { auth } = useAuth();
   const token = auth?.token ?? null;
-  const [rec, setRec] = useState(recs.find((r) => r.code === "ECCAS")?.code ?? recs[0]?.code ?? "");
-  const [commodity, setCommodity] = useState<string>("wheat");
-  const [year, setYear] = useState("2023");
+  const [rec, setRec] = useState(
+    (initial?.rec && recs.some((r) => r.code === initial.rec) ? initial.rec : null) ?? recs.find((r) => r.code === "ECCAS")?.code ?? recs[0]?.code ?? "",
+  );
+  const [commodity, setCommodity] = useState<string>(
+    initial?.commodity && (COMMODITIES as readonly string[]).includes(initial.commodity) ? initial.commodity : "wheat",
+  );
+  const [year, setYear] = useState(initial?.year && /^\d{4}$/.test(initial.year) ? initial.year : "2023");
   const [assumeZero, setAssumeZero] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState<RunError | null>(null);
@@ -140,6 +146,7 @@ export function SupplyWorkflowPanel({
                         locale={locale}
                         label={
                           r.reporting_status === "reported" ||
+                          r.reporting_status === "no_record_at_retrieval" ||
                           r.reporting_status === "not_reported_to_comtrade" ||
                           r.reporting_status === "not_yet_acquired_by_hub"
                             ? t(`wb.rs.${r.reporting_status}` as "wb.rs.reported")

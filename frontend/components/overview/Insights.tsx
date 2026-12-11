@@ -74,16 +74,35 @@ const DEADLINE_KIND: Record<DeadlineItem["kind"], "deadline.action" | "deadline.
 };
 
 export function OverviewInsights({ data, t, locale }: { data: OverviewData; t: Translator; locale: Locale }) {
+  // Reviewed insights (published briefs) and experimental monitoring signals are never mixed in one list:
+  // a signal is a rule firing on data that nobody has reviewed yet.
+  const reviewed = data.insights.filter((c) => c.kind === "publication");
+  const signals = data.insights.filter((c) => c.kind !== "publication");
   return (
     <>
       <section aria-labelledby="ins-h">
         <h2 id="ins-h">{t("insight.title")}</h2>
         <p className="muted small">{t("insight.intro")}</p>
-        {data.insights.length === 0 ? (
-          <p className="state state--empty">{t("insight.none")}</p>
+        <h3 id="ins-rev-h">{t("insight.reviewedTitle")}</h3>
+        <p className="muted small">{t("insight.reviewedIntro")}</p>
+        {reviewed.length === 0 ? (
+          <p className="state state--empty">
+            {t("insight.reviewedNone")} <Link href="/library">{t("insight.libraryLink")}</Link>
+          </p>
         ) : (
           <div className="insight-grid">
-            {data.insights.map((c) => (
+            {reviewed.map((c) => (
+              <Card key={`${c.kind}-${c.id}`} c={c} t={t} locale={locale} />
+            ))}
+          </div>
+        )}
+        <h3 id="ins-sig-h">{t("insight.signalsTitle")}</h3>
+        <p className="muted small">{t("insight.signalsIntro")}</p>
+        {signals.length === 0 ? (
+          <p className="state state--empty">{t("insight.signalsNone")}</p>
+        ) : (
+          <div className="insight-grid">
+            {signals.map((c) => (
               <Card key={`${c.kind}-${c.id}`} c={c} t={t} locale={locale} />
             ))}
           </div>

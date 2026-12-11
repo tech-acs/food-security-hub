@@ -2,6 +2,7 @@
 import base64
 import binascii
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select
@@ -45,7 +46,10 @@ def decode_cursor(raw: str) -> tuple[date, str]:
 def list_observations(
     iso3: str | None = None, indicator: str | None = None, commodity_id: str | None = None,
     market_id: str | None = None, price_type: str | None = None, evidence_type: str | None = None,
-    dataset_id: str | None = None, period_from: date | None = Query(None, alias="from"),
+    dataset_id: str | None = None,
+    availability: Literal["available", "missing"] | None = Query(
+        None, description="available: records holding a value (reported zeros included); missing: placeholders"),
+    period_from: date | None = Query(None, alias="from"),
     period_to: date | None = Query(None, alias="to"), page: int = Query(1, ge=1),
     page_size: int = Query(100, ge=1, le=MAX_PAGE),
     after: str | None = Query(None, description="next_cursor of the previous response: the rows after it"),
@@ -60,7 +64,7 @@ def list_observations(
     for col, val in ((Observation.iso3, iso3 and iso3.upper()), (Observation.indicator_id, indicator),
                      (Observation.commodity_id, commodity_id), (Observation.market_id, market_id),
                      (Observation.price_type, price_type), (Observation.evidence_type, evidence_type),
-                     (Observation.dataset_id, dataset_id)):
+                     (Observation.dataset_id, dataset_id), (Observation.availability, availability)):
         if val:
             q = q.where(col == val)
     if period_from:

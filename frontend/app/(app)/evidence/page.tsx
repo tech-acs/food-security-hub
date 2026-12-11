@@ -18,7 +18,7 @@ import { StatusChip, Tag } from "@/components/StatusChip";
 export const metadata: Metadata = { title: "Evidence explorer" };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
-const KEYS = ["iso3", "indicator", "commodity_id", "market_id", "price_type", "evidence_type", "dataset_id", "from", "to"] as const;
+const KEYS = ["iso3", "indicator", "commodity_id", "market_id", "price_type", "evidence_type", "dataset_id", "availability", "from", "to"] as const;
 type FilterKey = (typeof KEYS)[number];
 const PAGE_SIZE = 50;
 
@@ -31,6 +31,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
   const dateOk = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
   if (f.from && !dateOk(f.from)) f.from = "";
   if (f.to && !dateOk(f.to)) f.to = "";
+  if (f.availability && f.availability !== "available" && f.availability !== "missing") f.availability = "";
   // Paging uses keyset cursors (after/before), so deep pages are as fast as the first; `page` is only the
   // label shown, except for old bookmarked links without a cursor, which still page by offset.
   const cursorOk = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{1,200}$/.test(v);
@@ -177,6 +178,14 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
           <input id="ev-ds" type="text" name="dataset_id" defaultValue={f.dataset_id} placeholder="wfp-hdx-food-prices" />
         </div>
         <div className="field">
+          <label htmlFor="ev-av">{t("evidence.availability")}</label>
+          <select id="ev-av" name="availability" defaultValue={f.availability}>
+            <option value="">{t("evidence.availabilityAll")}</option>
+            <option value="available">{t("evidence.availabilityAvailable")}</option>
+            <option value="missing">{t("evidence.availabilityMissing")}</option>
+          </select>
+        </div>
+        <div className="field">
           <label htmlFor="ev-from">{t("common.from")}</label>
           <input id="ev-from" type="date" name="from" defaultValue={f.from} />
         </div>
@@ -202,7 +211,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
       <section aria-labelledby="ev-results">
         <h2 id="ev-results">{t("evidence.results")}</h2>
         {!obs.ok ? (
-          <ErrorState t={t} status={obs.status} message={obs.message} />
+          <ErrorState t={t} status={obs.status} message={obs.message} retryHref={`/evidence${current}`} />
         ) : obs.data.items.length === 0 ? (
           <EmptyState>{t("state.empty")}</EmptyState>
         ) : (

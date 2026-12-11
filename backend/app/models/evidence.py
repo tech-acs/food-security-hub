@@ -15,6 +15,11 @@ class Observation(Base):
         Index("ix_obs_series", "indicator_id", "iso3", "commodity_id", "market_id", "period_start"),
         # newest-first listing in the evidence explorer without sorting the whole table
         Index("ix_obs_period_start_id", text("period_start DESC"), "id"),
+        # the same listing filtered by one dataset, indicator or country (migration 0014): without these the
+        # planner walks the newest-first index past millions of newer rows from other sources
+        Index("ix_obs_dataset_period", "dataset_id", text("period_start DESC"), "id"),
+        Index("ix_obs_indicator_period", "indicator_id", text("period_start DESC"), "id"),
+        Index("ix_obs_iso3_period", "iso3", text("period_start DESC"), "id"),
     )
     id: Mapped[str] = pk()
     # provenance

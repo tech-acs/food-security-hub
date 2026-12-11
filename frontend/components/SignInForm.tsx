@@ -8,7 +8,8 @@ import type { AuthUser } from "@/lib/types";
 import { useAuth, useI18n } from "./Providers";
 
 function safeNext(v: string | null): string {
-  return v && v.startsWith("/") && !v.startsWith("//") && v !== "/" ? v : "/overview";
+  // Same-site paths only: "//host" and "/\\host" are both read by browsers as another site.
+  return v && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/\\") && v !== "/" ? v : "/overview";
 }
 
 export function SignInForm() {

@@ -21,7 +21,10 @@ export type StatusKind =
   | "severity"
   | "alert"
   | "question"
-  | "ops";
+  | "ops"
+  | "connection"
+  | "stage"
+  | "missing";
 
 // Glyph shapes differ per tone so the state never depends on colour alone.
 const GLYPH: Record<Tone, string> = {
@@ -34,7 +37,8 @@ const GLYPH: Record<Tone, string> = {
 
 const TONES: Record<StatusKind, Record<string, Tone>> = {
   availability: { available: "good", restricted: "warning", missing: "serious", not_applicable: "neutral" },
-  freshness: { current: "good", stale: "warning", expired: "serious", unknown: "neutral" },
+  // future_dated: reference period after today, basis unconfirmed; never presented as current.
+  freshness: { current: "good", stale: "warning", expired: "serious", unknown: "neutral", future_dated: "warning" },
   validation: { reviewed: "good", provisional: "warning", not_assessed: "neutral" },
   adapter: { operational: "good", "sample-verified": "warning", blocked: "critical", planned: "neutral" },
   implemented: { implemented: "good", not_implemented: "neutral" },
@@ -42,7 +46,13 @@ const TONES: Record<StatusKind, Record<string, Tone>> = {
   eligibility: { eligible: "good", ineligible: "critical" },
   check: { passed: "good", failed: "critical" },
   // Trade reporting: three distinct states (a reporting gap is not the same as data the Hub has not acquired).
-  reporting: { reported: "good", gap: "serious", not_reported_to_comtrade: "serious", not_yet_acquired_by_hub: "neutral" },
+  reporting: {
+    reported: "good",
+    gap: "serious",
+    no_record_at_retrieval: "serious",
+    not_reported_to_comtrade: "serious",
+    not_yet_acquired_by_hub: "neutral",
+  },
   // Brief workflow state (M5). Published and corrected are live releases; superseded is retired.
   brief: {
     draft: "warning",
@@ -65,6 +75,10 @@ const TONES: Record<StatusKind, Record<string, Tone>> = {
   alert: { open: "warning", escalated: "serious", dismissed: "neutral", resolved: "good", retired: "neutral" },
   question: { open: "warning", answered: "good", closed: "neutral" },
   // Operations monitoring: overall state, issue severity and source lag.
+  // Source family, summarised from named components: blocked is kept distinct from planned.
+  connection: { connected: "good", partial: "warning", "sample-verified": "warning", blocked: "critical", planned: "neutral" },
+  stage: { published: "good", eligible_result: "good", inputs_available: "warning", method_implemented: "neutral", not_implemented: "neutral" },
+  missing: { no_value_returned: "serious", failed_retrieval: "critical", not_acquired: "neutral", blocked: "critical", no_source: "neutral" },
   ops: { ok: "good", warning: "warning", critical: "critical", late: "warning", overdue: "critical", never: "serious", unknown: "neutral" },
 };
 

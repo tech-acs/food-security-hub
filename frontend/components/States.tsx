@@ -25,11 +25,14 @@ export function ErrorState({
   status,
   message,
   title,
+  retryHref,
 }: {
   t: Translator;
   status?: number | null;
   message: string;
   title?: string;
+  /** Offer a retry: reloads this URL (the failed request is not repeated automatically beyond one retry). */
+  retryHref?: string;
 }) {
   const unreachable = status === null || status === undefined;
   return (
@@ -44,6 +47,13 @@ export function ErrorState({
         </p>
         <p>{unreachable ? t("state.apiDown") : null}</p>
         <p className="state__detail">{message}</p>
+        {retryHref ? (
+          <p>
+            <a className="btn btn--secondary" href={retryHref}>
+              {t("state.retry")}
+            </a>
+          </p>
+        ) : null}
       </div>
     </div>
   );

@@ -99,10 +99,13 @@ def regional_supply_briefing(s: Session, *, rec: str, commodity: str, year: int,
         acquired = s.scalar(select(SourceRelease.id).where(
             SourceRelease.dataset_id == "comtrade-annual-bilateral", SourceRelease.scope == iso3,
             SourceRelease.status == "accepted").limit(1)) is not None
+        # The Hub only knows what the API returned at retrieval: silence may be non-reporting, a release not yet
+        # published, or zero trade left unreported, so it is never labelled as confirmed non-reporting.
         reporting_status = ("reported" if reported else
-                            "not_reported_to_comtrade" if acquired else "not_yet_acquired_by_hub")
+                            "no_record_at_retrieval" if acquired else "not_yet_acquired_by_hub")
         rows.append({"iso3": iso3, "import_reported": reported, "reporting_status": reporting_status,
-                     "imports_t": imp.value / 1000 if imp is not None and imp.value else None,
+                     # a reported zero stays 0.0 (a value), only an absent record is None
+                     "imports_t": imp.value / 1000 if imp is not None and imp.value is not None else None,
                      "import_quantity_reported": imp is not None and imp.availability == "available",
                      "dependence_run": dep.id, "dependence_status": dep.status,
                      "import_dependence_pct": (dep.outputs or {}).get("import_dependence_pct"),
@@ -119,5 +122,5 @@ def regional_supply_briefing(s: Session, *, rec: str, commodity: str, year: int,
                          "imports_t_reporting_members": round(sum(r["imports_t"] or 0 for r in reporting), 1),
                          "note": "Sum covers reporting members only, each counted once; it is not a regional total "
                                  "when any member is missing."},
-            "reporting_gaps": [r["iso3"] for r in rows if r["reporting_status"] == "not_reported_to_comtrade"],
+            "reporting_gaps": [r["iso3"] for r in rows if r["reporting_status"] == "no_record_at_retrieval"],
             "not_yet_acquired": [r["iso3"] for r in rows if r["reporting_status"] == "not_yet_acquired_by_hub"]}

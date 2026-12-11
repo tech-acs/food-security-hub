@@ -19,11 +19,14 @@ on someone outside the team; the owner and next step are given.
 | 7 | ~~Keyset pagination for deep evidence pages~~ | Done 2026-12-11: `after`/`before` cursors on the newest-first index; a page 2M rows deep went from 2.6 s to 27 ms locally |
 | 8 | ~~"Assigned to me" review queue~~ | Done 2026-12-11: a reviewer per stage (advisory), set at submit or later; queue views "Assigned to me" / "Unassigned" / "All" |
 | 9 | Notifications | Email or Teams message for review requests, new critical ops issues and overdue actions (needs an ECA mail relay) |
-| 10 | API gaps found by the UI | `attrs` on observations; totals on paginated lists; alert counts that honour filters; admin-1 names on climate units; `missing_reason` on matrix cells |
+| 10 | API gaps found by the UI | `attrs` on observations; totals on paginated lists; alert counts that honour filters; admin-1 names on climate units (`missing_category` on matrix cells: done 2026-12-11) |
 | 11 | Raster stack | GDAL/rasterio in the worker image and a raster store; then CHIRPS v3, VHI and WorldPop through the raster methods already tested |
 | 12 | CHIRPS v2 and MODIS continuity | Move rainfall to CHIRPS v3 and vegetation to VIIRS-based products before the old series end |
 | 13 | Session store | Tokens live in `sessionStorage` plus a mirror cookie; consider HTTP-only cookies with CSRF protection |
-| 14 | Map in the overview and REC pages | Reuse `AfricaMap` for alert density and REC membership |
+| 14 | ~~Map in the overview~~; REC pages | Overview coverage map done 2026-12-11 (data recency per indicator); REC membership map still to do |
+| 19 | French product text | Module texts (M1–M9) and indicator names are now French; product questions, method text and indicator definitions are still English in French mode |
+| 20 | Connect the remaining family components | HungerMap LIVE (P01), Cadre Harmonisé (P04), ERA5-Land (A02), ASPIRE (A06), DTM and UCDP (A07) show as "planned" components of partly connected families |
+| 21 | Seasonal forecasts | No forecast source connected; early-warning outlooks stay limited to observed data |
 
 ## P3: improvements
 | # | Item | Concrete task |
@@ -42,3 +45,5 @@ on someone outside the team; the owner and next step are given.
 | B4 | Reference event set for watch rules | Analysts | Agree past events per country and hazard to evaluate rules against |
 | B5 | Licence confirmations | Data owners | Confirm PIP, JME and UNHCR terms; ASIS is non-commercial |
 | B6 | WFP family registration | WFP | Confirm WFP VAM prices under family P01 and the `USD/LCU` direction assumption |
+| B7 | UNHCR current-year reference period | UNHCR | Current-year rows are dated 31 December of a year not yet ended. UNHCR's API documentation says only "at the end of the year"; the methodology page returned HTTP 403. Rows carry `period_basis_unconfirmed` and show as "dated after today" until UNHCR confirms whether they are mid-year or year-to-date figures |
+| B8 | Evidence-record 502 | Render | Reported once in the 11 Dec audit; not reproduced (record detail answered in 0.2 s). The client now retries a failed GET once; check Render logs if it recurs |

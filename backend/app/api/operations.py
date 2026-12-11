@@ -4,19 +4,21 @@ from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.adapters.base import implemented_adapters
 from app.analytics.registry import PRODUCTS
 from app.db import get_db, session_scope
 from app.models import (
-    AuditEvent, Dataset, IngestionRun, Observation, ProductRun, ProductRunInput, QuarantineItem, SourceFamily,
+    AuditEvent, Dataset, IngestionRun, ProductRun, ProductRunInput, QuarantineItem, SourceFamily,
     SourceRelease, User,
 )
 from app.models.common import Role
 from app.registry.countries import ISO3
+from app.registry.indicators import INDICATOR_SOURCES
 from app.services import login_limits
+from app.services.readiness import family_connection
 from app.security import Principal, current_principal, issue_token, require_role, verify_password
 
 router = APIRouter(prefix="/api/v1", tags=["operations"])
@@ -62,28 +64,49 @@ def me(p: Principal = Depends(current_principal), db: Session = Depends(get_db))
 # ---------------------------------------------------------------- sources
 @router.get("/sources")
 def sources(db: Session = Depends(get_db)):
+    """Families, their datasets, and each family's connection summary derived from named components.
+
+    `observations` counts accepted records with an available value (the evidence explorer's
+    `availability=available` view); `records` also counts placeholders for values the source did not return.
+    Both come from the precomputed coverage view, so this endpoint never scans the observations table.
+    """
     fams = db.scalars(select(SourceFamily).order_by(SourceFamily.id)).all()
     ds = db.scalars(select(Dataset)).all()
-    counts = dict(db.execute(select(Observation.dataset_id, func.count()).group_by(Observation.dataset_id)).all())
-    last_runs = {}
-    for r in db.scalars(select(IngestionRun).order_by(IngestionRun.started_at.desc()).limit(500)):
-        last_runs.setdefault(r.dataset_id, r)
+    counts = {r[0]: r[1:] for r in db.execute(text("""
+        SELECT dataset_id, sum(n_available), sum(n_records),
+               count(DISTINCT iso3) FILTER (WHERE n_available > 0), min(first_period), max(last_period)
+        FROM observation_coverage GROUP BY dataset_id"""))}
+    last_runs = {r.dataset_id: r for r in db.scalars(
+        select(IngestionRun).distinct(IngestionRun.dataset_id)
+        .order_by(IngestionRun.dataset_id, IngestionRun.started_at.desc()))}
     impl = set(implemented_adapters())
-    return [{
-        "id": f.id, "name": f.name, "group": f.group, "entry_url": f.entry_url, "modules": f.modules,
-        "role": f.role, "priority": f.priority,
-        "datasets": [{
-            "id": d.id, "name": d.name, "description": d.description, "adapter_status": d.adapter_status,
-            "adapter_implemented": d.id in impl, "access_mode": d.access_mode, "auth_required": d.auth_required,
-            "auth_note": d.auth_note, "license": d.license, "redistribution": d.redistribution,
-            "original_provider": d.original_provider, "distributing_platform": d.distributing_platform,
-            "docs_url": d.docs_url, "cadence": d.cadence, "blocked_reason": d.blocked_reason,
-            "next_step": d.next_step, "last_attempt_at": d.last_attempt_at, "last_success_at": d.last_success_at,
-            "observations": counts.get(d.id, 0), "verification_evidence": d.verification_evidence,
-            "last_run": ({"id": last_runs[d.id].id, "status": last_runs[d.id].status, "scope": last_runs[d.id].scope,
-                          "started_at": last_runs[d.id].started_at} if d.id in last_runs else None),
-        } for d in ds if d.family_id == f.id],
-    } for f in fams]
+    out = []
+    for f in fams:
+        items = []
+        for d in ds:
+            if d.family_id != f.id:
+                continue
+            n_avail, n_rec, n_iso, first, last = counts.get(d.id, (0, 0, 0, None, None))
+            run = last_runs.get(d.id)
+            items.append({
+                "id": d.id, "name": d.name, "description": d.description, "adapter_status": d.adapter_status,
+                "adapter_implemented": d.id in impl, "access_mode": d.access_mode, "auth_required": d.auth_required,
+                "auth_note": d.auth_note, "license": d.license, "redistribution": d.redistribution,
+                "restricted": d.restricted, "modules": d.modules,
+                "original_provider": d.original_provider, "distributing_platform": d.distributing_platform,
+                "docs_url": d.docs_url, "cadence": d.cadence, "blocked_reason": d.blocked_reason,
+                "next_step": d.next_step, "last_attempt_at": d.last_attempt_at, "last_success_at": d.last_success_at,
+                "observations": int(n_avail or 0), "records": int(n_rec or 0), "countries_with_data": int(n_iso or 0),
+                "first_period": first, "last_period": last,
+                "indicators": sorted(i for i, srcs in INDICATOR_SOURCES.items() if d.id in srcs),
+                "verification_evidence": d.verification_evidence,
+                "last_run": ({"id": run.id, "status": run.status, "scope": run.scope, "started_at": run.started_at,
+                              "finished_at": run.finished_at} if run else None),
+            })
+        out.append({"id": f.id, "name": f.name, "group": f.group, "entry_url": f.entry_url, "modules": f.modules,
+                    "role": f.role, "priority": f.priority, "datasets": items,
+                    "connection": family_connection(f.id, f.name, items)})
+    return out
 
 
 @router.get("/sources/datasets/{dataset_id}/releases")
