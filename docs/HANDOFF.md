@@ -102,7 +102,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 2. Review the first AI-assisted drafts against the claim check.
 3. Request the Comtrade subscription key and the IPC API key.
 4. Notifications for review requests and overdue actions (needs an ECA mail relay; BACKLOG P2-9).
-5. Ask UNHCR how current-year figures are dated (B7).
+5. Send the UNHCR query on how current-year figures are dated (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
 
 ## Changes on 2026-12-11 (landing page and overview)
 - **Fixed**: M4 showed 54 of 54 countries with trade data because placeholders for missing values were
