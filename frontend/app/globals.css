@@ -3066,6 +3066,16 @@ main.site__main {
 .prio__facts li + li {
   margin-top: 0.3rem;
 }
+/* Long status sentences in a fact list wrap inside the card instead of running past its edge */
+.prio__facts .chip {
+  white-space: normal;
+  max-width: 100%;
+  border-radius: 0.75rem;
+  align-items: flex-start;
+}
+.prio__facts .chip__icon {
+  margin-top: 0.08rem;
+}
 .prio__form {
   display: flex;
   flex-wrap: wrap;
