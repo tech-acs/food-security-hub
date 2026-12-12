@@ -115,3 +115,27 @@ def test_schema_change_is_quarantined(db):
     pd.read_excel(io.BytesIO(bad)).drop(columns=["phase35"]).to_excel(buf, index=False)
     r = run_ingestion("fsnwg-cadre-harmonise", "AFRICA", adapter=fixture(FsnwgCadreHarmonise, buf.getvalue(), ".xlsx"))
     assert r["status"] in ("failed", "quarantined"), r
+
+
+def test_api_ingestion_runs_in_a_child_process_and_records_a_dead_child(db, monkeypatch):
+    """The endpoint's worker starts `app.cli ingest` in a separate process; a child that dies without recording a
+    result (e.g. out of memory) leaves no run marked 'running'."""
+    import subprocess
+    from types import SimpleNamespace
+
+    from app.api import operations
+    from app.models import IngestionRun
+    calls = []
+
+    def dead_child(args, **kw):
+        calls.append(args)
+        with session_scope() as s:  # the child got as far as opening its run, then was killed
+            s.add(IngestionRun(dataset_id="fsnwg-cadre-harmonise", scope="AFRICA", trigger="api"))
+        return SimpleNamespace(returncode=-9, stderr="Killed")
+    monkeypatch.setattr(subprocess, "run", dead_child)
+    operations._run_bg("fsnwg-cadre-harmonise", ["AFRICA"], "admin-id")
+    assert calls[0][1:] == ["-m", "app.cli", "ingest", "fsnwg-cadre-harmonise", "--country", "AFRICA",
+                            "--trigger", "api", "--actor", "admin-id"]
+    with session_scope() as s:
+        (run,) = s.scalars(select(IngestionRun).where(IngestionRun.dataset_id == "fsnwg-cadre-harmonise")).all()
+        assert run.status == "failed" and "code -9" in run.error and run.finished_at is not None

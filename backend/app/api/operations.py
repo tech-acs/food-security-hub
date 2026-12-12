@@ -1,5 +1,7 @@
 """Source catalogue, ingestion jobs, quarantine queue, product runs and authentication."""
 import math
+import subprocess
+import sys
 from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
@@ -9,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.adapters.base import implemented_adapters, uses_africa_scope
 from app.analytics.registry import PRODUCTS
+from app.config import get_settings
 from app.db import get_db, session_scope
 from app.models import (
     AuditEvent, Dataset, IngestionRun, ProductRun, ProductRunInput, QuarantineItem, SourceFamily,
@@ -138,9 +141,28 @@ class IngestIn(BaseModel):
 
 
 def _run_bg(dataset_id: str, countries: list[str], actor: str):
-    from app.pipeline.runner import run_ingestion
+    """Each scope runs in its own process, one after the other, as scheduled jobs do. A large file parsed inside
+    the API process held it long enough to fail health checks and could exhaust its memory; a child process can
+    neither stall the API nor take it down."""
+    cfg = get_settings()
     for c in countries:
-        run_ingestion(dataset_id, c, trigger="api", actor_id=actor)
+        started = datetime.now(UTC)
+        try:
+            p = subprocess.run([sys.executable, "-m", "app.cli", "ingest", dataset_id, "--country", c,
+                                "--trigger", "api", "--actor", actor], capture_output=True, text=True,
+                               timeout=cfg.job_timeout_minutes * 60)
+            code, tail = p.returncode, (p.stderr or "")[-600:].strip()
+        except subprocess.TimeoutExpired:
+            code, tail = -1, f"timed out after {cfg.job_timeout_minutes} minutes"
+        # A child that died (out of memory, killed, crashed) leaves its run 'running': record what happened.
+        with session_scope() as s:
+            for r in s.scalars(select(IngestionRun).where(
+                    IngestionRun.dataset_id == dataset_id, IngestionRun.scope == c,
+                    IngestionRun.status == "running", IngestionRun.started_at >= started)):
+                r.status, r.finished_at = "failed", datetime.now(UTC)
+                r.error = f"Ingestion process exited with code {code} before recording a result. {tail}"[:2000]
+                r.next_step = ("Check the instance's memory and logs, then re-run; accepted data was not modified "
+                               "(the harmonize stage is a single transaction).")
 
 
 @router.post("/ingestion/run", status_code=202)

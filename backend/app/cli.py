@@ -33,6 +33,8 @@ def main(argv=None) -> int:
     ing = sub.add_parser("ingest")
     ing.add_argument("dataset")
     ing.add_argument("--country", action="append", required=True)
+    ing.add_argument("--trigger", default="cli", help=argparse.SUPPRESS)
+    ing.add_argument("--actor", default=None, help=argparse.SUPPRESS)
     cu = sub.add_parser("create-user")
     cu.add_argument("--email", required=True)
     cu.add_argument("--name", required=True)
@@ -107,7 +109,7 @@ def main(argv=None) -> int:
         countries = [c.upper() for c in a.country]
         for i, c in enumerate(countries):
             t0 = time.perf_counter()
-            res = run_ingestion(a.dataset, c, trigger="cli")
+            res = run_ingestion(a.dataset, c, trigger=a.trigger, actor_id=a.actor)
             res["seconds"] = round(time.perf_counter() - t0, 1)
             res["stats"] = {k: v for k, v in (res.get("stats") or {}).items() if k != "trace"}
             print(json.dumps(res, default=str), flush=True)
