@@ -9,7 +9,12 @@ observations.
 Refreshed by the ingestion job after each successful load (off the request path). CONCURRENTLY keeps
 readers unblocked during refresh.
 """
+import logging
+from datetime import UTC, datetime
+
 from sqlalchemy import text
+
+log = logging.getLogger("fsh.coverage")
 from sqlalchemy.engine import Connection
 
 VIEW = "observation_coverage"
@@ -79,3 +84,11 @@ def refresh(conn: Connection, concurrently: bool = True) -> None:
     for view in (COMMODITY_VIEW, FLAGS_VIEW):  # absent only between a code deploy and its migration
         if conn.execute(text("select to_regclass(:v)"), {"v": view}).scalar():
             conn.execute(text(f"REFRESH MATERIALIZED VIEW {mode}{view}"))
+    # A refresh marker read by the response caches' version key: a scheduled load refreshes the views after its
+    # run has finished, so a cache keyed on runs alone could keep the pre-refresh counts.
+    # In a savepoint: if the role may not comment on the view, the refresh itself still commits.
+    try:
+        with conn.begin_nested():
+            conn.execute(text(f"COMMENT ON MATERIALIZED VIEW {VIEW} IS 'refreshed {datetime.now(UTC).isoformat()}'"))
+    except Exception:  # noqa: BLE001
+        log.warning("coverage refresh marker not written", exc_info=True)

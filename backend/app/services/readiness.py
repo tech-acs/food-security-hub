@@ -120,9 +120,11 @@ _COVERAGE_CACHE: dict[tuple, tuple[str, dict]] = {}
 
 
 def data_version(db: Session) -> str:
-    """Changes whenever an ingestion run finishes, so cached coverage can never outlive the data."""
+    """Changes whenever an ingestion run finishes or the coverage views are refreshed (which a scheduled load does
+    after its run has finished), so cached coverage can never outlive the data."""
     v = db.execute(select(func.max(IngestionRun.finished_at), func.count()).select_from(IngestionRun)).one()
-    return f"{v[0]}|{v[1]}"
+    marker = db.execute(text("select obj_description(to_regclass('observation_coverage'), 'pg_class')")).scalar()
+    return f"{v[0]}|{v[1]}|{marker}"
 
 
 def coverage(db: Session, iso3_list: list[str], p: Principal) -> dict[str, dict]:

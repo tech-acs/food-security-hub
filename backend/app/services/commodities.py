@@ -24,11 +24,8 @@ _CACHE: dict[tuple, tuple[str, object]] = {}
 
 
 def _version(s: Session) -> str:
-    from sqlalchemy import func
-
-    from app.models import IngestionRun
-    v = s.execute(select(func.max(IngestionRun.finished_at), func.count()).select_from(IngestionRun)).one()
-    return f"{v[0]}|{v[1]}"
+    from app.services.readiness import data_version
+    return data_version(s)  # runs finished and coverage views refreshed
 
 
 def _cached(s: Session, key: tuple, build):

@@ -128,3 +128,14 @@ def test_wage_series_gives_wage_terms_of_trade_not_household_affordability(db):
         assert wage_only["inputs_missing_everywhere"] == ["household_resource"]
         plain = next(r for r in R.product_readiness(s, cov, "M3") if r["id"] == "price_change")
         assert plain["input_alternatives"] == [] and plain["input_basis_by_country"] is None
+
+
+def test_cache_key_changes_when_coverage_is_refreshed_after_the_run(db):
+    """A scheduled load refreshes the coverage views after its run finished: the key must change then too."""
+    from app.services import coverage as cov
+    with session_scope() as s:
+        before = R.data_version(s)
+    with db.begin() as conn:
+        cov.refresh(conn, concurrently=False)
+    with session_scope() as s:
+        assert R.data_version(s) != before
