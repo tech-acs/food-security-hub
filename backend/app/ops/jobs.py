@@ -1,7 +1,8 @@
 """Operational jobs: what runs, how often, and the code each one executes.
 
 Jobs
-- refresh:<dataset>  re-acquire every scope that has loaded before (idempotent: unchanged files are `no_change`)
+- refresh:<dataset>  re-acquire every scope that has loaded before (idempotent: unchanged files are `no_change`);
+                     a verified single-file source (scope AFRICA) that has never loaded gets its first load here
 - watch              evaluate the active watch rules country by country (small transactions)
 - metrics            storage and size snapshot, kept as job history so growth can be tracked
 - backup             pg_dump + object-store archive with a manifest (see app.ops.backup)
@@ -52,12 +53,15 @@ def refresh_interval(expected_cadence_days: int | None) -> timedelta:
 
 
 def job_definitions(s) -> list[JobDef]:
-    from app.adapters.base import implemented_adapters
+    from app.adapters.base import implemented_adapters, uses_africa_scope
     cfg = get_settings()
     adapters = set(implemented_adapters())
     defs = []
-    for d in s.scalars(select(Dataset).where(Dataset.adapter_status == "operational").order_by(Dataset.id)):
-        if d.id in adapters:
+    # Operational sources, plus verified single-file sources (scope AFRICA): their first load needs no choice of
+    # countries, so the scheduler can run it in a child process instead of someone running it by hand.
+    for d in s.scalars(select(Dataset).where(Dataset.adapter_status.in_(("operational", "sample-verified")))
+                       .order_by(Dataset.id)):
+        if d.id in adapters and (d.adapter_status == "operational" or uses_africa_scope(d.id)):
             defs.append(JobDef(f"refresh:{d.id}", "refresh", refresh_interval(d.expected_cadence_days),
                                f"Re-acquire {d.name} for every scope loaded before", d.id))
 
@@ -114,6 +118,10 @@ def _refresh(job: JobDef, record: dict) -> str:
     with session_scope() as s:
         scopes = sorted(s.scalars(select(IngestionRun.scope).where(
             IngestionRun.dataset_id == job.dataset_id, IngestionRun.status.in_(OK_RUN_STATUSES)).distinct()))
+    if not scopes:
+        from app.adapters.base import uses_africa_scope
+        if uses_africa_scope(job.dataset_id):
+            scopes, record["first_load"] = ["AFRICA"], True
     record["scopes"] = len(scopes)
     if not scopes:
         record["note"] = "No scope has loaded before; run a first ingestion from the CLI."

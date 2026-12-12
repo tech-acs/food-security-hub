@@ -238,3 +238,23 @@ def test_scratch_drop_waits_for_a_session_it_may_not_terminate(monkeypatch):
 
     monkeypatch.setattr(backup, "_admin_conn", lambda: Conn(busy=99))
     assert backup._drop_scratch("x_restore_test", attempts=3) is False
+
+
+def test_verified_single_file_source_gets_its_first_load_from_the_scheduler(client, monkeypatch, backup_dir):
+    from tests.test_cadre_harmonise import FsnwgCadreHarmonise, base_rows, fixture, workbook
+    ch = "fsnwg-cadre-harmonise"
+    with session_scope() as s:
+        assert s.get(Dataset, ch).adapter_status == "sample-verified"
+        names = [d.name for d in jobs.job_definitions(s)]
+        assert f"refresh:{ch}" in names  # never loaded, but one file covers every country: schedulable
+        assert "refresh:ipc-api-population" not in names  # blocked sources are not
+        assert jobs.next_due(s, jobs.get_definition(s, f"refresh:{ch}")) <= datetime.now(UTC)  # due now
+    import app.pipeline.runner as runner
+    monkeypatch.setattr(runner, "get_adapter",
+                        lambda _ds: fixture(FsnwgCadreHarmonise, workbook(base_rows()), ".xlsx"))
+    res = jobs.run_job(f"refresh:{ch}", trigger="schedule")
+    assert res["status"] == "succeeded"
+    with session_scope() as s:
+        jr = s.get(JobRun, res["job_run_id"])
+        assert jr.detail["first_load"] is True and jr.detail["runs"] == {"succeeded": 1}
+        assert s.get(Dataset, ch).adapter_status == "operational"
