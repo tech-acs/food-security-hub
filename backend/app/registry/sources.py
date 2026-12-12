@@ -169,6 +169,47 @@ DATASETS: list[dict] = [
         next_step="Run `python -m app.cli ingest wb-pip-poverty --country AFRICA`; confirm the PIP licence.",
     ),
     dict(
+        id="wb-aspire", family_id="A06",
+        name="World Bank ASPIRE social protection coverage and adequacy",
+        description="Share of the population (and of the poorest quintile) in households receiving social protection "
+                    "or social assistance, and benefits as a share of beneficiary households' welfare, per survey "
+                    "year. Structural benchmarks from household surveys, not current programme records.",
+        original_provider="National household surveys analysed by the World Bank (ASPIRE)",
+        distributing_platform="World Bank Indicators API (source 29)",
+        docs_url="https://www.worldbank.org/en/data/datatopics/aspire", modules=["M3", "M6", "M9"],
+        access_mode="automated_api", auth_required=False,
+        license="World Bank terms of use (CC BY 4.0 expected; not verified)", redistribution="unknown",
+        cadence="irregular (one point per household survey)", expected_cadence_days=400,
+        adapter_status="sample-verified",
+        verification_evidence="2026-12-12: API source 29 answered without a key; 541 values for the five indicators, "
+                              "2000-2022, last updated 2025-08-25.",
+        next_step="Run `python -m app.cli ingest wb-aspire --country AFRICA`; confirm the licence.",
+    ),
+    dict(
+        id="ilostat-wages", family_id="A08",
+        name="ILOSTAT monthly minimum wage and average monthly earnings of employees",
+        description="Statutory monthly minimum wage and average monthly earnings of employees (both sexes), nominal "
+                    "local currency, per country and year. Per-worker figures, not household income.",
+        original_provider="National labour legislation and national statistical offices (compiled by the ILO)",
+        distributing_platform="ILOSTAT SDMX API", docs_url="https://ilostat.ilo.org/topics/wages/",
+        modules=["M3", "M6"], access_mode="automated_api", auth_required=False,
+        license="ILO terms of use (CC BY 4.0 expected; not verified)", redistribution="unknown",
+        cadence="annual", expected_cadence_days=400, adapter_status="sample-verified",
+        verification_evidence="2026-12-12: sdmx.ilo.org answered without a key; minimum wage for 47 countries (46 "
+                              "since 2018) and average earnings for 46 (38 since 2018).",
+        next_step="Run `python -m app.cli ingest ilostat-wages --country AFRICA`; confirm the ILO licence.",
+    ),
+    dict(
+        id="a08-planned", family_id="A08",
+        name="National statistics and ministry systems (agreements pending)",
+        original_provider="National statistical offices and ministries",
+        distributing_platform="National statistics and ministry systems", modules=["M1", "M2", "M3", "M4", "M5",
+                                                                                 "M6", "M9"],
+        access_mode="not_yet_determined", adapter_status="planned",
+        next_step="Agree national baskets, CPI, household resource series and programme records with each country "
+                  "(B3).",
+    ),
+    dict(
         id="unicef-jme-nutrition", family_id="A04", name="UNICEF/WHO/World Bank Joint Malnutrition Estimates (SDMX)",
         description="Under-five stunting, wasting and overweight: survey estimates with confidence bounds and survey "
                     "names, plus JME modelled stunting and overweight series.",

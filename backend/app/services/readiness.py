@@ -58,10 +58,15 @@ FAMILY_COMPONENTS: dict[str, list[tuple[str, str, str, list[str]]]] = {
             ("worldpop", "WorldPop gridded population", "Population maillée WorldPop", [])],
     "A06": [("pip", "World Bank PIP poverty and inequality", "Pauvreté et inégalités PIP (Banque mondiale)",
              ["wb-pip-poverty"]),
-            ("aspire", "World Bank ASPIRE social protection", "Protection sociale ASPIRE (Banque mondiale)", [])],
+            ("aspire", "World Bank ASPIRE social protection", "Protection sociale ASPIRE (Banque mondiale)",
+             ["wb-aspire"])],
     "A07": [("unhcr", "UNHCR population statistics", "Statistiques de population du HCR", ["unhcr-population"]),
             ("dtm", "IOM Displacement Tracking Matrix", "Matrice de suivi des déplacements de l'OIM", []),
             ("ucdp", "UCDP conflict events", "Événements de conflit UCDP", [])],
+    "A08": [("ilostat", "ILOSTAT minimum wages and average earnings", "Salaires minimums et gains moyens ILOSTAT",
+             ["ilostat-wages"]),
+            ("national", "National CPI, household resources and programme records (country agreements)",
+             "Prix à la consommation nationaux, ressources des ménages et registres de programmes (accords nationaux)", ["a08-planned"])],
 }
 
 

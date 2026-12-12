@@ -50,6 +50,44 @@ INDICATORS: list[dict] = [
     dict(id="gini_index", name="Gini index", module_id="M6", evidence_type="survey_estimate",
          definition="Inequality of the survey welfare distribution, 0-100.",
          standard_unit="Gini index (0-100)", expected_cadence_days=365, stale_after_days=1825, expire_after_days=3650),
+    dict(id="minimum_wage_monthly", name="Statutory monthly minimum wage", module_id="M3",
+         evidence_type="official_statistic",
+         definition="Monthly minimum wage set by law or regulation, nominal local currency (ILOSTAT). The type of "
+                    "minimum (single national, SMIG, occupational or sectoral) is kept; a per-worker legal floor, "
+                    "not household income and not what informal or agricultural workers earn.",
+         standard_unit="currency/month", expected_cadence_days=365, stale_after_days=1095, expire_after_days=3650),
+    dict(id="earnings_monthly_mean", name="Average monthly earnings of employees", module_id="M3",
+         evidence_type="survey_estimate",
+         definition="Mean monthly earnings of wage employees, both sexes, nominal local currency (ILOSTAT, mostly "
+                    "from labour force surveys). Excludes the self-employed; per worker, not household income.",
+         standard_unit="currency/month", expected_cadence_days=365, stale_after_days=1095, expire_after_days=3650),
+    dict(id="social_protection_coverage", name="Social protection coverage", module_id="M6",
+         evidence_type="survey_estimate",
+         definition="Share of the population living in households that receive any social protection or labour "
+                    "programme, in the survey year (ASPIRE).",
+         standard_unit="% of population", expected_cadence_days=1095, stale_after_days=1825, expire_after_days=3650),
+    dict(id="social_assistance_coverage", name="Social assistance coverage", module_id="M6",
+         evidence_type="survey_estimate",
+         definition="Share of the population living in households that receive social assistance (safety nets), in "
+                    "the survey year (ASPIRE).",
+         standard_unit="% of population", expected_cadence_days=1095, stale_after_days=1825, expire_after_days=3650),
+    dict(id="social_assistance_coverage_q1", name="Social assistance coverage, poorest quintile", module_id="M6",
+         evidence_type="survey_estimate",
+         definition="Share of the poorest fifth of the population (post-transfer welfare) living in households that "
+                    "receive social assistance, in the survey year (ASPIRE).",
+         standard_unit="% of population", expected_cadence_days=1095, stale_after_days=1825, expire_after_days=3650),
+    dict(id="social_protection_adequacy", name="Social protection adequacy", module_id="M6",
+         evidence_type="survey_estimate",
+         definition="Social protection and labour benefits as a share of the total welfare of beneficiary households, "
+                    "in the survey year (ASPIRE).",
+         standard_unit="% of beneficiary welfare", expected_cadence_days=1095, stale_after_days=1825,
+         expire_after_days=3650),
+    dict(id="social_assistance_adequacy", name="Social assistance adequacy", module_id="M6",
+         evidence_type="survey_estimate",
+         definition="Social assistance benefits as a share of the total welfare of beneficiary households, in the "
+                    "survey year (ASPIRE).",
+         standard_unit="% of beneficiary welfare", expected_cadence_days=1095, stale_after_days=1825,
+         expire_after_days=3650),
     dict(id="stunting_prevalence", name="Stunting prevalence, under 5 (survey)", module_id="M1",
          evidence_type="survey_estimate",
          definition="Height-for-age below -2 SD of the WHO standard, children 0-59 months; survey estimate with its "
@@ -146,4 +184,11 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "household_resource": ["a08-planned", "wb-pip-poverty"],
     "acute_fi_population_analysed": ["fsnwg-cadre-harmonise", "ipc-api-population"],
     "acute_fi_phase3plus": ["fsnwg-cadre-harmonise", "ipc-api-population"],
+    "minimum_wage_monthly": ["ilostat-wages"],
+    "earnings_monthly_mean": ["ilostat-wages"],
+    "social_protection_coverage": ["wb-aspire"],
+    "social_assistance_coverage": ["wb-aspire"],
+    "social_assistance_coverage_q1": ["wb-aspire"],
+    "social_protection_adequacy": ["wb-aspire"],
+    "social_assistance_adequacy": ["wb-aspire"],
 }

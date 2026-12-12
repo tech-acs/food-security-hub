@@ -186,3 +186,102 @@ class PipPoverty:
                     upstream_key=f"pip:{r['iso3']}:{r['year']}:{r['level']}", availability="available",
                     missing_reason=None))
         return out
+
+
+# ASPIRE indicator code -> (Hub indicator, description of the population the share is of)
+ASPIRE_INDICATORS = {
+    "per_allsp.cov_pop_tot": ("social_protection_coverage", "% of population in households receiving any social "
+                              "protection or labour programme"),
+    "per_sa_allsa.cov_pop_tot": ("social_assistance_coverage", "% of population in households receiving social "
+                                 "assistance (safety nets)"),
+    "per_sa_allsa.cov_q1_tot": ("social_assistance_coverage_q1", "% of the poorest quintile in households receiving "
+                                "social assistance"),
+    "per_allsp.adq_pop_tot": ("social_protection_adequacy", "benefits as % of the total welfare of beneficiary "
+                              "households"),
+    "per_sa_allsa.adq_pop_tot": ("social_assistance_adequacy", "social assistance benefits as % of the total welfare "
+                                 "of beneficiary households"),
+}
+ASPIRE_URL = "https://api.worldbank.org/v2/country/{codes}/indicator/{code}"
+
+
+@register
+class AspireSocialProtection:
+    """World Bank ASPIRE performance indicators (World Bank API source 29), computed by the World Bank from national
+    household surveys. Values exist only for survey years; years without a survey are not stored. Quintiles are of
+    post-transfer welfare. These are structural benchmarks from a survey year, not current programme records."""
+    dataset_id = "wb-aspire"
+    scope_kind = "AFRICA"
+    method_version = "wb-aspire/1.0.0"
+
+    def acquire(self, scope: str) -> Acquired:
+        _require_africa(scope)
+        parts, updated = [], None
+        for code in ASPIRE_INDICATORS:
+            url = ASPIRE_URL.format(codes=";".join(AFRICA), code=code)
+            got = fetch(url, params={"source": "29", "format": "json", "per_page": "5000",
+                                     "date": f"{FIRST_YEAR}:{date.today().year}"}, use_cache=False)
+            parts.append({"code": code, "url": url, "json": got.content.decode("utf-8-sig")})
+            try:
+                updated = updated or json.loads(got.content)[0].get("lastupdated")
+            except Exception:  # noqa: BLE001 - parse() reports the structural problem
+                pass
+        return Acquired(content=json.dumps(parts, sort_keys=True).encode(),
+                        source_url="https://api.worldbank.org/v2/sources/29", content_type="application/json",
+                        release_label=f"ASPIRE (World Bank API source 29), last updated {updated}",
+                        provider_modified_at=datetime.fromisoformat(updated) if updated else None,
+                        license="World Bank terms of use (CC BY 4.0 expected; not verified)",
+                        provider_metadata={"dataset_page": "https://www.worldbank.org/en/data/datatopics/aspire",
+                                           "dataset_source": "World Bank ASPIRE (national household surveys)",
+                                           "lastupdated": updated, "requests": [p["url"] for p in parts]},
+                        suffix=".json")
+
+    def parse(self, content: bytes, scope: str) -> ParseResult:
+        try:
+            parts = json.loads(content)
+        except Exception as e:  # noqa: BLE001
+            return ParseResult([], [], structural_error=f"ASPIRE bundle unreadable: {e}")
+        rows, issues, total = [], [], 0
+        for p in parts:
+            if p.get("code") not in ASPIRE_INDICATORS:
+                return ParseResult([], [], structural_error=f"Unexpected ASPIRE indicator {p.get('code')!r}")
+            try:
+                meta, data = json.loads(p["json"])
+            except Exception as e:  # noqa: BLE001
+                return ParseResult([], [], structural_error=f"{p['code']}: unexpected API response: {e}")
+            if meta.get("pages", 1) > 1:
+                return ParseResult([], [], structural_error=f"{p['code']}: paginated beyond one page; raise per_page")
+            total += len(data or [])
+            for d in data or []:
+                iso3 = d.get("countryiso3code") or (d.get("country") or {}).get("id")
+                if iso3 not in AFRICA or d.get("value") is None:
+                    continue
+                ref = f"{p['code']} {iso3} {d.get('date')}"
+                try:
+                    year, value = int(d["date"]), float(d["value"])
+                except (TypeError, ValueError):
+                    issues.append(Issue("error", "invalid_value", f"year '{d.get('date')}', value '{d.get('value')}'", ref))
+                    continue
+                if not 0 <= value <= 100.0001:
+                    issues.append(Issue("error", "out_of_range", f"{value} outside 0-100", ref))
+                    continue
+                rows.append({"code": p["code"], "iso3": iso3, "year": year, "value": value})
+        return ParseResult(rows, issues, total_rows=total)
+
+    def harmonize(self, s: Session, rows: list[dict], scope: str, release, run) -> list[dict]:
+        out = []
+        for r in rows:
+            indicator, meaning = ASPIRE_INDICATORS[r["code"]]
+            out.append(dict(
+                record_key=_key(self.dataset_id, r["code"], r["iso3"], r["year"]),
+                source_record_id=f"ASPIRE/{r['code']}/{r['iso3']}/{r['year']}",
+                original_provider="National household surveys analysed by the World Bank (ASPIRE)",
+                upstream_key=f"aspire:{r['iso3']}:{r['year']}", indicator_id=indicator,
+                evidence_type="survey_estimate", iso3=r["iso3"], geography_level="country",
+                geography_label=r["iso3"], original_value=r["value"], original_unit="%", value=round(r["value"], 4),
+                unit="% of beneficiary welfare" if ".adq_" in r["code"] else "% of population",
+                transformation="identity", period_start=date(r["year"], 1, 1),
+                period_end=date(r["year"], 12, 31), availability="available", missing_reason=None,
+                validation_status="provisional", quality_flags=[], method_version=self.method_version,
+                attrs={"aspire_indicator": r["code"], "meaning": meaning, "survey_year": r["year"],
+                       "welfare_quintiles": "post-transfer welfare"}))
+        return out

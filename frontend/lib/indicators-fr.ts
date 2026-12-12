@@ -29,6 +29,13 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   agricultural_stress_index: "Indice de stress agricole (ASI)",
   acute_fi_population_analysed: "Population analysée (Cadre Harmonisé / IPC)",
   acute_fi_phase3plus: "Population en phase 3 ou plus (Cadre Harmonisé / IPC)",
+  minimum_wage_monthly: "Salaire minimum mensuel légal",
+  earnings_monthly_mean: "Gains mensuels moyens des salariés",
+  social_protection_coverage: "Couverture de la protection sociale",
+  social_assistance_coverage: "Couverture de l'assistance sociale",
+  social_assistance_coverage_q1: "Couverture de l'assistance sociale, quintile le plus pauvre",
+  social_protection_adequacy: "Adéquation de la protection sociale",
+  social_assistance_adequacy: "Adéquation de l'assistance sociale",
 };
 
 export function indicatorName(locale: "en" | "fr", id: string, english: string): string {
@@ -83,6 +90,20 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
     "Population des zones couvertes par une analyse de l'insécurité alimentaire aiguë du Cadre Harmonisé ou de l'IPC, situation courante ou projetée, pour une période de référence. Somme sur les zones analysées, et non population nationale.",
   acute_fi_phase3plus:
     "Personnes classées en phase 3 (Crise) à phase 5 (Catastrophe/Famine) d'insécurité alimentaire aiguë dans les zones analysées, situation courante ou projetée, pour une période de référence. À lire avec la population analysée ; les projections sont indiquées comme telles.",
+  minimum_wage_monthly:
+    "Salaire minimum mensuel fixé par la loi ou la réglementation, en monnaie locale courante (ILOSTAT). Le type de minimum (national unique, SMIG, par profession ou par secteur) est conservé ; plancher légal par travailleur, ni revenu des ménages ni gain effectif des travailleurs informels ou agricoles.",
+  earnings_monthly_mean:
+    "Gains mensuels moyens des salariés, deux sexes, en monnaie locale courante (ILOSTAT, surtout enquêtes sur la population active). Exclut les indépendants ; par travailleur, pas le revenu des ménages.",
+  social_protection_coverage:
+    "Part de la population vivant dans un ménage bénéficiaire d'un programme de protection sociale ou du marché du travail, l'année de l'enquête (ASPIRE).",
+  social_assistance_coverage:
+    "Part de la population vivant dans un ménage bénéficiaire de l'assistance sociale (filets sociaux), l'année de l'enquête (ASPIRE).",
+  social_assistance_coverage_q1:
+    "Part du cinquième le plus pauvre de la population (bien-être après transferts) vivant dans un ménage bénéficiaire de l'assistance sociale, l'année de l'enquête (ASPIRE).",
+  social_protection_adequacy:
+    "Prestations de protection sociale et du marché du travail en part du bien-être total des ménages bénéficiaires, l'année de l'enquête (ASPIRE).",
+  social_assistance_adequacy:
+    "Prestations d'assistance sociale en part du bien-être total des ménages bénéficiaires, l'année de l'enquête (ASPIRE).",
 };
 
 export function indicatorDefinition(locale: "en" | "fr", id: string, english: string): string {
