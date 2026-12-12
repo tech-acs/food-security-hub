@@ -24,7 +24,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from statistics import median
 
-import pandas as pd
+from openpyxl import load_workbook
 from sqlalchemy.orm import Session
 
 from app.adapters.base import Acquired, Issue, ParseResult, register
@@ -59,7 +59,7 @@ def reference_period(label: str, year: int) -> tuple[date, date]:
 
 
 def _num(v) -> float | None:
-    if v is None or (isinstance(v, float) and pd.isna(v)) or (isinstance(v, str) and not v.strip()):
+    if v is None or (isinstance(v, float) and v != v) or (isinstance(v, str) and not v.strip()):
         return None
     return float(v)
 
@@ -91,16 +91,31 @@ class FsnwgCadreHarmonise:
                         suffix=".xlsx")
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
+        # Streamed row by row (openpyxl read-only) and reduced to the fields the totals need: a DataFrame of the
+        # whole 61-column sheet needs several hundred MB, more than the API instance has to spare.
         try:
-            df = pd.read_excel(io.BytesIO(content), sheet_name=0)
+            wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+            it = wb.worksheets[0].iter_rows(values_only=True)
+            header = [str(h).strip() if h is not None else "" for h in next(it)]
         except Exception as e:  # noqa: BLE001
             return ParseResult([], [], structural_error=f"XLSX unreadable: {e}")
-        missing = [c for c in REQUIRED if c not in df.columns]
+        missing = [c for c in REQUIRED if c not in header]
         if missing:
-            return ParseResult([], [], structural_error=f"Schema change: missing {missing}", total_rows=len(df))
-        rows, issues = [], []
+            wb.close()
+            return ParseResult([], [], structural_error=f"Schema change: missing {missing}")
+        col = {c: header.index(c) for c in REQUIRED}
+        rows, issues, total = [], [], 0
         outside, phase35_fixed, phase_sum_off = set(), 0, 0
-        for i, r in enumerate(df.to_dict("records"), start=2):
+        shared: dict = {}  # one object per distinct label or period, so 40,000 rows do not each hold copies
+
+        def one(v):
+            return shared.setdefault(v, v)
+
+        for i, values in enumerate(it, start=2):
+            if not any(v is not None for v in values):
+                continue
+            total += 1
+            r = {c: values[j] if j < len(values) else None for c, j in col.items()}
             iso3 = str(r["adm0_pcod3"] or "").strip().upper()
             if iso3 not in ISO3:
                 outside.add(iso3)
@@ -111,37 +126,34 @@ class FsnwgCadreHarmonise:
                 continue
             try:
                 ex_year, ex_code = int(r["exercise_year"]), int(r["exercise_code"])
-                ref_year, ref_code = int(r["reference_year"]), int(r["reference_code"])
+                ref_year = int(r["reference_year"])
                 start, end = reference_period(r["reference_label"], ref_year)
                 pop = _num(r["population"])
-                phases = {p: _num(r[p]) for p in PHASES}
+                phases = [_num(r[p]) for p in PHASES]
                 p35 = _num(r["phase35"])
                 pclass = _num(r["phase_class"])
             except (TypeError, ValueError, KeyError) as e:
                 issues.append(Issue("error", "invalid_value", f"{type(e).__name__}: {e}", f"line {i}"))
                 continue
-            if any(v is not None and v < 0 for v in [pop, p35, *phases.values()]):
+            if any(v is not None and v < 0 for v in [pop, p35, *phases]):
                 issues.append(Issue("error", "negative_value", "negative population", f"line {i}"))
                 continue
-            parts = [phases["phase3"], phases["phase4"], phases["phase5"]]
+            parts = phases[2:]
             if all(v is not None for v in parts) and (p35 is None or abs(p35 - sum(parts)) > 1):
                 phase35_fixed += p35 is not None
                 p35 = sum(parts)
-            if pop is not None and all(v is not None for v in phases.values()) \
-                    and abs(sum(phases.values()) - pop) > max(1.0, 0.01 * pop):
+            if pop is not None and all(v is not None for v in phases) and abs(sum(phases) - pop) > max(1.0, 0.01 * pop):
                 phase_sum_off += 1
-            level = next((lv for lv, c in (("admin3", "adm3_name"), ("admin2", "adm2_5_name"), ("admin2", "adm2_name"),
-                                           ("admin1", "adm1_5_name"), ("admin1", "adm1_name")) if _present(r[c])),
-                         "country")
-            rows.append({"iso3": iso3, "situation": situation, "ex_year": ex_year, "ex_code": ex_code,
-                         "ex_label": str(r["exercise_label"]).strip(), "ref_year": ref_year, "ref_code": ref_code,
-                         "ref_label": str(r["reference_label"]).strip(), "start": start, "end": end,
-                         "population": pop, "phase35": p35, "phase_class": pclass, **phases,
-                         "use": str(r["usethisperiod"] or "").strip().upper(), "level": level,
+            adm1 = str(r["adm1_name"]).strip() if _present(r["adm1_name"]) else None
+            rows.append({"iso3": one(iso3), "situation": one(situation), "ex_year": ex_year, "ex_code": ex_code,
+                         "ex_label": one(str(r["exercise_label"]).strip()), "ref_year": ref_year,
+                         "ref_label": one(str(r["reference_label"]).strip()), "start": one(start), "end": one(end),
+                         "population": pop, "phase35": p35, "phase_class": pclass, "phases": phases,
                          # a whole-region row: admin 1 named and nothing below it
-                         "whole_adm1": _present(r["adm1_name"]) and not any(
+                         "whole_adm1": adm1 is not None and not any(
                              _present(r[c]) for c in ("adm1_5_name", "adm2_name", "adm2_5_name", "adm3_name")),
-                         "adm1": str(r["adm1_name"]).strip() if _present(r["adm1_name"]) else None})
+                         "adm1": one(adm1)})
+        wb.close()
         if outside:
             issues.append(Issue("warning", "outside_scope", f"rows for {sorted(outside)} skipped (not ECA members "
                                                             "or no country code)", None))
@@ -153,7 +165,7 @@ class FsnwgCadreHarmonise:
             issues.append(Issue("warning", "phase_sum_differs",
                                 f"{phase_sum_off} rows: phases 1-5 do not add up to the population (kept as published)",
                                 None))
-        return ParseResult(rows, issues, total_rows=len(df))
+        return ParseResult(rows, issues, total_rows=total)
 
     def harmonize(self, s: Session, rows: list[dict], scope: str, release, run) -> list[dict]:
         # One analysis per country x situation x reference period: the most recent cycle that analysed it. The
@@ -173,7 +185,7 @@ class FsnwgCadreHarmonise:
             first = rs[0]
             n_missing = sum(r["population"] is None for r in rs)
             pop = sum(r["population"] or 0 for r in rs)
-            phases = {p: sum(r[p] or 0 for r in rs) for p in PHASES}
+            phases = {p: sum(r["phases"][k] or 0 for r in rs) for k, p in enumerate(PHASES)}
             p35 = sum(r["phase35"] or 0 for r in rs)
             areas_by_phase = defaultdict(int)
             for r in rs:
@@ -236,4 +248,4 @@ class FsnwgCadreHarmonise:
 
 
 def _present(v) -> bool:
-    return v is not None and not (isinstance(v, float) and pd.isna(v)) and str(v).strip() != ""
+    return v is not None and not (isinstance(v, float) and v != v) and str(v).strip() != ""
