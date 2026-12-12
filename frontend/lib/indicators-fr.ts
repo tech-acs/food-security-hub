@@ -27,6 +27,8 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   rainfall_1m_anomaly_pct: "Anomalie pluviométrique sur 1 mois (%)",
   rainfall_3m_anomaly_pct: "Anomalie pluviométrique sur 3 mois (%)",
   agricultural_stress_index: "Indice de stress agricole (ASI)",
+  acute_fi_population_analysed: "Population analysée (Cadre Harmonisé / IPC)",
+  acute_fi_phase3plus: "Population en phase 3 ou plus (Cadre Harmonisé / IPC)",
 };
 
 export function indicatorName(locale: "en" | "fr", id: string, english: string): string {
@@ -77,6 +79,10 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
     "Pluies des 3 mois se terminant à la décade, en % de la moyenne 1989–2018 (100 = normale).",
   agricultural_stress_index:
     "Part (%) des terres cultivées de l'unité administrative dont l'indice de santé de la végétation (VHI) moyen est inférieur à 35 sur la saison en cours (FAO ASIS). Stress environnemental uniquement : ni perte de récolte, ni rendement, ni phase d'insécurité alimentaire.",
+  acute_fi_population_analysed:
+    "Population des zones couvertes par une analyse de l'insécurité alimentaire aiguë du Cadre Harmonisé ou de l'IPC, situation courante ou projetée, pour une période de référence. Somme sur les zones analysées, et non population nationale.",
+  acute_fi_phase3plus:
+    "Personnes classées en phase 3 (Crise) à phase 5 (Catastrophe/Famine) d'insécurité alimentaire aiguë dans les zones analysées, situation courante ou projetée, pour une période de référence. À lire avec la population analysée ; les projections sont indiquées comme telles.",
 };
 
 export function indicatorDefinition(locale: "en" | "fr", id: string, english: string): string {

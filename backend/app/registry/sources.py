@@ -126,7 +126,24 @@ DATASETS: list[dict] = [
         distributing_platform="IPC API", docs_url="https://www.ipcinfo.org/ipc-country-analysis/api/",
         modules=["M1", "M7"], access_mode="automated_api", auth_required=True,
         adapter_status="blocked", blocked_reason="API returned HTTP 401 without a key (tested 2026-12-09).",
-        next_step="Request an IPC API key (FSH_IPC_API_KEY). Cadre Harmonisé results need a separate source.",
+        next_step="Request an IPC API key (FSH_IPC_API_KEY). Cadre Harmonisé results come from fsnwg-cadre-harmonise.",
+    ),
+    dict(
+        id="fsnwg-cadre-harmonise", family_id="P04",
+        name="Cadre Harmonisé results, West and Central Africa (FSNWG consolidated file)",
+        description="Population analysed and population in Phase 3 or above (Cadre Harmonisé; IPC for the Central "
+                    "African Republic), current and projected, per country and reference period since 2014. "
+                    "Totals are computed by the Hub over the areas analysed in the latest cycle for each period.",
+        original_provider="National Cadre Harmonisé analysis cells with CILSS; CAR IPC Technical Working Group",
+        distributing_platform="HDX (FSNWG West and Central Africa)",
+        docs_url="https://data.humdata.org/dataset/cadre-harmonise", modules=["M1", "M7"],
+        access_mode="automated_api", auth_required=False, license="CC BY", redistribution="attribution",
+        cadence="two analysis cycles a year (March and November), posted with a lag", expected_cadence_days=180,
+        adapter_status="sample-verified",
+        verification_evidence="2026-12-12: HDX package_show and the XLSX download answered without a key; 41,357 "
+                              "rows, 19 countries, 2014 to the Jan-May 2026 cycle.",
+        next_step="Run `python -m app.cli ingest fsnwg-cadre-harmonise --country AFRICA` (or POST /ingestion/run "
+                  "with countries ['AFRICA']).",
     ),
     dict(
         id="wb-wdi-population", family_id="A05", name="World Bank WDI total population (SP.POP.TOTL, UN WPP-based)",

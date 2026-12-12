@@ -34,6 +34,7 @@ def _key(*p) -> str:
 @register
 class FaostatQcl:
     dataset_id = "faostat-bulk-qcl"
+    scope_kind = "AFRICA"
     method_version = "faostat-qcl/1.0.0"
     row_error_ratio = 0.05
 

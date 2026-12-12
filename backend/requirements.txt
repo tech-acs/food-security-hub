@@ -8,6 +8,7 @@ httpx
 pydantic-settings
 pyjwt
 pandas
+openpyxl>=3.1.5  # reads XLSX releases (FSNWG Cadre Harmonisé)
 pyarrow
 python-docx
 fpdf2

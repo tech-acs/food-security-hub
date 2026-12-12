@@ -25,7 +25,7 @@ on someone outside the team; the owner and next step are given.
 | 13 | Session store | Tokens live in `sessionStorage` plus a mirror cookie; consider HTTP-only cookies with CSRF protection |
 | 14 | ~~Map in the overview~~; REC pages | Overview coverage map done 2026-12-11 (data recency per indicator); REC membership map still to do |
 | 19 | ~~French product text~~ | Done 2026-12-11: product questions, methods, units and failure behaviour, indicator definitions, the commodity-screen method and the rainfall method are French in French mode (`frontend/lib/products-fr.ts`, `lib/indicators-fr.ts`). Stored run records keep the method text they were run with. Keep these files in step with `backend/app/analytics/registry.py` and `backend/app/registry/indicators.py` |
-| 20 | Connect the remaining family components | HungerMap LIVE (P01), Cadre Harmonisé (P04), ERA5-Land (A02), ASPIRE (A06), DTM and UCDP (A07) show as "planned" components of partly connected families |
+| 20 | Connect the remaining family components | Cadre Harmonisé (P04): adapter `fsnwg-cadre-harmonise` built 2026-12-12 (FSNWG file on HDX, CC BY, no key); first production load with `backend/scripts/start_ingestion.py --dataset fsnwg-cadre-harmonise --scope AFRICA`. Open next: ILOSTAT minimum wage and earnings (SDMX, no key, 46 African countries since 2018; also helps B3) and ASPIRE (World Bank API source 29, no key, but only 23 countries have 2018 or later). Need a free key the team must register for: ERA5-Land (Copernicus CDS token; licence CC BY since July 2025) and UCDP (token by email, 3–5 working days). Need an agreement: DTM (key is self-service but public display needs IOM written permission) and HungerMap LIVE (no public API) — see B9, B10 |
 | 21 | Seasonal forecasts | No forecast source connected; early-warning outlooks stay limited to observed data |
 
 ## P3: improvements
@@ -39,11 +39,13 @@ on someone outside the team; the owner and next step are given.
 ## Blocked (outside the team)
 | # | Dependency | Owner | Next step |
 |---|---|---|---|
-| B1 | IPC/CH phases | IPC GSU | Request an API key → `FSH_IPC_API_KEY`, then build the adapter; projections stay contextual (METHODS.md) |
+| B1 | IPC phases outside West and Central Africa | IPC GSU | Request an API key → `FSH_IPC_API_KEY`, then build the adapter; projections stay contextual (METHODS.md). Cadre Harmonisé (and CAR IPC) now come from the FSNWG file (P2-20) |
 | B2 | JRC ASAP warnings | JRC | HTTP 403 from the development host; retest from Render or request access |
 | B3 | National baskets/MEBs and household resource series (A08) | NSOs, ministries, WFP | Agree baskets per country; until then affordability language stays blocked by design. Since 2026-12-11 readiness counts WFP casual-labour wages (`wage_rate`) as an alternative resource input: in those countries the product gives wage terms of trade (labour days per basket), labelled as such, never household affordability. Only an illustrative analyst basket exists (ETH) |
 | B4 | Reference event set for watch rules | Analysts | Agree past events per country and hazard to evaluate rules against |
 | B5 | Licence confirmations | Data owners | Confirm PIP, JME and UNHCR terms; ASIS is non-commercial |
 | B6 | WFP family registration | WFP | Confirm WFP VAM prices under family P01 and the `USD/LCU` direction assumption |
 | B7 | UNHCR current-year reference period | UNHCR | Current-year rows are dated 31 December of a year not yet ended. UNHCR's API documentation says only "at the end of the year"; the methodology page returned HTTP 403. Rows carry `period_basis_unconfirmed` and show as "dated after today" until UNHCR confirms whether they are mid-year or year-to-date figures Query drafted, not yet sent: [outreach/2026-12-11-unhcr-current-year-figures.md](outreach/2026-12-11-unhcr-current-year-figures.md) (also asks about UNHCR reuse terms, B5) |
+| B9 | IOM DTM display permission | IOM | API key is self-service (dtm-apim-portal.iom.int), but the terms forbid redistribution without IOM's written permission; ask before showing DTM figures publicly |
+| B10 | HungerMap LIVE outcome feed | WFP | No public API (food-security endpoints return 401); WFP terms allow personal non-commercial use only. Needs a data agreement, or WFP DataBridges access (global.mfi@wfp.org) |
 | B8 | Evidence-record 502 | Render | Reported once in the 11 Dec audit; not reproduced (record detail answered in 0.2 s). The client now retries a failed GET once; check Render logs if it recurs |

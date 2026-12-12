@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.adapters.base import implemented_adapters
+from app.adapters.base import implemented_adapters, uses_africa_scope
 from app.analytics.registry import PRODUCTS
 from app.db import get_db, session_scope
 from app.models import (
@@ -147,7 +147,8 @@ def _run_bg(dataset_id: str, countries: list[str], actor: str):
 def start_ingestion(body: IngestIn, bg: BackgroundTasks, p: Principal = Depends(require_role(Role.admin))):
     if body.dataset_id not in implemented_adapters():
         raise HTTPException(400, f"No adapter implemented for {body.dataset_id}")
-    allowed = ISO3 | ({"AFRICA"} if body.dataset_id == "faostat-bulk-qcl" else set())
+    # Sources published as one file for every member State take the single scope AFRICA
+    allowed = {"AFRICA"} if uses_africa_scope(body.dataset_id) else ISO3
     bad = [c for c in body.countries if c.upper() not in allowed]
     if bad:
         raise HTTPException(400, f"Not ECA member State codes: {bad}")

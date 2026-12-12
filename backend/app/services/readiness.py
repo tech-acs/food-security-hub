@@ -38,7 +38,7 @@ FAMILY_COMPONENTS: dict[str, list[tuple[str, str, str, list[str]]]] = {
              "Flux de résultats d'insécurité alimentaire HungerMap LIVE", [])],
     "P04": [("ipc", "IPC analysed and classified populations", "Populations analysées et classées IPC",
              ["ipc-api-population"]),
-            ("ch", "Cadre Harmonisé results", "Résultats du Cadre Harmonisé", [])],
+            ("ch", "Cadre Harmonisé results", "Résultats du Cadre Harmonisé", ["fsnwg-cadre-harmonise"])],
     "P07": [("qcl_bulk", "FAOSTAT crops and livestock production (bulk download)",
              "Production agricole et animale FAOSTAT (téléchargement groupé)", ["faostat-bulk-qcl"]),
             ("api", "FAOSTAT data API (other domains)", "API de données FAOSTAT (autres domaines)", ["faostat-api"])],

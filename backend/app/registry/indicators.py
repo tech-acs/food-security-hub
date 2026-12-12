@@ -85,6 +85,18 @@ INDICATORS: list[dict] = [
     dict(id="stateless_persons", name="Stateless persons", module_id="M6", evidence_type="official_statistic",
          definition="Stateless persons reported to UNHCR (stock, end of year).",
          standard_unit="persons", expected_cadence_days=200, stale_after_days=400, expire_after_days=1095),
+    dict(id="acute_fi_population_analysed", name="Population analysed (Cadre Harmonisé / IPC)", module_id="M1",
+         evidence_type="consensus_classification",
+         definition="Population of the areas covered by a Cadre Harmonisé or IPC acute food insecurity analysis, "
+                    "current or projected, for one reference period. The sum over the areas analysed, not the "
+                    "national population.",
+         standard_unit="persons", expected_cadence_days=180, stale_after_days=400, expire_after_days=1095),
+    dict(id="acute_fi_phase3plus", name="Population in Phase 3 or above (Cadre Harmonisé / IPC)", module_id="M1",
+         evidence_type="consensus_classification",
+         definition="People classified in Phase 3 (Crisis) to Phase 5 (Catastrophe/Famine) of acute food "
+                    "insecurity in the areas analysed, current or projected, for one reference period. Read it with "
+                    "the population analysed; projections are labelled as such.",
+         standard_unit="persons", expected_cadence_days=180, stale_after_days=400, expire_after_days=1095),
     dict(id="rainfall_dekad_mm", name="Dekadal rainfall (CHIRPS)", module_id="M5", evidence_type="modelled_estimate",
          definition="Rainfall total over the dekad (8-11 days) averaged over the admin unit; CHIRPS v2 via WFP.",
          standard_unit="mm", expected_cadence_days=10, stale_after_days=30, expire_after_days=365),
@@ -132,4 +144,6 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "rainfall_3m_anomaly_pct": ["wfp-hdx-rainfall"],
     "agricultural_stress_index": ["fao-asis-asi", "jrc-asap-warnings"],
     "household_resource": ["a08-planned", "wb-pip-poverty"],
+    "acute_fi_population_analysed": ["fsnwg-cadre-harmonise", "ipc-api-population"],
+    "acute_fi_phase3plus": ["fsnwg-cadre-harmonise", "ipc-api-population"],
 }

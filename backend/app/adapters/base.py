@@ -57,7 +57,8 @@ def register(cls):
 
 
 def _load_all() -> None:
-    from app.adapters import climate, comtrade, faostat_qcl, unicef_unhcr, wfp_hdx, worldbank  # noqa: F401
+    from app.adapters import (cadre_harmonise, climate, comtrade, faostat_qcl, unicef_unhcr,  # noqa: F401
+                              wfp_hdx, worldbank)
 
 
 def get_adapter(dataset_id: str) -> Adapter:
@@ -70,3 +71,9 @@ def get_adapter(dataset_id: str) -> Adapter:
 def implemented_adapters() -> list[str]:
     _load_all()
     return sorted(_REGISTRY)
+
+
+def uses_africa_scope(dataset_id: str) -> bool:
+    """True when one acquisition covers every member State (scope 'AFRICA') instead of one country."""
+    _load_all()
+    return getattr(_REGISTRY.get(dataset_id), "scope_kind", None) == "AFRICA"

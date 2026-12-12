@@ -51,7 +51,8 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | WFP/HDX rainfall (CHIRPS-based) | operational bulk download | 52 countries |
 | FAO ASIS agricultural stress | operational bulk download, non-commercial licence | 51 countries |
 | UN Comtrade | public preview, quota-limited | 54 reporters queried, 2019–2024; 45 returned import values |
-| IPC/CH, JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
+| Cadre Harmonisé (FSNWG file on HDX) | adapter built 2026-12-12, first production load pending | 19 West and Central African countries (CAR as IPC), 2014 to the Jan-May 2026 cycle; per country, situation (current or projected) and reference period, the latest cycle's population analysed and Phase 3+ totals over the areas analysed. Analyses covering under half the usual population are flagged `partial_area_coverage` (e.g. Nigeria Jan-May 2026: 23 areas) |
+| IPC (outside CH countries), JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
 - Backend: **135 passed, 1 skipped** on 2026-12-11 (the skip is the local backup round trip, which needs

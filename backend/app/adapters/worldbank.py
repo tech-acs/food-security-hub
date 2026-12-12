@@ -40,6 +40,7 @@ def _require_africa(scope: str) -> None:
 @register
 class WdiPopulation:
     dataset_id = "wb-wdi-population"
+    scope_kind = "AFRICA"
     method_version = "wb-wdi-pop/1.0.0"
 
     def acquire(self, scope: str) -> Acquired:
@@ -103,6 +104,7 @@ class WdiPopulation:
 @register
 class PipPoverty:
     dataset_id = "wb-pip-poverty"
+    scope_kind = "AFRICA"
     method_version = "wb-pip/1.0.0"
     REQUIRED = ["country_code", "reporting_year", "reporting_level", "welfare_type", "poverty_line", "headcount",
                 "gini", "estimation_type", "survey_acronym", "survey_year", "survey_comparability"]

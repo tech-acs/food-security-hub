@@ -51,6 +51,7 @@ JME_REQUIRED = ["REF_AREA", "INDICATOR", "SEX", "TIME_PERIOD", "OBS_VALUE"]
 @register
 class UnicefJme:
     dataset_id = "unicef-jme-nutrition"
+    scope_kind = "AFRICA"
     method_version = "unicef-jme/1.0.0"
 
     def acquire(self, scope: str) -> Acquired:
@@ -148,6 +149,7 @@ def _num(v):
 @register
 class UnhcrPopulation:
     dataset_id = "unhcr-population"
+    scope_kind = "AFRICA"
     method_version = "unhcr-pop/1.0.0"
 
     def acquire(self, scope: str) -> Acquired:
