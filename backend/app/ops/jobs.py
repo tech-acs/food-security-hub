@@ -246,6 +246,12 @@ def run_job(name: str, trigger: str = "cli", job_run_id: str | None = None, requ
         status, error = "failed", f"{type(e).__name__}: {e}"
         record["trace"] = traceback.format_exc()[-2000:]
         log.exception("job %s failed", name)
+    problems = record.get("problems") or []
+    if error is None and status in ("failed", "partial") and problems:
+        # surface the first run's cause on the job itself, so the issue list says why without opening the detail
+        p = problems[0]
+        more = f" (and {len(problems) - 1} more)" if len(problems) > 1 else ""
+        error = f"{p['scope']} {p['status']}: {p['error'] or 'no error text'}{more}"
     with session_scope() as s:
         jr = s.get(JobRun, run_id)
         jr.status, jr.finished_at, jr.detail, jr.error = status, _now(), _jsonable(record), error

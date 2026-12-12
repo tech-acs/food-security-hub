@@ -62,6 +62,7 @@ def test_scheduled_refresh_is_idempotent_and_records_failures(client, monkeypatc
     with session_scope() as s:
         jr = s.get(JobRun, res["job_run_id"])
         assert jr.detail["problems"][0]["scope"] == "ETH"
+        assert jr.error.startswith("ETH failed: ")  # the cause is on the job, so the issue list can show it
         # a failed job is retried after FAILED_RETRY_AFTER, not the full interval
         d = jobs.get_definition(s, f"refresh:{WFP}")
         assert jobs.next_due(s, d) == jr.started_at + jobs.FAILED_RETRY_AFTER
