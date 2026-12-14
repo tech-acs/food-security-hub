@@ -1,13 +1,13 @@
 # Remaining backlog (prioritized)
 
-Last updated: 2026-12-11. P1 = do next; P2 = needed for wider use; P3 = improvements. "Blocked" items wait
+Last updated: 2026-12-14. P1 = do next; P2 = needed for wider use; P3 = improvements. "Blocked" items wait
 on someone outside the team; the owner and next step are given.
 
 ## P1: do next
 | # | Item | Why | Concrete task |
 |---|---|---|---|
 | 1 | ~~Restrict `fsh-db` network access~~ | Done 2026-12-10 | `0.0.0.0/0` removed; outside connections are refused |
-| 2 | Off-site backup copy | Backups share the disk they protect | Monthly `scp` of the newest set to ECA storage; later automate to S3-compatible storage (`FSH_BACKUP_DIR` → object store) |
+| 2 | Off-site backup copy | Backups share the disk they protect | First copies made 2026-12-14 (sets `20261210T111043Z` and `20261214T125833Z`, checksums verified) to the operator's workstation. Still to do: move them to ECA storage and make it monthly; later automate to S3-compatible storage (`FSH_BACKUP_DIR` → object store) |
 | 3 | ~~Second administrator~~ | Done 2026-12-11 | Two active admins in production |
 | 4 | ~~AI assistance~~ | Enabled 2026-12-11 (Anthropic, 25 USD/month cap) | Review the first AI drafts against the claim check: an analyst runs `backend/scripts/export_ai_drafts.py` (read-only; password prompted, never stored) and the review reads the saved file under `data/ai-review/` |
 | 5 | Comtrade subscription key | Preview mode caps records and calls | Free key → `FSH_COMTRADE_API_KEY`; re-run `refresh:comtrade-annual-bilateral` |

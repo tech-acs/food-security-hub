@@ -127,7 +127,15 @@ newest set to ECA storage:
 ssh <service>@ssh.frankfurt.render.com ls -l /data/backups
 scp -s "<service>@ssh.frankfurt.render.com:/data/backups/fsh-<time>.*" .
 scp -s "<service>@ssh.frankfurt.render.com:/data/backups/objects-<time>.tar.gz" .
+sha256sum fsh-<time>.dump objects-<time>.tar.gz    # must equal the sha256 values in fsh-<time>.json
 ```
+To copy a fresh set instead of the last weekly one, take it first (about 2 minutes) and give the files to the
+app user, because an SSH session runs as root:
+```
+ssh <service>@ssh.frankfurt.render.com "cd /app && python -m app.cli run-job backup && chown fsh:fsh /data/backups/*"
+```
+The run is recorded like a scheduled one (Admin → Operations). The newest three sets are kept on the disk.
+Copying a set (about 350 MB) took about 6 minutes on 2026-12-14.
 Render's own daily database snapshots (paid Postgres plans) are a second line of defence for the database
 only; they do not cover `/data`.
 

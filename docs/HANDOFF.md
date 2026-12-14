@@ -1,6 +1,6 @@
 # Handoff: ECA Food Security Hub
 
-Status on 2026-12-14. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12; the landing page became interactive on 2026-12-14 (see *Changes on 2026-12-14*). This page summarizes what works and what
+Status on 2026-12-14. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12; on 2026-12-14 the landing page became interactive, every map moved to UN Geospatial boundaries and a fresh backup was copied off the server (see *Changes on 2026-12-14*). This page summarizes what works and what
 does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checklist and benchmarks),
 [OPERATING_GUIDE.md](OPERATING_GUIDE.md) (day-to-day running), [BACKLOG.md](BACKLOG.md) (what is left).
 
@@ -18,10 +18,10 @@ does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checkli
 | AI assistance | on since 2026-12-11 (Anthropic, 25 USD/month cap); drafts are checked number by number against the evidence pack |
 | Operations | scheduler, monitoring, weekly backup, monthly restore test, admin job control |
 | Users | admin user management, country scope, restricted-data flag, forced password change, session revocation, sign-in lockout after repeated failures, audit trail |
-| Site and navigation | public landing page at `/`: country search with a map/list switch and a preview on hover, focus or tap; KPIs that link to their pages with a definition and date (a failed call shows "Unavailable", never zero); a map indicator switch with hover cards and a region filter; a food price strip; the latest briefs with Atom feeds; live feature and module cards; a source-to-decision step selector; FAQ (the priority-product forms, the comparison table and the source list were taken off on 2026-12-14; the workbench and the Sources page keep them). The overview at `/overview` has filters held in the page address (geography, module, indicator, period), reset and copy link, a table or map view, country lists with missing reasons, sorting and a CSV of the selection; reviewed insights are kept apart from experimental signals. The working pages use a left sidebar that folds to an icon rail, or a drawer on phones |
+| Site and navigation | public landing page at `/`: country search with a map/list switch and a preview on hover, focus or tap; KPIs that link to their pages with a definition and date (a failed call shows "Unavailable", never zero); a map indicator switch with hover cards and a region filter; a food price strip; the latest briefs with Atom feeds; live feature and module cards; a source-to-decision step selector; FAQ (the priority-product forms, the comparison table and the source list were taken off on 2026-12-14; the workbench and the Sources page keep them). The overview at `/overview` has filters held in the page address (geography, module, indicator, period), reset and copy link, a table or map view, country lists with missing reasons, sorting and a CSV of the selection; reviewed insights are kept apart from experimental signals. The working pages use a left sidebar that folds to an icon rail, or a drawer on phones. Every map draws UN Geospatial boundaries with the UN disclaimer |
 | Languages | English and French throughout, including module texts, indicator names and definitions, and product questions and methods (`frontend/lib/*-fr.ts`; an id without French text falls back to the English from the API). Stored run records keep the method text they were run with |
 
-Screenshots: [screenshots/](screenshots/). Public pages retaken 2026-12-11 from production after the landing and overview update: landing page `00` (`00b` full page, `00c` French, `00d` country preview, `00e` the two priority products, `00f` the source-to-decision steps), overview `01` (`01b` with the sidebar folded, `01c` filtered to IGAD and M4 with a country list open, `01d` coverage map for market prices), public pages `02`–`09` (`09b` M3, `09c` M4 coverage, `09d` M8 in French, `09e` M3 product definitions in French). Landing shots `00`–`00f`, `m0` and `09b` retaken 2026-12-12 after the wage-terms-of-trade wording, mobile 375 px `m0`–`m4` (`m1b` with the menu open). Signed-in pages `10`–`15` were retaken the same day on a local stack with temporary accounts: users and permissions `10`, operations `10b`, adding a user `11`, the one-time temporary password `12` (masked), your account `13`, the forced password change `14` and the review queue's "Assigned to me" view `15`. The operations panel in `10b` shows that machine's local state, not production.
+Screenshots: [screenshots/](screenshots/). Public pages retaken 2026-12-11 from production after the landing and overview update: landing page `00` (`00b` full page, `00c` French, `00d` country preview, `00e` the two priority products, `00f` the source-to-decision steps), overview `01` (`01b` with the sidebar folded, `01c` filtered to IGAD and M4 with a country list open, `01d` coverage map for market prices), public pages `02`–`09` (`09b` M3, `09c` M4 coverage, `09d` M8 in French, `09e` M3 product definitions in French). Landing shots `00`–`00f`, `m0` and `09b` retaken 2026-12-12 after the wage-terms-of-trade wording, mobile 375 px `m0`–`m4` (`m1b` with the menu open). Signed-in pages `10`–`15` were retaken the same day on a local stack with temporary accounts: users and permissions `10`, operations `10b`, adding a user `11`, the one-time temporary password `12` (masked), your account `13`, the forced password change `14` and the review queue's "Assigned to me" view `15`. The operations panel in `10b` shows that machine's local state, not production. The landing shots predate the 2026-12-14 changes (`00e` shows the priority products, since removed) and need retaking.
 
 ## How to run it
 - **Production**: web https://food-security-hub.vercel.app, API https://fsh-api-d889.onrender.com. A push
@@ -65,7 +65,8 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 - Interactive queries (local, 3.12M rows, median of 20): profile 11 ms, matrix 22 ms, series 23 ms,
   evidence page 274 ms; production evidence page 0.05–0.22 s.
 - Processing: WFP ingestion about 870 rows/s; watch evaluation over 54 countries 6.5–13.7 s.
-- Backup on production: 104 s (database 61 s; dump 261 MB, objects 75 MB).
+- Backup on production: 126 s on 2026-12-14 (database 76 s; dump 264 MB, objects 87 MB, 261 snapshot files;
+  3,127,930 observations, migration 0014); copying the set off the server took about 6 minutes.
 - Restore test on production: **passed**, 778 s in total (restore 692 s); checksums, row counts
   (3,124,473 observations), migration and all 208 snapshot files match.
 
@@ -93,7 +94,8 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 ## Known limitations
 - Watch rules are experimental and not evaluated against past events (B4).
 - Comtrade runs in preview mode; IPC outside the Cadre Harmonisé countries and JRC ASAP are not connected; no raster products yet.
-- Backups sit on the API's disk until someone copies them off-site (BACKLOG P1-2).
+- The off-site copy is manual and not yet in ECA storage: the 2026-12-14 set (`20261214T125833Z`) is on the
+  operator's workstation, checksums verified against its manifest (BACKLOG P1-2).
 - Sessions live in the browser tab (sessionStorage plus a mirror cookie), not in an HTTP-only cookie.
 - Production runs on small Render plans (`0.5c-512mb` API); no load test yet.
 - Every API deploy briefly takes the API down (see *How to run it*).
@@ -101,7 +103,9 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 - The evidence-record 502 reported in the 11 Dec audit did not reproduce; failed page loads now retry once (B8).
 
 ## Next concrete tasks (in order)
-1. Copy the newest backup set off-site and schedule that monthly (P1-2): backups share the disk they protect.
+1. Move the 2026-12-14 backup set from the workstation to ECA storage and decide the monthly routine (P1-2):
+   where copies land, and who runs it. A scheduled task on a workstation can run the backup, copy the set and
+   check the checksums (OPERATING_GUIDE §6).
 2. Confirm the CHIRPS plan: CHIRPS v2 production ends after December 2026. Ask WFP whether the HDX rainfall
    files move to CHIRPS v3; if not, the raster stack (P2-11, P2-12) becomes urgent.
 3. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
@@ -110,13 +114,19 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 6. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
 7. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
    permission (B9), HungerMap LIVE (B10), JRC ASAP (B2).
-8. Check the interactive landing page in production after deployment (done locally on 2026-12-14; see below),
-   including the map layers once the production cache refreshes.
+8. Ask ECA's map clearance to confirm the UN boundaries as drawn, in particular the Morocco - Western Sahara
+   line, which is solid because UN BNDL types it international (METHODS.md, *Map boundaries*).
 9. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
    briefs follows the same relay (the public Atom feeds cover it until then).
 10. Then P3: load test, accessibility audit, Arabic and Portuguese.
 
-## Changes on 2026-12-14 (interactive landing page)
+## Changes on 2026-12-14 (interactive landing page, UN boundaries, off-site backup)
+- **In production**: checked after deployment. Map layers: stunting 54 countries, poverty 51, Phase 3+ 19,
+  social assistance 46; price strip 34 series (median +0.7 %, latest month November 2026); Atom feeds answer
+  for all countries and per country (404 for an unknown code). No brief is published yet, so the carousel shows
+  its empty state.
+- **Backup**: a fresh set (`20261214T125833Z`) was taken over SSH and copied to the operator's workstation
+  with the 2026-12-10 set; both match their manifests' SHA-256 checksums.
 - **Map**: an indicator switch (data coverage, stunting, poverty headcount, IPC/CH Phase 3+, social assistance
   coverage) with fixed bands, a legend, a hatched no-data pattern, a hover card per country and a region
   (REC) filter. Every value shows its period; the preview panel carries the same text for screen readers.
@@ -135,7 +145,9 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   fade in on scroll unless reduced motion is set; the landing page no longer scrolls sideways on phones.
 - **UN boundaries**: every map now uses UN Geospatial geometry (BNDA areas, BNDL typed lines) instead of
   Natural Earth: undetermined boundaries dashed, Western Sahara separate, Halaib Triangle, Bir Tawil and the
-  Ilemi area attributed to no country, UN disclaimer and credit (METHODS.md, *Map boundaries*).
+  Ilemi area attributed to no country, UN disclaimer and credit (METHODS.md, *Map boundaries*). The UN data
+  types the Morocco - Western Sahara line international, so it is drawn solid; borders outside Africa that the
+  UN service returns for the map frame are left out.
 - **API**: `/api/v1/landing/map`, `/landing/prices`, `/landing/briefs`, `/feeds/briefs.xml`, cached by data
   version (map 0.1 s, prices 1.4 s cold, 2 ms cached on the full local copy). Optional setting
   `FSH_PUBLIC_WEB_URL` for links in the feeds (defaults to the first https CORS origin).
