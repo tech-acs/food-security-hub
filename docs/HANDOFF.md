@@ -1,6 +1,6 @@
 # Handoff: ECA Food Security Hub
 
-Status on 2026-12-11. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*). This page summarizes what works and what
+Status on 2026-12-14. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12. This page summarizes what works and what
 does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checklist and benchmarks),
 [OPERATING_GUIDE.md](OPERATING_GUIDE.md) (day-to-day running), [BACKLOG.md](BACKLOG.md) (what is left).
 
@@ -37,8 +37,8 @@ Screenshots: [screenshots/](screenshots/). Public pages retaken 2026-12-11 from 
   .next/types> npx next build` builds into a separate folder (both variables are read by `next.config.ts`).
 
 ## Sources and data modes
-Production holds 3,124,473 observation records from authentic snapshots (each stored with SHA-256, provider
-timestamp and licence); 3,081,199 hold a value, the rest are placeholders recording that a source returned
+Production holds 3,127,375 observation records from authentic snapshots (each stored with SHA-256, provider
+timestamp and licence); 3,084,101 hold a value, the rest are placeholders recording that a source returned
 no value. No demo or synthetic data is loaded; synthetic fixtures exist only in the tests.
 
 | Source | Mode | Verified |
@@ -57,7 +57,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | IPC (outside CH countries), JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
-- Backend: **135 passed, 1 skipped** on 2026-12-11 (the skip is the local backup round trip, which needs
+- Backend: **147 passed, 1 skipped** on 2026-12-12 (the skip is the local backup round trip, which needs
   PostgreSQL client tools on the host; the same path runs as the production restore test).
 - Frontend: TypeScript and ESLint clean; 7 of 7 unit tests pass; production build passes.
 - Production after the 2026-12-11 update: evidence filtered to Comtrade 0.28 s (was 32.5 s); `/sources`
@@ -78,7 +78,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | 4 | Authentic acquisition-to-display, safe refresh without duplicates | Met (WFP; re-run reports `no_change`) |
 | 5 | Both pilot workflows persisted, reproducible, reviewable | Met for the pilot scope. Real-data dependency: no agreed baskets or household resource series, so affordability claims stay blocked (B3) |
 | 6 | Missing denominator blocks affordability language; unit/grade mismatch blocks comparison | Met (tests) |
-| 7 | Partial/expired assessments keep scope and history; official analysed populations preserved | **Not demonstrated**: needs IPC/CH data (API key, B1). Modelled exposure is labelled as never an assessment population |
+| 7 | Partial/expired assessments keep scope and history; official analysed populations preserved | **Partly met**: Cadre Harmonisé (19 countries, since 2026-12-12) keeps the population analysed and Phase 3+ per reference period, labels projections, flags analyses covering under half the usual population (`partial_area_coverage`), and a later cycle revises the same record with its history kept. IPC phases outside West and Central Africa still need the API key (B1). Modelled exposure is labelled as never an assessment population |
 | 8 | Shared upstream records identified; revisions trigger recalculation or review | **Partly met**: revisions mark dependent products stale and evidence packs stay fixed (tests); shared upstream keys exist for population only |
 | 9 | Raster coverage eligibility failure; forecast-skill gating | Met in tests with fixtures; no operational raster input yet |
 | 10 | Failed refresh keeps accepted data and is actionable | Met (tests; failed jobs shown on Admin) |
@@ -92,7 +92,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 
 ## Known limitations
 - Watch rules are experimental and not evaluated against past events (B4).
-- Comtrade runs in preview mode; IPC/CH and JRC ASAP are not connected; no raster products yet.
+- Comtrade runs in preview mode; IPC outside the Cadre Harmonisé countries and JRC ASAP are not connected; no raster products yet.
 - Backups sit on the API's disk until someone copies them off-site (BACKLOG P1-2).
 - Sessions live in the browser tab (sessionStorage plus a mirror cookie), not in an HTTP-only cookie.
 - Production runs on small Render plans (`0.5c-512mb` API); no load test yet.
@@ -100,12 +100,20 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 - Affordability stays blocked: no country has household resource data (B3).
 - The evidence-record 502 reported in the 11 Dec audit did not reproduce; failed page loads now retry once (B8).
 
-## Next concrete tasks
-1. Copy the newest backup set off-site; schedule that monthly.
-2. Review the first AI-assisted drafts against the claim check.
-3. Request the Comtrade subscription key and the IPC API key.
-4. Notifications for review requests and overdue actions (needs an ECA mail relay; BACKLOG P2-9).
-5. Send the UNHCR query on how current-year figures are dated (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
+## Next concrete tasks (in order)
+1. Copy the newest backup set off-site and schedule that monthly (P1-2): backups share the disk they protect.
+2. Confirm the CHIRPS plan: CHIRPS v2 production ends after December 2026. Ask WFP whether the HDX rainfall
+   files move to CHIRPS v3; if not, the raster stack (P2-11, P2-12) becomes urgent.
+3. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
+4. Register the free keys: Comtrade (leaves preview mode), then ERA5-Land and UCDP.
+5. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
+6. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
+7. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
+   permission (B9), HungerMap LIVE (B10), JRC ASAP (B2).
+8. Landing page interactivity (map hover cards and indicator toggle, sticky menu and Ctrl+K search, live
+   stats, comparison and region filters, briefs carousel and alert sign-ups, finishing touches).
+9. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); alert sign-ups depend on it.
+10. Then P3: load test, accessibility audit, Arabic and Portuguese.
 
 ## Changes on 2026-12-11 (landing page and overview)
 - **Fixed**: M4 showed 54 of 54 countries with trade data because placeholders for missing values were
