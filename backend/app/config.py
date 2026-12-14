@@ -79,6 +79,8 @@ class Settings(BaseSettings):
     # Optional regex for extra allowed origins, e.g. Vercel preview deployments:
     # ^https://food-security-hub(-[a-z0-9-]+)?\.vercel\.app$
     cors_origin_regex: str = ""
+    # Public web address used in feed links; defaults to the first https CORS origin.
+    public_web_url: str = ""
 
     @field_validator("cors_origins", mode="before")
     @classmethod
