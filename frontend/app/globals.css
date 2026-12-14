@@ -2189,6 +2189,7 @@ td.cov-cell i {
     --map-up1: #8e2a2b; --map-up2: #d9484a; --map-up3: #f59c9b;
     --map-other: #191919; --map-hatch-bg: #191919; --map-hatch-line: #6b7280; --map-stroke: #191919;
     --map-hl: #ececec;
+    --unb-coast: #9ca3af; --unb-casing: #191919; --unb-line: #d4d4d4;
   }
 }
 :root[data-theme="dark"] {
@@ -2197,18 +2198,19 @@ td.cov-cell i {
     --map-up1: #8e2a2b; --map-up2: #d9484a; --map-up3: #f59c9b;
     --map-other: #191919; --map-hatch-bg: #191919; --map-hatch-line: #6b7280; --map-stroke: #191919;
     --map-hl: #ececec;
+    --unb-coast: #9ca3af; --unb-casing: #191919; --unb-line: #d4d4d4;
   }
 .africa-map { margin: 0 0 1rem; }
 .africa-map svg[role="img"] { width: 100%; max-width: 640px; height: auto; display: block; }
 .africa-map--compact svg[role="img"] { max-width: 280px; }
-.map-shape { stroke: var(--map-stroke); stroke-width: 0.8; stroke-linejoin: round; }
+.map-shape { stroke: none; stroke-linejoin: round; }
 .map-link:hover .map-shape, .map-link:focus .map-shape { stroke: var(--map-hl); stroke-width: 2; }
 .map-link:focus { outline: none; }
 .map-link:focus-visible .map-shape { stroke: var(--focus); stroke-width: 3; }
 .map-hl { stroke: var(--map-hl); stroke-width: 2.5; }
 .map-hatch-bg { fill: var(--map-hatch-bg); }
 .map-hatch-line { stroke: var(--map-hatch-line); stroke-width: 1.5; }
-.map-other { fill: var(--map-other); stroke: var(--map-hatch-line); stroke-width: 2; stroke-dasharray: 4 3; }
+.map-other { fill: var(--map-other); stroke: var(--map-hatch-line); stroke-width: 1; }
 .map-other-fill { fill: var(--map-other); stroke: none; }
 .map-s1 { fill: var(--map-s1); } .map-s2 { fill: var(--map-s2); } .map-s3 { fill: var(--map-s3); }
 .map-s4 { fill: var(--map-s4); } .map-s5 { fill: var(--map-s5); }
@@ -2499,13 +2501,11 @@ main.site__main {
 }
 .hero-map__other {
   fill: rgba(255, 255, 255, 0.07);
-  stroke: rgba(255, 255, 255, 0.22);
-  stroke-width: 0.6;
+  stroke: none;
 }
 .hero-map__c {
   fill: rgba(95, 212, 217, 0.3);
-  stroke: rgba(255, 255, 255, 0.7);
-  stroke-width: 0.7;
+  stroke: none;
   transition: fill 0.15s ease;
 }
 .hero-map__link:focus {
@@ -3350,14 +3350,6 @@ main.site__main {
   stroke: rgba(255, 255, 255, 0.4);
   stroke-width: 1.4;
 }
-.hero-map__c.hx-0,
-.hero-map__c.hx-1,
-.hero-map__c.hx-2,
-.hero-map__c.hx-3,
-.hero-map__c.hx-4 {
-  stroke: #0e1d38;
-  stroke-width: 0.8;
-}
 .hero-map__link:hover .hero-map__c,
 .hero-map__link:focus .hero-map__c,
 .hero-map__link.is-selected .hero-map__c {
@@ -3836,5 +3828,54 @@ section[tabindex="-1"]:focus {
     white-space: normal;
     max-width: 100%;
     border-radius: 0.75rem;
+  }
+}
+
+/* UN boundaries (components/map/UnBoundaries.tsx): country fills carry no outline; the coastline and the UN
+   boundary lines are drawn once, on top, with the type the UN gives each segment. Widths are screen pixels
+   (non-scaling strokes); a light casing keeps the lines visible over dark and light fills alike. */
+.unb-coast {
+  fill: none;
+  stroke: var(--unb-coast, #6b7280);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.unb-casing {
+  fill: none;
+  stroke: var(--unb-casing, #ffffff);
+  stroke-width: 2.6;
+  stroke-opacity: 0.55;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.unb-line {
+  fill: none;
+  stroke: var(--unb-line, #525252);
+  stroke-opacity: 0.85;
+  stroke-linejoin: round;
+}
+.unb-intl {
+  stroke-width: 0.9;
+}
+.unb-undet {
+  stroke-width: 1.1;
+  stroke-dasharray: 3 2.5;
+}
+.unb-special {
+  stroke-width: 1.1;
+  stroke-dasharray: 5 2 1 2;
+}
+.unb--hero {
+  --unb-coast: rgba(255, 255, 255, 0.55);
+  --unb-casing: #0e1d38;
+  --unb-line: #ffffff;
+}
+@media (forced-colors: active) {
+  .unb-coast,
+  .unb-line {
+    stroke: CanvasText;
+  }
+  .unb-casing {
+    stroke: Canvas;
   }
 }

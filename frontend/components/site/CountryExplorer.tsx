@@ -2,19 +2,13 @@
 
 import Link from "next/link";
 import { useId, useMemo, useRef, useState } from "react";
-import geo from "@/lib/geo/africa.json";
 import { fmtDate, fmtInt, fmtNumber } from "@/lib/format";
 import { statusLabel } from "@/lib/i18n";
 import { COVERAGE_BREAKS, LAYER_LABEL, bandLabels, classOf, periodLabel, type LayerId } from "@/lib/map-layers";
 import type { MapLayer } from "@/lib/types";
 import { useI18n } from "@/components/Providers";
+import { AFRICA as G, UnBoundaryLines } from "@/components/map/UnBoundaries";
 
-type Geo = {
-  viewBox: string;
-  countries: Record<string, { d: string; cx: number; cy: number; small: boolean }>;
-  others: { id: string; name: string; d: string }[];
-};
-const G = geo as Geo;
 const VB = G.viewBox.split(/\s+/).map(Number); // minX minY width height
 
 export interface ExplorerCountry {
@@ -210,8 +204,11 @@ export function CountryExplorer({
                 <line x1="0" y1="0" x2="0" y2="6" className="hx-hatch" />
               </pattern>
             </defs>
-            {G.others.map((o) => (
-              <path key={o.id} d={o.d} className="hero-map__other" />
+            {/* Western Sahara and the areas attributed to no country: neutral fill, no data */}
+            {[...G.others, ...G.undetermined].map((o) => (
+              <path key={o.id} d={o.d} className="hero-map__other">
+                <title>{`${o.name}: ${t("map.other")}`}</title>
+              </path>
             ))}
             {Object.entries(G.countries).map(([iso, s]) => {
               const c = byIso.get(iso);
@@ -252,6 +249,7 @@ export function CountryExplorer({
                 </Link>
               );
             })}
+            <UnBoundaryLines className="unb--hero" />
           </svg>
           {card ? hoverCard(card) : null}
         </div>

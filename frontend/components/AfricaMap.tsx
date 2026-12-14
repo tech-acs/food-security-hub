@@ -1,5 +1,5 @@
 import Link from "next/link";
-import geo from "@/lib/geo/africa.json";
+import { AFRICA as G, UnBoundaryLines } from "@/components/map/UnBoundaries";
 
 /**
  * Static choropleth of the 54 ECA member States (server-rendered SVG, no map library).
@@ -8,16 +8,11 @@ import geo from "@/lib/geo/africa.json";
  * "no accepted data" never looks like a low or zero value. Small island States also get a marker so they stay
  * visible. Every country carries a native hover title and, when `href` is set, is a keyboard-focusable link.
  * Pages must keep a table of the same values: the map is a view of it, not a replacement.
+ * Boundaries are UN Geospatial: fills carry no outline, and the UN lines are drawn on top (see UnBoundaries).
  */
 export type MapCell = { fill: string; title: string; href?: string };
 export type LegendItem = { fill: string; label: string };
 
-type Geo = {
-  viewBox: string;
-  countries: Record<string, { d: string; cx: number; cy: number; small: boolean }>;
-  others: { id: string; name: string; d: string }[];
-};
-const G = geo as Geo;
 
 export function AfricaMap({
   id,
@@ -76,16 +71,13 @@ export function AfricaMap({
             <g key={iso}>{body}</g>
           );
         })}
-        {/* Non-member territory, drawn last and twice: a dashed outline, then the fill without stroke on top, so
-            only the outer boundary shows (never a line inside the territory). */}
-        {G.others.map((o) => (
-          <g key={o.id}>
-            <path d={o.d} className="map-shape map-other" />
-            <path d={o.d} className="map-other-fill">
-              <title>{`${o.name}: ${otherLabel}`}</title>
-            </path>
-          </g>
+        {/* Western Sahara and the areas attributed to no country: neutral fill, no data */}
+        {[...G.others, ...G.undetermined].map((o) => (
+          <path key={o.id} d={o.d} className="map-other-fill">
+            <title>{`${o.name}: ${otherLabel}`}</title>
+          </path>
         ))}
+        <UnBoundaryLines />
       </svg>
       <figcaption id={`${id}-cap`}>
         <ul className="map-legend">

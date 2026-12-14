@@ -133,6 +133,9 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   (Ctrl+K / ⌘K) over countries, briefs, sections and pages, and a System/Light/Dark switch kept per browser.
 - **Finishing touches**: hero figures count up when first seen (the server value stays in the page); sections
   fade in on scroll unless reduced motion is set; the landing page no longer scrolls sideways on phones.
+- **UN boundaries**: every map now uses UN Geospatial geometry (BNDA areas, BNDL typed lines) instead of
+  Natural Earth: undetermined boundaries dashed, Western Sahara separate, Halaib Triangle, Bir Tawil and the
+  Ilemi area attributed to no country, UN disclaimer and credit (METHODS.md, *Map boundaries*).
 - **API**: `/api/v1/landing/map`, `/landing/prices`, `/landing/briefs`, `/feeds/briefs.xml`, cached by data
   version (map 0.1 s, prices 1.4 s cold, 2 ms cached on the full local copy). Optional setting
   `FSH_PUBLIC_WEB_URL` for links in the feeds (defaults to the first https CORS origin).

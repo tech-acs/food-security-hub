@@ -1,24 +1,39 @@
-"""Build the static Africa map used by the frontend (frontend/lib/geo/africa.json).
+"""Build the static Africa map used by the frontend (frontend/lib/geo/africa.json) from UN Geospatial boundaries.
 
-Source: Natural Earth admin-0 countries, 1:50m (public domain), which keeps the small island States that the
-1:110m file drops. Download it once, then run:
+Inputs are the outputs of the `un-africa-boundaries` fetch scripts (UN Geospatial BNDA_simplified polygons from
+Google Earth Engine, BNDL_simplified lines from the public UN ArcGIS service), validated with its
+validate_boundaries.py. Put the three files in one folder, then run (needs shapely >= 2):
 
-    python scripts/build_africa_map.py path/to/ne_50m_admin_0_countries.geojson
+    python scripts/build_africa_map.py path/to/un_boundaries
 
-The output holds pre-projected SVG path strings (equirectangular, 10 px per degree), so pages render the map
-as plain SVG on the server with no mapping library and no runtime download.
+    countries.geojson       one MultiPolygon per ISO3: the 54 member States and Western Sahara (ESH)
+    undetermined.geojson    areas attributed to no country (Halaib Triangle, Bir Tawil, Ilemi area)
+    boundary_lines.geojson  border segments typed international / undetermined / special
 
-Boundary handling (mirrors United Nations map practice; the map carries a disclaimer):
-- Somaliland (Natural Earth "SOL") is merged into Somalia.
-- Western Sahara is a separate non-member territory without data. Recent Natural Earth releases draw Morocco down
-  to the berm and keep only the eastern strip as "W. Sahara"; this script cuts Morocco's polygon at 27°40'N (the
-  Morocco - Western Sahara line) and assigns the southern part to Western Sahara, together with the strip.
-- Remote sub-Antarctic islands south of 40°S (South Africa's Prince Edward Islands) are omitted.
+The output holds pre-projected SVG path strings (equirectangular, 10 px per degree), so pages render the map as
+plain SVG on the server with no mapping library and no runtime download.
+
+UN map practice, kept as the UN data has it (never redrawn here):
+- Borders are drawn from BNDL lines with their own type, not from polygon edges, so a shared segment keeps its
+  status (Sudan - South Sudan, Ethiopia - Somalia and the undetermined areas are "undetermined"). On 2026-12-14
+  BNDL typed every African segment international or undetermined, Western Sahara's included; the one "special"
+  segment in the frame (Israel - Syria) is outside Africa and dropped. A segment shorter than 0.1 px after
+  rounding (the 160 m Namibia - Zimbabwe quadripoint stub) cannot be drawn.
+  Lines are only projected and rounded to 0.1 px; no vertex is removed except exact repeats after rounding.
+- Country polygons are used as fills and pointer targets only (drawn without an outline). They are lightened with
+  a 0.02 degree tolerance (0.2 px), which the border line drawn on top covers.
+- Western Sahara is its own unit, never part of Morocco; undetermined areas are separate units attributed to no
+  country. Dependent territories (Mayotte, Reunion, Saint Helena, ...) are not drawn, as before.
+- The coastline is the outline of all drawn units together, so it never draws a line inside the continent.
+- Remote sub-Antarctic islands south of 40°S (South Africa's Prince Edward Islands) fall outside the frame.
+Licence: UN Geospatial, non-commercial use with credit to the United Nations, for depiction in line with UN policy.
 """
 import json
-import math
 import sys
 from pathlib import Path
+
+from shapely.geometry import MultiPolygon, Polygon, shape
+from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.registry.countries import ISO3  # noqa: E402
@@ -26,156 +41,130 @@ from app.registry.countries import ISO3  # noqa: E402
 OUT = Path(__file__).resolve().parents[2] / "frontend" / "lib" / "geo" / "africa.json"
 PX_PER_DEG = 10.0
 LON0, LAT1 = -26.0, 38.5  # top-left corner of the frame
-TOLERANCE_DEG = 0.06  # Douglas-Peucker tolerance
-MIN_RING_AREA_DEG2 = 0.02  # drop slivers on mainland States (island States keep every ring)
+FILL_TOLERANCE_DEG = 0.02  # fills only; lines keep every UN vertex
+MIN_RING_AREA_DEG2 = 0.02  # drop sub-pixel islets of mainland States (island States keep every ring)
 ISLAND_STATES = {"CPV", "COM", "MUS", "SYC", "STP", "MDG"}
-MERGE = {"SOL": "SOM"}
-OTHER = {"ESH": "Western Sahara", "SAH": "Western Sahara"}
-MAR_ESH_LAT = 27 + 40 / 60  # 27°40'N
-
-
-def clip_ring(ring: list, lat: float, keep_north: bool) -> list:
-    """Sutherland-Hodgman clip of one ring against the half-plane north (or south) of a parallel."""
-    inside = (lambda p: p[1] >= lat) if keep_north else (lambda p: p[1] <= lat)
-    out = []
-    for i, cur in enumerate(ring):
-        prev = ring[i - 1]
-        if inside(cur):
-            if not inside(prev):
-                out.append(_cross(prev, cur, lat))
-            out.append(cur)
-        elif inside(prev):
-            out.append(_cross(prev, cur, lat))
-    return out
-
-
-def _cross(a, b, lat):
-    (x1, y1), (x2, y2) = a[:2], b[:2]
-    f = (lat - y1) / (y2 - y1)
-    return (x1 + f * (x2 - x1), lat)
-
-
-def split_morocco(polys: list) -> tuple[list, list]:
-    north, south = [], []
-    for poly in polys:
-        outer = [tuple(pt[:2]) for pt in poly[0]]
-        n, s = clip_ring(outer, MAR_ESH_LAT, True), clip_ring(outer, MAR_ESH_LAT, False)
-        if len(n) >= 3:
-            north.append([n])
-        if len(s) >= 3:
-            south.append([s])
-    return north, south
-
-
-def code(props: dict) -> str:
-    for key in ("ISO_A3", "ISO_A3_EH", "ADM0_A3"):
-        v = props.get(key)
-        if v and v != "-99":
-            return MERGE.get(v, v)
-    return ""
-
-
-def _perp(p, a, b) -> float:
-    (x, y), (x1, y1), (x2, y2) = p, a, b
-    dx, dy = x2 - x1, y2 - y1
-    if dx == dy == 0:
-        return math.hypot(x - x1, y - y1)
-    return abs(dy * x - dx * y + x2 * y1 - y2 * x1) / math.hypot(dx, dy)
-
-
-def simplify(pts: list, tol: float) -> list:
-    """Iterative Douglas-Peucker."""
-    if len(pts) < 4:
-        return pts
-    keep = [False] * len(pts)
-    keep[0] = keep[-1] = True
-    stack = [(0, len(pts) - 1)]
-    while stack:
-        i, j = stack.pop()
-        best, idx = 0.0, None
-        for k in range(i + 1, j):
-            d = _perp(pts[k], pts[i], pts[j])
-            if d > best:
-                best, idx = d, k
-        if idx is not None and best > tol:
-            keep[idx] = True
-            stack += [(i, idx), (idx, j)]
-    return [p for p, k in zip(pts, keep) if k]
-
-
-def area(ring: list) -> float:
-    return 0.5 * sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]))
-
-
-def centroid(ring: list) -> tuple[float, float]:
-    a = area(ring)
-    if abs(a) < 1e-12:
-        xs, ys = zip(*ring)
-        return sum(xs) / len(xs), sum(ys) / len(ys)
-    cx = sum((x1 + x2) * (x1 * y2 - x2 * y1) for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]))
-    cy = sum((y1 + y2) * (x1 * y2 - x2 * y1) for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]))
-    return cx / (6 * a), cy / (6 * a)
+OTHER = {"ESH": "Western Sahara"}
+LINE_TYPES = ("international", "undetermined", "special")
+DISCLAIMER = ("The boundaries and names shown and the designations used on this map do not imply official "
+              "endorsement or acceptance by the United Nations.")
 
 
 def project(lon: float, lat: float) -> tuple[float, float]:
     return round((lon - LON0) * PX_PER_DEG, 1), round((LAT1 - lat) * PX_PER_DEG, 1)
 
 
-def polygons(geom: dict) -> list:
-    if geom["type"] == "Polygon":
-        return [geom["coordinates"]]
-    if geom["type"] == "MultiPolygon":
-        return geom["coordinates"]
-    return []
+def path_of(coords, close: bool) -> str:
+    pts = []
+    for lon, lat, *_ in coords:
+        p = project(lon, lat)
+        if not pts or p != pts[-1]:
+            pts.append(p)
+    if close and len(pts) > 1 and pts[0] == pts[-1]:
+        pts.pop()
+    if len(pts) < (3 if close else 2):
+        return ""
+    return "M" + "L".join(f"{x:g},{y:g}" for x, y in pts) + ("Z" if close else "")
 
 
-def path_for(polys: list, island: bool) -> tuple[str, tuple[float, float], float]:
-    parts, best = [], (0.0, (0.0, 0.0))
-    for poly in polys:
-        for n, ring in enumerate(poly):
-            ring = [(lon, lat) for lon, lat, *_ in ring]
-            if max(lat for _, lat in ring) < -40:
-                continue
-            a = abs(area(ring))
-            if n == 0 and a > best[0]:
-                best = (a, centroid(ring))
-            if not island and a < MIN_RING_AREA_DEG2:
-                continue
-            simple = simplify(ring, TOLERANCE_DEG if a > 1 else TOLERANCE_DEG / 3)
-            if len(simple) < 3:
-                simple = ring
-            pts = [project(x, y) for x, y in simple]
-            parts.append("M" + "L".join(f"{x:g},{y:g}" for x, y in pts) + "Z")
-    return "".join(parts), project(*best[1]), best[0]
+def polys_of(geom) -> list[Polygon]:
+    if isinstance(geom, Polygon):
+        return [geom]
+    if isinstance(geom, MultiPolygon):
+        return list(geom.geoms)
+    return [g for part in getattr(geom, "geoms", []) for g in polys_of(part)]
+
+
+def fill_parts(geom, island: bool) -> list[Polygon]:
+    """The polygons drawn for one unit: inside the frame, lightened, sub-pixel islets of mainland States dropped."""
+    out = []
+    for p in polys_of(geom):
+        if p.bounds[3] < -40:
+            continue
+        if not island and p.area < MIN_RING_AREA_DEG2:
+            continue
+        s = p.simplify(FILL_TOLERANCE_DEG if p.area > 1 else FILL_TOLERANCE_DEG / 3, preserve_topology=True)
+        out.extend(q for q in polys_of(s) if not q.is_empty)
+    return out
+
+
+def d_of(parts: list[Polygon]) -> str:
+    return "".join(path_of(r.coords, True) for p in parts for r in (p.exterior, *p.interiors))
 
 
 def main(src: str) -> None:
-    feats = json.loads(Path(src).read_text(encoding="utf-8"))["features"]
-    grouped: dict[str, list] = {}
-    for f in feats:
-        c = code(f["properties"])
-        if c in ISO3 or c in OTHER:
-            grouped.setdefault("ESH" if c in OTHER else c, []).extend(polygons(f["geometry"]))
-    if "MAR" in grouped:
-        grouped["MAR"], south = split_morocco(grouped["MAR"])
-        grouped.setdefault("ESH", []).extend(south)
-    missing = sorted(ISO3 - set(grouped))
+    root = Path(src)
+    countries = json.loads((root / "countries.geojson").read_text(encoding="utf-8"))["features"]
+    undetermined = json.loads((root / "undetermined.geojson").read_text(encoding="utf-8"))["features"]
+    lines = json.loads((root / "boundary_lines.geojson").read_text(encoding="utf-8"))
+
+    units = {f["properties"]["iso3"]: shape(f["geometry"]) for f in countries}
+    missing = sorted((ISO3 | set(OTHER)) - set(units))
     if missing:
         raise SystemExit(f"Boundaries missing for: {missing}")
-    countries, others = {}, []
-    for c, polys in sorted(grouped.items()):
-        d, (cx, cy), a = path_for(polys, c in ISLAND_STATES)
-        if c in OTHER:
-            others.append({"id": c, "name": OTHER[c], "d": d})
-        else:
-            countries[c] = {"d": d, "cx": cx, "cy": cy, "small": a < 1.5}
+    if not undetermined:
+        raise SystemExit("No undetermined areas: re-run the fetch and validation scripts")
+
+    drawn: list[Polygon] = []
+    out_countries, others = {}, []
+    for iso in sorted(units):
+        if iso not in ISO3 and iso not in OTHER:
+            continue
+        parts = fill_parts(units[iso], iso in ISLAND_STATES)
+        drawn += parts
+        if iso in OTHER:
+            others.append({"id": iso, "name": OTHER[iso], "d": d_of(parts)})
+            continue
+        biggest = max(polys_of(units[iso]), key=lambda p: p.area if p.bounds[3] >= -40 else 0)
+        anchor = biggest.centroid if biggest.contains(biggest.centroid) else biggest.representative_point()
+        cx, cy = project(anchor.x, anchor.y)
+        out_countries[iso] = {"d": d_of(parts), "cx": cx, "cy": cy, "small": biggest.area < 1.5}
+
+    undet = []
+    for f in undetermined:
+        parts = fill_parts(shape(f["geometry"]), True)
+        drawn += parts
+        name = f["properties"]["name"]
+        undet.append({"id": name.lower().replace(" ", "-"), "name": name, "d": d_of(parts)})
+
+    # Coastline: the outline of everything drawn, with hairline gaps between neighbours closed first
+    land = unary_union(drawn).buffer(0.002, join_style="mitre").buffer(-0.002, join_style="mitre")
+    coast = d_of(polys_of(land))
+
+    # BNDL is queried by bounding box, which also returns borders in the Middle East and Iberia; keep the segments
+    # with at least one African side (Egypt - Israel and Egypt - Gaza close Egypt's outline)
+    african = ISO3 | set(OTHER)
+    by_type: dict[str, list[str]] = {t: [] for t in LINE_TYPES}
+    for f in lines["features"]:
+        if not african & set((f["properties"].get("iso3cd") or "").split("_")):
+            continue
+        t = f["properties"]["boundary_type"]
+        if t not in by_type:
+            raise SystemExit(f"Unknown boundary type {t!r}")
+        g = f["geometry"]
+        segs = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
+        by_type[t] += [p for p in (path_of(s, False) for s in segs) if p]
+    counts = {t: len(v) for t, v in by_type.items()}
+    if not (counts["international"] and counts["undetermined"]):
+        raise SystemExit(f"International or undetermined lines missing: {counts}")
+
     width, height = round((64.5 - LON0) * PX_PER_DEG), round((LAT1 + 35.5) * PX_PER_DEG)
-    out = {"source": "Natural Earth admin-0 countries 1:50m (public domain), simplified",
-           "projection": f"equirectangular, {PX_PER_DEG:g} px per degree, origin {LON0}E {LAT1}N",
-           "viewBox": f"0 0 {width} {height}", "countries": countries, "others": others}
+    out = {
+        "source": "UN Geospatial: BNDA_simplified (current) country areas, BNDL_simplified typed boundary lines",
+        "licence": "UN Geospatial: non-commercial use with credit to the United Nations, depiction in line with UN policy",
+        "disclaimer": DISCLAIMER,
+        "projection": f"equirectangular, {PX_PER_DEG:g} px per degree, origin {LON0}E {LAT1}N",
+        "viewBox": f"0 0 {width} {height}",
+        "countries": out_countries,
+        "others": others,
+        "undetermined": undet,
+        "coast": coast,
+        "lines": {t: "".join(v) for t, v in by_type.items()},
+    }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
-    print(f"wrote {OUT} ({OUT.stat().st_size / 1024:.0f} KB, {len(countries)} countries)")
+    print(f"wrote {OUT} ({OUT.stat().st_size / 1024:.0f} KB): {len(out_countries)} States, "
+          f"{len(others)} other unit, {len(undet)} undetermined areas, line segments {counts}")
 
 
 if __name__ == "__main__":

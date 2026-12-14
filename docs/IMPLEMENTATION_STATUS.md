@@ -140,8 +140,8 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       budget; every request logged in `ai_requests`; applying a draft creates an ordinary version that still
       needs review. Off by default (no provider key configured)
 - [x] **Maps**: coverage share on `/countries`, locator on profiles, indicator freshness on `/baseline`,
-      year-on-year price change on commodity pages. Natural Earth 1:50m, UN boundary disclaimer, built by
-      `backend/scripts/build_africa_map.py`
+      year-on-year price change on commodity pages. UN Geospatial boundaries since 2026-12-14 (BNDA_simplified areas, BNDL_simplified typed lines), UN
+      disclaimer, built by `backend/scripts/build_africa_map.py` (method and licence: METHODS.md, *Map boundaries*)
 - [x] **Commodity view** (`0010` materialized view): index of commodities and a per-commodity page across 54
       countries with the main series, latest price and median year-on-year change
 - [x] **Users and permissions** (`0011`): admin list/create/edit/reset, one-time temporary passwords, forced

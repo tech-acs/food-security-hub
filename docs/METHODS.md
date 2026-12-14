@@ -230,6 +230,29 @@ A → official statistic; X → official (external organization, flagged); E →
 I → modelled estimate (`fao_imputed`); M → null value with reason. Former-boundary series (Sudan pre-2012,
 Ethiopia PDR) are kept out of current-boundary country series, with a `boundary_change` warning.
 
+## Map boundaries
+Every map (landing explorer, `/countries`, profiles, `/baseline`, commodity pages, overview) draws the same
+geometry, `frontend/lib/geo/africa.json`, through one component (`frontend/components/map/UnBoundaries.tsx`).
+- **Source**: UN Geospatial. Country areas from BNDA_simplified "current" (Google Earth Engine
+  `UN/Geodata/BNDA_simplified/current`); border lines from BNDL_simplified (public UN ArcGIS service), each
+  segment with the type the UN gives it. Fetched and validated on 2026-12-14: 55 units (54 member States and
+  Western Sahara), 3 areas of undetermined status, 153 segments in the frame.
+- **Licence**: non-commercial use, credit to the United Nations, depiction in line with UN policy. Every map
+  carries the UN disclaimer verbatim and credits UN Geospatial.
+- **Rules**: borders are drawn from the UN lines (solid international, dashed undetermined, dash-dot special),
+  never from polygon edges; country polygons are fills only. Western Sahara is its own unit and never part of
+  Morocco. The Halaib Triangle, Bir Tawil and the Ilemi area are attributed to no country. Only segments with an
+  African side are drawn. The UN data types every African segment international or undetermined (Western
+  Sahara's borders included); the map follows it and does not restyle any line.
+- **Simplification**: lines keep every UN vertex (projected to 10 px per degree, rounded to 0.1 px). Fills are
+  lightened by 0.02 degrees, which the border line covers.
+- **Not used for statistics**: no Hub figure is computed over these polygons. The simplified outline leaves
+  some coastal capitals outside their country (Dakar 19.9 km, Conakry 12.2 km, Monrovia 8.3 km), so any future
+  per-country count of people or assets should use admin-1 unions and keep the UN geometry for display.
+- **Rebuild**: fetch with the `un-africa-boundaries` scripts, validate, then
+  `python scripts/build_africa_map.py <folder>` (needs shapely). The 2026-12-14 inputs are in
+  `data/un_boundaries/` (not in git).
+
 ## Backlog (requirements not yet met)
 - **Raster ingestion** (CHIRPS v3, VHI, WorldPop) needs a GDAL/rasterio stack and raster tiles in the object
   store.
