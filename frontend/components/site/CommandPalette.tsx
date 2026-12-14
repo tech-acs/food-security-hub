@@ -25,7 +25,6 @@ const PAGES: { key: MessageKey; href: string }[] = [
   { key: "land.signin", href: "/signin" },
 ];
 const SECTIONS: { key: MessageKey; id: string }[] = [
-  { key: "land.nav.briefs", id: "briefs" },
   { key: "land.nav.features", id: "features" },
   { key: "land.nav.modules", id: "modules" },
   { key: "land.nav.how", id: "how" },

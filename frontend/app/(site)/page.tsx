@@ -4,11 +4,11 @@ import { apiGet, type ApiResult } from "@/lib/api";
 import { fmtDate, fmtInt } from "@/lib/format";
 import type { Locale, MessageKey, Translator } from "@/lib/i18n";
 import { getI18n } from "@/lib/locale-server";
-import type { CountrySummary, LandingBrief, MapLayers, ModuleSummary, PriceStrip as PriceStripData, ProductStage, Publication, RecSummary, SourceFamily, WatchRule } from "@/lib/types";
+import type { CountrySummary, MapLayers, ModuleSummary, PriceStrip as PriceStripData, ProductStage, Publication, RecSummary, SourceFamily, WatchRule } from "@/lib/types";
 import { CountryExplorer, type ExplorerCountry } from "@/components/site/CountryExplorer";
 import { PriceStrip } from "@/components/site/PriceStrip";
-import { BriefsCarousel, FeedPanel } from "@/components/site/BriefsCarousel";
 import { CountUp, RevealOnScroll } from "@/components/site/Motion";
+import { OpenOnHash } from "@/components/site/OpenOnHash";
 import { StepSelector, type StepItem } from "@/components/site/StepSelector";
 import { Icon, type IconName } from "@/components/shell/Icon";
 
@@ -23,6 +23,10 @@ const TRADE_COMMODITIES = ["wheat", "maize", "sorghum", "rice"];
 const FAQ = [1, 2, 3, 4, 5, 6, 8, 7];
 const STAGE_ORDER: ProductStage[] = ["not_implemented", "method_implemented", "inputs_available", "eligible_result", "published"];
 
+/** Where each principle can be seen in the platform, and where each role starts. */
+const PRINCIPLE_LINKS = ["/evidence?availability=available", "/overview", "/#how", "/#faq-ai"];
+const ROLE_LINKS = ["/overview", "/signin?next=%2Fworkbench", "/signin?next=%2Freview", "/signin?next=%2Freview", "/signin?next=%2Fadmin"];
+
 /** Workspace modules lead with their working tool (M7–M9). */
 const WORKSPACE_LEAD: Record<string, { href: string; key: string }> = {
   M7: { href: "/early-warning#rules-h", key: "ws.m7.rules" },
@@ -33,7 +37,7 @@ const WORKSPACE_LEAD: Record<string, { href: string; key: string }> = {
 export default async function LandingPage() {
   const { locale, t } = await getI18n();
   const k = (key: string) => t(key as MessageKey);
-  const [countries, sources, modules, pubs, recs, rules, mapLayers, priceStrip, latestBriefs] = await Promise.all([
+  const [countries, sources, modules, pubs, recs, rules, mapLayers, priceStrip] = await Promise.all([
     apiGet<CountrySummary[]>("/api/v1/countries"),
     apiGet<SourceFamily[]>("/api/v1/sources"),
     apiGet<ModuleSummary[]>("/api/v1/modules"),
@@ -42,7 +46,6 @@ export default async function LandingPage() {
     apiGet<WatchRule[]>("/api/v1/watch/rules"),
     apiGet<MapLayers>("/api/v1/landing/map"),
     apiGet<PriceStripData>("/api/v1/landing/prices"),
-    apiGet<LandingBrief[]>("/api/v1/landing/briefs", { limit: 8 }),
   ]);
   const name = (c: { name_en: string; name_fr: string }) => (locale === "fr" ? c.name_fr : c.name_en);
   const countryList = countries.ok ? [...countries.data].sort((a, b) => name(a).localeCompare(name(b), locale)) : [];
@@ -82,7 +85,6 @@ export default async function LandingPage() {
     modulesWithout: c.modules_without_data ?? [],
   }));
   const layers = mapLayers.ok ? mapLayers.data.layers : null;
-  const countryNames = Object.fromEntries(countryList.map((c) => [c.iso3, name(c)]));
   const published = pubs.ok ? pubs.data.filter((p) => p.status === "current") : [];
 
 
@@ -226,17 +228,6 @@ export default async function LandingPage() {
       </section>
       <RevealOnScroll />
 
-      <section id="briefs" className="land-section land-section--alt" aria-labelledby="briefs-h" tabIndex={-1}>
-        <div className="land-section__head">
-          <h2 id="briefs-h">{t("br.title")}</h2>
-          <p className="lede">{t("br.intro")}</p>
-        </div>
-        <div className="briefs-layout">
-          <BriefsCarousel briefs={latestBriefs.ok ? latestBriefs.data : []} countryNames={countryNames} />
-          <FeedPanel countries={countryList.map((c) => ({ iso3: c.iso3, name: name(c) }))} />
-        </div>
-      </section>
-
       <section id="features" className="land-section land-section--alt" aria-labelledby="features-h">
         <div className="land-section__head">
           <h2 id="features-h">{t("land.features.title")}</h2>
@@ -372,12 +363,16 @@ export default async function LandingPage() {
             const s = modById.get(m);
             const lead = WORKSPACE_LEAD[m];
             return (
-              <li key={m} className={`module-card${i >= 6 ? " module-card--workspace" : ""}`}>
+              <li key={m} className={`module-card linkcard${i >= 6 ? " module-card--workspace" : ""}`}>
                 <p className="module-card__kind">
                   <span className="module-card__code">{m}</span> {i >= 6 ? t("land.modules.workspace") : t("land.modules.evidence")}
                 </p>
                 <h3>
-                  <Link href={`/modules/${m}`}>{k(`modname.${m}`)}</Link>
+                  <Link className="linkcard__link" href={`/modules/${m}`}>
+                    {k(`modname.${m}`)}
+                    {"\u00a0"}
+                  <span className="linkcard__arrow" aria-hidden="true">→</span>
+                  </Link>
                 </h3>
                 {lead ? (
                   <p className="module-card__action">
@@ -407,10 +402,17 @@ export default async function LandingPage() {
           <h2 id="principles-h">{t("land.principles.title")}</h2>
         </div>
         <ul className="principles">
-          {[1, 2, 3, 4].map((n) => (
-            <li key={n} className="principle">
-              <h3>{k(`land.p${n}.t`)}</h3>
-              <p>{k(`land.p${n}.b`)}</p>
+          {PRINCIPLE_LINKS.map((href, i) => (
+            <li key={href} className="principle linkcard">
+              <h3>{k(`land.p${i + 1}.t`)}</h3>
+              <p>{k(`land.p${i + 1}.b`)}</p>
+              <p className="linkcard__go">
+                <Link className="linkcard__link" href={href}>
+                  {k(`land.p${i + 1}.go`)}
+                  {"\u00a0"}
+                  <span className="linkcard__arrow" aria-hidden="true">→</span>
+                </Link>
+              </p>
             </li>
           ))}
         </ul>
@@ -421,10 +423,17 @@ export default async function LandingPage() {
           <h2 id="roles-h">{t("land.roles.title")}</h2>
         </div>
         <ul className="roles">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <li key={n} className="role-card">
-              <h3>{k(`land.r${n}.t`)}</h3>
-              <p>{k(`land.r${n}.b`)}</p>
+          {ROLE_LINKS.map((href, i) => (
+            <li key={i} className="role-card linkcard">
+              <h3>{k(`land.r${i + 1}.t`)}</h3>
+              <p>{k(`land.r${i + 1}.b`)}</p>
+              <p className="linkcard__go">
+                <Link className="linkcard__link" href={href}>
+                  {k(`land.r${i + 1}.go`)}
+                  {"\u00a0"}
+                  <span className="linkcard__arrow" aria-hidden="true">→</span>
+                </Link>
+              </p>
             </li>
           ))}
         </ul>
@@ -436,12 +445,13 @@ export default async function LandingPage() {
         </div>
         <div className="faq">
           {FAQ.map((n) => (
-            <details key={n} className="faq__item" id={n === 8 ? "accessibility" : undefined}>
+            <details key={n} className="faq__item" id={n === 8 ? "accessibility" : n === 4 ? "faq-ai" : undefined}>
               <summary>{k(`land.q${n}`)}</summary>
               <p>{k(`land.a${n}`)}</p>
             </details>
           ))}
         </div>
+        <OpenOnHash />
       </section>
 
       <section className="cta-band" aria-labelledby="cta-h">
@@ -475,12 +485,16 @@ interface Kpi {
 
 function Feature({ n, icon, href, t, children }: { n: number; icon: IconName; href: string; t: Translator; children: React.ReactNode }) {
   return (
-    <li className="feature">
+    <li className="feature linkcard">
       <span className="feature__icon">
         <Icon name={icon} size={22} />
       </span>
       <h3>
-        <Link href={href}>{t(`land.f${n}.t` as MessageKey)}</Link>
+        <Link className="linkcard__link" href={href}>
+          {t(`land.f${n}.t` as MessageKey)}
+          {"\u00a0"}
+                  <span className="linkcard__arrow" aria-hidden="true">→</span>
+        </Link>
       </h3>
       <p>{t(`land.f${n}.b` as MessageKey)}</p>
       {children}

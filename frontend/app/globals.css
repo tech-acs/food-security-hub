@@ -3561,84 +3561,6 @@ main.site__main {
 }
 
 
-/* Briefs carousel and feeds */
-.briefs-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 1.5rem;
-  align-items: start;
-}
-@media (max-width: 900px) {
-  .briefs-layout {
-    grid-template-columns: 1fr;
-  }
-}
-.briefs {
-  min-width: 0;
-}
-.briefs--empty {
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  padding: 1.25rem;
-  background: var(--surface);
-}
-.briefs__nav {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  margin-bottom: 0.5rem;
-}
-.briefs__track {
-  list-style: none;
-  margin: 0 0 0.75rem;
-  padding: 0 0 0.5rem;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(16rem, 1fr);
-  gap: 1rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-}
-.briefs__track:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.brief-card {
-  scroll-snap-align: start;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-.brief-card__title {
-  margin: 0;
-}
-.brief-card__summary {
-  color: var(--text-secondary);
-  flex: 1;
-}
-.feed-panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem;
-}
-.feed-panel h3 {
-  margin-top: 0;
-}
-.feed-panel__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.5rem;
-}
-.feed-panel__url code {
-  word-break: break-all;
-}
-
 /* Quick search (Ctrl+K) */
 .cmdk__btn {
   display: inline-flex;
@@ -3877,5 +3799,92 @@ section[tabindex="-1"]:focus {
   }
   .unb-casing {
     stroke: Canvas;
+  }
+}
+
+/* Landing cards: the whole card is the link (the card's own link stretches over it), lifts on hover and shows
+   the focus ring around the card. Links and forms inside a card sit above the stretched link and keep working. */
+.linkcard {
+  position: relative;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.linkcard__link {
+  color: var(--text);
+  text-decoration: none;
+}
+.linkcard__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.linkcard a:not(.linkcard__link),
+.linkcard button,
+.linkcard select,
+.linkcard input,
+.linkcard label,
+.linkcard form {
+  position: relative;
+  z-index: 1;
+}
+.linkcard__arrow {
+  position: relative;
+  left: 0;
+  color: var(--link);
+  transition: left 0.16s ease;
+}
+.linkcard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px -14px rgba(14, 29, 56, 0.45);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.linkcard:hover .linkcard__link {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.linkcard:hover .linkcard__arrow {
+  left: 4px;
+}
+.linkcard__link:focus-visible {
+  outline: none;
+}
+.linkcard:has(.linkcard__link:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.linkcard .linkcard__go {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.principle.linkcard,
+.role-card.linkcard {
+  display: flex;
+  flex-direction: column;
+}
+.principle.linkcard {
+  border-radius: 0 0 10px 10px;
+  padding: 0.9rem 1rem 1rem;
+}
+.principle.linkcard:hover {
+  background: var(--surface);
+}
+@media (prefers-reduced-motion: reduce) {
+  .linkcard,
+  .linkcard__arrow {
+    transition: none;
+  }
+  .linkcard:hover {
+    transform: none;
+  }
+  .linkcard:hover .linkcard__arrow {
+    left: 0;
+  }
+}
+@media (forced-colors: active) {
+  .linkcard:has(.linkcard__link:focus-visible) {
+    outline-color: Highlight;
   }
 }

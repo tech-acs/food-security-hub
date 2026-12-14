@@ -11,7 +11,6 @@ import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
 
 const ANCHORS = [
-  { id: "briefs", key: "land.nav.briefs" },
   { id: "features", key: "land.nav.features" },
   { id: "modules", key: "land.nav.modules" },
   { id: "how", key: "land.nav.how" },
