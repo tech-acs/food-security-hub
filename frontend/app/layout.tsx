@@ -4,6 +4,7 @@ import { AppProviders } from "@/components/Providers";
 import { DemoBanner } from "@/components/DemoBanner";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
+import { THEME_BOOT } from "@/lib/theme";
 import type { Health } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -17,7 +18,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const health = await apiGet<Health>("/health");
 
   return (
-    <html lang={locale}>
+    <html lang={locale} suppressHydrationWarning>
+      <head>
+        {/* applies a stored light/dark choice before first paint */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body>
         <a href="#main" className="skip-link">
           {t("skip")}

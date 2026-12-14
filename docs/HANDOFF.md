@@ -1,6 +1,6 @@
 # Handoff: ECA Food Security Hub
 
-Status on 2026-12-14. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12. This page summarizes what works and what
+Status on 2026-12-14. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12; the landing page became interactive on 2026-12-14 (see *Changes on 2026-12-14*). This page summarizes what works and what
 does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checklist and benchmarks),
 [OPERATING_GUIDE.md](OPERATING_GUIDE.md) (day-to-day running), [BACKLOG.md](BACKLOG.md) (what is left).
 
@@ -57,7 +57,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | IPC (outside CH countries), JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
-- Backend: **147 passed, 1 skipped** on 2026-12-12 (the skip is the local backup round trip, which needs
+- Backend: **150 passed, 1 skipped** on 2026-12-14 (the skip is the local backup round trip, which needs
   PostgreSQL client tools on the host; the same path runs as the production restore test).
 - Frontend: TypeScript and ESLint clean; 7 of 7 unit tests pass; production build passes.
 - Production after the 2026-12-11 update: evidence filtered to Comtrade 0.28 s (was 32.5 s); `/sources`
@@ -110,10 +110,30 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 6. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
 7. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
    permission (B9), HungerMap LIVE (B10), JRC ASAP (B2).
-8. Landing page interactivity (map hover cards and indicator toggle, sticky menu and Ctrl+K search, live
-   stats, comparison and region filters, briefs carousel and alert sign-ups, finishing touches).
-9. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); alert sign-ups depend on it.
+8. Check the interactive landing page in production after deployment (done locally on 2026-12-14; see below),
+   including the map layers once the production cache refreshes.
+9. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
+   briefs follows the same relay (the public Atom feeds cover it until then).
 10. Then P3: load test, accessibility audit, Arabic and Portuguese.
+
+## Changes on 2026-12-14 (interactive landing page)
+- **Map**: an indicator switch (data coverage, stunting, poverty headcount, IPC/CH Phase 3+, social assistance
+  coverage) with fixed bands, a legend, a hatched no-data pattern, a hover card per country and a region
+  (REC) filter. Every value shows its period; the preview panel carries the same text for screen readers.
+- **Compare countries** (`#compare`): a sortable table of the same layers, region filter, up to four pinned
+  countries and a CSV download. Each country preview also has Compare, Share and Download (CSV) buttons.
+- **Price strip**: the median year-on-year change of the main food series by country and commodity, newest
+  month first, with a pause button; static when the reader prefers reduced motion.
+- **Briefs** (`#briefs`): a carousel of the latest published briefs and a *Follow new briefs* panel with Atom
+  feeds for all countries or one country (`/api/v1/feeds/briefs.xml?iso3=ETH`). No personal data is collected;
+  email sign-up waits for the mail relay (P2-9). Watch alerts stay analyst-only.
+- **Navigation**: the sticky top bar highlights the section in view, has a mobile menu, a quick search
+  (Ctrl+K / ⌘K) over countries, briefs, sections and pages, and a System/Light/Dark switch kept per browser.
+- **Finishing touches**: hero figures count up when first seen (the server value stays in the page); sections
+  fade in on scroll unless reduced motion is set; the landing page no longer scrolls sideways on phones.
+- **API**: `/api/v1/landing/map`, `/landing/prices`, `/landing/briefs`, `/feeds/briefs.xml`, cached by data
+  version (map 0.1 s, prices 1.4 s cold, 2 ms cached on the full local copy). Optional setting
+  `FSH_PUBLIC_WEB_URL` for links in the feeds (defaults to the first https CORS origin).
 
 ## Changes on 2026-12-11 (landing page and overview)
 - **Fixed**: M4 showed 54 of 54 countries with trade data because placeholders for missing values were

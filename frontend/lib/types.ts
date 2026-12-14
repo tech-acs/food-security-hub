@@ -1287,3 +1287,61 @@ export interface CommodityOverview {
   method: string;
   summary: { countries_with_data: number; countries_missing: number; countries_with_change: number };
 }
+
+/** Public landing map layer (`/landing/map`): latest comparable national value per country. */
+export interface MapLayerValue {
+  value: number;
+  period_start: string;
+  period_end: string;
+  evidence_type: string;
+  flags: string[];
+  observation_id: string;
+  persons?: number | null;
+}
+export interface MapLayer {
+  id: "stunting" | "poverty" | "phase3" | "social_assistance";
+  indicator_id: string;
+  unit: string;
+  breaks: number[];
+  direction: "higher_worse" | "higher_better";
+  breaks_note: string;
+  source: string;
+  countries: Record<string, MapLayerValue>;
+}
+export interface MapLayers {
+  layers: MapLayer[];
+  note: string;
+}
+
+/** `/landing/prices`: year-on-year changes of the most widely priced commodities. */
+export interface PriceStripItem {
+  commodity_id: string;
+  commodity: string;
+  iso3: string;
+  name_en: string;
+  name_fr: string;
+  month: string;
+  change_pct: number;
+  markets: number;
+  price_type: string | null;
+}
+export interface PriceStrip {
+  items: PriceStripItem[];
+  summary: { items: number; median_change_pct: number | null; latest_month: string | null };
+  method: string;
+}
+
+/** `/landing/briefs`: current publications for the landing carousel. */
+export interface LandingBrief {
+  publication_id: string;
+  brief_id: string;
+  version: number;
+  title: string;
+  workflow: string;
+  kind: string;
+  published_at: string;
+  countries: string[];
+  rec: string | null;
+  period: Record<string, unknown>;
+  summary: string;
+}

@@ -4,8 +4,12 @@ import { apiGet, type ApiResult } from "@/lib/api";
 import { fmtDate, fmtInt } from "@/lib/format";
 import type { Locale, MessageKey, Translator } from "@/lib/i18n";
 import { getI18n } from "@/lib/locale-server";
-import type { CountrySummary, ModuleSummary, ProductStage, Publication, RecSummary, SourceFamily, WatchRule } from "@/lib/types";
-import { CountryExplorer } from "@/components/site/CountryExplorer";
+import type { CountrySummary, LandingBrief, MapLayers, ModuleSummary, PriceStrip as PriceStripData, ProductStage, Publication, RecSummary, SourceFamily, WatchRule } from "@/lib/types";
+import { CountryExplorer, type ExplorerCountry } from "@/components/site/CountryExplorer";
+import { CompareTable } from "@/components/site/CompareTable";
+import { PriceStrip } from "@/components/site/PriceStrip";
+import { BriefsCarousel, FeedPanel } from "@/components/site/BriefsCarousel";
+import { CountUp, RevealOnScroll } from "@/components/site/Motion";
 import { StepSelector, type StepItem } from "@/components/site/StepSelector";
 import { AcquisitionLine, ConnectionChip } from "@/components/readiness/Readiness";
 import { Icon, type IconName } from "@/components/shell/Icon";
@@ -32,13 +36,16 @@ const WORKSPACE_LEAD: Record<string, { href: string; key: string }> = {
 export default async function LandingPage() {
   const { locale, t } = await getI18n();
   const k = (key: string) => t(key as MessageKey);
-  const [countries, sources, modules, pubs, recs, rules] = await Promise.all([
+  const [countries, sources, modules, pubs, recs, rules, mapLayers, priceStrip, latestBriefs] = await Promise.all([
     apiGet<CountrySummary[]>("/api/v1/countries"),
     apiGet<SourceFamily[]>("/api/v1/sources"),
     apiGet<ModuleSummary[]>("/api/v1/modules"),
     apiGet<Publication[]>("/api/v1/publications"),
     apiGet<RecSummary[]>("/api/v1/recs"),
     apiGet<WatchRule[]>("/api/v1/watch/rules"),
+    apiGet<MapLayers>("/api/v1/landing/map"),
+    apiGet<PriceStripData>("/api/v1/landing/prices"),
+    apiGet<LandingBrief[]>("/api/v1/landing/briefs", { limit: 8 }),
   ]);
   const name = (c: { name_en: string; name_fr: string }) => (locale === "fr" ? c.name_fr : c.name_en);
   const countryList = countries.ok ? [...countries.data].sort((a, b) => name(a).localeCompare(name(b), locale)) : [];
@@ -66,6 +73,23 @@ export default async function LandingPage() {
       ? `${t("prio.price.affordWage")} (${fmtInt(affordBasis.wage_rate ?? 0, locale)} ${t("prio.countries")})`
       : t("prio.price.affordNo");
   const recList = recs.ok ? recs.data : [];
+  const regions = recList
+    .map((r) => ({ code: r.code, name: locale === "fr" ? r.name_fr : r.name_en, members: r.members }))
+    .sort((a, b) => a.code.localeCompare(b.code));
+  const explorerCountries: ExplorerCountry[] = countryList.map((c) => ({
+    iso3: c.iso3,
+    name: name(c),
+    is_island: c.is_island,
+    available: c.indicators_available,
+    total: c.indicators_total,
+    current: c.indicators_current ?? 0,
+    stale: c.indicators_stale ?? 0,
+    unconfirmed: c.indicators_unconfirmed ?? 0,
+    latest: c.latest_period_end,
+    modulesWithout: c.modules_without_data ?? [],
+  }));
+  const layers = mapLayers.ok ? mapLayers.data.layers : null;
+  const countryNames = Object.fromEntries(countryList.map((c) => [c.iso3, name(c)]));
   const published = pubs.ok ? pubs.data.filter((p) => p.status === "current") : [];
 
   // Countries with any available value per indicator, from the country directory's module gaps is not enough
@@ -182,18 +206,9 @@ export default async function LandingPage() {
           <div className="hero__map" id="explore">
             {countries.ok ? (
               <CountryExplorer
-                countries={countryList.map((c) => ({
-                  iso3: c.iso3,
-                  name: name(c),
-                  is_island: c.is_island,
-                  available: c.indicators_available,
-                  total: c.indicators_total,
-                  current: c.indicators_current ?? 0,
-                  stale: c.indicators_stale ?? 0,
-                  unconfirmed: c.indicators_unconfirmed ?? 0,
-                  latest: c.latest_period_end,
-                  modulesWithout: c.modules_without_data ?? [],
-                }))}
+                countries={explorerCountries}
+                layers={layers}
+                regions={regions}
                 title={t("land.mapTitle")}
                 description={t("land.mapDesc")}
                 disclaimer={t("map.disclaimer")}
@@ -209,7 +224,9 @@ export default async function LandingPage() {
           {kpis.map((s) => (
             <li key={s.key} className="hero-stats__item">
               <Link href={s.href} className="hero-stats__link">
-                <span className="hero-stats__value">{s.value === null ? t("kpi.unavailable") : fmtInt(s.value, locale)}</span>
+                <span className="hero-stats__value">
+                  {s.value === null ? t("kpi.unavailable") : <CountUp value={s.value}>{fmtInt(s.value, locale)}</CountUp>}
+                </span>
                 <span className="hero-stats__label">{s.label}</span>
               </Link>
               <span className="hero-stats__def">
@@ -219,6 +236,35 @@ export default async function LandingPage() {
             </li>
           ))}
         </ul>
+        {priceStrip.ok ? (
+          <div className="hero__strip">
+            <PriceStrip data={priceStrip.data} />
+          </div>
+        ) : null}
+      </section>
+      <RevealOnScroll />
+
+      <section id="compare" className="land-section" aria-labelledby="compare-h" tabIndex={-1}>
+        <div className="land-section__head">
+          <h2 id="compare-h">{t("cmp.title")}</h2>
+          <p className="lede">{t("cmp.intro")}</p>
+        </div>
+        {layers && countries.ok ? (
+          <CompareTable countries={explorerCountries} layers={layers} regions={regions} />
+        ) : (
+          <p className="state state--empty">{t("cmp.unavailable")}</p>
+        )}
+      </section>
+
+      <section id="briefs" className="land-section land-section--alt" aria-labelledby="briefs-h" tabIndex={-1}>
+        <div className="land-section__head">
+          <h2 id="briefs-h">{t("br.title")}</h2>
+          <p className="lede">{t("br.intro")}</p>
+        </div>
+        <div className="briefs-layout">
+          <BriefsCarousel briefs={latestBriefs.ok ? latestBriefs.data : []} countryNames={countryNames} />
+          <FeedPanel countries={countryList.map((c) => ({ iso3: c.iso3, name: name(c) }))} />
+        </div>
       </section>
 
       <section id="products" className="land-section" aria-labelledby="prio-h">
