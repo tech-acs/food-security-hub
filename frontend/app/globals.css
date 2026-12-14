@@ -3054,53 +3054,6 @@ main.site__main {
   line-height: 1.35;
 }
 
-/* ---------- Landing: priority products ---------- */
-.prio-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1.25rem;
-}
-.prio {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  border-top: 4px solid var(--accent);
-}
-.prio h3 {
-  margin: 0;
-}
-.prio p {
-  margin: 0;
-}
-.prio__facts {
-  margin: 0;
-  padding-left: 1.1rem;
-  color: var(--text-secondary);
-}
-.prio__facts li + li {
-  margin-top: 0.3rem;
-}
-/* Long status sentences in a fact list wrap inside the card instead of running past its edge */
-.prio__facts .chip {
-  white-space: normal;
-  max-width: 100%;
-  border-radius: 0.75rem;
-  align-items: flex-start;
-}
-.prio__facts .chip__icon {
-  margin-top: 0.08rem;
-}
-.prio__form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.6rem 0.8rem;
-  margin-top: 0.25rem;
-}
-.prio__form .field {
-  flex: 1 1 9rem;
-  min-width: 0;
-}
 
 /* ---------- Landing: feature and module cards with live lines ---------- */
 .feature,
@@ -3496,10 +3449,6 @@ main.site__main {
   margin-top: 0.4rem;
   align-items: center;
 }
-.cx__compare-link {
-  color: #a8e3e6;
-  font-size: 0.9rem;
-}
 .cx__note {
   min-height: 1.2em;
   margin: 0.25rem 0 0;
@@ -3619,55 +3568,6 @@ main.site__main {
   }
 }
 
-/* Comparison table */
-.cmp__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem 1rem;
-  margin-bottom: 0.75rem;
-}
-.cmp__check {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 40px;
-}
-.cmp__count {
-  margin: 0 0 0 auto;
-  color: var(--text-secondary);
-}
-.cmp__table th,
-.cmp__table td {
-  vertical-align: top;
-}
-.cmp__sort {
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  font-weight: 700;
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-}
-.cmp__sort:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.cmp__unit,
-.cmp__period {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 400;
-  color: var(--text-secondary);
-}
-.cmp__table tr.is-pinned > * {
-  background: var(--surface-2);
-}
-.cmp__table .table-wrap {
-  max-height: 36rem;
-}
 
 /* Briefs carousel and feeds */
 .briefs-layout {

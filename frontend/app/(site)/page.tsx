@@ -6,14 +6,11 @@ import type { Locale, MessageKey, Translator } from "@/lib/i18n";
 import { getI18n } from "@/lib/locale-server";
 import type { CountrySummary, LandingBrief, MapLayers, ModuleSummary, PriceStrip as PriceStripData, ProductStage, Publication, RecSummary, SourceFamily, WatchRule } from "@/lib/types";
 import { CountryExplorer, type ExplorerCountry } from "@/components/site/CountryExplorer";
-import { CompareTable } from "@/components/site/CompareTable";
 import { PriceStrip } from "@/components/site/PriceStrip";
 import { BriefsCarousel, FeedPanel } from "@/components/site/BriefsCarousel";
 import { CountUp, RevealOnScroll } from "@/components/site/Motion";
 import { StepSelector, type StepItem } from "@/components/site/StepSelector";
-import { AcquisitionLine, ConnectionChip } from "@/components/readiness/Readiness";
 import { Icon, type IconName } from "@/components/shell/Icon";
-import { StatusChip } from "@/components/StatusChip";
 
 export const metadata: Metadata = {
   title: { absolute: "ECA Food Security Hub" },
@@ -57,14 +54,6 @@ export default async function LandingPage() {
   const connectedFamilies = families.filter((f) => f.connection && ["connected", "partial"].includes(f.connection.status)).length;
   const mods = modules.ok ? modules.data : [];
   const modById = new Map(mods.map((m) => [m.id, m]));
-  const stageOf = (pid: string): ProductStage | null => {
-    for (const m of mods) if (m.product_stages && pid in m.product_stages) return m.product_stages[pid];
-    return null;
-  };
-  const reached = (pid: string, stage: ProductStage) => {
-    const s = stageOf(pid);
-    return s !== null && STAGE_ORDER.indexOf(s) >= STAGE_ORDER.indexOf(stage);
-  };
   // Affordability needs household resources; a market wage alone gives only wage terms of trade
   const affordBasis = modById.get("M3")?.product_input_basis?.purchasing_power ?? {};
   const affordText = (affordBasis.household_resource ?? 0) > 0
@@ -72,6 +61,10 @@ export default async function LandingPage() {
     : (affordBasis.wage_rate ?? 0) > 0
       ? `${t("prio.price.affordWage")} (${fmtInt(affordBasis.wage_rate ?? 0, locale)} ${t("prio.countries")})`
       : t("prio.price.affordNo");
+  // The M3/M4 feature cards read the operational datasets' own coverage.
+  const ds = (id: string) => datasets.find((d) => d.id === id);
+  const prices = ds("wfp-hdx-food-prices");
+  const trade = ds("comtrade-annual-bilateral");
   const recList = recs.ok ? recs.data : [];
   const regions = recList
     .map((r) => ({ code: r.code, name: locale === "fr" ? r.name_fr : r.name_en, members: r.members }))
@@ -92,14 +85,6 @@ export default async function LandingPage() {
   const countryNames = Object.fromEntries(countryList.map((c) => [c.iso3, name(c)]));
   const published = pubs.ok ? pubs.data.filter((p) => p.status === "current") : [];
 
-  // Countries with any available value per indicator, from the country directory's module gaps is not enough
-  // here, so the M3/M4 previews read the operational datasets' own coverage.
-  const ds = (id: string) => datasets.find((d) => d.id === id);
-  const prices = ds("wfp-hdx-food-prices");
-  const trade = ds("comtrade-annual-bilateral");
-  const tradeYears = trade?.first_period && trade?.last_period
-    ? range(Number(trade.first_period.slice(0, 4)), Number(trade.last_period.slice(0, 4))).reverse()
-    : [];
 
   const kpis: Kpi[] = [
     {
@@ -198,9 +183,6 @@ export default async function LandingPage() {
               <Link className="btn btn--hero" href="/overview">
                 {t("land.open")} <Icon name="arrowRight" size={18} />
               </Link>
-              <Link className="btn btn--hero-secondary" href="/#products">
-                {t("prio.jump")}
-              </Link>
             </p>
           </div>
           <div className="hero__map" id="explore">
@@ -244,18 +226,6 @@ export default async function LandingPage() {
       </section>
       <RevealOnScroll />
 
-      <section id="compare" className="land-section" aria-labelledby="compare-h" tabIndex={-1}>
-        <div className="land-section__head">
-          <h2 id="compare-h">{t("cmp.title")}</h2>
-          <p className="lede">{t("cmp.intro")}</p>
-        </div>
-        {layers && countries.ok ? (
-          <CompareTable countries={explorerCountries} layers={layers} regions={regions} />
-        ) : (
-          <p className="state state--empty">{t("cmp.unavailable")}</p>
-        )}
-      </section>
-
       <section id="briefs" className="land-section land-section--alt" aria-labelledby="briefs-h" tabIndex={-1}>
         <div className="land-section__head">
           <h2 id="briefs-h">{t("br.title")}</h2>
@@ -264,110 +234,6 @@ export default async function LandingPage() {
         <div className="briefs-layout">
           <BriefsCarousel briefs={latestBriefs.ok ? latestBriefs.data : []} countryNames={countryNames} />
           <FeedPanel countries={countryList.map((c) => ({ iso3: c.iso3, name: name(c) }))} />
-        </div>
-      </section>
-
-      <section id="products" className="land-section" aria-labelledby="prio-h">
-        <div className="land-section__head">
-          <h2 id="prio-h">{t("prio.title")}</h2>
-          <p className="lede">{t("prio.intro")}</p>
-        </div>
-        <div className="prio-grid">
-          <article className="prio card" aria-labelledby="prio-price-h">
-            <h3 id="prio-price-h">{t("prio.price.t")}</h3>
-            <p>{t("prio.price.b")}</p>
-            <ul className="prio__facts small">
-              <li>
-                {prices?.countries_with_data ? `${t("prio.price.prices")}: ${fmtInt(prices.countries_with_data, locale)} ${t("prio.countries")}` : t("prio.price.noPrices")}
-                {prices?.last_period ? ` · ${t("prio.latest")} ${fmtDate(prices.last_period, locale)}` : ""}
-              </li>
-              <li>
-                <StatusChip
-                  kind="stage"
-                  value={reached("purchasing_power", "inputs_available") ? "inputs_available" : "method_implemented"}
-                  locale={locale}
-                  label={affordText}
-                />
-              </li>
-              <li>{reached("price_change", "published") ? t("prio.published") : t("prio.notPublished")}</li>
-            </ul>
-            <form className="prio__form" method="get" action="/workbench">
-              <input type="hidden" name="workflow" value="price" />
-              <div className="field">
-                <label htmlFor="prio-price-c">{t("common.country")}</label>
-                <select id="prio-price-c" name="iso3" defaultValue="ETH">
-                  {countryList.map((c) => (
-                    <option key={c.iso3} value={c.iso3}>
-                      {name(c)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button className="btn" type="submit">
-                {t("prio.price.start")}
-              </button>
-            </form>
-            <p className="small muted">{t("prio.signInNote")}</p>
-            <p className="small">
-              <Link href="/modules/M3">{t("prio.price.explore")} →</Link>
-            </p>
-          </article>
-
-          <article className="prio card" aria-labelledby="prio-supply-h">
-            <h3 id="prio-supply-h">{t("prio.supply.t")}</h3>
-            <p>{t("prio.supply.b")}</p>
-            <ul className="prio__facts small">
-              <li>
-                {trade?.countries_with_data
-                  ? `${t("prio.supply.trade")}: ${fmtInt(trade.countries_with_data, locale)} ${t("prio.countries")} · ${trade.first_period?.slice(0, 4)}–${trade.last_period?.slice(0, 4)}`
-                  : t("prio.supply.noTrade")}
-              </li>
-              <li>{t("prio.supply.checks")}</li>
-              <li>{reached("import_dependence", "published") ? t("prio.published") : t("prio.notPublished")}</li>
-            </ul>
-            <form className="prio__form" method="get" action="/workbench">
-              <input type="hidden" name="workflow" value="supply" />
-              <div className="field">
-                <label htmlFor="prio-sup-r">{t("prio.rec")}</label>
-                <select id="prio-sup-r" name="rec" defaultValue={recList.some((r) => r.code === "ECCAS") ? "ECCAS" : recList[0]?.code}>
-                  {recList.map((r) => (
-                    <option key={r.code} value={r.code}>
-                      {r.code} · {name(r)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="prio-sup-c">{t("common.commodity")}</label>
-                <select id="prio-sup-c" name="commodity" defaultValue="wheat">
-                  {TRADE_COMMODITIES.map((c) => (
-                    <option key={c} value={c}>
-                      {k(`crop.${c}`)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {tradeYears.length ? (
-                <div className="field">
-                  <label htmlFor="prio-sup-y">{t("common.year")}</label>
-                  <select id="prio-sup-y" name="year" defaultValue={String(tradeYears[0])}>
-                    {tradeYears.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : null}
-              <button className="btn" type="submit">
-                {t("prio.supply.start")}
-              </button>
-            </form>
-            <p className="small muted">{t("prio.signInNote")}</p>
-            <p className="small">
-              <Link href="/modules/M4#trade-cov-section">{t("prio.supply.explore")} →</Link>
-            </p>
-          </article>
         </div>
       </section>
 
@@ -536,37 +402,6 @@ export default async function LandingPage() {
         <StepSelector steps={steps} label={t("land.how.title")} stateLabel={t("how.stateLabel")} artefactLabel={t("how.artefactLabel")} />
       </section>
 
-      <section id="data" className="land-section" aria-labelledby="data-h">
-        <div className="land-section__head">
-          <h2 id="data-h">{t("land.data.title")}</h2>
-          <p className="lede">{t("land.data.intro")}</p>
-        </div>
-        {sources.ok ? (
-          <ul className="source-list source-list--detail">
-            {sortFamilies(families).map((f) => (
-              <li key={f.id} className="source-list__item">
-                <details className="source-detail">
-                  <summary>
-                    <span className="source-list__name">{f.name}</span>
-                    {f.connection ? <ConnectionChip c={f.connection} locale={locale} t={t} /> : null}
-                  </summary>
-                  <SourceDetail f={f} locale={locale} t={t} />
-                </details>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">
-            {t("land.data.unavailable")} ({sources.status ?? t("kpi.noResponse")})
-          </p>
-        )}
-        <p>
-          <Link className="link-arrow" href="/sources">
-            {t("land.data.all")} <Icon name="arrowRight" size={16} />
-          </Link>
-        </p>
-      </section>
-
       <section className="land-section land-section--alt" aria-labelledby="principles-h">
         <div className="land-section__head">
           <h2 id="principles-h">{t("land.principles.title")}</h2>
@@ -638,11 +473,6 @@ interface Kpi {
   asOf: string | null;
 }
 
-function range(a: number, b: number): number[] {
-  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return [];
-  return Array.from({ length: b - a + 1 }, (_, i) => a + i);
-}
-
 function Feature({ n, icon, href, t, children }: { n: number; icon: IconName; href: string; t: Translator; children: React.ReactNode }) {
   return (
     <li className="feature">
@@ -655,76 +485,6 @@ function Feature({ n, icon, href, t, children }: { n: number; icon: IconName; hr
       <p>{t(`land.f${n}.b` as MessageKey)}</p>
       {children}
     </li>
-  );
-}
-
-const CONNECTION_ORDER = ["connected", "partial", "sample-verified", "blocked", "planned"];
-function sortFamilies(fams: SourceFamily[]): SourceFamily[] {
-  return [...fams].sort(
-    (a, b) =>
-      CONNECTION_ORDER.indexOf(a.connection?.status ?? "planned") - CONNECTION_ORDER.indexOf(b.connection?.status ?? "planned") ||
-      a.name.localeCompare(b.name),
-  );
-}
-
-function SourceDetail({ f, locale, t }: { f: SourceFamily; locale: Locale; t: Translator }) {
-  const concrete = f.datasets.filter((d) => !d.id.endsWith("-planned"));
-  return (
-    <div className="source-detail__body small">
-      <p>
-        <AcquisitionLine f={f} locale={locale} t={t} />
-      </p>
-      {f.connection ? (
-        <ul className="family__components">
-          {f.connection.components.map((c) => (
-            <li key={c.key}>
-              <StatusChip kind="adapter" value={c.status} locale={locale} label={t(`sources.status.${c.status === "sample-verified" ? "sample" : c.status}` as MessageKey)} />{" "}
-              {locale === "fr" ? c.name_fr : c.name_en}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {concrete.length ? (
-        <dl className="kv">
-          {concrete.map((d) => (
-            <div key={d.id} className="source-detail__ds">
-              <dt>
-                <Link href={`/sources#ds-${d.id}`}>{d.name}</Link>
-              </dt>
-              <dd>
-                {d.original_provider ?? "—"}
-                {d.distributing_platform && d.distributing_platform !== d.original_provider ? ` · ${t("sources.distributedBy")} ${d.distributing_platform}` : ""}
-                <br />
-                {d.countries_with_data
-                  ? `${fmtInt(d.countries_with_data, locale)} ${t("sources.countries")} · ${fmtDate(d.first_period ?? null, locale)} – ${fmtDate(d.last_period ?? null, locale)}`
-                  : t("sources.noCoverage")}
-                <br />
-                {t("common.licence")}: {d.license ?? "—"} · {t("sources.redistribution")}: {d.redistribution ?? "—"}
-                {d.blocked_reason ? (
-                  <>
-                    <br />
-                    {t("sources.blocked")}: {d.blocked_reason}
-                  </>
-                ) : null}
-                {d.observations > 0 ? (
-                  <>
-                    <br />
-                    <Link href={`/evidence?dataset_id=${encodeURIComponent(d.id)}&availability=available`}>
-                      {fmtInt(d.observations, locale)} {t("sources.acceptedValues").toLowerCase()} →
-                    </Link>
-                  </>
-                ) : null}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p className="muted">{t("conn.noDataset")}</p>
-      )}
-      <p>
-        <Link href={`/sources#${f.id}`}>{t("sources.openFamily")} →</Link>
-      </p>
-    </div>
   );
 }
 

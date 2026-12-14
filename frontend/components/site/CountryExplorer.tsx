@@ -5,7 +5,6 @@ import { useId, useMemo, useRef, useState } from "react";
 import geo from "@/lib/geo/africa.json";
 import { fmtDate, fmtInt, fmtNumber } from "@/lib/format";
 import { statusLabel } from "@/lib/i18n";
-import { MAX_PINNED, togglePinned, usePinned } from "@/lib/compare-store";
 import { COVERAGE_BREAKS, LAYER_LABEL, bandLabels, classOf, periodLabel, type LayerId } from "@/lib/map-layers";
 import type { MapLayer } from "@/lib/types";
 import { useI18n } from "@/components/Providers";
@@ -80,7 +79,6 @@ export function CountryExplorer({
   const [region, setRegion] = useState("");
   const [card, setCard] = useState<{ iso: string; x: number; y: number } | null>(null);
   const [note, setNote] = useState("");
-  const pinned = usePinned();
   const pointer = useRef<string>("mouse");
   const wrap = useRef<HTMLDivElement>(null);
   const byIso = useMemo(() => new Map(countries.map((c) => [c.iso3, c])), [countries]);
@@ -374,7 +372,6 @@ export function CountryExplorer({
 
   function preview(c: ExplorerCountry) {
     const v = layer ? shown(c.iso3) : null;
-    const isPinned = pinned.includes(c.iso3);
     return (
       <div>
         <p className="cx__name">
@@ -411,27 +408,12 @@ export function CountryExplorer({
           </Link>
         </p>
         <p className="cx__actions cx__actions--small">
-          <button
-            type="button"
-            className="btn btn--hero-secondary btn--small"
-            aria-pressed={isPinned}
-            onClick={() => {
-              if (!togglePinned(c.iso3)) setNote(t("cmp.max"));
-            }}
-          >
-            {isPinned ? `✓ ${t("cmp.added")}` : `+ ${t("cmp.add")}`}
-          </button>
           <button type="button" className="btn btn--hero-secondary btn--small" onClick={() => share(c)}>
             {t("cx.share")}
           </button>
           <button type="button" className="btn btn--hero-secondary btn--small" onClick={() => download(c)}>
             {t("cx.download")}
           </button>
-          {pinned.length ? (
-            <a className="cx__compare-link" href="#compare">
-              {t("land.nav.compare")} ({fmtInt(pinned.length, locale)}/{fmtInt(MAX_PINNED, locale)})
-            </a>
-          ) : null}
         </p>
         <p className="small cx__note" role="status">
           {note}
