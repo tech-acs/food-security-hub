@@ -74,6 +74,28 @@ class Settings(BaseSettings):
     # Source lag: a dataset is "late" after its expected cadence and "overdue" after this multiple of it.
     source_overdue_factor: float = 2.0
 
+    # Outgoing email (account confirmation, invitations, password resets, data-request receipts and deliveries).
+    # Unset host = "not configured": the console says so and offers fallbacks (copyable invitation links,
+    # downloadable files); nothing fails.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = Field(default="", repr=False)
+    smtp_from: str = ""  # e.g. "ECA Food Security Hub <no-reply@example.org>"
+    smtp_starttls: bool = True
+    smtp_ssl: bool = False  # implicit TLS (port 465) instead of STARTTLS
+    smtp_timeout_seconds: float = 20.0
+    # Accounts: confirmation link lifetime, invitation lifetime, password-reset lifetime.
+    email_verification_hours: int = 48
+    invitation_days: int = 14
+    password_reset_minutes: int = 30
+    # Public API keys: requests per clock hour when a key has no limit of its own (never "unlimited").
+    api_key_default_rate_per_hour: int = 1000
+    # Monitor: the running release (defaults to the host's commit variable) and a commit-link prefix such as
+    # https://github.com/<owner>/<repo>/commit/ (no link when blank).
+    release_sha: str = ""
+    commit_url_base: str = ""
+
     # A JSON list (["https://a", "https://b"]) or a comma-separated list (https://a, https://b).
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     # Optional regex for extra allowed origins, e.g. Vercel preview deployments:
@@ -108,6 +130,15 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.env.lower() == "production"
+
+    @property
+    def mail_configured(self) -> bool:
+        return bool(self.smtp_host and self.smtp_from)
+
+    @property
+    def running_sha(self) -> str:
+        import os
+        return (self.release_sha or os.environ.get("RENDER_GIT_COMMIT") or "")[:40]
 
     def require_secret(self) -> str:
         if not self.secret_key or self.secret_key == "change-me-in-every-environment":

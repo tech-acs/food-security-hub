@@ -227,6 +227,10 @@ export function AppShell({
               <Icon name="code" />
               <span className="sidebar__label">{t("nav.apiDocs")}</span>
             </a>
+            <Link href="/report" className="sidebar__link" title={collapsed ? t("acct.report.title") : undefined}>
+              <Icon name="alert" />
+              <span className="sidebar__label">{t("acct.report.title")}</span>
+            </Link>
             <button type="button" className="sidebar__link sidebar__collapse" aria-expanded={!collapsed} aria-controls="app-sidebar" onClick={toggleCollapsed}>
               <Icon name={collapsed ? "chevronRight" : "chevronLeft"} />
               <span className="sidebar__label">{collapsed ? t("nav.expand") : t("nav.collapse")}</span>

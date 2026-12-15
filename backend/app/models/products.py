@@ -1,7 +1,7 @@
 """Analytical product runs and their lineage to input observations."""
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Index, String, Text
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -58,12 +58,32 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20))
     country_scope: Mapped[list | None] = mapped_column(JSONType)  # None = all countries
     can_access_restricted: Mapped[bool] = mapped_column(default=False)
-    is_active: Mapped[bool] = mapped_column(default=True)
+    # pending (registered, awaiting email confirmation and/or approval) | active | disabled.
+    # The old boolean `is_active` column stays in the database (unmapped) until a later migration drops it.
+    status: Mapped[str] = mapped_column(String(20), default="active", index=True)
+    organization: Mapped[str | None] = mapped_column(String(200))
+    country: Mapped[str | None] = mapped_column(String(3))  # where the person is based; optional, never inferred
+    gender: Mapped[str | None] = mapped_column(String(20))  # optional, self-stated, never inferred
+    language: Mapped[str] = mapped_column(String(2), default="en")  # for the emails this person receives
     created_at: Mapped[datetime] = created_at()
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Tokens issued before this instant are rejected (password change/reset ends every session).
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     must_change_password: Mapped[bool] = mapped_column(default=False)
+    # Every token carries `sv`; bumping this ends every session (status change, reset, "sign out everywhere").
+    session_version: Mapped[int] = mapped_column(Integer, default=1)
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_verification_token_hash: Mapped[str | None] = mapped_column(String(64))
+    email_verification_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def is_active(self) -> bool:
+        return self.status == "active"
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
 
 
 class LoginAttempt(Base):

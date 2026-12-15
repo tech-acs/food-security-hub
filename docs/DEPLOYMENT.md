@@ -34,6 +34,13 @@ publications.
      `^https://food-security-hub(-[a-z0-9-]+)?\.vercel\.app$`.
    - `FSH_COMTRADE_API_KEY`, `FSH_IPC_API_KEY`: leave empty until keys are issued. Empty values fall back to the
      defaults.
+   - Outgoing email, for account confirmation, invitations, password resets and data-request receipts and
+     deliveries: `FSH_SMTP_HOST`, `FSH_SMTP_PORT` (587 with STARTTLS; 465 with `FSH_SMTP_SSL=true`),
+     `FSH_SMTP_USER`, `FSH_SMTP_PASSWORD`, `FSH_SMTP_FROM` (a sender the mail server accepts, e.g.
+     `ECA Food Security Hub <no-reply@uneca.org>`). Without them the platform works and says "email not
+     configured": administrators hand over invitation links and temporary passwords, and download requested
+     files, themselves. `FSH_PUBLIC_WEB_URL` sets the web address used in email links (default: the first
+     https CORS origin). `FSH_COMMIT_URL_BASE` (optional) turns release SHAs in the System Monitor into links.
 4. **Deploy Blueprint.** `FSH_SECRET_KEY` and the database URL are filled in by Render. On every start the
    container runs the migrations and the idempotent reference seed, then serves on Render's `$PORT`.
    The service URL gets a random suffix (here `fsh-api-d889`): read it from the top of the service page.

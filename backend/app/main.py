@@ -5,20 +5,25 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 from sqlalchemy import func, select, text
 
 from app import __version__
-from app.api import (ai, commodities, early_warning, evidence, landing, operations, ops, overview, publishing,
-                     reference, users, workflows)
+from app.api import (accounts, admin, ai, commodities, data_requests, early_warning, evidence, landing, operations,
+                     ops, overview, publishing, reference, system, users, workflows)
 from app.config import get_settings
 from app.db import session_scope
 from app.models import Dataset, IngestionRun
+from app.ops.middleware import monitor_middleware
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 @asynccontextmanager
 async def lifespan(_app):
     from app.ops import scheduler
+    from app.ops.events import record_deployment
+    record_deployment()  # one row the first time a release boots
     scheduler.start()  # no-op unless FSH_SCHEDULER_ENABLED=true
     yield
     scheduler.stop()
@@ -26,10 +31,13 @@ async def lifespan(_app):
 
 app = FastAPI(title="ECA Food Security Hub API", version=__version__, lifespan=lifespan,
               description="Evidence modules M1-M6 and decision workspaces M7-M9 on one evidence foundation.")
+# Added before CORS so it runs inside it: its own 500 answers then carry CORS headers too, and the browser shows
+# the real error instead of a network failure.
+app.add_middleware(BaseHTTPMiddleware, dispatch=monitor_middleware)
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins,
                    allow_origin_regex=get_settings().cors_origin_regex or None, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"],
-                   expose_headers=["Content-Disposition", "X-Content-SHA256"])
+                   expose_headers=["Content-Disposition", "X-Content-SHA256", "X-Request-ID", "Retry-After"])
 app.include_router(reference.router)
 app.include_router(evidence.router)
 app.include_router(operations.router)
@@ -42,6 +50,21 @@ app.include_router(ai.router)
 app.include_router(commodities.router)
 app.include_router(users.router)
 app.include_router(landing.router)
+app.include_router(accounts.router)
+app.include_router(admin.router)
+app.include_router(data_requests.router)
+app.include_router(system.router)
+
+
+@app.get("/health/ready", tags=["operations"])
+def ready():
+    """Readiness for the host's health check: 503 when the database cannot answer."""
+    try:
+        with session_scope() as s:
+            s.execute(text("select 1"))
+    except Exception as e:  # noqa: BLE001
+        return JSONResponse({"status": "down", "database": type(e).__name__, "version": __version__}, status_code=503)
+    return {"status": "ready", "version": __version__}
 
 
 @app.get("/health", tags=["operations"])

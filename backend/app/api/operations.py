@@ -22,7 +22,7 @@ from app.registry.countries import ISO3
 from app.registry.indicators import INDICATOR_SOURCES
 from app.services import login_limits
 from app.services.readiness import family_connection
-from app.security import Principal, current_principal, issue_token, require_role, verify_password
+from app.security import Principal, current_principal, issue_token, require_role, verify_dummy, verify_password
 
 router = APIRouter(prefix="/api/v1", tags=["operations"])
 
@@ -42,12 +42,22 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(429, f"Too many failed sign-in attempts. Try again in {math.ceil(wait / 60)} minute(s).",
                             headers={"Retry-After": str(wait)})
     u = db.scalar(select(User).where(User.email == email))
-    if u is None or not u.is_active or not verify_password(body.password, u.password_hash):
+    if u is None:
+        verify_dummy(body.password)  # same time as a wrong password, so unknown addresses cannot be told apart
+    if u is None or not verify_password(body.password, u.password_hash):
         login_limits.record(db, email, ip, succeeded=False)
         db.add(AuditEvent(actor_id=None, actor_role=None, action="auth.login_failed", entity_type="user",
                           entity_id=u.id if u else None, detail={"ip": ip}))
         db.commit()
         raise HTTPException(401, "Invalid credentials")
+    # Only the right password reaches these answers, so they reveal nothing to someone guessing.
+    if u.status == "pending":
+        db.commit()
+        raise HTTPException(403, "Confirm your email address first (see the link we sent)." if not u.email_verified_at
+                            else "Your account is awaiting administrator approval.")
+    if u.status != "active":
+        db.commit()
+        raise HTTPException(403, "This account is disabled. Contact an administrator.")
     login_limits.record(db, email, ip, succeeded=True)
     u.last_login_at = datetime.now(UTC)
     db.add(AuditEvent(actor_id=u.id, actor_role=u.role, action="auth.login", entity_type="user", entity_id=u.id))

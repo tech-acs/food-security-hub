@@ -3,6 +3,8 @@
   python -m app.cli seed
   python -m app.cli ingest wfp-hdx-food-prices --country ETH [--country KEN ...]
   python -m app.cli create-user --email a@b.org --name "A" --role analyst   (development only unless --force)
+  python -m app.cli approve-user --email a@b.org [--force]   approve a pending account (confirmed address, or --force)
+  python -m app.cli set-user-status --email a@b.org --status disabled|active
   python -m app.cli status
   python -m app.cli jobs                       schedule, last result and next due time of every job
   python -m app.cli run-job watch              run one job now (refresh:<dataset>, watch, metrics, backup, restore-test)
@@ -43,6 +45,12 @@ def main(argv=None) -> int:
     cu.add_argument("--countries", help="comma-separated ISO3 scope")
     cu.add_argument("--restricted", action="store_true")
     cu.add_argument("--force", action="store_true", help="allow outside development")
+    au = sub.add_parser("approve-user", help="approve a pending account (audited)")
+    au.add_argument("--email", required=True)
+    au.add_argument("--force", action="store_true", help="approve even though the address is not confirmed")
+    su = sub.add_parser("set-user-status", help="disable or reactivate an account (audited)")
+    su.add_argument("--email", required=True)
+    su.add_argument("--status", choices=["active", "disabled"], required=True)
     sub.add_parser("status")
     sub.add_parser("docs-matrix", help="regenerate docs/SOURCE_ACCESS_MATRIX.md from the database")
     we = sub.add_parser("watch-evaluate", help="evaluate documented watch rules into the analyst review queue")
@@ -121,6 +129,8 @@ def main(argv=None) -> int:
                 break
         return code
     elif a.cmd == "create-user":
+        from datetime import UTC, datetime
+
         from app.security import hash_password, mark_password_changed
         if get_settings().is_production and not a.force:
             print("Refusing to create accounts from the CLI in production without --force", file=sys.stderr)
@@ -128,15 +138,56 @@ def main(argv=None) -> int:
         pw = a.password or secrets.token_urlsafe(12)
         with session_scope() as s:
             u = s.scalar(select(User).where(User.email == a.email.lower()))
+            if u is not None and u.role == Role.admin.value and a.role != Role.admin.value and u.status == "active" \
+                    and _other_active_admins(s, u.id) == 0:
+                print("Refusing: this is the last active administrator", file=sys.stderr)
+                return 2
+            created = u is None
             if u is None:
-                u = User(email=a.email.lower(), name=a.name, role=a.role, password_hash=hash_password(pw))
+                now = datetime.now(UTC)
+                u = User(email=a.email.lower(), name=a.name, role=a.role, password_hash=hash_password(pw),
+                         status="active", email_verified_at=now, approved_at=now)
                 s.add(u)
             else:
                 u.name, u.role = a.name, a.role
-                mark_password_changed(u, pw, must_change=False)
+                mark_password_changed(u, pw, must_change=False)  # also ends the account's sessions
             u.country_scope = [c.strip().upper() for c in a.countries.split(",")] if a.countries else None
             u.can_access_restricted = a.restricted
+            s.flush()
+            _cli_audit(s, "user.created" if created else "user.updated", u, {"role": a.role, "password": "set"})
         print(json.dumps({"email": a.email.lower(), "role": a.role, "password": pw if not a.password else "(as given)"}))
+    elif a.cmd in ("approve-user", "set-user-status"):
+        from datetime import UTC, datetime
+
+        from app.security import bump_session_version
+        with session_scope() as s:
+            u = s.scalar(select(User).where(func.lower(User.email) == a.email.strip().lower()))
+            if u is None:
+                print("No account with this address", file=sys.stderr)
+                return 2
+            target = "active" if a.cmd == "approve-user" else a.status
+            if a.cmd == "approve-user" and u.status != "pending":
+                print(f"Not pending (status {u.status})", file=sys.stderr)
+                return 2
+            if a.cmd == "approve-user" and u.email_verified_at is None and not a.force:
+                print("Refusing: the address is not confirmed. Use --force only if you know who controls it.",
+                      file=sys.stderr)
+                return 2
+            if target != "active" and u.role == Role.admin.value and u.status == "active" \
+                    and _other_active_admins(s, u.id) == 0:
+                print("Refusing: this is the last active administrator", file=sys.stderr)
+                return 2
+            if target == u.status:
+                print(json.dumps({"email": u.email, "status": u.status, "changed": False}))
+                return 0
+            action = ("user.approved" if u.status == "pending" and target == "active" else
+                      "user.disabled" if target == "disabled" else "user.reactivated")
+            _cli_audit(s, action, u, {"from": u.status, "to": target, "forced": bool(getattr(a, "force", False))})
+            if u.status == "pending" and target == "active":
+                u.approved_at = datetime.now(UTC)
+            u.status = target
+            bump_session_version(u)
+            print(json.dumps({"email": u.email, "status": u.status, "changed": True}))
     elif a.cmd == "status":
         with session_scope() as s:
             for d in s.scalars(select(Dataset).order_by(Dataset.family_id)):
@@ -169,6 +220,26 @@ def main(argv=None) -> int:
         out.write_text("\n".join(lines) + "\n", encoding="utf-8")
         print(f"wrote {out}")
     return 0
+
+
+def _cli_actor() -> str:
+    import getpass
+    try:
+        return f"cli:{getpass.getuser()}"[:64]
+    except Exception:  # noqa: BLE001
+        return "cli:unknown"
+
+
+def _cli_audit(s, action: str, u: User, detail: dict) -> None:
+    """The CLI is the one path outside the console; it audits every change like the console does."""
+    from app.models import AuditEvent
+    s.add(AuditEvent(actor_id=_cli_actor(), actor_role="cli", action=action, entity_type="user", entity_id=u.id,
+                     detail=detail))
+
+
+def _other_active_admins(s, user_id: str) -> int:
+    return s.scalar(select(func.count()).select_from(User).where(
+        User.role == Role.admin.value, User.status == "active", User.id != user_id)) or 0
 
 
 if __name__ == "__main__":

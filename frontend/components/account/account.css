@@ -1,0 +1,136 @@
+/* Account and public request pages (register, confirm, reset, invitation, data request, report a problem). */
+
+/* Honeypot: off-screen for people, still in the form for bots. Not display:none (some bots skip hidden fields). */
+.hp {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.acct-form {
+  display: grid;
+  gap: 0.9rem;
+}
+.acct-form .field textarea {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid #7b8796;
+  border-radius: var(--radius);
+  padding: 0.45rem 0.55rem;
+  min-height: 7rem;
+  max-width: 100%;
+  resize: vertical;
+}
+.acct-form fieldset {
+  border: 1px solid var(--border, #d0d7de);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.9rem 0.9rem;
+  margin: 0;
+  min-width: 0;
+}
+.acct-form legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+.acct-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.9rem;
+}
+.acct-hint {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+.acct-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin-top: 1rem;
+  font-size: 0.92rem;
+}
+.acct-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.35rem 1rem;
+  padding: 0.25rem 0.1rem;
+}
+.acct-scroll {
+  max-height: 18rem;
+  overflow-y: auto;
+  border: 1px solid var(--border, #d0d7de);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.6rem;
+}
+.field-label {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.acct-choices label,
+.acct-radio label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-weight: 400;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+.acct-choices input,
+.acct-radio input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.12rem;
+  flex: none;
+}
+.acct-radio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+}
+.acct-group + .acct-group {
+  margin-top: 0.6rem;
+}
+.acct-group h3 {
+  font-size: 0.9rem;
+  margin: 0 0 0.3rem;
+}
+.acct-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+  font-size: 0.88rem;
+}
+.acct-tools button {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--link, var(--navy-700));
+  text-decoration: underline;
+  cursor: pointer;
+}
+.acct-ref {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  user-select: all;
+}
+.acct-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.6rem;
+}
+.signin .card + .card,
+.acct-stack > * + * {
+  margin-top: 1rem;
+}

@@ -2,20 +2,16 @@
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
 from app.db import get_db
 from app.registry.countries import ISO3
 from app.services import landing
+from app.services.weblinks import web_base
 
 router = APIRouter(prefix="/api/v1", tags=["landing"])
 
 
 def _web_base() -> str:
-    cfg = get_settings()
-    if cfg.public_web_url:
-        return cfg.public_web_url.rstrip("/")
-    return next((o.rstrip("/") for o in cfg.cors_origins if o.startswith("https://")), "").rstrip("/") or \
-        (cfg.cors_origins[0].rstrip("/") if cfg.cors_origins else "")
+    return web_base()
 
 
 @router.get("/landing/map")

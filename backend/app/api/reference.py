@@ -17,6 +17,13 @@ from app.services.status import freshness
 router = APIRouter(prefix="/api/v1", tags=["reference"])
 
 
+@router.get("/indicators")
+def indicators(db: Session = Depends(get_db)):
+    """Every indicator with its module and unit (a light list for pickers such as the data-request form)."""
+    return [{"id": i.id, "name": i.name, "module_id": i.module_id, "standard_unit": i.standard_unit}
+            for i in db.scalars(select(Indicator).order_by(Indicator.module_id, Indicator.name))]
+
+
 @router.get("/modules")
 def list_modules(db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
     """Modules with a compact readiness summary: how many of their indicators have any available value, in how

@@ -2,6 +2,47 @@
 // Never throws: every call resolves to an ApiResult so views can render explicit error states.
 
 export const PUBLIC_API_BASE = (process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000").replace(/\/+$/, "");
+/** The commit this frontend was built from (next.config.ts), shown beside the backend's in the System Monitor. */
+export const FRONTEND_SHA = (process.env.NEXT_PUBLIC_COMMIT_SHA || "").slice(0, 40);
+
+// ---------------------------------------------------------------- frontend failure telemetry
+// A 5xx answer or a network failure of this platform's own API, as the browser saw it, is reported to the System
+// Monitor. Never request or response bodies, form contents, tokens or query strings; at most 20 reports per browser
+// session, one per route and status; aborted requests (navigation, a superseded search) are not failures.
+const TELEMETRY_PATH = "/api/v1/telemetry/frontend-error";
+const TELEMETRY_MAX = 20;
+const TELEMETRY_KEY = "fsh_telemetry";
+
+function reportFailure(path: string, status: number | null, requestId: string | null, message: string): void {
+  if (typeof window === "undefined") return;
+  const route = path.split("?")[0];
+  if (route === TELEMETRY_PATH) return;
+  try {
+    const seen = JSON.parse(window.sessionStorage.getItem(TELEMETRY_KEY) || "[]") as string[];
+    const key = `${route}|${status ?? "network"}`;
+    if (seen.length >= TELEMETRY_MAX || seen.includes(key)) return;
+    window.sessionStorage.setItem(TELEMETRY_KEY, JSON.stringify([...seen, key]));
+    void fetch(`${PUBLIC_API_BASE}${TELEMETRY_PATH}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: message.slice(0, 300),
+        route,
+        status_code: status,
+        request_id: requestId,
+        page: window.location.pathname.slice(0, 300),
+        frontend_sha: FRONTEND_SHA || null,
+      }),
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    // Telemetry must never break the page (sessionStorage blocked, quota, ...).
+  }
+}
+
+function isAbort(err: unknown): boolean {
+  return err instanceof Error && err.name === "AbortError";
+}
 
 function apiBase(): string {
   if (typeof window === "undefined") {
@@ -55,7 +96,7 @@ const RETRY_DELAY_MS = 600;
 export async function apiRequest<T>(
   path: string,
   init: {
-    method?: "GET" | "POST" | "PUT" | "PATCH";
+    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     body?: unknown;
     token?: string | null;
     query?: Query;
@@ -74,7 +115,7 @@ export async function apiRequest<T>(
 
 async function requestOnce<T>(
   path: string,
-  init: { method?: "GET" | "POST" | "PUT" | "PATCH"; body?: unknown; token?: string | null; query?: Query; timeoutMs?: number; signal?: AbortSignal },
+  init: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; token?: string | null; query?: Query; timeoutMs?: number; signal?: AbortSignal },
 ): Promise<ApiResult<T>> {
   const url = `${apiBase()}${path}${init.query ? qs(init.query) : ""}`;
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -100,11 +141,14 @@ async function requestOnce<T>(
       }
     }
     if (!res.ok) {
-      return { ok: false, status: res.status, message: errorMessage(body, `HTTP ${res.status} ${res.statusText}`) };
+      const message = errorMessage(body, `HTTP ${res.status} ${res.statusText}`);
+      if (res.status >= 500) reportFailure(path, res.status, res.headers.get("X-Request-ID"), `HTTP ${res.status} ${res.statusText}`);
+      return { ok: false, status: res.status, message };
     }
     return { ok: true, data: body as T, status: res.status };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
+    if (!init.signal?.aborted && !isAbort(err)) reportFailure(path, null, null, `Network failure: ${reason}`);
     return { ok: false, status: null, message: `The API at ${apiBase()} could not be reached (${reason}).` };
   }
 }
@@ -139,6 +183,7 @@ export async function apiDownload(
       } catch {
         body = null;
       }
+      if (res.status >= 500) reportFailure(path, res.status, res.headers.get("X-Request-ID"), `HTTP ${res.status} ${res.statusText}`);
       return { ok: false, status: res.status, message: errorMessage(body, `HTTP ${res.status} ${res.statusText}`) };
     }
     // The API exposes Content-Disposition and X-Content-SHA256 to cross-origin callers (CORS expose headers).
@@ -148,6 +193,7 @@ export async function apiDownload(
     return { ok: true, status: res.status, data: { blob: await res.blob(), filename, sha256: res.headers.get("X-Content-SHA256") } };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
+    if (!isAbort(err)) reportFailure(path, null, null, `Network failure: ${reason}`);
     return { ok: false, status: null, message: `The API at ${apiBase()} could not be reached (${reason}).` };
   }
 }

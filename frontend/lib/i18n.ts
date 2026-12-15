@@ -1,4 +1,6 @@
 // Dictionary-based i18n for UI chrome (EN/FR). Data labels returned by the API are shown as provided.
+import { ACCOUNT_EN, ACCOUNT_FR } from "./i18n-account";
+import { CONSOLE_EN, CONSOLE_FR } from "./i18n-console";
 
 export const LOCALES = ["en", "fr"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -1416,6 +1418,8 @@ const en = {
   "theme.light": "Light",
   "theme.dark": "Dark",
   "theme.system": "System",
+  ...ACCOUNT_EN,
+  ...CONSOLE_EN,
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -2827,6 +2831,8 @@ const fr: Record<MessageKey, string> = {
   "theme.light": "Clair",
   "theme.dark": "Sombre",
   "theme.system": "Système",
+  ...ACCOUNT_FR,
+  ...CONSOLE_FR,
 };
 
 const DICTS: Record<Locale, Record<MessageKey, string>> = { en, fr };

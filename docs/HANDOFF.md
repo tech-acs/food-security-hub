@@ -1,6 +1,6 @@
 # Handoff: ECA Food Security Hub
 
-Status on 2026-12-14. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12; on 2026-12-14 the landing page became interactive, every map moved to UN Geospatial boundaries and a fresh backup was copied off the server (see *Changes on 2026-12-14*). This page summarizes what works and what
+Status on 2026-12-15. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12; on 2026-12-14 the landing page became interactive, every map moved to UN Geospatial boundaries and a fresh backup was copied off the server (see *Changes on 2026-12-14*); on 2026-12-15 an administration console was added (accounts, invitations, data requests, API keys, System Monitor; see *Changes on 2026-12-15*). This page summarizes what works and what
 does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checklist and benchmarks),
 [OPERATING_GUIDE.md](OPERATING_GUIDE.md) (day-to-day running), [BACKLOG.md](BACKLOG.md) (what is left).
 
@@ -17,7 +17,7 @@ does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checkli
 | Briefs (M5) | draft → review (item-level, staged, no self-review) → publish; frozen evidence packs; exports in HTML, PDF, DOCX, JSON and CSV with checksums; corrections and supersession; decision register |
 | AI assistance | on since 2026-12-11 (Anthropic, 25 USD/month cap); drafts are checked number by number against the evidence pack |
 | Operations | scheduler, monitoring, weekly backup, monthly restore test, admin job control |
-| Users | admin user management, country scope, restricted-data flag, forced password change, session revocation, sign-in lockout after repeated failures, audit trail |
+| Users and administration | Admin page with tabs (Account; Data pipeline from analyst up; Data requests, Users, API keys, System Monitor for administrators). Request access with email confirmation and admin approval, invitations, password reset by email, sign-out that revokes the token and "sign out everywhere", country scope, restricted-data flag, forced password change, sign-in lockout, last-admin protection, audit log; public data-request form with triage and collect-then-send fulfilment; public-API keys with hourly limits; System Monitor (errors grouped into issues, frontend failures, user reports, deployments, health and freshness); registered-user analytics. Email needs `FSH_SMTP_*` (not yet set in production) |
 | Site and navigation | public landing page at `/`: country search with a map/list switch and a preview on hover, focus or tap; KPIs that link to their pages with a definition and date (a failed call shows "Unavailable", never zero); a map indicator switch with hover cards and a region filter; a food price strip; feature, module, principle and audience cards that each open where they lead; a source-to-decision step selector; FAQ (the priority-product forms, the comparison table, the source list and the latest-briefs carousel were taken off on 2026-12-14; the workbench, the Sources page and the Library keep them). The overview at `/overview` has filters held in the page address (geography, module, indicator, period), reset and copy link, a table or map view, country lists with missing reasons, sorting and a CSV of the selection; reviewed insights are kept apart from experimental signals. The working pages use a left sidebar that folds to an icon rail, or a drawer on phones. Every map draws UN Geospatial boundaries with the UN disclaimer |
 | Languages | English and French throughout, including module texts, indicator names and definitions, and product questions and methods (`frontend/lib/*-fr.ts`; an id without French text falls back to the English from the API). Stored run records keep the method text they were run with |
 
@@ -57,7 +57,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | IPC (outside CH countries), JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
-- Backend: **150 passed, 1 skipped** on 2026-12-14 (the skip is the local backup round trip, which needs
+- Backend: **170 passed, 1 skipped** on 2026-12-15 (the skip is the local backup round trip, which needs
   PostgreSQL client tools on the host; the same path runs as the production restore test).
 - Frontend: TypeScript and ESLint clean; 7 of 7 unit tests pass; production build passes.
 - Production after the 2026-12-11 update: evidence filtered to Comtrade 0.28 s (was 32.5 s); `/sources`
@@ -103,22 +103,51 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 - The evidence-record 502 reported in the 11 Dec audit did not reproduce; failed page loads now retry once (B8).
 
 ## Next concrete tasks (in order)
-1. Move the 2026-12-14 backup set from the workstation to ECA storage and decide the monthly routine (P1-2):
+1. Set outgoing email on `fsh-api` (`FSH_SMTP_HOST`, `FSH_SMTP_PORT`, `FSH_SMTP_USER`, `FSH_SMTP_PASSWORD`,
+   `FSH_SMTP_FROM`; DEPLOYMENT.md §1) through an ECA relay or a transactional mail service. Until then the
+   console works without email: copy invitation links and temporary passwords, download requested files.
+   Then optionally point Render's health check at `/health/ready` (503 when the database is down).
+2. Move the 2026-12-14 backup set from the workstation to ECA storage and decide the monthly routine (P1-2):
    where copies land, and who runs it. A scheduled task on a workstation can run the backup, copy the set and
    check the checksums (OPERATING_GUIDE §6).
-2. Confirm the CHIRPS plan: CHIRPS v2 production ends after December 2026. Ask WFP whether the HDX rainfall
+3. Confirm the CHIRPS plan: CHIRPS v2 production ends after December 2026. Ask WFP whether the HDX rainfall
    files move to CHIRPS v3; if not, the raster stack (P2-11, P2-12) becomes urgent.
-3. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
-4. Register the free keys: Comtrade (leaves preview mode), then ERA5-Land and UCDP.
-5. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
-6. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
-7. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
+4. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
+5. Register the free keys: Comtrade (leaves preview mode), then ERA5-Land and UCDP.
+6. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
+7. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
+8. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
    permission (B9), HungerMap LIVE (B10), JRC ASAP (B2).
-8. Ask ECA's map clearance to confirm the UN boundaries as drawn, in particular the Morocco - Western Sahara
+9. Ask ECA's map clearance to confirm the UN boundaries as drawn, in particular the Morocco - Western Sahara
    line, which is solid because UN BNDL types it international (METHODS.md, *Map boundaries*).
-9. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
+10. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
    briefs follows the same relay (the public Atom feeds cover it until then).
-10. Then P3: load test, accessibility audit, Arabic and Portuguese.
+11. Then P3: load test, accessibility audit, Arabic and Portuguese.
+
+## Changes on 2026-12-15 (administration console)
+- **Accounts:** public *Request access* (`/register`) creates a pending account; its owner confirms the
+  address (48 h link), administrators are emailed only then, and approval is refused until the address is
+  confirmed. Invitations (14-day links, one per address, shown once on screen); password reset by email
+  (30 min, single use); profile (organisation, country, gender: optional, never inferred). Sign-out revokes
+  the token on the server; *sign out all other sessions*; every status change, reset and password change ends
+  the account's sessions. No answer reveals whether an address has an account. Migration `0015` backfills
+  existing accounts as active and confirmed.
+- **Data requests:** public form (`/request-data`, reference `REQ-<year>-<number>`), admin triage (status,
+  priority, owner, internal target date, internal note vs message to the requester, history), closing needs a
+  resolution; fulfilment in two steps: *Collect* (one CSV per indicator, restricted and demo records never,
+  sources whose reuse is not confirmed withheld and listed) then *Send* (test to an administrator first).
+- **API keys** for partners: shown once, stored as a hash, hourly limit per key (default 1,000), revocable;
+  anonymous reads stay open.
+- **System Monitor:** request ids on every response; unhandled errors and 5xx grouped into issues (4xx never
+  counted; a recurrence after resolve comes back as *regression*); the web app reports its own failed API
+  calls; public *Report a problem* page; deployments; health checks (database, email, AI, keys, scheduler) and
+  per-source freshness. Old events and counters are purged by the daily metrics job.
+- **Analytics:** tiles, registrations per month, sign-in recency, profile completeness, country, gender,
+  role and organisation, with *Not stated* always shown.
+- **CLI:** `approve-user` and `set-user-status`, audited as `cli:<user>`, with the same rules as the console.
+- New light endpoint `GET /api/v1/indicators`. Screenshots `16`–`21` were taken on a local stack with sample
+  data. Checked locally: every tab loads for an administrator, an analyst sees only Account and Data pipeline,
+  a key issued in the console is shown once and cleared, and *Sign out* makes the old token answer 401.
 
 ## Changes on 2026-12-14 (interactive landing page, UN boundaries, off-site backup)
 - **In production**: checked after deployment. Map layers: stunting 54 countries, poverty 51, Phase 3+ 19,

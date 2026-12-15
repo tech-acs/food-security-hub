@@ -86,7 +86,9 @@ def test_update_scope_role_and_deactivate_take_effect_immediately(client):
 
     assert client.patch(f"/api/v1/users/{uid}", headers=h, json={"is_active": False}).status_code == 200
     assert client.get("/api/v1/auth/me", headers=ah).status_code == 401
-    assert _login(client, "analyst@test.local", "pw-analyst").status_code == 401
+    # the right password on a disabled account is told why (a wrong one still gets 401)
+    assert _login(client, "analyst@test.local", "pw-analyst").status_code == 403
+    assert _login(client, "analyst@test.local", "wrong-password").status_code == 401
     assert client.patch("/api/v1/users/nope", headers=h, json={"name": "x"}).status_code == 404
 
     with session_scope() as s:

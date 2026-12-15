@@ -40,7 +40,10 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               <li><Link href="/sources">{t("nav.sources")}</Link></li>
               <li><Link href="/#faq">{t("land.nav.faq")}</Link></li>
               <li><a href={`${PUBLIC_API_BASE}/docs`}>{t("nav.apiDocs")}</a></li>
+              <li><Link href="/request-data">{t("acct.dr.title")}</Link></li>
+              <li><Link href="/report">{t("acct.report.title")}</Link></li>
               <li><Link href="/signin">{t("land.signin")}</Link></li>
+              <li><Link href="/register">{t("acct.requestAccess")}</Link></li>
             </ul>
           </nav>
         </div>

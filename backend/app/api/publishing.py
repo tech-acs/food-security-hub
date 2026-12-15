@@ -227,7 +227,7 @@ def assign_reviewer(brief_id: str, stage: str, body: AssignIn, p: Principal = De
 def list_reviewers(db: Session = Depends(get_db), p: Principal = Depends(require_role(Role.analyst))):
     """Active users who can be assigned a review stage (names and roles only)."""
     eligible = [r.value for r in Role if ROLE_RANK[r] >= ROLE_RANK[Role.reviewer]]
-    rows = db.scalars(select(User).where(User.is_active.is_(True), User.role.in_(eligible)).order_by(User.name))
+    rows = db.scalars(select(User).where(User.status == "active", User.role.in_(eligible)).order_by(User.name))
     return [{"id": u.id, "name": u.name, "role": u.role} for u in rows]
 
 

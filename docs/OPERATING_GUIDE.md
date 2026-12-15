@@ -12,14 +12,20 @@ alerts. Deployment and first-time setup are in [DEPLOYMENT.md](DEPLOYMENT.md). F
 | Shell | Render dashboard → `fsh-api` → Shell, or `ssh <service>@ssh.frankfurt.render.com` |
 
 ## 1. Daily check (5 minutes)
-1. Sign in and open **Admin**. The *Operations* section shows an overall state (ok / warning / critical)
-   and a list of issues, each with what to do. Empty list = nothing to do.
-2. Open **Early warning**. New alerts wait for an analyst decision. Watch rules are experimental: an alert is
+1. Sign in and open **Admin → System Monitor**. The overview shows three tiles (technical health, data
+   freshness, overall) and the counts behind them. Grey means *unknown*, which is not the same as healthy: the
+   row says why. **Jobs & data** keeps the job schedule, source lag, storage and backups.
+2. Open **Admin → Data requests**: anything *New* or *Overdue* needs an owner.
+3. Open **Admin → Users**: accounts marked *pending* with a confirmed address are waiting for approval.
+4. Open **Early warning**. New alerts wait for an analyst decision. Watch rules are experimental: an alert is
    a prompt to look, never a finding.
-3. If `/health` does not return `"status": "ok"`, see §7.
+5. If `/health` does not return `"status": "ok"`, see §7.
 
 ## 2. Users and permissions
-**Admin → Users and permissions** (administrators only).
+**Admin → Users** (administrators only). The Admin page has tabs: **Account** for everyone signed in,
+**Data pipeline** (ingestion runs, quarantine) from analyst up, and **Data requests**, **Users**, **API keys**
+and **System Monitor** for administrators only. The server refuses every admin call from anyone else; the
+tabs only mirror that.
 
 | Role | Can |
 |---|---|
@@ -27,36 +33,90 @@ alerts. Deployment and first-time setup are in [DEPLOYMENT.md](DEPLOYMENT.md). F
 | analyst | evidence explorer, workbench, draft briefs, alert triage, ingestion runs and quarantine |
 | reviewer | the above, plus review drafts written by others |
 | publisher | the above, plus publish approved briefs |
-| admin | the above, plus users, job control and monitoring |
+| admin | the above, plus users, invitations, API keys, data requests and monitoring |
 
-- **Country scope** limits what a person sees to the listed countries (ISO3 codes). *All countries* is the
-  default.
-- **Restricted data** lets a person see evidence whose licence does not allow redistribution. Public
-  exports withhold such values whatever this setting says.
+**Three ways in.**
+- **Request access** (public page `/register`): the person confirms their address from an emailed link,
+  then waits as *pending*. Administrators are emailed only after the address is confirmed. **Approve** is
+  refused until then. New accounts start as *viewer*; raise the role afterwards.
+- **Invite** (Users → Invitations): paste up to 100 addresses, pick the role. Each person gets a link that
+  works only for their own address, for 14 days. The links are also shown **once** on screen, so you can pass
+  them on yourself when email is not configured. They cannot be shown again; invite again to send a new link
+  (the old one stops working). **Send me a preview** mails you the exact text with a dead link.
 - **Add user** creates the account and shows a **temporary password once**. Pass it on through another
   channel than the email address itself (phone, chat). At first sign-in the person must choose a new password
-  of 10 or more characters before continuing.
-- **Reset password** issues a new temporary password and signs the person out on every device at once.
-  Use it when someone forgets their password or a device is lost.
-- **Deactivate** (Edit → untick *Account active*) blocks sign-in and ends current sessions on the next
-  request. Prefer it to deletion: the audit trail keeps pointing to the account.
-- Role, scope and restricted-data changes apply on the person's next request; nobody needs to sign out.
-- You cannot remove your own admin role or deactivate yourself; ask another administrator. Keep at least
-  **two** administrators so a lost password never locks everyone out.
-- **Locked out after failed sign-ins:** 5 wrong passwords on one account within 15 minutes lock it for the
-  rest of those 15 minutes, even with the right password (30 failures from one address lock that address).
-  The person can wait, or an administrator can **Reset password**, which also lifts the lock. Limits:
-  `FSH_LOGIN_MAX_FAILURES_PER_ACCOUNT`, `FSH_LOGIN_MAX_FAILURES_PER_IP`, `FSH_LOGIN_WINDOW_MINUTES`.
-- Everyone can change their own password under **Your account** (click your role and name at the top right). Doing so
-  signs out their other sessions.
-- Every change is written to the audit log (`audit_events`: `user.created`, `user.updated` with before and
-  after values, `user.password_reset`, `auth.password_changed`, `auth.login`, `auth.login_failed`). Passwords never appear there.
+  of 10 or more characters.
 
-Emergency access if every administrator is locked out (Render Shell on `fsh-api`):
+**Looking after accounts.**
+- **Country scope** limits what a person sees to the listed countries (ISO3 codes). *All countries* is the
+  default. **Restricted data** lets a person see evidence whose licence does not allow redistribution; public
+  exports withhold such values whatever this setting says.
+- **Disable** blocks sign-in and ends every session at once; **Reactivate** reverses it (old sessions stay
+  ended). Prefer disabling to deletion: the audit trail keeps pointing to the account.
+- **Reset password** issues a new temporary password and signs the person out everywhere. People can also
+  reset their own password from the sign-in page (**Forgotten password?**): the emailed link works once, for
+  30 minutes, and signs them out everywhere.
+- Nobody can demote or disable the **last active administrator**, and you cannot remove your own admin role
+  or disable yourself. Keep at least **two** administrators.
+- **Locked out after failed sign-ins:** 5 wrong passwords on one account within 15 minutes lock it for the
+  rest of those 15 minutes (30 failures from one address lock that address). Wait, or **Reset password**,
+  which also lifts the lock. Limits: `FSH_LOGIN_MAX_FAILURES_PER_ACCOUNT`, `FSH_LOGIN_MAX_FAILURES_PER_IP`,
+  `FSH_LOGIN_WINDOW_MINUTES`.
+- Under **Account**, everyone can edit their profile (name, organisation, country, gender — all optional
+  except the name), change their password and **sign out all other sessions**. **Sign out** ends that
+  browser's session on the server too.
+- Nothing reveals whether an address has an account: request access, resend confirmation and password reset
+  answer the same way for every address and email the owner instead.
+- **Audit log** (bottom of Users): every change, newest first, with who did it. It is never edited or purged.
+  Passwords, links and keys never appear in it.
+
+Emergency access if every administrator is locked out (Render Shell on `fsh-api`). The CLI follows the
+console's rules and writes audit rows with the actor `cli:<os user>`:
 ```
 python -m app.cli create-user --email someone@uneca.org --name "Name" --role admin --force
+python -m app.cli approve-user --email someone@uneca.org            # refuses an unconfirmed address without --force
+python -m app.cli set-user-status --email someone@uneca.org --status disabled   # refuses the last admin
 ```
-It prints a one-off password; the `--force` flag is required in production on purpose.
+`create-user` prints a one-off password; `--force` is required in production on purpose.
+
+## 2a. Data requests
+The public page **Request data** (`/request-data`) sends a request with a reference `REQ-<year>-<number>`.
+The requester gets a receipt if they agreed to be contacted; administrators get the full request. Requests are
+seen only in **Admin → Data requests** and appear on no public page.
+
+- **Triage:** set an owner, priority and target date (internal; the requester's own deadline is *needed by*).
+  A request with a target date in the past is *overdue*. The *internal note* is never sent to anyone; the
+  *message to the requester* is.
+- **Close** needs a resolution (fulfilled, already available, unavailable, out of scope, withdrawn, duplicate,
+  spam). Closing emails the requester the resolution and the message to the requester (not for spam, and not
+  if they declined contact). Reopening clears the resolution. Every change is in the request's history.
+- **Fulfil in two steps.** *Collect* writes one CSV per indicator for the chosen countries and period into a
+  fresh folder (`/data/objects/fulfilment/<reference>/<run>/`) and lists the files: open them before
+  sending. Restricted and demonstration records are never included, and values from a source whose reuse
+  terms are not confirmed are withheld and listed. A run that fails or is interrupted can never be sent.
+  *Send test* mails the set to your own address with a `[TEST]` subject; *Send to …* mails the requester
+  (only if they agreed to be contacted). Without email, download the files and deliver them yourself.
+
+## 2b. Public API keys
+Anonymous reads of the public API stay open. **Admin → API keys** issues a key to a partner who needs a
+named, rate-limited connection: label, organisation, contact, hourly limit (blank = 1,000;
+`FSH_API_KEY_DEFAULT_RATE_PER_HOUR`). The key is shown **once**; only its hash is stored, so a lost key is
+reissued, never recovered. Partners send it as `X-API-Key: fsh_live_…`. An unknown key gets 401, a revoked
+one 403, and a key over its hourly limit 429 with `Retry-After`. **Revoke** keeps the row for the record.
+
+## 2c. System Monitor
+- **Overview:** technical health (checks, errors in the last hour, regressions), data freshness (each
+  operational source against its cadence) and the worse of the two. Unhandled server errors and 5xx answers
+  are recorded with a request id (also returned to the browser as `X-Request-ID`); deliberate refusals (4xx)
+  are not. The web app reports its own failed API calls (5xx and network failures only).
+- **Issues** group errors by kind and route. Set *investigating*, *resolved* or *ignored*; an issue that
+  happens again after being resolved or ignored comes back as *regression* by itself.
+- **User reports** come from the public **Report a problem** page. *Feedback* is not a defect and does not
+  count as an open problem.
+- **Deployments** lists each release the first time it booted (`RENDER_GIT_COMMIT`).
+- Kept: events 90 days; issues, reports, deployments and data requests indefinitely. The daily metrics job
+  purges old events, expired session revocations, reset links and rate-limit counters.
+- Nothing recorded contains request bodies, headers, cookies, tokens or form contents.
 
 ## 3. Scheduled jobs
 The scheduler runs inside `fsh-api` (`FSH_SCHEDULER_ENABLED=true`), one job at a time, each in its own
@@ -162,7 +222,10 @@ restore test 778 s (restore 692 s), all checks passed. Allow about 15 minutes fo
 |---|---|---|
 | Web shows "The data could not be loaded" | `/health` on the API | Render service suspended or redeploying; wait or resume `fsh-api` |
 | `/health` slow on the first call | — | normal after idle: the first request warms the connection pool |
-| Sign-in works but pages say 401 | the session ended (password change, reset or deactivation) | sign in again |
+| Sign-in works but pages say 401 | the session ended (password change or reset, disable, "sign out everywhere", sign-out) | sign in again |
+| "Confirm your email address first" / "awaiting approval" at sign-in | Admin → Users: the account's status | resend the confirmation, or approve it once confirmed |
+| Emails do not arrive | System Monitor → Health → *outgoing email* | set `FSH_SMTP_*` on `fsh-api` (DEPLOYMENT.md §1); meanwhile use the on-screen links and downloads |
+| Someone quotes an error reference | System Monitor → Events, search the request id | the event links to its issue and stack |
 | CORS errors in the browser console | `FSH_CORS_ORIGINS` on `fsh-api` | add the web origin (custom domain) and redeploy |
 | Disk issue on Admin | `/data` usage in the Operations storage table | lower `FSH_BACKUP_KEEP`, or enlarge the disk in Render |
 | Out-of-memory restarts | `cat /sys/fs/cgroup/memory.events` over SSH | large ingestion runs: run them one dataset at a time, or raise the plan |

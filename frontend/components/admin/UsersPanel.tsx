@@ -2,14 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
-import type { UserRow, UserWithTempPassword } from "@/lib/types";
+import type { UserRow } from "@/lib/types";
 import { fmtDateTime } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { useI18n } from "../Providers";
+import { ToneChip } from "./common";
+import type { AdminUser } from "./types";
+
+type UserWithTempPassword = { user: AdminUser; temporary_password: string };
+const STATUS_TONE = { active: "good", pending: "warning", disabled: "neutral" } as const;
 
 const ROLES: UserRow["role"][] = ["viewer", "analyst", "reviewer", "publisher", "admin"];
 
-type Draft = { name: string; role: UserRow["role"]; allCountries: boolean; countries: string; restricted: boolean; active: boolean };
+type Draft = { name: string; role: UserRow["role"]; allCountries: boolean; countries: string; restricted: boolean };
 
 function parseCodes(v: string): string[] {
   return v
@@ -25,7 +30,6 @@ function draftOf(u: UserRow): Draft {
     allCountries: u.country_scope === null,
     countries: (u.country_scope ?? []).join(", "),
     restricted: u.can_access_restricted,
-    active: u.is_active,
   };
 }
 
@@ -110,24 +114,25 @@ function TempPassword({ email, password, onClose }: { email: string; password: s
   );
 }
 
-/** User administration for admins: create accounts, set role / country scope / restricted access, reset passwords. */
+/** User administration for admins: approve, disable and reactivate accounts, grant or revoke the admin role,
+ *  create accounts with a temporary password, set role / country scope / restricted access, reset passwords. */
 export function UsersPanel({ token, selfId }: { token: string; selfId: string }) {
   const { locale, t } = useI18n();
-  const [rows, setRows] = useState<ApiResult<UserRow[]> | null>(null);
+  const [rows, setRows] = useState<ApiResult<AdminUser[]> | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [creating, setCreating] = useState(false);
   const [newEmail, setNewEmail] = useState("");
-  const [newDraft, setNewDraft] = useState<Draft>({ name: "", role: "viewer", allCountries: true, countries: "", restricted: false, active: true });
+  const [newDraft, setNewDraft] = useState<Draft>({ name: "", role: "viewer", allCountries: true, countries: "", restricted: false });
   const [temp, setTemp] = useState<{ email: string; password: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => apiGet<UserRow[]>("/api/v1/users", {}, token).then(setRows), [token]);
+  const load = useCallback(() => apiGet<AdminUser[]>("/api/v1/users", {}, token).then(setRows), [token]);
   useEffect(() => {
     let live = true;
-    apiGet<UserRow[]>("/api/v1/users", {}, token).then((r) => {
+    apiGet<AdminUser[]>("/api/v1/users", {}, token).then((r) => {
       if (live) setRows(r);
     });
     return () => {
@@ -160,7 +165,7 @@ export function UsersPanel({ token, selfId }: { token: string; selfId: string })
     setTemp({ email: r.data.user.email, password: r.data.temporary_password });
     setCreating(false);
     setNewEmail("");
-    setNewDraft({ name: "", role: "viewer", allCountries: true, countries: "", restricted: false, active: true });
+    setNewDraft({ name: "", role: "viewer", allCountries: true, countries: "", restricted: false });
     await load();
   }
 
@@ -172,7 +177,7 @@ export function UsersPanel({ token, selfId }: { token: string; selfId: string })
     const r = await apiRequest<UserRow>(`/api/v1/users/${encodeURIComponent(u.id)}`, {
       method: "PATCH",
       token,
-      body: { name: draft.name, role: draft.role, can_access_restricted: draft.restricted, is_active: draft.active, ...scopeBody(draft) },
+      body: { name: draft.name, role: draft.role, can_access_restricted: draft.restricted, ...scopeBody(draft) },
     });
     setBusy(false);
     if (!r.ok) return setError(`${r.message}${r.status ? ` (HTTP ${r.status})` : ""}`);
@@ -180,6 +185,29 @@ export function UsersPanel({ token, selfId }: { token: string; selfId: string })
     setDraft(null);
     setNotice(`${u.email}: ${t("users.saved")}`);
     await load();
+  }
+
+  /** One-click lifecycle changes; the server enforces the rules (confirmed address, last admin, self). */
+  async function act(u: AdminUser, body: Record<string, unknown>, confirmKey: MessageKey | null, done: MessageKey) {
+    if (confirmKey && !window.confirm(`${t(confirmKey)} ${u.email}`)) return;
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    const r = await apiRequest<AdminUser>(`/api/v1/users/${encodeURIComponent(u.id)}`, { method: "PATCH", token, body });
+    setBusy(false);
+    if (!r.ok) return setError(`${r.message}${r.status ? ` (HTTP ${r.status})` : ""}`);
+    setNotice(`${u.email}: ${t(done)}`);
+    await load();
+  }
+
+  async function resend(u: AdminUser) {
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    const r = await apiRequest<{ ok: boolean }>(`/api/v1/users/${encodeURIComponent(u.id)}/resend-verification`, { method: "POST", token });
+    setBusy(false);
+    if (!r.ok) return setError(r.status === 503 ? t("con.u.mailOffResend") : `${r.message}${r.status ? ` (HTTP ${r.status})` : ""}`);
+    setNotice(`${u.email}: ${t("con.u.resent")}`);
   }
 
   async function reset(u: UserRow) {
@@ -292,10 +320,6 @@ export function UsersPanel({ token, selfId }: { token: string; selfId: string })
                         <input id={`ed-${u.id}-name`} type="text" required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
                       </div>
                       <PermissionFields id={`ed-${u.id}`} d={draft} set={setDraft} />
-                      <label className="check">
-                        <input type="checkbox" checked={draft.active} disabled={u.id === selfId} onChange={(e) => setDraft({ ...draft, active: e.target.checked })} />{" "}
-                        {t("users.activeLabel")}
-                      </label>
                       {u.id === selfId ? <p className="small muted">{t("users.selfNote")}</p> : null}
                       <p className="actions">
                         <button className="btn" type="submit" disabled={busy}>
@@ -316,24 +340,63 @@ export function UsersPanel({ token, selfId }: { token: string; selfId: string })
                   </td>
                 </tr>
               ) : (
-                <tr key={u.id} className={u.is_active ? undefined : "muted"}>
+                <tr key={u.id} className={u.status === "disabled" ? "muted" : undefined}>
                   <td>
                     {u.name}
                     {u.id === selfId ? ` (${t("users.you")})` : ""}
                     <div className="small">{u.email}</div>
+                    {u.organization ? <div className="small muted">{u.organization}</div> : null}
                   </td>
-                  <td>{u.role}</td>
+                  <td>
+                    {u.role === "admin" ? <span className="tag tag--flag">{t("con.u.adminBadge")}</span> : u.role}
+                  </td>
                   <td className="small">{u.country_scope ? u.country_scope.join(", ") : t("users.allCountries")}</td>
                   <td>{u.can_access_restricted ? t("common.yes") : t("common.no")}</td>
                   <td className="small">
-                    {u.is_active ? t("users.active") : t("users.inactive")}
+                    <ToneChip tone={STATUS_TONE[u.status]} label={t(`con.u.status.${u.status}` as MessageKey)} />
+                    {!u.email_verified ? <div className="field-warning">{t("con.u.unconfirmed")}</div> : null}
                     {u.must_change_password ? <div>{t("users.pendingChange")}</div> : null}
                   </td>
                   <td className="nowrap small">{u.last_login_at ? fmtDateTime(u.last_login_at, locale) : "—"}</td>
-                  <td className="nowrap">
+                  <td className="adm-row-actions">
+                    {u.status === "pending" ? (
+                      <button
+                        type="button"
+                        className="btn btn--small"
+                        disabled={busy || !u.email_verified}
+                        title={!u.email_verified ? t("con.u.approveWait") : undefined}
+                        onClick={() => act(u, { status: "active" }, null, "con.u.approved")}
+                      >
+                        {t("con.u.approve")}
+                      </button>
+                    ) : null}
+                    {u.status === "disabled" ? (
+                      <button type="button" className="btn btn--secondary btn--small" disabled={busy} onClick={() => act(u, { status: "active" }, "con.u.reactivateConfirm", "con.u.reactivated")}>
+                        {t("con.u.reactivate")}
+                      </button>
+                    ) : u.id !== selfId ? (
+                      <button type="button" className="btn btn--secondary btn--small" disabled={busy} onClick={() => act(u, { status: "disabled" }, "con.u.disableConfirm", "con.u.disabled")}>
+                        {u.status === "pending" ? t("con.u.reject") : t("con.u.disable")}
+                      </button>
+                    ) : null}
+                    {u.status === "active" && u.role !== "admin" ? (
+                      <button type="button" className="btn btn--secondary btn--small" disabled={busy} onClick={() => act(u, { role: "admin" }, "con.u.makeAdminConfirm", "con.u.madeAdmin")}>
+                        {t("con.u.makeAdmin")}
+                      </button>
+                    ) : null}
+                    {u.role === "admin" && u.id !== selfId ? (
+                      <button type="button" className="btn btn--secondary btn--small" disabled={busy} onClick={() => act(u, { role: "viewer" }, "con.u.revokeAdminConfirm", "con.u.revokedAdmin")}>
+                        {t("con.u.revokeAdmin")}
+                      </button>
+                    ) : null}
+                    {!u.email_verified && u.status === "pending" ? (
+                      <button type="button" className="btn btn--secondary btn--small" disabled={busy} onClick={() => resend(u)}>
+                        {t("con.u.resend")}
+                      </button>
+                    ) : null}
                     <button
                       type="button"
-                      className="btn btn--secondary"
+                      className="btn btn--secondary btn--small"
                       onClick={() => {
                         setEditing(u.id);
                         setDraft(draftOf(u));
@@ -343,7 +406,7 @@ export function UsersPanel({ token, selfId }: { token: string; selfId: string })
                     >
                       {t("users.edit")}
                     </button>{" "}
-                    <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => reset(u)}>
+                    <button type="button" className="btn btn--secondary btn--small" disabled={busy} onClick={() => reset(u)}>
                       {t("users.reset")}
                     </button>
                   </td>

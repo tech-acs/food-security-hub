@@ -52,3 +52,30 @@ def client(db):
     from fastapi.testclient import TestClient
     from app.main import app
     return TestClient(app)
+
+
+class RealMailAttempted(BaseException):
+    """BaseException on purpose: a sender ending in `except Exception` cannot swallow it, so no test can deliver
+    real mail, even through a background task."""
+
+
+@pytest.fixture(autouse=True)
+def _no_real_mail(monkeypatch):
+    import smtplib
+
+    def refuse(*a, **k):
+        raise RealMailAttempted("a test tried to open a real SMTP connection")
+    monkeypatch.setattr(smtplib, "SMTP", refuse)
+    monkeypatch.setattr(smtplib, "SMTP_SSL", refuse)
+
+
+@pytest.fixture()
+def outbox(monkeypatch):
+    """Configure email and capture what would be delivered."""
+    from app.services import mailer
+    sent = []
+    cfg = get_settings()
+    monkeypatch.setattr(cfg, "smtp_host", "smtp.test.invalid")
+    monkeypatch.setattr(cfg, "smtp_from", "Hub <no-reply@test.invalid>")
+    monkeypatch.setattr(mailer, "_deliver", lambda msg: sent.append(msg))
+    return sent

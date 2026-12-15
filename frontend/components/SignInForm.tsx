@@ -20,7 +20,7 @@ export function SignInForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; detail: string } | null>(null);
 
   if (auth) {
     return (
@@ -51,7 +51,13 @@ export function SignInForm() {
     });
     setBusy(false);
     if (!res.ok) {
-      setError(res.status === null ? `${t("state.apiDown")} ${res.message}` : `${res.message} (HTTP ${res.status})`);
+      // 403 = the right password on an account that cannot sign in yet (address unconfirmed, awaiting approval)
+      // or any more (disabled): the API's own sentence says which, so it is shown as is.
+      setError(
+        res.status === 403
+          ? { title: t("acct.signinBlocked"), detail: res.message }
+          : { title: t("auth.invalid"), detail: res.status === null ? `${t("state.apiDown")} ${res.message}` : `${res.message} (HTTP ${res.status})` },
+      );
       return;
     }
     signIn({ token: res.data.token, user: res.data.user });
@@ -85,8 +91,8 @@ export function SignInForm() {
               ✕
             </span>
             <div>
-              <p className="state__title">{t("auth.invalid")}</p>
-              <p className="state__detail">{error}</p>
+              <p className="state__title">{error.title}</p>
+              <p className="state__detail">{error.detail}</p>
             </div>
           </div>
         ) : null}
@@ -94,6 +100,11 @@ export function SignInForm() {
       <button className="btn" type="submit" disabled={busy}>
         {busy ? t("auth.submitting") : t("auth.submit")}
       </button>
+      <p className="small">
+        <Link href="/reset-password">{t("acct.forgot")}</Link>
+        {" · "}
+        <Link href="/register">{t("acct.requestAccess")}</Link>
+      </p>
     </form>
   );
 }

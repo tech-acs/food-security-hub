@@ -207,6 +207,9 @@ def _metrics(job: JobDef, record: dict) -> str:
     from app.services import login_limits
     with session_scope() as s:
         record["login_attempts_pruned"] = login_limits.prune(s)
+    from app.ops.events import purge
+    with session_scope() as s:
+        record["purged"] = purge(s)
     return "succeeded"
 
 
@@ -257,6 +260,12 @@ def run_job(name: str, trigger: str = "cli", job_run_id: str | None = None, requ
         jr.status, jr.finished_at, jr.detail, jr.error = status, _now(), _jsonable(record), error
         out = {"job_run_id": run_id, "job": name, "status": status, "error": error,
                "seconds": round((jr.finished_at - jr.started_at).total_seconds(), 1)}
+    if status in ("failed", "partial"):
+        from app.ops.events import capture_event
+        capture_event("job", "error" if status == "failed" else "warning",
+                      f"Job {name} {status}: {error or 'see job detail'}", route=f"job:{name}",
+                      exception_type=f"Job{status.capitalize()}",
+                      stack=record.get("trace") if isinstance(record.get("trace"), str) else None)
     return out
 
 

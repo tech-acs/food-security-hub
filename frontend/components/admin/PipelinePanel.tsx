@@ -1,106 +1,23 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { apiGet, type ApiResult } from "@/lib/api";
 import type { IngestionRun, QuarantineResponse } from "@/lib/types";
 import { fmtDateTime, fmtInt } from "@/lib/format";
-import { useAuth, useI18n } from "./Providers";
-import { StatusChip } from "./StatusChip";
-import { OpsPanel } from "./admin/OpsPanel";
-import { UsersPanel } from "./admin/UsersPanel";
+import { useI18n } from "../Providers";
+import { StatusChip } from "../StatusChip";
+import { ApiError, Loading, useApi } from "./common";
 
-type Loaded = { token: string; runs: ApiResult<IngestionRun[]>; quarantine: ApiResult<QuarantineResponse> };
-
-/** Ingestion runs + quarantine queue; both require an analyst (or higher) bearer token. */
-export function AdminPanel() {
+/** Ingestion runs and the quarantine queue (analyst and above). */
+export function PipelinePanel({ token }: { token: string }) {
   const { locale, t } = useI18n();
-  const { auth, signOut } = useAuth();
-  const token = auth?.token ?? null;
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-
-  useEffect(() => {
-    if (!token) return;
-    let cancelled = false;
-    Promise.all([
-      apiGet<IngestionRun[]>("/api/v1/ingestion/runs", { limit: 50 }, token),
-      apiGet<QuarantineResponse>("/api/v1/quarantine", { limit: 100 }, token),
-    ]).then(([runs, quarantine]) => {
-      if (!cancelled) setLoaded({ token, runs, quarantine });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
-
-  const signInRequired = (
-    <div className="callout callout--warning" role="status">
-      <span className="callout__icon" aria-hidden="true">
-        !
-      </span>
-      <div>
-        <p className="callout__title">{t("auth.required")}</p>
-        <p>{t("auth.requiredBody")}</p>
-        <p>
-          <Link className="btn" href="/signin?next=/admin">
-            {t("auth.signIn")}
-          </Link>
-        </p>
-      </div>
-    </div>
-  );
-
-  if (!token) return signInRequired;
-  const data = loaded && loaded.token === token ? loaded : null;
-  if (!data) {
-    return (
-      <div className="state state--loading" role="status">
-        <span className="spinner" aria-hidden="true" />
-        {t("state.loading")}
-      </div>
-    );
-  }
-
-  const { runs, quarantine } = data;
-  const unauthorized = (!runs.ok && runs.status === 401) || (!quarantine.ok && quarantine.status === 401);
-  if (unauthorized) {
-    return (
-      <>
-        {signInRequired}
-        <p className="small muted">
-          {locale === "fr" ? "Le jeton de session a été refusé (HTTP 401)." : "The session token was rejected (HTTP 401)."}{" "}
-          <button type="button" className="btn btn--secondary" onClick={signOut}>
-            {t("auth.signOut")}
-          </button>
-        </p>
-      </>
-    );
-  }
-
-  const err = (r: { ok: false; status: number | null; message: string }) => (
-    <div className="state state--error" role="alert">
-      <span className="state__icon" aria-hidden="true">
-        ✕
-      </span>
-      <div>
-        <p className="state__title">
-          {r.status === 403 ? t("auth.forbidden") : t("state.error")}
-          {r.status ? ` (HTTP ${r.status})` : ""}
-        </p>
-        {r.status === null ? <p>{t("state.apiDown")}</p> : null}
-        <p className="state__detail">{r.message}</p>
-      </div>
-    </div>
-  );
+  const runsQ = useApi<IngestionRun[]>("/api/v1/ingestion/runs", token, { limit: 50 });
+  const quarantineQ = useApi<QuarantineResponse>("/api/v1/quarantine", token, { limit: 100 });
+  const runs = runsQ.data;
+  const quarantine = quarantineQ.data;
+  if (!runs || !quarantine) return <Loading />;
+  const err = (r: { ok: false; status: number | null; message: string }) => <ApiError r={r} />;
 
   return (
     <>
-      {auth?.user.role === "admin" ? (
-        <>
-          <UsersPanel token={token} selfId={auth.user.id} />
-          <OpsPanel token={token} />
-        </>
-      ) : null}
       <section aria-labelledby="adm-runs">
         <h2 id="adm-runs">{t("admin.runs")}</h2>
         {!runs.ok ? (

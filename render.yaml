@@ -64,3 +64,19 @@ services:
         sync: false
       - key: FSH_AI_MONTHLY_COST_LIMIT_USD
         value: "25"
+      # Outgoing email (account confirmation, invitations, password resets, data-request receipts and deliveries).
+      # Unset = "not configured": the admin console says so and falls back to copyable links and downloads.
+      - key: FSH_SMTP_HOST
+        sync: false
+      - key: FSH_SMTP_PORT      # 587 with STARTTLS (default), or 465 with FSH_SMTP_SSL=true
+        sync: false
+      - key: FSH_SMTP_USER
+        sync: false
+      - key: FSH_SMTP_PASSWORD
+        sync: false
+      - key: FSH_SMTP_FROM      # e.g. "ECA Food Security Hub <no-reply@uneca.org>"
+        sync: false
+      - key: FSH_PUBLIC_WEB_URL  # links in emails; defaults to the first https CORS origin
+        sync: false
+      - key: FSH_COMMIT_URL_BASE  # optional: commit links in the System Monitor, e.g. https://github.com/<owner>/<repo>/commit/
+        sync: false

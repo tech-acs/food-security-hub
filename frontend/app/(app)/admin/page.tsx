@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { getI18n } from "@/lib/locale-server";
-import { AdminPanel } from "@/components/AdminPanel";
+import { AdminConsole } from "@/components/admin/AdminConsole";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -16,7 +17,9 @@ export default async function AdminPage() {
         <h1>{t("shell.admin.title")}</h1>
         <p className="lede">{t("shell.admin.body")}</p>
       </div>
-      <AdminPanel />
+      <Suspense fallback={<p>{t("state.loading")}</p>}>
+        <AdminConsole />
+      </Suspense>
     </>
   );
 }
