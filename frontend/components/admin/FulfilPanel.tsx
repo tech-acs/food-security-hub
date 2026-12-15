@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { apiDownload, apiGet, apiRequest, PUBLIC_API_BASE, qs, saveBlob } from "@/lib/api";
-import { fmtDateTime, fmtInt } from "@/lib/format";
+import { fmtDateTime, fmtInt, na } from "@/lib/format";
 import { useAuth, useI18n } from "../Providers";
 import { CopyButton, errText, ToneChip } from "./common";
 import type { FulfilRun, RequestDetail, SendPreview } from "./types";
@@ -194,7 +194,7 @@ export function FulfilPanel({ d, token, onChanged }: { d: RequestDetail; token: 
                     {t("con.ff.download")} {f.name}
                   </button>{" "}
                   <span className="small muted">
-                    {fmtInt(f.rows, locale)} {t("con.ff.rows")} · {f.countries.join(", ") || "—"} · {f.period || "—"}
+                    {fmtInt(f.rows, locale)} {t("con.ff.rows")} · {f.countries.join(", ") || na(locale)} · {f.period || na(locale)}
                   </span>
                 </li>
               ))}

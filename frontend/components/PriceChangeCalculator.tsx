@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import type { ProductRun } from "@/lib/types";
-import { fmtDateTime, fmtMonth, fmtNumber, fmtPercent } from "@/lib/format";
+import { fmtDateTime, fmtMonth, fmtNumber, fmtPercent, na } from "@/lib/format";
 import { useAuth, useI18n } from "./Providers";
 import { StatusChip, Tag } from "./StatusChip";
 import { EvidencePanel } from "./EvidencePanel";
@@ -276,7 +276,7 @@ export function PriceChangeCalculator({
             </div>
             <EvidencePanel
               t={t}
-              unit={eligible ? (locale === "fr" ? "pour cent" : "percent") : "—"}
+              unit={eligible ? (locale === "fr" ? "pour cent" : "percent") : na(locale)}
               period={`${reference} → ${current}`}
               source={
                 run.inputs.length ? (
@@ -293,7 +293,7 @@ export function PriceChangeCalculator({
               }
               method={
                 <>
-                  {run.product_id} v{run.product_version} — {run.method}
+                  {run.product_id} v{run.product_version} · {run.method}
                 </>
               }
               status={

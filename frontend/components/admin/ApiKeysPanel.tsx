@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { fmtDateTime, fmtInt } from "@/lib/format";
+import { fmtDateTime, fmtInt, na } from "@/lib/format";
 import { useI18n } from "../Providers";
 import { ApiError, CopyButton, errText, Loading, Notice, ToneChip, useApi } from "./common";
 import type { ApiKeyRow } from "./types";
@@ -159,7 +159,7 @@ export function ApiKeysPanel({ token }: { token: string }) {
                     {k.organization ? <div className="small muted">{k.organization}</div> : null}
                     {k.notes ? <div className="small muted">{k.notes}</div> : null}
                   </td>
-                  <td className="small">{k.contact_email ?? "—"}</td>
+                  <td className="small">{k.contact_email ?? na(locale)}</td>
                   <td className="small nowrap">
                     {fmtInt(k.effective_rate_limit_per_hour, locale)}/h{k.rate_limit_per_hour === null ? ` (${t("con.key.default")})` : ""}
                   </td>

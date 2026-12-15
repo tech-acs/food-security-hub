@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fmtNumber } from "@/lib/format";
+import { fmtNumber, na } from "@/lib/format";
 import type { Locale, Translator } from "@/lib/i18n";
 import type { UncertaintyInterval } from "@/lib/types";
 
@@ -98,7 +98,7 @@ export function SparsePointsChart({ id, title, unit, series, locale, t }: { id: 
         <summary>
           {t("base.dataTable")} ({rows.length})
         </summary>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={`${title} — ${t("base.dataTable")}`}>
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={`${title} · ${t("base.dataTable")}`}>
           <table className="data data--compact">
             <thead>
               <tr>
@@ -121,7 +121,7 @@ export function SparsePointsChart({ id, title, unit, series, locale, t }: { id: 
                     {s.label}
                   </td>
                   <td className="num">{fmtNumber(p.y, locale, 1)}</td>
-                  <td>{p.interval ? `${fmtNumber(p.interval.lower_bound, locale, 1)}–${fmtNumber(p.interval.upper_bound, locale, 1)}` : "—"}</td>
+                  <td>{p.interval ? `${fmtNumber(p.interval.lower_bound, locale, 1)}–${fmtNumber(p.interval.upper_bound, locale, 1)}` : na(locale)}</td>
                 </tr>
               ))}
             </tbody>

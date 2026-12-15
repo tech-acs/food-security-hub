@@ -28,8 +28,8 @@ export function PublicationDownloads({
               <a href={href(f)} download>
                 {f.toUpperCase()}
                 <span className="visually-hidden">
-                  {" "}
-                  — {t("lib.download")} {pub.brief_title ?? pub.brief_id} v{pub.brief_version}
+                  :
+                  {t("lib.download")} {pub.brief_title ?? pub.brief_id} v{pub.brief_version}
                 </span>
               </a>
             </li>

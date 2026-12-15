@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { fmtDate, fmtInt, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtInt, fmtNumber, na } from "@/lib/format";
 import { statusLabel, type Locale, type MessageKey, type Translator } from "@/lib/i18n";
 import type { ObservationDetail, ObservationPage, ObservationRow, ProfileIndicator, UncertaintyInterval } from "@/lib/types";
 import { EvidencePanel } from "../EvidencePanel";
@@ -61,7 +61,7 @@ function year(iso: string): number {
 }
 
 function fmtVal(v: number | null, unit: string, locale: Locale): string {
-  if (v === null) return "—";
+  if (v === null) return na(locale);
   if (unit === "persons") return fmtInt(v, locale);
   return fmtNumber(v, locale, 1);
 }
@@ -148,19 +148,19 @@ function Panel({ id, p, d, locale, t, extraMethod }: { id: string; p?: ProfileIn
     <EvidencePanel
       t={t}
       title={`${t("evidence.panel")} · ${p?.indicator_name ?? id}`}
-      unit={latest?.unit ?? "—"}
+      unit={latest?.unit ?? na(locale)}
       period={
-        p?.reference_period ? `${fmtDate(p.reference_period.start, locale)} – ${fmtDate(p.reference_period.end, locale)} (${fmtInt(p.observations, locale)} ${t("base.points")})` : "—"
+        p?.reference_period ? `${fmtDate(p.reference_period.start, locale)} – ${fmtDate(p.reference_period.end, locale)} (${fmtInt(p.observations, locale)} ${t("base.points")})` : na(locale)
       }
       source={
         <>
-          {det?.source.dataset_name ?? latest?.dataset_id ?? "—"}
+          {det?.source.dataset_name ?? latest?.dataset_id ?? na(locale)}
           {det?.source.original_provider ? <span className="small muted"> · {det.source.original_provider}</span> : null}
         </>
       }
       method={
         <>
-          {det?.transformation ?? "—"}
+          {det?.transformation ?? na(locale)}
           {extraMethod ? <span className="small muted"> · {extraMethod}</span> : null}
         </>
       }
@@ -275,7 +275,7 @@ function NutritionCard({ g, prof, data, locale, t, iso3, S }: CardProps<Extract<
       {hasAny ? (
         <SparsePointsChart
           id={`${id}-chart`}
-          title={`${t(g.key)} — ${t("base.chartTitle")}`}
+          title={`${t(g.key)} · ${t("base.chartTitle")}`}
           unit={sLatest?.unit ?? mLatest?.unit ?? ""}
           series={series}
           locale={locale}
@@ -319,7 +319,7 @@ function SingleCard({ g, prof, data, locale, t, iso3, S }: CardProps<Extract<Gro
           {g.kind === "survey" ? (
             <SparsePointsChart
               id={`${id}-chart`}
-              title={`${t(g.key)} — ${t("base.chartTitle")}`}
+              title={`${t(g.key)} · ${t("base.chartTitle")}`}
               unit={latest.unit}
               series={[{ key: "survey", label: t("base.survey"), shape: "filled", points: d.rows.map((r) => ({ x: year(r.period_start), y: r.value, interval: null, id: r.id })) }]}
               locale={locale}
@@ -381,10 +381,10 @@ function CountsCard({ g, prof, data, locale, t, iso3, S }: CardProps<Extract<Gro
                         ) : null}
                       </>
                     ) : (
-                      <span className="muted">—</span>
+                      <span className="muted">{na(locale)}</span>
                     )}
                   </td>
-                  <td>{r ? fmtDate(r.period_end, locale) : "—"}</td>
+                  <td>{r ? fmtDate(r.period_end, locale) : na(locale)}</td>
                   <td>
                     {r ? (
                       <span className="chip-row">

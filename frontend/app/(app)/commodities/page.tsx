@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
-import { fmtInt, fmtMonth } from "@/lib/format";
+import { fmtInt, fmtMonth, na } from "@/lib/format";
 import type { CommodityIndexRow } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
 
@@ -71,11 +71,11 @@ export default async function CommoditiesPage({ searchParams }: { searchParams: 
                   <th scope="row">
                     <Link href={`/commodities/${encodeURIComponent(c.id)}`}>{c.name}</Link>
                   </th>
-                  <td>{c.category ?? "—"}</td>
+                  <td>{c.category ?? na(locale)}</td>
                   <td className="num">{fmtInt(c.countries, locale)}</td>
                   <td className="num">{fmtInt(c.markets, locale)}</td>
                   <td className="num">{fmtInt(c.observations, locale)}</td>
-                  <td className="nowrap">{c.latest_period_end ? fmtMonth(c.latest_period_end, locale) : "—"}</td>
+                  <td className="nowrap">{c.latest_period_end ? fmtMonth(c.latest_period_end, locale) : na(locale)}</td>
                 </tr>
               ))}
             </tbody>

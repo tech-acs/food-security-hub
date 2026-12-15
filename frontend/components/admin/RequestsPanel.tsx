@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, na } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { useI18n } from "../Providers";
 import { ApiError, Loading, useApi } from "./common";
@@ -109,7 +109,7 @@ export function RequestsPanel({ token }: { token: string }) {
                       </span>
                     </td>
                     <td className="small">
-                      {r.indicator_ids.length ? r.indicator_ids.join(", ") : "—"}
+                      {r.indicator_ids.length ? r.indicator_ids.join(", ") : na(locale)}
                       {r.topic ? <div className="muted">{r.topic}</div> : null}
                     </td>
                     <td>
@@ -119,7 +119,7 @@ export function RequestsPanel({ token }: { token: string }) {
                         {r.organization ? ` · ${r.organization}` : ""}
                       </div>
                     </td>
-                    <td className="small">{r.assigned_to ?? "—"}</td>
+                    <td className="small">{r.assigned_to ?? na(locale)}</td>
                     <td className="nowrap small">
                       {fmtDate(r.created_at, locale)}
                       {r.target_date ? (

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { apiGet, type ApiResult } from "@/lib/api";
+import { na } from "@/lib/format";
+import type { Locale } from "@/lib/i18n";
 import { useI18n } from "../Providers";
 import type { Tone } from "../StatusChip";
 import type { Health } from "./types";
@@ -116,13 +118,13 @@ export function CopyButton({ text, label, className }: { text: string; label?: s
   );
 }
 
-/** "—" for an empty value (fields are never hidden because they are empty). */
-export function dash(v: unknown): string {
-  if (v === null || v === undefined || v === "") return "—";
-  if (Array.isArray(v)) return v.length ? v.join(", ") : "—";
+/** "n/a" for an empty value (fields are never hidden because they are empty). */
+export function dash(v: unknown, locale: Locale): string {
+  if (v === null || v === undefined || v === "") return na(locale);
+  if (Array.isArray(v)) return v.length ? v.join(", ") : na(locale);
   return String(v);
 }
 
-export function shortSha(sha: string | null | undefined): string {
-  return sha ? sha.slice(0, 7) : "—";
+export function shortSha(sha: string | null | undefined, locale: Locale): string {
+  return sha ? sha.slice(0, 7) : na(locale);
 }

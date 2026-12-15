@@ -81,7 +81,7 @@ export function WatchRules({ rules, t, locale, headingLevel = 2 }: { rules: Watc
               <div>
                 <dt>{t("ew.triggerMode")}</dt>
                 <dd>
-                  <code>{r.trigger_mode}</code> — {r.trigger_mode === "analyst_review" ? t("ew.analystReview") : r.trigger_mode}
+                  <code>{r.trigger_mode}</code> · {r.trigger_mode === "analyst_review" ? t("ew.analystReview") : r.trigger_mode}
                 </dd>
               </div>
               <div>

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import { subregionLabel } from "@/lib/i18n";
-import { fmtInt, fmtPeriod } from "@/lib/format";
+import { fmtInt, fmtPeriod, na } from "@/lib/format";
 import type { CountryProfile, CountrySummary } from "@/lib/types";
 import { AfricaMap, type MapCell } from "@/components/AfricaMap";
 import { ErrorState, LoadingState } from "@/components/States";
@@ -151,9 +151,9 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
                             {d}
                           </code>
                         ))
-                      : "—"}
+                      : na(locale)}
                   </td>
-                  <td className="reason">{i.availability === "available" ? "—" : i.missing_reason ?? t("common.notProvided")}</td>
+                  <td className="reason">{i.availability === "available" ? na(locale) : i.missing_reason ?? t("common.notProvided")}</td>
                 </tr>
               ))}
             </tbody>

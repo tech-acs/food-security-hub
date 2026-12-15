@@ -258,7 +258,7 @@ function CreateForm({ token, briefId, onCreated }: { token: string; briefId?: st
                 setClaimIds([]);
               }}
             >
-              <option value="">{briefs === null ? t("state.loading") : "—"}</option>
+              <option value="">{briefs === null ? t("state.loading") : t("common.none")}</option>
               {(briefs ?? []).map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.title} · {b.state} · {b.id.slice(0, 8)}

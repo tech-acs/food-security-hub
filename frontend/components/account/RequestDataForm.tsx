@@ -138,7 +138,7 @@ export function RequestDataForm({ modules, indicators }: { modules: PickerModule
                   <Link href={`/evidence?indicator=${encodeURIComponent(a.indicator_id)}&availability=available`}>
                     {names.get(a.indicator_id) ?? a.indicator_id}
                   </Link>{" "}
-                  — {fmtInt(a.countries_with_data, locale)} {t("acct.dr.countriesWithData")}
+                  · {fmtInt(a.countries_with_data, locale)} {t("acct.dr.countriesWithData")}
                   {a.first_period ? `, ${fmtDate(a.first_period, locale)} – ${fmtDate(a.last_period, locale)}` : ""}
                 </li>
               ))}

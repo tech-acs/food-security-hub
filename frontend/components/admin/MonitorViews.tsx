@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { fmtDate, fmtDateTime, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtNumber, na } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { useI18n } from "../Providers";
 import type { Tone } from "../StatusChip";
@@ -70,7 +70,7 @@ export function MonitorEvents({ token }: { token: string }) {
               <li key={e.id}>
                 <ToneChip tone={LEVEL_TONE[e.level]} label={e.level} />
                 <span className="adm-log__text">
-                  {fmtDateTime(e.at, locale)} · {e.source} · {e.route ?? "—"} · {e.message}
+                  {fmtDateTime(e.at, locale)} · {e.source} · {e.route ?? na(locale)} · {e.message}
                   {e.request_id ? ` · ${e.request_id}` : ""}
                   {e.stack ? (
                     <details>
@@ -142,7 +142,7 @@ export function MonitorHealth({ token }: { token: string }) {
                   {fmtDateTime(f.last_success_at, locale)}
                   {f.days_since_success !== null ? ` (${fmtNumber(f.days_since_success, locale, 0)} ${t("ops.days")})` : ""}
                 </td>
-                <td className="small">{f.expected_cadence_days ? `${f.expected_cadence_days} ${t("ops.days")}` : "—"}</td>
+                <td className="small">{f.expected_cadence_days ? `${f.expected_cadence_days} ${t("ops.days")}` : na(locale)}</td>
                 <td className="small nowrap">{fmtDate(f.latest_period_end, locale)}</td>
               </tr>
             ))}
@@ -179,7 +179,7 @@ export function MonitorDeployments({ token }: { token: string }) {
                 <CommitLink sha={x.sha} base={d.commit_url_base} />
                 {x.sha === d.running_sha ? ` · ${t("con.dep.running")}` : ""}
               </td>
-              <td>{x.version ?? "—"}</td>
+              <td>{x.version ?? na(locale)}</td>
               <td>{x.environment}</td>
               <td className="small nowrap">{fmtDateTime(x.booted_at, locale)}</td>
             </tr>
@@ -187,7 +187,7 @@ export function MonitorDeployments({ token }: { token: string }) {
         </tbody>
       </table>
       <p className="small muted">
-        {t("con.dep.note")} {shortSha(d.running_sha)}
+        {t("con.dep.note")} {shortSha(d.running_sha, locale)}
       </p>
     </div>
   );
@@ -254,7 +254,7 @@ export function MonitorReports({ token }: { token: string }) {
                   <td className="reason">
                     {r.message}
                     <div className="small muted">
-                      {r.page ?? "—"}
+                      {r.page ?? na(locale)}
                       {r.email ? ` · ${r.email}` : ""}
                       {r.issue_id ? ` · ${t("con.rep.linked")}` : ""}
                     </div>

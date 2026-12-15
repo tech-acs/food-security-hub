@@ -1,6 +1,6 @@
 "use client";
 
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, na } from "@/lib/format";
 import { useI18n } from "../Providers";
 import { ApiError, Loading, useApi } from "./common";
 import { InvitationsPanel } from "./InvitationsPanel";
@@ -48,8 +48,8 @@ function AuditLog({ token }: { token: string }) {
                     <code>{a.action}</code>
                   </td>
                   <td className="small">{a.actor}</td>
-                  <td className="small">{a.target ?? (a.entity_id ? `${a.entity_type}:${a.entity_id.slice(0, 8)}` : "—")}</td>
-                  <td className="small reason">{detailText(a.detail) || "—"}</td>
+                  <td className="small">{a.target ?? (a.entity_id ? `${a.entity_type}:${a.entity_id.slice(0, 8)}` : na(locale))}</td>
+                  <td className="small reason">{detailText(a.detail) || na(locale)}</td>
                 </tr>
               ))}
             </tbody>

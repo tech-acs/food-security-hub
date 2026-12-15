@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { statusLabel, type Locale, type Translator } from "@/lib/i18n";
+import { na } from "@/lib/format";
 import type { CountrySummary, TradeCoverageCell } from "@/lib/types";
 import { ErrorState, EmptyState } from "./States";
 import { StatusChip } from "./StatusChip";
@@ -64,15 +65,15 @@ export async function TradeCoverageGrid({ commodity, locale, t }: { commodity: s
       {form}
       {legend}
       <p className="small muted">
-        {notAcquired} {t("trade.notAcquiredCount")} · {years.length ? `${years[0]}–${years[years.length - 1]}` : "—"}
+        {notAcquired} {t("trade.notAcquiredCount")} · {years.length ? `${years[0]}–${years[years.length - 1]}` : na(locale)}
       </p>
       {years.length === 0 ? (
         <EmptyState>{t("state.empty")}</EmptyState>
       ) : (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={`${t("trade.title")} — ${c}`}>
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={`${t("trade.title")} · ${c}`}>
           <table className="data coverage-grid">
             <caption>
-              {t("trade.title")} — {c}
+              {t("trade.title")} · {c}
             </caption>
             <thead>
               <tr>
@@ -98,7 +99,7 @@ export async function TradeCoverageGrid({ commodity, locale, t }: { commodity: s
                           {s ? (
                             <StatusChip kind="reporting" value={s} locale={locale} />
                           ) : (
-                            <span className="muted">—</span>
+                            <span className="muted">{na(locale)}</span>
                           )}
                         </td>
                       );

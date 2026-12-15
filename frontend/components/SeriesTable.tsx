@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Locale, Translator } from "@/lib/i18n";
 import type { Series } from "@/lib/types";
-import { fmtMonth, fmtNumber } from "@/lib/format";
+import { fmtMonth, fmtNumber, na } from "@/lib/format";
 import { Tag } from "./StatusChip";
 
 /** Flagged-points list (always visible) and the full data table (disclosure) for one series. */
@@ -40,7 +40,7 @@ export function SeriesTable({ series, locale, t, caption, moreHref }: { series: 
               </th>
               <td className="num">{fmtNumber(p.value, locale, 2)}</td>
               <td className="num">
-                {p.original_value !== null ? `${fmtNumber(p.original_value, locale, 2)} ${p.original_unit ?? ""}` : "—"}
+                {p.original_value !== null ? `${fmtNumber(p.original_value, locale, 2)} ${p.original_unit ?? ""}` : na(locale)}
               </td>
               <td>
                 {p.flags.length ? (
@@ -71,12 +71,12 @@ export function SeriesTable({ series, locale, t, caption, moreHref }: { series: 
       <h4 style={{ marginTop: "0.75rem" }}>
         {t("chart.flagged")} ({flagged.length})
       </h4>
-      {flagged.length === 0 ? <p className="muted small">{t("chart.flaggedNone")}</p> : table(flagged, `${t("chart.flagged")} — ${caption}`)}
+      {flagged.length === 0 ? <p className="muted small">{t("chart.flaggedNone")}</p> : table(flagged, `${t("chart.flagged")} · ${caption}`)}
       <details className="disclosure">
         <summary>
           {t("chart.table")} ({pts.length})
         </summary>
-        {table(moreHref ? pts.slice(0, TABLE_ROWS) : pts, `${t("chart.table")} — ${caption}`)}
+        {table(moreHref ? pts.slice(0, TABLE_ROWS) : pts, `${t("chart.table")} · ${caption}`)}
         {moreHref && pts.length > TABLE_ROWS ? (
           <p className="small">
             {t("chart.tableLatest")} {TABLE_ROWS} / {pts.length}. <Link href={moreHref}>{t("chart.tableAll")}</Link>

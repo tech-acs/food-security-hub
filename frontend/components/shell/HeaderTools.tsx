@@ -42,7 +42,7 @@ export function AuthStatus({ signInHref = "/signin" }: { signInHref?: string }) 
   }
   return (
     <span className="auth-status">
-      <Link className="role-badge role-badge--signed" href="/account" title={`${t("auth.signedInAs")} ${auth.user.email} — ${t("account.title")}`}>
+      <Link className="role-badge role-badge--signed" href="/account" title={`${t("auth.signedInAs")} ${auth.user.email} · ${t("account.title")}`}>
         <span className="visually-hidden">{t("auth.role")}: </span>
         {auth.user.role}
         <span className="role-badge__name"> · {auth.user.name}</span>

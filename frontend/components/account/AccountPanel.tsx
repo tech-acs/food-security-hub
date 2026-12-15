@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
 import type { AuthUser } from "@/lib/types";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, na } from "@/lib/format";
 import { useAuth, useI18n } from "../Providers";
 import { FormStatus, useFailText } from "./FormStatus";
 import { ProfileFields, type ProfileValues } from "./ProfileFields";
@@ -262,7 +262,7 @@ function SecuritySection({ info, token }: { info: Me; token: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const when = (v: string | null) => (v ? fmtDateTime(v, locale) : "—");
+  const when = (v: string | null) => (v ? fmtDateTime(v, locale) : na(locale));
 
   async function signOutOthers() {
     setBusy(true);

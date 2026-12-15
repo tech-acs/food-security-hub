@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Locale, Translator } from "@/lib/i18n";
 import type { DeadlineItem, InsightCard, OverviewData } from "@/lib/types";
-import { fmtDate, fmtInt } from "@/lib/format";
+import { fmtDate, fmtInt, na } from "@/lib/format";
 import { StatusChip } from "@/components/StatusChip";
 
 function periodText(p: Record<string, unknown> | null, locale: Locale): string {
@@ -48,7 +48,7 @@ function Card({ c, t, locale }: { c: InsightCard; t: Translator; locale: Locale 
         </div>
         <div>
           <dt>{t("insight.why")}</dt>
-          <dd>{c.why_it_matters || "—"}</dd>
+          <dd>{c.why_it_matters || na(locale)}</dd>
         </div>
         <div>
           <dt>{t("insight.evidence")}</dt>

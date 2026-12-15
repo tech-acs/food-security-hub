@@ -4,7 +4,7 @@ import { apiGet } from "@/lib/api";
 import { getServerToken } from "@/lib/auth-server";
 import { getI18n } from "@/lib/locale-server";
 import { statusLabel, type Locale, type Translator } from "@/lib/i18n";
-import { fmtDateTime, fmtNumber } from "@/lib/format";
+import { fmtDateTime, fmtNumber, na } from "@/lib/format";
 import type { AuditEvent, Brief, BriefClaim, BriefVersionSummary, EvidencePack, Publication } from "@/lib/types";
 import { ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
@@ -63,8 +63,8 @@ function ClaimsTable({ claims, t, locale }: { claims: BriefClaim[]; t: Translato
                   <code>{c.id}</code>
                   {c.label ? <div className="small muted">{c.label}</div> : null}
                 </th>
-                <td className="num">{typeof c.value === "number" ? fmtNumber(c.value, locale, 4) : String(c.value ?? "—")}</td>
-                <td>{c.unit || "—"}</td>
+                <td className="num">{typeof c.value === "number" ? fmtNumber(c.value, locale, 4) : String(c.value ?? na(locale))}</td>
+                <td>{c.unit || na(locale)}</td>
                 <td className="small">
                   {c.refs.map((r, i) => (
                     <span key={i} style={{ display: "block" }}>
@@ -79,7 +79,7 @@ function ClaimsTable({ claims, t, locale }: { claims: BriefClaim[]; t: Translato
                           {o}
                         </Link>
                       ))
-                    : "—"}
+                    : na(locale)}
                 </td>
               </tr>
             ))}
@@ -271,7 +271,7 @@ async function PublicView({ b, t, locale, header }: { b: Brief; t: Translator; l
               <div>
                 <dt>{t("wb.snapshot")}</dt>
                 <dd>
-                  <code>{b.evidence_pack_snapshot_hash ?? "—"}</code>
+                  <code>{b.evidence_pack_snapshot_hash ?? na(locale)}</code>
                 </dd>
               </div>
               <div>
@@ -446,7 +446,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
               <div>
                 <dt>{t("wb.snapshot")}</dt>
                 <dd>
-                  <code>{pack.ok ? pack.data.snapshot_hash : (b.evidence_pack_snapshot_hash ?? `— (${pack.message})`)}</code>
+                  <code>{pack.ok ? pack.data.snapshot_hash : (b.evidence_pack_snapshot_hash ?? `${na(locale)} (${pack.message})`)}</code>
                 </dd>
               </div>
               {pack.ok ? (
@@ -474,7 +474,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
               </div>
               <div>
                 <dt>{t("act.stages")}</dt>
-                <dd>{(b.review_stages ?? []).map((s) => t(`stage.${s}` as "stage.technical")).join(", ") || "—"}</dd>
+                <dd>{(b.review_stages ?? []).map((s) => t(`stage.${s}` as "stage.technical")).join(", ") || na(locale)}</dd>
               </div>
               <div>
                 <dt>{t("brief.assumptions")}</dt>
@@ -526,10 +526,10 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
                         {v.note ? <div className="small muted">{v.note}</div> : null}
                       </th>
                       <td>
-                        <code>{v.edit_kind ?? "—"}</code>
+                        <code>{v.edit_kind ?? na(locale)}</code>
                         {v.parent_version ? <div className="small muted">← v{v.parent_version}</div> : null}
                       </td>
-                      <td className="small">{v.changed_sections?.length ? v.changed_sections.join(", ") : "—"}</td>
+                      <td className="small">{v.changed_sections?.length ? v.changed_sections.join(", ") : na(locale)}</td>
                       <td>
                         <StatusChip kind="check" value={v.claim_check_passed ? "passed" : "failed"} locale={locale} />
                       </td>

@@ -135,10 +135,13 @@ p {
 
 a {
   color: var(--link);
-  text-underline-offset: 2px;
+  text-decoration: none;
 }
 a:hover {
   color: var(--link-hover);
+}
+abbr[title] {
+  text-decoration: none;
 }
 
 :focus-visible {
@@ -225,8 +228,7 @@ code,
 }
 .brand:hover .brand__title,
 .brand:focus-visible .brand__title {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 .brand__text {
   display: flex;
@@ -296,7 +298,7 @@ a.role-badge--signed {
 }
 a.role-badge--signed:hover,
 a.role-badge--signed:focus-visible {
-  text-decoration: underline;
+  text-decoration: none;
 }
 .role-badge__flag {
   color: var(--status-critical);
@@ -2635,7 +2637,7 @@ main.site__main {
 .feature h3 a:hover,
 .module-card h3 a:hover {
   color: var(--link);
-  text-decoration: underline;
+  text-decoration: none;
 }
 .feature p,
 .module-card p,
@@ -2972,8 +2974,7 @@ main.site__main {
   color: #ffffff;
   text-align: left;
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 .cx__pick[aria-pressed="true"] {
   font-weight: 700;
@@ -3036,7 +3037,7 @@ main.site__main {
 }
 .hero-stats__link:hover .hero-stats__label,
 .hero-stats__link:focus-visible .hero-stats__label {
-  text-decoration: underline;
+  text-decoration: none;
 }
 .hero-stats__value {
   font-size: 2rem;
@@ -3841,8 +3842,7 @@ section[tabindex="-1"]:focus {
 }
 .linkcard:hover .linkcard__link {
   color: var(--link);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 .linkcard:hover .linkcard__arrow {
   left: 4px;

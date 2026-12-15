@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
-import { fmtDate, fmtDateTime, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtNumber, na } from "@/lib/format";
 import type { Commodity, ObservationDetail } from "@/lib/types";
 import { ErrorState } from "@/components/States";
 import { StatusChip, Tag } from "@/components/StatusChip";
@@ -51,7 +51,7 @@ export default async function EvidenceRecordPage({ params, searchParams }: { par
         </p>
         <h1>
           {o.indicator.name}
-          {commodityName ? ` — ${commodityName}` : ""}
+          {commodityName ? ` · ${commodityName}` : ""}
         </h1>
         <p className="lede">
           {o.geography.label} · <Link href={`/countries/${o.geography.iso3}`}>{o.geography.iso3}</Link>
@@ -76,9 +76,9 @@ export default async function EvidenceRecordPage({ params, searchParams }: { par
             </p>
             <dl className="kv">
               <dt>{t("common.original")}</dt>
-              <dd>{o.original_value !== null ? `${fmtNumber(o.original_value, locale, 4)} ${o.original_unit ?? ""}` : "—"}</dd>
+              <dd>{o.original_value !== null ? `${fmtNumber(o.original_value, locale, 4)} ${o.original_unit ?? ""}` : na(locale)}</dd>
               <dt>{t("evidence.transformation")}</dt>
-              <dd>{o.transformation ?? "—"}</dd>
+              <dd>{o.transformation ?? na(locale)}</dd>
               <dt>{t("common.referencePeriod")}</dt>
               <dd>
                 {fmtDate(o.period.start, locale)} – {fmtDate(o.period.end, locale)}
@@ -91,11 +91,11 @@ export default async function EvidenceRecordPage({ params, searchParams }: { par
               </dd>
               <dt>{t("common.commodity")}</dt>
               <dd>
-                {commodityName ?? "—"} {o.commodity_id ? <code className="muted">{o.commodity_id}</code> : null}
+                {commodityName ?? na(locale)} {o.commodity_id ? <code className="muted">{o.commodity_id}</code> : null}
               </dd>
               <dt>{t("common.priceType")}</dt>
               <dd>
-                {o.price_type ?? "—"} · {o.currency ?? "—"} · {t("evidence.grade")}: {o.grade ?? "—"}
+                {o.price_type ?? na(locale)} · {o.currency ?? na(locale)} · {t("evidence.grade")}: {o.grade ?? na(locale)}
               </dd>
               <dt>{t("evidence.definition")}</dt>
               <dd>{indicatorDefinition(locale, o.indicator.id, o.indicator.definition)}</dd>
@@ -106,9 +106,9 @@ export default async function EvidenceRecordPage({ params, searchParams }: { par
             <h2 id="ev-source">{t("common.source")}</h2>
             <dl className="kv">
               <dt>{t("evidence.provider")}</dt>
-              <dd>{s.original_provider ?? "—"}</dd>
+              <dd>{s.original_provider ?? na(locale)}</dd>
               <dt>{t("evidence.platform")}</dt>
-              <dd>{s.distributing_platform ?? "—"}</dd>
+              <dd>{s.distributing_platform ?? na(locale)}</dd>
               <dt>{t("evidence.dataset")}</dt>
               <dd>
                 {s.dataset_name} <code>{s.dataset_id}</code> ·{" "}
@@ -116,7 +116,7 @@ export default async function EvidenceRecordPage({ params, searchParams }: { par
               </dd>
               <dt>{t("evidence.release")}</dt>
               <dd>
-                {s.release_label ?? "—"}
+                {s.release_label ?? na(locale)}
                 {s.release_id ? (
                   <>
                     {" "}
@@ -128,12 +128,12 @@ export default async function EvidenceRecordPage({ params, searchParams }: { par
               <dd>{fmtDateTime(s.retrieved_at, locale)}</dd>
               <dt>{t("evidence.checksum")}</dt>
               <dd>
-                <code>{s.checksum_sha256 ?? "—"}</code>
+                <code>{s.checksum_sha256 ?? na(locale)}</code>
               </dd>
               <dt>{t("common.licence")}</dt>
-              <dd>{s.license ?? "—"}</dd>
+              <dd>{s.license ?? na(locale)}</dd>
               <dt>{t("evidence.redistribution")}</dt>
-              <dd>{s.redistribution ?? "—"}</dd>
+              <dd>{s.redistribution ?? na(locale)}</dd>
               <dt>{t("evidence.links")}</dt>
               <dd>
                 {s.dataset_page ? (
@@ -147,7 +147,7 @@ export default async function EvidenceRecordPage({ params, searchParams }: { par
                     {locale === "fr" ? "Fichier source" : "Source file"} ↗
                   </a>
                 ) : null}
-                {!s.dataset_page && !s.source_url ? "—" : null}
+                {!s.dataset_page && !s.source_url ? na(locale) : null}
                 {s.source_record_id ? (
                   <span className="small muted" style={{ display: "block" }}>
                     source_record_id: <code>{s.source_record_id}</code>
@@ -204,11 +204,11 @@ export default async function EvidenceRecordPage({ params, searchParams }: { par
               </dd>
               <dt>{t("evidence.methodVersion")}</dt>
               <dd>
-                <code>{o.method_version ?? "—"}</code>
+                <code>{o.method_version ?? na(locale)}</code>
               </dd>
               <dt>upstream_key</dt>
               <dd>
-                <code>{o.upstream_key ?? "—"}</code>
+                <code>{o.upstream_key ?? na(locale)}</code>
               </dd>
             </dl>
           </section>
@@ -238,7 +238,7 @@ export default async function EvidenceRecordPage({ params, searchParams }: { par
           unit={o.unit}
           period={`${fmtDate(o.period.start, locale)} – ${fmtDate(o.period.end, locale)}`}
           source={`${s.original_provider ?? s.dataset_name} · ${s.distributing_platform ?? ""}`}
-          method={<code>{o.method_version ?? "—"}</code>}
+          method={<code>{o.method_version ?? na(locale)}</code>}
           status={
             <>
               <StatusChip kind="availability" value={o.status.availability} locale={locale} />

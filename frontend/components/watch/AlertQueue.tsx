@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
-import { fmtDate, fmtDateTime, fmtInt, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtInt, fmtNumber, na } from "@/lib/format";
 import { statusLabel, type Locale, type Translator } from "@/lib/i18n";
 import { roleAtLeast } from "@/lib/roles";
 import type { DecisionQuestion, WatchAlert, WatchAlertsResponse, WatchEvaluateStats } from "@/lib/types";
@@ -117,7 +117,7 @@ export function AlertQueue({ rules, countries }: { rules: RuleOption[]; countrie
               <option value="">{t("ew.allRules")}</option>
               {rules.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.id} — {r.title}
+                  {r.id} · {r.title}
                 </option>
               ))}
             </select>
@@ -276,7 +276,7 @@ function num(v: unknown): number | null {
 }
 function pct(v: unknown, locale: Locale): string {
   const n = num(v);
-  return n === null ? "—" : `${fmtNumber(n, locale, 1)}%`;
+  return n === null ? na(locale) : `${fmtNumber(n, locale, 1)}%`;
 }
 
 function AlertValues({ a, locale, t }: { a: WatchAlert; locale: Locale; t: Translator }) {
@@ -300,7 +300,7 @@ function AlertValues({ a, locale, t }: { a: WatchAlert; locale: Locale; t: Trans
           </div>
           <div>
             <dt>{t("ew.excessPts")}</dt>
-            <dd>{num(v.excess_over_country_median_pts) === null ? "—" : `${fmtNumber(num(v.excess_over_country_median_pts), locale, 1)} ${t("ew.pts")}`}</dd>
+            <dd>{num(v.excess_over_country_median_pts) === null ? na(locale) : `${fmtNumber(num(v.excess_over_country_median_pts), locale, 1)} ${t("ew.pts")}`}</dd>
           </div>
         </dl>
         {markets.length ? (
@@ -328,8 +328,8 @@ function AlertValues({ a, locale, t }: { a: WatchAlert; locale: Locale; t: Trans
               <tbody>
                 {markets.map((m, i) => (
                   <tr key={String(m.market_id ?? i)}>
-                    <th scope="row">{String(m.market ?? m.market_id ?? "—")}</th>
-                    <td>{String(m.price_type ?? "—")}</td>
+                    <th scope="row">{String(m.market ?? m.market_id ?? na(locale))}</th>
+                    <td>{String(m.price_type ?? na(locale))}</td>
                     <td className="num">
                       {fmtNumber(num(m.value), locale)} {String(m.unit ?? "")}
                     </td>
@@ -408,7 +408,7 @@ function AlertValues({ a, locale, t }: { a: WatchAlert; locale: Locale; t: Trans
         </div>
         <div>
           <dt>{t("climate.coverage")}</dt>
-          <dd>{num(v.coverage) === null ? "—" : `${fmtNumber((num(v.coverage) as number) * 100, locale, 0)}%`}</dd>
+          <dd>{num(v.coverage) === null ? na(locale) : `${fmtNumber((num(v.coverage) as number) * 100, locale, 0)}%`}</dd>
         </div>
         {units.length ? (
           <div>
@@ -667,7 +667,7 @@ function EvaluateBox({
             <option value="">{t("ew.allActiveRules")}</option>
             {active.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.id} — {r.title}
+                {r.id} · {r.title}
               </option>
             ))}
           </select>

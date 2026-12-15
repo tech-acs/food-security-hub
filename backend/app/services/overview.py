@@ -29,7 +29,7 @@ def where_label(geo: dict | None, locale: str = "en") -> str:
     iso = geo.get("iso3")
     codes = iso if isinstance(iso, list) else [iso] if iso else []
     names = [NAMES.get(c, {}).get(locale, c) for c in codes]
-    return ", ".join(names) if names else "—"
+    return ", ".join(names) if names else ("n.d." if locale == "fr" else "n/a")
 
 
 def _first_line(text: str | None) -> str:

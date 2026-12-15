@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
+import { na } from "@/lib/format";
 import type { RecSummary } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
 
@@ -37,7 +38,7 @@ export default async function RecsPage() {
                 <tr key={r.code}>
                   <th scope="row">
                     <Link href={`/recs/${encodeURIComponent(r.code)}`}>
-                      {r.code} — {locale === "fr" ? r.name_fr : r.name_en}
+                      {r.code} · {locale === "fr" ? r.name_fr : r.name_en}
                     </Link>
                   </th>
                   <td className="num">{r.members.length}</td>
@@ -48,7 +49,7 @@ export default async function RecsPage() {
                         {r.verification_note}
                       </>
                     ) : (
-                      "—"
+                      na(locale)
                     )}
                   </td>
                 </tr>

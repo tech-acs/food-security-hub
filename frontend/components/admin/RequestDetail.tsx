@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { fmtDate, fmtDateTime } from "@/lib/format";
+import { fmtDate, fmtDateTime, na } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { useI18n } from "../Providers";
 import { ApiError, dash, errText, Loading, Notice, useApi } from "./common";
@@ -73,20 +73,20 @@ function RequestEditor({
   const textsChanged = note !== (d.admin_note ?? "") || message !== (d.message_to_requester ?? "");
   const fields: [MessageKey, string][] = [
     ["con.rq.f.requester", `${d.name} <${d.email}>`],
-    ["con.rq.f.organization", dash(d.organization)],
-    ["con.rq.f.roleTitle", dash(d.role_title)],
-    ["con.rq.f.basedIn", dash(d.country)],
+    ["con.rq.f.organization", dash(d.organization, locale)],
+    ["con.rq.f.roleTitle", dash(d.role_title, locale)],
+    ["con.rq.f.basedIn", dash(d.country, locale)],
     ["con.rq.f.contact", d.contact_ok ? t("common.yes") : t("con.rq.noContact")],
     ["con.rq.f.language", d.language.toUpperCase()],
-    ["con.rq.f.topic", dash(d.topic)],
-    ["common.indicators", d.indicator_ids.length ? d.indicator_ids.map((x, i) => `${d.indicator_names[i] ?? x} (${x})`).join("; ") : "—"],
+    ["con.rq.f.topic", dash(d.topic, locale)],
+    ["common.indicators", d.indicator_ids.length ? d.indicator_ids.map((x, i) => `${d.indicator_names[i] ?? x} (${x})`).join("; ") : na(locale)],
     ["common.countries", d.country_codes.length ? d.country_codes.join(", ") : t("con.rq.notSaid")],
-    ["con.rq.f.scope", dash(d.spatial_scope)],
-    ["common.period", [d.time_period, d.period_start || d.period_end ? `${d.period_start ?? "…"} – ${d.period_end ?? "…"}` : null].filter(Boolean).join(" · ") || "—"],
-    ["con.rq.f.format", dash(d.format_preferred)],
-    ["con.rq.f.seen", `${dash(d.seen_on_platform)}${d.seen_link ? ` · ${d.seen_link}` : ""}`],
-    ["con.rq.f.reason", dash(d.reason)],
-    ["con.rq.f.neededBy", d.needed_by === "no_deadline" ? t("con.rq.noDeadline") : dash(d.needed_by)],
+    ["con.rq.f.scope", dash(d.spatial_scope, locale)],
+    ["common.period", [d.time_period, d.period_start || d.period_end ? `${d.period_start ?? "…"} – ${d.period_end ?? "…"}` : null].filter(Boolean).join(" · ") || na(locale)],
+    ["con.rq.f.format", dash(d.format_preferred, locale)],
+    ["con.rq.f.seen", `${dash(d.seen_on_platform, locale)}${d.seen_link ? ` · ${d.seen_link}` : ""}`],
+    ["con.rq.f.reason", dash(d.reason, locale)],
+    ["con.rq.f.neededBy", d.needed_by === "no_deadline" ? t("con.rq.noDeadline") : dash(d.needed_by, locale)],
     ["con.rq.received", fmtDateTime(d.created_at, locale)],
   ];
 
@@ -220,7 +220,7 @@ function RequestEditor({
             {e.old || e.new ? (
               <span>
                 {" "}
-                · {dash(e.old)} → {dash(e.new)}
+                · {dash(e.old, locale)} → {dash(e.new, locale)}
               </span>
             ) : null}
             {e.note ? <div className="small muted">{e.note}</div> : null}

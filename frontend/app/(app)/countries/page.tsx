@@ -3,7 +3,7 @@ import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import { subregionLabel } from "@/lib/i18n";
-import { fmtMonth } from "@/lib/format";
+import { fmtMonth, na } from "@/lib/format";
 import type { CountrySummary } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
@@ -131,7 +131,7 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
                   <td className="nowrap">{subregionLabel(locale, c.eca_subregion)}</td>
                   <td>
                     {c.recs.length === 0
-                      ? "—"
+                      ? na(locale)
                       : c.recs.map((r, i) => (
                           <span key={r}>
                             {i > 0 ? ", " : ""}
@@ -147,7 +147,7 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
                       label={`${c.indicators_available} / ${c.indicators_total}`}
                     />
                   </td>
-                  <td className="nowrap">{c.latest_period_end ? fmtMonth(c.latest_period_end, locale) : "—"}</td>
+                  <td className="nowrap">{c.latest_period_end ? fmtMonth(c.latest_period_end, locale) : na(locale)}</td>
                 </tr>
               ))}
             </tbody>

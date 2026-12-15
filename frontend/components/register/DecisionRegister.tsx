@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
-import { fmtDate, fmtDateTime, fmtInt } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtInt, na } from "@/lib/format";
 import { statusLabel } from "@/lib/i18n";
 import { roleAtLeast } from "@/lib/roles";
 import type { ActionItem, DecisionQuestion, DecisionRecord, EvidenceRef, Publication, RegisterSummary } from "@/lib/types";
@@ -148,7 +148,7 @@ export function DecisionRegister() {
                     <td>
                       <code>{q.workflow}</code>
                     </td>
-                    <td>{q.owner_institution ?? "—"}</td>
+                    <td>{q.owner_institution ?? na(locale)}</td>
                     <td className="nowrap">{fmtDate(q.deadline, locale)}</td>
                     <td className="small">
                       {q.evidence_requirements.length ? (
@@ -158,7 +158,7 @@ export function DecisionRegister() {
                           ))}
                         </ul>
                       ) : (
-                        "—"
+                        na(locale)
                       )}
                     </td>
                     <td>
@@ -171,7 +171,7 @@ export function DecisionRegister() {
                               {b.title}
                             </Link>
                           ))
-                        : "—"}
+                        : na(locale)}
                     </td>
                     <td className="q-cell">
                       <details className="disclosure">
@@ -439,7 +439,7 @@ function DecisionForm({ token, pubs, questions, onDone }: { token: string; pubs:
         <div className="field">
           <label htmlFor="d-pub">{t("reg.publication")}</label>
           <select id="d-pub" value={pub} onChange={(e) => setPub(e.target.value)} aria-describedby="d-pub-hint">
-            <option value="">{pubs.length ? "—" : t("reg.noPublications")}</option>
+            <option value="">{pubs.length ? t("common.none") : t("reg.noPublications")}</option>
             {pubs.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.brief_title ?? p.brief_id} · v{p.brief_version} · {statusLabel(locale, p.kind)} · {statusLabel(locale, p.status)} · {fmtDate(p.published_at, locale)}
@@ -453,7 +453,7 @@ function DecisionForm({ token, pubs, questions, onDone }: { token: string; pubs:
         <div className="field">
           <label htmlFor="d-q">{t("reg.question")}</label>
           <select id="d-q" value={qid} onChange={(e) => setQid(e.target.value)}>
-            <option value="">—</option>
+            <option value="">{t("common.none")}</option>
             {questions.map((q) => (
               <option key={q.id} value={q.id}>
                 {q.question.slice(0, 90)}
@@ -633,7 +633,7 @@ function EvidenceList({ refs }: { refs: EvidenceRef[] }) {
           ) : (
             <span>{r.id}</span>
           )}
-          {r.note ? <span className="muted"> — {r.note}</span> : null}
+          {r.note ? <span className="muted"> · {r.note}</span> : null}
           {r.added_at ? <span className="small muted"> ({fmtDateTime(r.added_at, locale)})</span> : null}
         </li>
       ))}

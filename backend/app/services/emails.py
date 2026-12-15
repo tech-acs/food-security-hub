@@ -84,7 +84,7 @@ def invitation(subject: str | None, message: str | None, url: str, inviter: str,
             f"{inviter} has invited you to the {HUB['en']}.\n\n")
     return (subject or f"Invitation to the {HUB['en']}",
             f"{body}Create your account with this link (valid for {days} days, for this email address only):\n\n"
-            f"{url}\n\n—\n{inviter} vous invite sur la {HUB['fr']}. Créez votre compte avec le lien ci-dessus "
+            f"{url}\n\n-----\n{inviter} vous invite sur la {HUB['fr']}. Créez votre compte avec le lien ci-dessus "
             f"(valable {days} jours, pour cette adresse uniquement).\n\n{SIGN['en']}")
 
 

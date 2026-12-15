@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
 import type { JobRunRow, OpsStatus } from "@/lib/types";
-import { fmtDate, fmtDateTime, fmtInt, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtInt, fmtNumber, na } from "@/lib/format";
 import { useI18n } from "../Providers";
 import { StatusChip } from "../StatusChip";
 
 function fmtBytes(n: number | null | undefined, locale: "en" | "fr"): string {
-  if (n === null || n === undefined) return "—";
+  if (n === null || n === undefined) return na(locale);
   const units = ["B", "KB", "MB", "GB", "TB"];
   let v = Math.abs(n);
   let i = 0;
@@ -100,7 +100,7 @@ export function OpsPanel({ token }: { token: string }) {
         <ul className="ops-issues">
           {s.issues.map((i, n) => (
             <li key={`${i.area}-${i.subject}-${n}`}>
-              <StatusChip kind="ops" value={i.severity} locale={locale} /> <strong>{i.area}</strong> · <code>{i.subject}</code> — {i.message}
+              <StatusChip kind="ops" value={i.severity} locale={locale} /> <strong>{i.area}</strong> · <code>{i.subject}</code> · {i.message}
             </li>
           ))}
         </ul>
@@ -134,12 +134,12 @@ export function OpsPanel({ token }: { token: string }) {
                   <code>{j.job}</code>
                   <div className="small muted">{j.description}</div>
                 </td>
-                <td className="nowrap">{j.interval_hours ? `${fmtNumber(j.interval_hours / 24, locale, 1)} ${t("ops.days")}` : "—"}</td>
+                <td className="nowrap">{j.interval_hours ? `${fmtNumber(j.interval_hours / 24, locale, 1)} ${t("ops.days")}` : na(locale)}</td>
                 <td className="nowrap">
-                  {j.active ? <StatusChip kind="run" value="running" locale={locale} /> : j.last_status ? <StatusChip kind="run" value={j.last_status} locale={locale} /> : "—"}
+                  {j.active ? <StatusChip kind="run" value="running" locale={locale} /> : j.last_status ? <StatusChip kind="run" value={j.last_status} locale={locale} /> : na(locale)}
                   <div className="small">{fmtDateTime(j.last_started_at, locale)}</div>
                 </td>
-                <td className="nowrap">{j.next_due_at ? fmtDateTime(j.next_due_at, locale) : "—"}</td>
+                <td className="nowrap">{j.next_due_at ? fmtDateTime(j.next_due_at, locale) : na(locale)}</td>
                 <td>
                   <button type="button" className="btn btn--secondary" disabled={!s.scheduler.enabled || j.active || busy === j.job} onClick={() => runNow(j.job)}>
                     {t("ops.runNow")}
@@ -193,11 +193,11 @@ export function OpsPanel({ token }: { token: string }) {
           <dt>{t("ops.backupsSize")}</dt>
           <dd>{fmtBytes(latest.backups.bytes, locale)}</dd>
           <dt>{t("ops.diskFree")}</dt>
-          <dd>{latest.disk ? `${fmtBytes(latest.disk.free_bytes, locale)} / ${fmtBytes(latest.disk.total_bytes, locale)}` : "—"}</dd>
+          <dd>{latest.disk ? `${fmtBytes(latest.disk.free_bytes, locale)} / ${fmtBytes(latest.disk.total_bytes, locale)}` : na(locale)}</dd>
           <dt>{t("ops.growth7")}</dt>
-          <dd>{s.storage.growth_7d ? `${fmtBytes(s.storage.growth_7d.database_bytes, locale)} · ${fmtBytes(s.storage.growth_7d.object_bytes, locale)}` : "—"}</dd>
+          <dd>{s.storage.growth_7d ? `${fmtBytes(s.storage.growth_7d.database_bytes, locale)} · ${fmtBytes(s.storage.growth_7d.object_bytes, locale)}` : na(locale)}</dd>
           <dt>{t("ops.growth30")}</dt>
-          <dd>{s.storage.growth_30d ? `${fmtBytes(s.storage.growth_30d.database_bytes, locale)} · ${fmtBytes(s.storage.growth_30d.object_bytes, locale)}` : "—"}</dd>
+          <dd>{s.storage.growth_30d ? `${fmtBytes(s.storage.growth_30d.database_bytes, locale)} · ${fmtBytes(s.storage.growth_30d.object_bytes, locale)}` : na(locale)}</dd>
         </dl>
       ) : (
         <p className="state state--empty">{s.storage.note ?? t("state.empty")}</p>
@@ -224,7 +224,7 @@ export function OpsPanel({ token }: { token: string }) {
             {typeof s.restore_test.detail.restore_seconds === "number" ? ` · ${fmtNumber(Number(s.restore_test.detail.restore_seconds) / 60, locale, 1)} min` : ""}
           </>
         ) : (
-          "—"
+          na(locale)
         )}
       </p>
 
@@ -255,8 +255,8 @@ export function OpsPanel({ token }: { token: string }) {
                   </td>
                   <td>{r.trigger}</td>
                   <td className="nowrap">{fmtDateTime(r.started_at, locale)}</td>
-                  <td className="nowrap">{r.seconds !== null ? `${fmtNumber(r.seconds, locale, 1)} s` : "—"}</td>
-                  <td className="reason">{r.error ?? "—"}</td>
+                  <td className="nowrap">{r.seconds !== null ? `${fmtNumber(r.seconds, locale, 1)} s` : na(locale)}</td>
+                  <td className="reason">{r.error ?? na(locale)}</td>
                 </tr>
               ))}
             </tbody>

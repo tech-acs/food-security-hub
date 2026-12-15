@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useMemo, useRef, useState } from "react";
-import { fmtDate, fmtInt, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtInt, fmtNumber, na } from "@/lib/format";
 import { statusLabel } from "@/lib/i18n";
 import { COVERAGE_BREAKS, LAYER_LABEL, bandLabels, classOf, periodLabel, type LayerId } from "@/lib/map-layers";
 import type { MapLayer } from "@/lib/types";
@@ -390,7 +390,7 @@ export function CountryExplorer({
             {c.unconfirmed ? ` · ${fmtInt(c.unconfirmed, locale)} ${t("cx.unconfirmed")}` : ""}
           </li>
           <li>
-            {t("cx.latest")}: {c.latest ? fmtDate(c.latest, locale) : "—"}
+            {t("cx.latest")}: {c.latest ? fmtDate(c.latest, locale) : na(locale)}
             {c.latest && c.latest > new Date().toISOString().slice(0, 10) ? ` (${t("fresh.future_dated")})` : ""}
           </li>
           <li>

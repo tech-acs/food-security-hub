@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { apiRequest } from "@/lib/api";
 import type { GenericRun, ImportBillOutputs, SupplyBriefing } from "@/lib/types";
-import { fmtInt, fmtNumber } from "@/lib/format";
+import { fmtInt, fmtNumber, na } from "@/lib/format";
 import { useAuth, useI18n } from "../Providers";
 import { StatusChip } from "../StatusChip";
 import { Busy, EligibilityBlock, RunErrorBox, type RunError } from "./common";
@@ -73,7 +73,7 @@ export function SupplyWorkflowPanel({
           <select id="m4-rec" value={rec} onChange={(e) => setRec(e.target.value)}>
             {recs.map((r) => (
               <option key={r.code} value={r.code}>
-                {r.code} — {r.name}
+                {r.code} · {r.name}
               </option>
             ))}
           </select>
@@ -154,7 +154,7 @@ export function SupplyWorkflowPanel({
                         }
                       />
                     </td>
-                    <td className="num">{r.imports_t !== null ? fmtNumber(r.imports_t, locale, 0) : "—"}</td>
+                    <td className="num">{r.imports_t !== null ? fmtNumber(r.imports_t, locale, 0) : na(locale)}</td>
                     <td>
                       {r.dependence_status === "accepted" && r.import_dependence_pct !== null ? (
                         <strong>{fmtNumber(r.import_dependence_pct, locale, 1)} %</strong>
@@ -198,7 +198,7 @@ export function SupplyWorkflowPanel({
                               </Link>
                             </span>
                           ))
-                        : "—"}
+                        : na(locale)}
                     </td>
                   </tr>
                 ))}
@@ -210,7 +210,7 @@ export function SupplyWorkflowPanel({
                     {t("wb.membersReporting")}: <strong>{b.regional.members_reporting_imports}/{b.regional.members_total}</strong>
                   </td>
                   <td className="num">
-                    {b.regional.imports_t_reporting_members !== null ? fmtNumber(b.regional.imports_t_reporting_members, locale, 0) : "—"}
+                    {b.regional.imports_t_reporting_members !== null ? fmtNumber(b.regional.imports_t_reporting_members, locale, 0) : na(locale)}
                     <div className="small muted">{t("wb.sumReporting")}</div>
                   </td>
                   <td colSpan={3} className="reason">
@@ -391,13 +391,13 @@ function ImportBill({
                             ? Object.entries(r.assumptions)
                                 .map(([k, v]) => `${k}: ${v}`)
                                 .join(" · ")
-                            : "—"}
+                            : na(locale)}
                         </td>
                         <td className="num">{fmtNumber(r.quantity_t, locale, 0)}</td>
                         <td className="num">{fmtNumber(r.unit_value_usd_per_t, locale, 2)}</td>
                         <td className="num">{fmtNumber(r.bill_usd, locale, 0)}</td>
-                        <td className="num">{r.change_vs_baseline_usd !== undefined ? fmtNumber(r.change_vs_baseline_usd, locale, 0) : "—"}</td>
-                        <td className="num">{r.bill_lcu !== null ? fmtNumber(r.bill_lcu, locale, 0) : "—"}</td>
+                        <td className="num">{r.change_vs_baseline_usd !== undefined ? fmtNumber(r.change_vs_baseline_usd, locale, 0) : na(locale)}</td>
+                        <td className="num">{r.bill_lcu !== null ? fmtNumber(r.bill_lcu, locale, 0) : na(locale)}</td>
                       </tr>
                     ))}
                   </tbody>

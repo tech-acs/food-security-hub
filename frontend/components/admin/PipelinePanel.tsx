@@ -1,7 +1,7 @@
 "use client";
 
 import type { IngestionRun, QuarantineResponse } from "@/lib/types";
-import { fmtDateTime, fmtInt } from "@/lib/format";
+import { fmtDateTime, fmtInt, na } from "@/lib/format";
 import { useI18n } from "../Providers";
 import { StatusChip } from "../StatusChip";
 import { ApiError, Loading, useApi } from "./common";
@@ -56,10 +56,10 @@ export function PipelinePanel({ token }: { token: string }) {
                       {Object.entries(r.stats ?? {})
                         .filter(([, v]) => typeof v !== "object")
                         .map(([k, v]) => `${k}: ${String(v)}`)
-                        .join(" · ") || "—"}
+                        .join(" · ") || na(locale)}
                     </td>
                     <td className="reason">
-                      {r.error ?? "—"}
+                      {r.error ?? na(locale)}
                       {r.next_step ? <div>{r.next_step}</div> : null}
                     </td>
                   </tr>
@@ -112,7 +112,7 @@ export function PipelinePanel({ token }: { token: string }) {
                           <code>{q.dataset_id}</code>
                         </td>
                         <td>
-                          <code>{q.row_ref ?? "—"}</code>
+                          <code>{q.row_ref ?? na(locale)}</code>
                         </td>
                         <td className="nowrap">{fmtDateTime(q.created_at, locale)}</td>
                       </tr>

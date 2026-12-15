@@ -13,7 +13,7 @@ import type {
   PricePressureOutputs,
   ProductRun,
 } from "@/lib/types";
-import { fmtMonth, fmtNumber, fmtPercent } from "@/lib/format";
+import { fmtMonth, fmtNumber, fmtPercent, na } from "@/lib/format";
 import { useAuth, useI18n } from "../Providers";
 import { Tag } from "../StatusChip";
 import { BasketKindBadge, Busy, EligibilityBlock, RunErrorBox, type RunError } from "./common";
@@ -236,7 +236,7 @@ export function PriceWorkflowPanel({
                 {!commodities ? <option value="">{t("state.loading")}</option> : null}
                 {commodities?.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} — {fmtMonth(c.latest, locale)}
+                    {c.name} · {fmtMonth(c.latest, locale)}
                   </option>
                 ))}
               </select>
@@ -284,7 +284,7 @@ export function PriceWorkflowPanel({
                   <span>
                     <BasketKindBadge kind={b.kind} />
                     <strong style={{ display: "block" }}>
-                      {b.name} — {t("wb.version")} {b.version}
+                      {b.name} · {t("wb.version")} {b.version}
                     </strong>
                     <span className="small muted">
                       {t("wb.owner")}: {b.owner_institution} · <code>{b.basket_key}</code> · {b.basis} · {b.currency}
@@ -537,10 +537,10 @@ function BasketResult({ run }: { run: BasketRunResult }) {
             <dl className="kv small">
               <dt>{t("wb.pp.fallback")}</dt>
               <dd>
-                <code>{pp.fallback ?? "—"}</code>
+                <code>{pp.fallback ?? na(locale)}</code>
               </dd>
               <dt>{t("wb.pp.languageRule")}</dt>
-              <dd>{pp.language_rule ?? "—"}</dd>
+              <dd>{pp.language_rule ?? na(locale)}</dd>
             </dl>
           </div>
         </div>

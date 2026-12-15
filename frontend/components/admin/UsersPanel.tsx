@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
 import type { UserRow } from "@/lib/types";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, na } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { useI18n } from "../Providers";
 import { ToneChip } from "./common";
@@ -43,7 +43,7 @@ function PermissionFields({ id, d, set }: { id: string; d: Draft; set: (d: Draft
         <select id={`${id}-role`} value={d.role} onChange={(e) => set({ ...d, role: e.target.value as UserRow["role"] })}>
           {ROLES.map((r) => (
             <option key={r} value={r}>
-              {r} — {t(`users.role.${r}` as MessageKey)}
+              {r} · {t(`users.role.${r}` as MessageKey)}
             </option>
           ))}
         </select>
@@ -357,7 +357,7 @@ export function UsersPanel({ token, selfId }: { token: string; selfId: string })
                     {!u.email_verified ? <div className="field-warning">{t("con.u.unconfirmed")}</div> : null}
                     {u.must_change_password ? <div>{t("users.pendingChange")}</div> : null}
                   </td>
-                  <td className="nowrap small">{u.last_login_at ? fmtDateTime(u.last_login_at, locale) : "—"}</td>
+                  <td className="nowrap small">{u.last_login_at ? fmtDateTime(u.last_login_at, locale) : na(locale)}</td>
                   <td className="adm-row-actions">
                     {u.status === "pending" ? (
                       <button

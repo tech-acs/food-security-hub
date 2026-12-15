@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { fmtDate, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtNumber, na } from "@/lib/format";
 import type { Locale, Translator } from "@/lib/i18n";
 import type { ClimateSummary, ObservationRow, ProfileIndicator, RainfallSummary } from "@/lib/types";
 import { EvidencePanel } from "../EvidencePanel";
@@ -53,7 +53,7 @@ export async function ClimatePanel({
   return (
     <section className="card climate" aria-labelledby={hid}>
       <H id={hid} style={{ marginTop: 0 }}>
-        {t("climate.title")} — {countryName}
+        {t("climate.title")} · {countryName}
       </H>
       <div className="callout callout--info" role="note">
         <span className="callout__icon" aria-hidden="true">
@@ -238,7 +238,7 @@ function RainfallCard({
             <div>
               <dt>{t("climate.coverage")}</dt>
               <dd>
-                {o?.units ?? "—"} / {o?.units_expected ?? "—"} {t("climate.units")} · {o?.coverage !== undefined ? `${fmtNumber(o.coverage * 100, locale, 0)}%` : "—"}{" "}
+                {o?.units ?? na(locale)} / {o?.units_expected ?? na(locale)} {t("climate.units")} · {o?.coverage !== undefined ? `${fmtNumber(o.coverage * 100, locale, 0)}%` : na(locale)}{" "}
                 {t("climate.ofPixels")}
               </dd>
             </div>
@@ -350,7 +350,7 @@ function AsiTable({ id, S, data, locale, t }: { id: string; S: "h3"; data: Clima
                 {data.regions.map((r) => (
                   <tr key={r.observation_id}>
                     <th scope="row">{r.region}</th>
-                    <td className="num">{r.asi_pct === null ? "—" : `${fmtNumber(r.asi_pct, locale, 1)}%`}</td>
+                    <td className="num">{r.asi_pct === null ? na(locale) : `${fmtNumber(r.asi_pct, locale, 1)}%`}</td>
                     <td>
                       <Link href={`/evidence/${r.observation_id}`}>
                         <span className="visually-hidden">{t("ew.openObservation")} </span>

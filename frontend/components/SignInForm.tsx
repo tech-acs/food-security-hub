@@ -26,7 +26,7 @@ export function SignInForm() {
     return (
       <div>
         <p>
-          {t("auth.signedInAs")} <strong>{auth.user.name}</strong> ({auth.user.email}) — {t("auth.role")}:{" "}
+          {t("auth.signedInAs")} <strong>{auth.user.name}</strong> ({auth.user.email}) · {t("auth.role")}:{" "}
           <strong>{auth.user.role}</strong>
         </p>
         <p className="actions">

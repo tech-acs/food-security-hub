@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, na } from "@/lib/format";
 import type { Publication } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
@@ -80,7 +80,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                       ) : null}
                     </th>
                     <td>
-                      <code>{p.workflow ?? "—"}</code>
+                      <code>{p.workflow ?? na(locale)}</code>
                     </td>
                     <td className="nowrap">v{p.brief_version}</td>
                     <td>{t(`pubkind.${p.kind}` as "pubkind.original")}</td>

@@ -167,7 +167,7 @@ async function WatchRuleSummary({ locale, t }: { locale: Locale; t: Translator }
                     {!r.active && r.inactive_reason ? <div className="small">{r.inactive_reason}</div> : null}
                   </td>
                   <td className="small">
-                    {r.automated_trigger_allowed ? t("ew.yes") : t("ew.no")} — {r.policy_reason}
+                    {r.automated_trigger_allowed ? t("ew.yes") : t("ew.no")} · {r.policy_reason}
                   </td>
                 </tr>
               ))}

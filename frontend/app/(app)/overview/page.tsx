@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import type { Locale, MessageKey, Translator } from "@/lib/i18n";
 import { apiGet, type ApiResult } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
-import { fmtDate, fmtDateTime, fmtInt } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtInt, na } from "@/lib/format";
 import { indicatorName } from "@/lib/indicators-fr";
 import {
   GEO_AFRICA,
@@ -515,7 +515,7 @@ function CoverageRowView({ r, filter, locale, t }: { r: CoverageRow; filter: Cov
         {(["current", "stale", "expired", "future_dated"] as const)
           .filter((f) => r.freshness[f])
           .map((f) => `${fmtInt(r.freshness[f], locale)} ${k(`fresh.${f}`)}`)
-          .join(" · ") || "—"}
+          .join(" · ") || na(locale)}
       </td>
     </tr>
   );
@@ -590,7 +590,7 @@ async function CountryDetail({ iso3, countryName, filter, locale, t }: { iso3: s
                     </Link>
                     <span className="small muted"> · {r.module_id}</span>
                   </th>
-                  <td className="nowrap small">{r.reference_period ? `${fmtDate(r.reference_period.start, locale)} – ${fmtDate(r.reference_period.end, locale)}` : "—"}</td>
+                  <td className="nowrap small">{r.reference_period ? `${fmtDate(r.reference_period.start, locale)} – ${fmtDate(r.reference_period.end, locale)}` : na(locale)}</td>
                   <td>
                     <StatusChip kind="freshness" value={r.freshness} locale={locale} />
                   </td>
@@ -601,7 +601,7 @@ async function CountryDetail({ iso3, countryName, filter, locale, t }: { iso3: s
                       </Tag>
                     ))}
                     {r.freshness === "future_dated" ? <span> {t("ov.futureNote")}</span> : null}
-                    {!r.quality_flags?.length && r.freshness !== "future_dated" ? "—" : null}
+                    {!r.quality_flags?.length && r.freshness !== "future_dated" ? na(locale) : null}
                   </td>
                 </tr>
               ))}

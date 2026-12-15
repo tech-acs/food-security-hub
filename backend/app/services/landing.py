@@ -169,7 +169,7 @@ def briefs_feed(s: Session, web_base: str, api_base: str, iso3: str | None = Non
     ns = "http://www.w3.org/2005/Atom"
     ET.register_namespace("", ns)
     feed = ET.Element(f"{{{ns}}}feed")
-    title = "ECA Food Security Hub: published briefs" + (f" — {country.name_en}" if country else "")
+    title = "ECA Food Security Hub: published briefs" + (f" ({country.name_en})" if country else "")
     ET.SubElement(feed, f"{{{ns}}}title").text = title
     self_url = f"{api_base}/api/v1/feeds/briefs.xml" + (f"?iso3={iso3}" if iso3 else "")
     ET.SubElement(feed, f"{{{ns}}}id").text = self_url
@@ -178,7 +178,7 @@ def briefs_feed(s: Session, web_base: str, api_base: str, iso3: str | None = Non
     updated = rows[0]["published_at"] if rows else datetime(2026, 1, 1, tzinfo=UTC)
     ET.SubElement(feed, f"{{{ns}}}updated").text = updated.isoformat()
     author = ET.SubElement(feed, f"{{{ns}}}author")
-    ET.SubElement(author, f"{{{ns}}}name").text = "UN Economic Commission for Africa — Food Security Hub"
+    ET.SubElement(author, f"{{{ns}}}name").text = "UN Economic Commission for Africa, Food Security Hub"
     for r in rows:
         e = ET.SubElement(feed, f"{{{ns}}}entry")
         link = f"{web_base}/briefs/{r['brief_id']}?version={r['version']}"

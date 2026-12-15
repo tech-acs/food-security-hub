@@ -396,7 +396,7 @@ function SupersedeForm({ briefId, token, onDone }: { briefId: string; token: str
         <div className="field">
           <label htmlFor="sup-by">{t("act.supersedeBy")}</label>
           <select id="sup-by" required value={by} onChange={(e) => setBy(e.target.value)}>
-            <option value="">{pubs === null ? t("state.loading") : pubs.length ? "—" : t("act.supersedeNone")}</option>
+            <option value="">{pubs === null ? t("state.loading") : pubs.length ? t("common.none") : t("act.supersedeNone")}</option>
             {(pubs ?? []).map((p) => (
               <option key={p.id} value={p.brief_id}>
                 {p.brief_title ?? p.brief_id} · v{p.brief_version}

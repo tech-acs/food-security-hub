@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { fmtDateTime, fmtInt } from "@/lib/format";
+import { fmtDateTime, fmtInt, na } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { useI18n } from "../Providers";
 import type { Tone } from "../StatusChip";
@@ -179,7 +179,7 @@ export function MonitorIssues({ token }: { token: string }) {
                     <td>
                       {i.title}
                       <div className="small muted">
-                        {i.source} · {i.route ?? "—"}
+                        {i.source} · {i.route ?? na(locale)}
                         {i.assignee ? ` · ${i.assignee}` : ""}
                       </div>
                     </td>

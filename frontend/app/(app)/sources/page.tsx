@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
-import { fmtDate, fmtDateTime, fmtInt } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtInt, na } from "@/lib/format";
 import { indicatorName } from "@/lib/indicators-fr";
 import { AcquisitionLine, ConnectionChip } from "@/components/readiness/Readiness";
 import type { Locale, Translator } from "@/lib/i18n";
@@ -113,7 +113,7 @@ function Family({ f, locale, t }: { f: SourceFamily; locale: Locale; t: Translat
                   <Link href={`/modules/${m}`}>{m}</Link>
                 </span>
               ))
-            : "—"}
+            : na(locale)}
           {f.entry_url ? (
             <>
               {" · "}
@@ -146,7 +146,7 @@ function Family({ f, locale, t }: { f: SourceFamily; locale: Locale; t: Translat
                     ))})
                   </span>
                 ) : (
-                  <span className="muted"> — {t("conn.noDataset")}</span>
+                  <span className="muted"> · {t("conn.noDataset")}</span>
                 )}
               </li>
             ))}
@@ -173,7 +173,7 @@ function Family({ f, locale, t }: { f: SourceFamily; locale: Locale; t: Translat
             <dl className="kv small">
               <dt>{t("sources.provider")}</dt>
               <dd>
-                {d.original_provider ?? "—"}
+                {d.original_provider ?? na(locale)}
                 {d.distributing_platform && d.distributing_platform !== d.original_provider ? (
                   <span className="muted">
                     {" "}
@@ -207,12 +207,12 @@ function Family({ f, locale, t }: { f: SourceFamily; locale: Locale; t: Translat
               <dt>{t("sources.auth")}</dt>
               <dd>
                 {d.auth_required ? t("sources.yes") : t("sources.no")}
-                {d.auth_note ? <span className="muted"> — {d.auth_note}</span> : null}
+                {d.auth_note ? <span className="muted"> · {d.auth_note}</span> : null}
               </dd>
               <dt>{t("common.licence")}</dt>
-              <dd>{d.license ?? "—"}</dd>
+              <dd>{d.license ?? na(locale)}</dd>
               <dt>{t("sources.redistribution")}</dt>
-              <dd>{d.redistribution ?? "—"}</dd>
+              <dd>{d.redistribution ?? na(locale)}</dd>
               {d.blocked_reason ? (
                 <>
                   <dt>{t("sources.blocked")}</dt>
@@ -222,7 +222,7 @@ function Family({ f, locale, t }: { f: SourceFamily; locale: Locale; t: Translat
                 </>
               ) : null}
               <dt>{t("sources.next")}</dt>
-              <dd>{d.next_step ?? "—"}</dd>
+              <dd>{d.next_step ?? na(locale)}</dd>
               <dt>{t("sources.lastRun")}</dt>
               <dd>
                 {d.last_run ? (

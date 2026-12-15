@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { apiGet, FRONTEND_SHA, type ApiResult } from "@/lib/api";
-import { fmtDateTime, fmtInt } from "@/lib/format";
+import { fmtDateTime, fmtInt, na } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { useI18n } from "../Providers";
 import type { Tone } from "../StatusChip";
@@ -20,20 +20,21 @@ export function diagLine(e: SystemEvent): string {
     e.route ?? "-",
     e.status_code ?? "-",
     `req=${e.request_id ?? "-"}`,
-    `be=${shortSha(e.release_sha)}`,
-    `fe=${shortSha(e.frontend_sha)}`,
+    `be=${e.release_sha?.slice(0, 7) ?? "-"}`,
+    `fe=${e.frontend_sha?.slice(0, 7) ?? "-"}`,
     e.message,
   ].join(" | ");
 }
 
 export function CommitLink({ sha, base }: { sha: string | null; base: string | null }) {
-  if (!sha) return <>—</>;
+  const { locale } = useI18n();
+  if (!sha) return <>{na(locale)}</>;
   return base ? (
     <a href={`${base}${sha}`} target="_blank" rel="noreferrer">
-      <code>{shortSha(sha)}</code>
+      <code>{shortSha(sha, locale)}</code>
     </a>
   ) : (
-    <code>{shortSha(sha)}</code>
+    <code>{shortSha(sha, locale)}</code>
   );
 }
 
@@ -133,7 +134,7 @@ export function MonitorOverview({ token }: { token: string }) {
         </div>
         <div>
           <dt>{t("con.mon.lastDeploy")}</dt>
-          <dd>{rel.last_deployment ? `${shortSha(rel.last_deployment.sha)} · ${fmtDateTime(rel.last_deployment.booted_at, locale)}` : "—"}</dd>
+          <dd>{rel.last_deployment ? `${shortSha(rel.last_deployment.sha, locale)} · ${fmtDateTime(rel.last_deployment.booted_at, locale)}` : na(locale)}</dd>
         </div>
       </dl>
       <h3>

@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { EvidenceType, SeriesPoint } from "@/lib/types";
 import type { CompactSeries } from "@/lib/compactSeries";
-import { fmtMonth, fmtNumber } from "@/lib/format";
+import { fmtMonth, fmtNumber, na } from "@/lib/format";
 import { useI18n } from "./Providers";
 
 /**
@@ -199,7 +199,7 @@ export function PriceChart({
   const tipOnLeft = a ? sx(a.mi) > width * 0.6 : false;
   const announce = a
     ? `${fmtMonth(a.period_start, locale)}: ${fmtV(a.value)} ${unit}. ${t("common.original")}: ${
-        a.original_value !== null ? `${fmtV(a.original_value)} ${a.original_unit ?? ""}` : "—"
+        a.original_value !== null ? `${fmtV(a.original_value)} ${a.original_unit ?? ""}` : na(locale)
       }. ${t("common.flags")}: ${a.flags.length ? a.flags.join(", ") : t("common.none")}.`
     : "";
 
@@ -315,7 +315,7 @@ export function PriceChart({
               {fmtV(a.value)} {unit}
             </div>
             <div>
-              {t("common.original")}: {a.original_value !== null ? `${fmtV(a.original_value)} ${a.original_unit ?? ""}` : "—"}
+              {t("common.original")}: {a.original_value !== null ? `${fmtV(a.original_value)} ${a.original_unit ?? ""}` : na(locale)}
             </div>
             <div>
               {t("common.flags")}: {a.flags.length ? a.flags.join(", ") : t("common.none")}

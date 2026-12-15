@@ -188,7 +188,7 @@ export function ReviewWorkspace() {
                     <td>
                       <button type="button" className="btn btn--secondary btn--small" onClick={() => select(q.brief_id)} aria-pressed={q.brief_id === selected}>
                         {t("rv.openReview")}
-                        <span className="visually-hidden"> — {q.title}</span>
+                        <span className="visually-hidden">: {q.title}</span>
                       </button>
                     </td>
                   </tr>

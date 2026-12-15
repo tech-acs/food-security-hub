@@ -5,7 +5,7 @@ import { apiGet } from "@/lib/api";
 import { getServerToken } from "@/lib/auth-server";
 import { getI18n } from "@/lib/locale-server";
 import { statusLabel } from "@/lib/i18n";
-import { fmtDateTime } from "@/lib/format";
+import { fmtDateTime, na } from "@/lib/format";
 import type { BriefSummary } from "@/lib/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
@@ -104,7 +104,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
                         <StatusChip kind="brief" value={b.state} locale={locale} />
                       </td>
                       <td className="nowrap small">
-                        v{b.current_version ?? "—"}
+                        v{b.current_version ?? na(locale)}
                         {b.published_version !== null ? ` · ${t("pub.publishedVersion")} v${b.published_version}` : ""}
                       </td>
                       <td className="nowrap">{fmtDateTime(b.created_at, locale)}</td>

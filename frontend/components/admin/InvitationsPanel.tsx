@@ -114,7 +114,7 @@ export function InvitationsPanel({ token }: { token: string }) {
             <select id="inv-role" value={role} onChange={(e) => setRole(e.target.value)}>
               {ROLES.map((r) => (
                 <option key={r} value={r}>
-                  {r} — {t(`users.role.${r}` as MessageKey)}
+                  {r} · {t(`users.role.${r}` as MessageKey)}
                 </option>
               ))}
             </select>

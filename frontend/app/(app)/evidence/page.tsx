@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet, qs } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
-import { fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
+import { fmtInt, fmtMonth, fmtNumber, na } from "@/lib/format";
 import {
   EVIDENCE_TYPES,
   type ModuleSummary,
@@ -251,14 +251,14 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
                       <td>
                         <code>{r.indicator_id}</code>
                       </td>
-                      <td>{r.market_id ? r.market_name ?? marketNames.get(r.market_id) ?? <code>{r.market_id}</code> : "—"}</td>
-                      <td>{r.commodity_id ? r.commodity_name ?? commodityNames.get(r.commodity_id) ?? <code>{r.commodity_id}</code> : "—"}</td>
-                      <td>{r.price_type ?? "—"}</td>
+                      <td>{r.market_id ? r.market_name ?? marketNames.get(r.market_id) ?? <code>{r.market_id}</code> : na(locale)}</td>
+                      <td>{r.commodity_id ? r.commodity_name ?? commodityNames.get(r.commodity_id) ?? <code>{r.commodity_id}</code> : na(locale)}</td>
+                      <td>{r.price_type ?? na(locale)}</td>
                       <td className="num">
                         {fmtNumber(r.value, locale, 2)} {r.unit}
                       </td>
                       <td className="num">
-                        {r.original_value !== null ? `${fmtNumber(r.original_value, locale, 2)} ${r.original_unit ?? ""}` : "—"}
+                        {r.original_value !== null ? `${fmtNumber(r.original_value, locale, 2)} ${r.original_unit ?? ""}` : na(locale)}
                       </td>
                       <td>{r.evidence_type}</td>
                       <td>
@@ -274,7 +274,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
                             ))}
                           </span>
                         ) : (
-                          <span className="muted">—</span>
+                          <span className="muted">{na(locale)}</span>
                         )}
                       </td>
                       <td>

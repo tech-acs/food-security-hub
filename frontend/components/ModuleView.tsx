@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Locale, Translator } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n";
 import type { ModuleDetail } from "@/lib/types";
-import { fmtDate, fmtInt } from "@/lib/format";
+import { fmtDate, fmtInt, na } from "@/lib/format";
 import { moduleText } from "@/lib/modules-fr";
 import { indicatorDefinition, indicatorName } from "@/lib/indicators-fr";
 import { productText } from "@/lib/products-fr";
@@ -139,7 +139,7 @@ export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; loc
                       ) : null}
                     </td>
                     <td className="nowrap small">
-                      {i.first_period && i.last_period ? `${fmtDate(i.first_period, locale)} – ${fmtDate(i.last_period, locale)}` : "—"}
+                      {i.first_period && i.last_period ? `${fmtDate(i.first_period, locale)} – ${fmtDate(i.last_period, locale)}` : na(locale)}
                     </td>
                   </tr>
                 ))}

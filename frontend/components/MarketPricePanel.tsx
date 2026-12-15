@@ -2,7 +2,7 @@ import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import type { Locale, Translator } from "@/lib/i18n";
 import type { Commodity, Market, ProfileIndicator, SeriesResponse } from "@/lib/types";
-import { fmtDateTime, fmtInt, fmtMonth } from "@/lib/format";
+import { fmtDateTime, fmtInt, fmtMonth, na } from "@/lib/format";
 import { EmptyState, ErrorState } from "./States";
 import { EvidencePanel } from "./EvidencePanel";
 import { StatusChip } from "./StatusChip";
@@ -80,7 +80,7 @@ export async function MarketPricePanel({
             {sorted.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
-                {m.admin1 ? ` (${m.admin1})` : ""} — {fmtInt(m.observations, locale)}
+                {m.admin1 ? ` (${m.admin1})` : ""} · {fmtInt(m.observations, locale)}
               </option>
             ))}
           </select>
@@ -90,7 +90,7 @@ export async function MarketPricePanel({
           <select id="mp-commodity" name="commodity" defaultValue={commodity.id}>
             {priceCommodities.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} — {fmtInt(c.observations, locale)}
+                {c.name} · {fmtInt(c.observations, locale)}
               </option>
             ))}
           </select>
@@ -146,7 +146,7 @@ export async function MarketPricePanel({
             ) : null}
             <div className={shown.length > 1 ? "small-multiples" : undefined}>
               {shown.map((s) => {
-                const title = `${commodity.name} — ${market.name}: ${s.price_type} (${s.unit})`;
+                const title = `${commodity.name} · ${market.name}: ${s.price_type} (${s.unit})`;
                 return (
                   <div key={`${s.price_type}|${s.currency}|${s.unit}`}>
                     <PriceChart
@@ -169,7 +169,7 @@ export async function MarketPricePanel({
           <EvidencePanel
             t={t}
             unit={Array.from(new Set(shown.map((s) => s.unit))).join("; ")}
-            period={allDates.length ? `${fmtMonth(allDates[0], locale)} – ${fmtMonth(allDates[allDates.length - 1], locale)}` : "—"}
+            period={allDates.length ? `${fmtMonth(allDates[0], locale)} – ${fmtMonth(allDates[allDates.length - 1], locale)}` : na(locale)}
             source={
               <>
                 {series.data.sources.map((s) => (

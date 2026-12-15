@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
-import { fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
+import { fmtInt, fmtMonth, fmtNumber, na } from "@/lib/format";
 import { statusLabel } from "@/lib/i18n";
 import type { CommodityOverview } from "@/lib/types";
 import { ErrorState } from "@/components/States";
@@ -151,7 +151,7 @@ export default async function CommodityPage({ params }: { params: Promise<{ id: 
                       <td className="num">
                         {c.latest_median_price !== null && c.latest_median_price !== undefined
                           ? `${fmtNumber(c.latest_median_price, locale, 2)} ${priceUnit(c.currency, c.unit)}`
-                          : "—"}
+                          : na(locale)}
                       </td>
                       <td className="num">
                         {c.yoy_change_pct !== null && c.yoy_change_pct !== undefined ? signed(c.yoy_change_pct, locale) : <span className="muted">{t("commodity.noChange")}</span>}

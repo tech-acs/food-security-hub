@@ -1,16 +1,16 @@
 import type { Locale } from "@/lib/i18n";
-import { fmtNumber } from "@/lib/format";
+import { fmtNumber, na } from "@/lib/format";
 import type { BriefClaim } from "@/lib/types";
 
 export function claimText(c: BriefClaim, locale: Locale): string {
-  const v = typeof c.value === "number" ? fmtNumber(c.value, locale, 4) : String(c.value ?? "—");
+  const v = typeof c.value === "number" ? fmtNumber(c.value, locale, 4) : String(c.value ?? na(locale));
   const refs = c.refs.map((r) => `${r.run_id} · ${r.path}`).join("; ");
-  return `${c.id}: ${v}${c.unit ? ` ${c.unit}` : ""}${c.label ? ` (${c.label})` : ""} — ${refs}`;
+  return `${c.id}: ${v}${c.unit ? ` ${c.unit}` : ""}${c.label ? ` (${c.label})` : ""} · ${refs}`;
 }
 
 /** Short claim label for pickers: id, value, unit and label without references. */
 export function claimShort(c: BriefClaim, locale: Locale): string {
-  const v = typeof c.value === "number" ? fmtNumber(c.value, locale, 4) : String(c.value ?? "—");
+  const v = typeof c.value === "number" ? fmtNumber(c.value, locale, 4) : String(c.value ?? na(locale));
   return `${c.id}: ${v}${c.unit ? ` ${c.unit}` : ""}${c.label ? ` (${c.label})` : ""}`;
 }
 
