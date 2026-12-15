@@ -185,7 +185,9 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   `#accessibility` (`OpenOnHash` opens the enclosing block).
 - **Screenshots** `00`–`00f`, `m0`, `01d`, `02`, `03`, `06` and `m2` retaken from production (`e32c6f4`); the
   landing shots `00`–`00f` and `m0` were retaken again after the groupings went live, with `00g` showing a
-  grouping selected (ECOWAS, with its snapshot note).
+  grouping selected (ECOWAS, with its snapshot note). All of these (`00`–`00g`, `m0`, `01d`, `02`, `03`, `06`,
+  `m2`) were retaken from production once more after `dadde54` (white map borders, figures in the hero, FAQ
+  block).
 
 ## Changes on 2026-12-14 (interactive landing page, UN boundaries, off-site backup)
 - **In production**: checked after deployment. Map layers: stunting 54 countries, poverty 51, Phase 3+ 19,
