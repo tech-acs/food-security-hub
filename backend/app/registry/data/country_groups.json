@@ -3,7 +3,7 @@
     "ECA country groupings: ECAStats country classifications (snapshot taken for the ECA Water Hub; eca-country-groupings skill). Membership is many-to-many, stored as ISO3 lists per group.",
     "Declared counts and the documented identities are tested (tests/test_country_groups.py) and checked at start-up.",
     "Snapshot caveats travel as notes and are shown wherever the group is shown; never update one group quietly: refresh the whole snapshot and say so. Western Sahara (ESH) belongs to no ECA grouping.",
-    "The Hub's REC pages use their own dated membership list (app/registry/countries.py), which differs for EAC, ECOWAS and CEN-SAD."
+    "Since 2026-12-15 these lists are the Hub's only REC membership (REC pages, country tables and profiles, regional supply briefing). app/registry/countries.py keeps the dated membership changes as history only."
   ],
   "source": "ECAStats country classifications (snapshot)",
   "categories": [
@@ -66,8 +66,8 @@
           "name": "CEN-SAD - Community of Sahel-Saharan States",
           "name_fr": "CEN-SAD - Communauté des États sahélo-sahariens",
           "count": 24,
-          "note": "ECAStats classification (24 countries). Secretariat sources list more members: the Hub's REC page shows 28 (also Guinea, Kenya, Liberia, and Sao Tome and Principe). Verify before computing published totals.",
-          "note_fr": "Classification ECAStats (24 pays). Les sources du secrétariat citent davantage de membres : la page CER de la plateforme en compte 28 (avec la Guinée, le Kenya, le Libéria et Sao Tomé-et-Principe). À vérifier avant tout total publié.",
+          "note": "ECAStats classification (24 countries). Secretariat sources list more members (28: also Guinea, Kenya, Liberia, and Sao Tome and Principe). Verify before computing published totals.",
+          "note_fr": "Classification ECAStats (24 pays). Les sources du secrétariat citent davantage de membres (28 : avec la Guinée, le Kenya, le Libéria et Sao Tomé-et-Principe). À vérifier avant tout total publié.",
           "members": ["BEN", "BFA", "CAF", "TCD", "COM", "CIV", "DJI", "EGY", "ERI", "GMB", "GHA", "GNB", "LBY", "MLI", "MRT", "MAR", "NER", "NGA", "SEN", "SLE", "SOM", "SDN", "TGO", "TUN"]
         },
         {
@@ -82,8 +82,8 @@
           "name": "EAC - East African Community",
           "name_fr": "CAE - Communauté d'Afrique de l'Est",
           "count": 7,
-          "note": "ECAStats snapshot classification: Somalia joined the EAC after this seven-country classification. The current EAC has eight members (see the Hub's REC page), but the ECAStats grouping remains EAC (7).",
-          "note_fr": "Classification instantanée ECAStats : la Somalie a rejoint la CAE après cette classification à sept pays. La CAE compte aujourd'hui huit membres (voir la page CER de la plateforme), mais le regroupement ECAStats reste CAE (7).",
+          "note": "ECAStats snapshot classification: Somalia joined the EAC in 2024, after this seven-country classification. The current EAC has eight members, but the ECAStats grouping remains EAC (7).",
+          "note_fr": "Classification instantanée ECAStats : la Somalie a rejoint la CAE en 2024, après cette classification à sept pays. La CAE compte aujourd'hui huit membres, mais le regroupement ECAStats reste CAE (7).",
           "members": ["BDI", "COD", "KEN", "RWA", "SSD", "UGA", "TZA"]
         },
         {
@@ -98,8 +98,8 @@
           "name": "ECOWAS - Economic Community of West African States",
           "name_fr": "CEDEAO - Communauté économique des États de l'Afrique de l'Ouest",
           "count": 15,
-          "note": "ECAStats snapshot classification: the 15-country count predates the withdrawals of Burkina Faso, Mali and Niger from ECOWAS (effective 29 January 2025; the Hub's REC page shows 12 current members).",
-          "note_fr": "Classification instantanée ECAStats : le total de 15 pays est antérieur aux retraits du Burkina Faso, du Mali et du Niger de la CEDEAO (effectifs le 29 janvier 2025 ; la page CER de la plateforme compte 12 membres actuels).",
+          "note": "ECAStats snapshot classification: the 15-country count predates the withdrawals of Burkina Faso, Mali and Niger from ECOWAS (effective 29 January 2025), which leave 12 current members.",
+          "note_fr": "Classification instantanée ECAStats : le total de 15 pays est antérieur aux retraits du Burkina Faso, du Mali et du Niger de la CEDEAO (effectifs le 29 janvier 2025), qui laissent 12 membres actuels.",
           "members": ["BEN", "BFA", "CPV", "CIV", "GMB", "GHA", "GIN", "GNB", "LBR", "MLI", "NER", "NGA", "SEN", "SLE", "TGO"]
         },
         {
@@ -107,6 +107,8 @@
           "name": "IGAD - Intergovernmental Authority on Development",
           "name_fr": "IGAD - Autorité intergouvernementale pour le développement",
           "count": 8,
+          "note": "Eritrea's participation in IGAD has changed several times; verify its current status with the IGAD secretariat before computing published totals.",
+          "note_fr": "La participation de l'Érythrée à l'IGAD a changé plusieurs fois ; vérifier son statut actuel auprès du secrétariat de l'IGAD avant tout total publié.",
           "members": ["DJI", "ERI", "ETH", "KEN", "SOM", "SSD", "SDN", "UGA"]
         },
         {

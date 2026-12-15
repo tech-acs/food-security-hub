@@ -5,7 +5,7 @@ import type { AvailabilityMatrix, Freshness, MatrixCell, MissingCategory } from 
 export const GEO_AFRICA = "AFRICA";
 
 export interface CoverageFilter {
-  /** "AFRICA", an ISO3 code, or "rec:<CODE>". */
+  /** "AFRICA", an ISO3 code, an ECA grouping "grp:<id>", or (older links) "rec:<CODE>". */
   geo: string;
   module: string | null;
   indicator: string | null;
@@ -44,11 +44,26 @@ export interface CoverageRow {
 
 export type SortKey = "missing" | "name" | "latest" | "with";
 
-export function parseFilter(sp: Record<string, string | string[] | undefined>, known: { iso3: Set<string>; recs: Set<string>; modules: Set<string>; indicators: Set<string> }): CoverageFilter {
+export function parseFilter(
+  sp: Record<string, string | string[] | undefined>,
+  known: { iso3: Set<string>; recs: Set<string>; modules: Set<string>; indicators: Set<string>; groups?: Set<string> },
+): CoverageFilter {
   const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const geoRaw = s(sp.geo).toUpperCase();
+  const groupOf = (raw: string) => {
+    const id = raw.toLowerCase().replace(/-/g, "_");
+    return known.groups?.has(id) ? `grp:${id}` : null;
+  };
   const geo =
-    geoRaw === GEO_AFRICA || !geoRaw ? GEO_AFRICA : known.iso3.has(geoRaw) ? geoRaw : geoRaw.startsWith("REC:") && known.recs.has(geoRaw.slice(4)) ? `rec:${geoRaw.slice(4)}` : GEO_AFRICA;
+    geoRaw === GEO_AFRICA || !geoRaw
+      ? GEO_AFRICA
+      : known.iso3.has(geoRaw)
+        ? geoRaw
+        : geoRaw.startsWith("GRP:")
+          ? groupOf(geoRaw.slice(4)) ?? GEO_AFRICA
+          : geoRaw.startsWith("REC:")
+            ? groupOf(geoRaw.slice(4)) ?? (known.recs.has(geoRaw.slice(4)) ? `rec:${geoRaw.slice(4)}` : GEO_AFRICA)
+            : GEO_AFRICA;
   const mod = s(sp.module).toUpperCase();
   const ind = s(sp.indicator);
   const sinceN = Number.parseInt(s(sp.since), 10);
@@ -60,10 +75,13 @@ export function parseFilter(sp: Record<string, string | string[] | undefined>, k
   };
 }
 
-/** Countries in scope for a geography filter. */
-export function geoCountries(m: AvailabilityMatrix, geo: string, recMembers: Record<string, string[]>): string[] {
+/** True for a filter on a set of countries (an ECA grouping or a REC) rather than Africa or one country. */
+export const isGroupGeo = (geo: string) => geo.startsWith("grp:") || geo.startsWith("rec:");
+
+/** Countries in scope for a geography filter. `groupMembers` is keyed by grouping id and by REC code. */
+export function geoCountries(m: AvailabilityMatrix, geo: string, groupMembers: Record<string, string[]>): string[] {
   if (geo === GEO_AFRICA) return m.countries.map((c) => c.iso3);
-  if (geo.startsWith("rec:")) return (recMembers[geo.slice(4)] ?? []).filter((iso) => m.countries.some((c) => c.iso3 === iso));
+  if (isGroupGeo(geo)) return (groupMembers[geo.slice(4)] ?? []).filter((iso) => m.countries.some((c) => c.iso3 === iso));
   return m.countries.some((c) => c.iso3 === geo) ? [geo] : [];
 }
 

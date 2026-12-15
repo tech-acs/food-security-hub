@@ -31,6 +31,16 @@ export function groupOptions(data: CountryGroups, locale: Locale): GroupCategory
   }));
 }
 
+/** Group id -> member ISO3, plus the REC codes ("CEN-SAD") of the eight RECs, for filters keyed either way. */
+export function memberIndex(cats: GroupCategoryOption[] | null): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const c of cats ?? []) for (const g of c.groups) out[g.id] = g.members;
+  return out;
+}
+
+/** A REC code as used in /recs URLs ("CEN-SAD") -> its grouping id ("cen_sad"). */
+export const recGroupId = (code: string) => code.toLowerCase().replace(/-/g, "_");
+
 export function findGroup(cats: GroupCategoryOption[] | null, id: string): GroupOption | null {
   for (const c of cats ?? []) {
     const g = c.groups.find((x) => x.id === id);

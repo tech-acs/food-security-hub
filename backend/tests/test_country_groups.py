@@ -90,3 +90,22 @@ def test_country_groups_endpoint(client):
 def test_country_profile_lists_its_groupings(client):
     p = client.get("/api/v1/countries/ETH/profile").json()["country"]
     assert len(p["groups"]) == 12 and p["groups"][0]["id"] == "sro_eastern"
+
+
+def test_recs_use_the_ecastats_classification_everywhere(client):
+    recs = {r["code"]: r for r in client.get("/api/v1/recs").json()}
+    assert {c: recs[c]["count"] for c in ("EAC", "ECOWAS", "CEN-SAD", "IGAD")} == {"EAC": 7, "ECOWAS": 15, "CEN-SAD": 24, "IGAD": 8}
+    assert all(len(r["members"]) == r["count"] for r in recs.values())
+    assert recs["ECOWAS"]["verification_note"] and recs["ECOWAS"]["note_fr"] and recs["IGAD"]["verification_note"]
+    assert "SOM" not in recs["EAC"]["members"] and "BFA" in recs["ECOWAS"]["members"]
+    prof = client.get("/api/v1/recs/CEN-SAD/profile").json()["rec"]
+    assert prof["count"] == len(prof["members"]) == 24 and prof["membership"].startswith("ECAStats")
+    countries = {c["iso3"]: c for c in client.get("/api/v1/countries").json()}
+    assert "EAC" not in countries["SOM"]["recs"] and "ECOWAS" in countries["MLI"]["recs"]
+    assert client.get("/api/v1/countries/MLI/profile").json()["country"]["recs"] == ["CEN-SAD", "ECOWAS"]
+
+
+def test_rec_codes_map_onto_the_groupings():
+    assert G.rec_members("CEN-SAD") == S["cen_sad"] and G.rec_members("ecowas") == S["ecowas"]
+    union = set().union(*(G.rec_members(c) for c in G.REC_GROUPS))
+    assert union <= ISO3

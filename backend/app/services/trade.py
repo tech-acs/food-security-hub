@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.analytics import trade as T
 from app.models import Observation, SourceRelease
 from app.registry.commodities import CROSSWALK
-from app.registry.countries import members_on
+from app.registry.country_groups import MEMBERSHIP, rec_members
 from app.services.products import persist_run
 
 
@@ -87,7 +87,8 @@ def regional_supply_briefing(s: Session, *, rec: str, commodity: str, year: int,
                              assume_zero_exports_when_unreported: bool = False, actor_id: str | None = None) -> dict:
     """Assemble per-member runs and a regional view that counts each member once."""
     c = CROSSWALK[commodity]
-    members = sorted(members_on(rec, on or date(year, 12, 31)))
+    # ECAStats REC classification (ECA country groupings); `on` is kept for callers but no longer changes membership
+    members = sorted(rec_members(rec))
     rows, run_ids = [], []
     for iso3 in members:
         dep = run_import_dependence(s, iso3=iso3, commodity=commodity, year=year, actor_id=actor_id,
@@ -115,7 +116,7 @@ def regional_supply_briefing(s: Session, *, rec: str, commodity: str, year: int,
                      "gaps": (dep.eligibility.get("gaps") or []) + (hhi.eligibility.get("gaps") or [])})
         run_ids += [dep.id, hhi.id]
     reporting = [r for r in rows if r["import_reported"]]
-    return {"rec": rec, "commodity": commodity, "hs": c["hs"], "year": year, "members": members,
+    return {"rec": rec, "commodity": commodity, "hs": c["hs"], "year": year, "members": members, "membership": MEMBERSHIP,
             "assumptions": {"assume_zero_exports_when_unreported": assume_zero_exports_when_unreported},
             "rows": rows, "product_run_ids": run_ids,
             "regional": {"members_reporting_imports": len(reporting), "members_total": len(members),

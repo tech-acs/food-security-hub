@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.analytics.registry import PRODUCTS
 from app.db import get_db
-from app.models import Country, Dataset, Indicator, IngestionRun, Module, Rec, RecMembership
+from app.models import Country, Dataset, Indicator, IngestionRun, Module, Rec
 from app.registry import country_groups
 from app.registry.indicators import INDICATOR_SOURCES
 from app.security import PUBLIC as PUBLIC_VIEW, Principal, current_principal
@@ -88,12 +88,17 @@ def get_module(module_id: str, db: Session = Depends(get_db), p: Principal = Dep
     }
 
 
-def _rec_map(db: Session, on: date) -> dict[str, list[str]]:
-    out: dict[str, list[str]] = {}
-    for m in db.scalars(select(RecMembership)):
-        if (m.valid_from is None or m.valid_from <= on) and (m.valid_to is None or on < m.valid_to):
-            out.setdefault(m.iso3, []).append(m.rec_code)
-    return out
+def _rec_map(db: Session | None = None, on: date | None = None) -> dict[str, list[str]]:
+    """ISO3 -> REC codes, from the ECA country groupings (ECAStats classification). The arguments are kept for
+    callers written for the former dated list; membership no longer depends on a date."""
+    return country_groups.rec_map()
+
+
+def _rec_out(r: Rec) -> dict:
+    g = country_groups.group(country_groups.REC_GROUPS[r.code])
+    return {"code": r.code, "name_en": r.name_en, "name_fr": r.name_fr, "group_id": g["id"], "count": g["count"],
+            "verification_note": g["note"], "note_fr": g["note_fr"], "membership": country_groups.MEMBERSHIP,
+            "members": sorted(m["iso3"] for m in g["members"])}
 
 
 @router.get("/countries")
@@ -194,25 +199,21 @@ def list_country_groups(response: Response):
 
 
 @router.get("/recs")
-def list_recs(on: date | None = None, db: Session = Depends(get_db)):
-    on = on or date.today()
-    mem = _rec_map(db, on)
-    return [{"code": r.code, "name_en": r.name_en, "name_fr": r.name_fr, "verification_note": r.verification_note,
-             "members": sorted(i for i, rs in mem.items() if r.code in rs)} for r in db.scalars(select(Rec))]
+def list_recs(db: Session = Depends(get_db)):
+    """The eight RECs with their ECAStats membership and caveat notes (ECA country groupings)."""
+    return [_rec_out(r) for r in db.scalars(select(Rec).order_by(Rec.code))]
 
 
 @router.get("/recs/{code}/profile")
-def rec_profile(code: str, on: date | None = None, db: Session = Depends(get_db),
-                p: Principal = Depends(current_principal)):
+def rec_profile(code: str, db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
     r = db.get(Rec, code.upper())
     if r is None:
         raise HTTPException(404, "Unknown REC")
-    on = on or date.today()
-    members = sorted(i for i, rs in _rec_map(db, on).items() if r.code in rs)
+    rec = _rec_out(r)
+    members = rec["members"]
     cov = _coverage(db, members, p)
     inds = db.scalars(select(Indicator)).all()
-    return {"rec": {"code": r.code, "name_en": r.name_en, "name_fr": r.name_fr, "as_of": on.isoformat(),
-                    "verification_note": r.verification_note, "members": members},
+    return {"rec": rec,
             "coverage": [{"indicator_id": i.id, "indicator_name": i.name,
                           "countries_with_data": sorted(m for m in members if i.id in cov.get(m, {})),
                           "countries_missing": sorted(m for m in members if i.id not in cov.get(m, {}))}

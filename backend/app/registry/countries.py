@@ -1,8 +1,9 @@
-"""The 54 ECA member States and REC memberships.
+"""The 54 ECA member States, and the history of REC membership changes.
 
-Subregions follow the five ECA subregional offices. REC memberships are a curated reference list
-(as known in late 2026) with validity dates where membership changed; entries flagged in
-`REC_NOTES` must be confirmed against each REC secretariat before being used in published totals.
+Subregions follow the five ECA subregional offices. REC membership used anywhere in the Hub comes from the ECA
+country groupings (ECAStats classification, app/registry/country_groups.py) since 2026-12-15. The dated list below is
+kept as history only (who joined or left, and when); it is seeded into `rec_memberships` but nothing reads it for
+membership. `REC_NOTES` is likewise superseded by the groupings' notes.
 """
 from datetime import date
 

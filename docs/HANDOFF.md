@@ -57,7 +57,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | IPC (outside CH countries), JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
-- Backend: **180 passed, 1 skipped** on 2026-12-15 (the skip is the local backup round trip, which needs
+- Backend: **182 passed, 1 skipped** on 2026-12-15 (the skip is the local backup round trip, which needs
   PostgreSQL client tools on the host; the same path runs as the production restore test). The full run takes
   5 to 12 minutes on the workstation; allow for that in any time limit.
 - Frontend: TypeScript and ESLint clean; 7 of 7 unit tests pass; production build passes.
@@ -168,9 +168,16 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   30 groups in `backend/app/registry/data/country_groups.json`, checked at start-up and by 10 tests, served at
   `GET /api/v1/country-groups`. The landing filter (*Region or grouping*) lists them by category, the
   data-request form has *Add a grouping*, and country profiles list their groupings. EAC, ECOWAS, CEN-SAD and LDC
-  carry their snapshot notes; the REC pages keep the Hub's dated current lists, which differ for EAC, ECOWAS and
-  CEN-SAD. Deployed as `8eaca82`: checked on production, the endpoint serves 5 + 8 + 17 groups, the Ethiopia
+  carry their snapshot notes. Deployed as `8eaca82`: checked on production, the endpoint serves 5 + 8 + 17 groups, the Ethiopia
   profile lists 12 and the landing filter shows the three categories. *Add a grouping* was checked locally only.
+- **Groupings everywhere**: the ECA groupings are now the Hub's only REC and regional membership. REC pages and
+  profiles use them (EAC 7, ECOWAS 15, CEN-SAD 24, each with its caveat; the profile's membership-date picker is
+  gone), and the REC list also shows the other 22 groupings with their members. The Countries page filter is
+  *Region or grouping* (countries outside the grouping turn grey on the map; old `?subregion=` links still
+  work), and the Overview geography filter and its CSV export take any grouping (`geo=grp:<id>`; old
+  `geo=rec:<CODE>` links resolve to the same grouping). Country tables, country profiles, the briefs feed and the
+  regional supply briefing read the same lists (the briefing output names its membership source). The dated REC
+  list in `backend/app/registry/countries.py` stays as history only. Sidebar entry: *RECs and groupings*.
 - **Screenshots** `00`–`00f`, `m0`, `01d`, `02`, `03`, `06` and `m2` retaken from production (`e32c6f4`); the
   landing shots `00`–`00f` and `m0` were retaken again after the groupings went live, with `00g` showing a
   grouping selected (ECOWAS, with its snapshot note).

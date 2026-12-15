@@ -7,6 +7,7 @@ import { fmtDate, fmtDateTime, fmtInt, na } from "@/lib/format";
 import { indicatorName } from "@/lib/indicators-fr";
 import {
   GEO_AFRICA,
+  isGroupGeo,
   overviewQuery,
   parseFilter,
   sliceCoverage,
@@ -15,13 +16,15 @@ import {
   type CoverageRow,
   type SortKey,
 } from "@/lib/coverage";
-import type { AvailabilityMatrix, CountryProfile, CountrySummary, ModuleSummary, OverviewData, Publication, RecSummary, SourceFamily } from "@/lib/types";
+import { findGroup, groupOptions, memberIndex } from "@/lib/country-groups";
+import type { AvailabilityMatrix, CountryGroups, CountryProfile, CountrySummary, ModuleSummary, OverviewData, Publication, RecSummary, SourceFamily } from "@/lib/types";
 import { getServerToken } from "@/lib/auth-server";
 import { OverviewInsights } from "@/components/overview/Insights";
 import { CopyLinkButton } from "@/components/overview/CopyLinkButton";
 import { ErrorState, LoadingState } from "@/components/States";
 import { StatusChip, Tag } from "@/components/StatusChip";
 import { AfricaMap, type MapCell } from "@/components/AfricaMap";
+import { CountryGroupOptions } from "@/components/CountryGroupOptions";
 
 type SP = Record<string, string | string[] | undefined>;
 const EVIDENCE_MODULES = ["M1", "M2", "M3", "M4", "M5", "M6"];
@@ -32,7 +35,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const { locale, t } = await getI18n();
   const k = (key: string) => t(key as MessageKey);
   const token = await getServerToken();
-  const [countries, sources, modules, pubs, overview, recs, matrix] = await Promise.all([
+  const [countries, sources, modules, pubs, overview, recs, matrix, grp] = await Promise.all([
     apiGet<CountrySummary[]>("/api/v1/countries"),
     apiGet<SourceFamily[]>("/api/v1/sources"),
     apiGet<ModuleSummary[]>("/api/v1/modules"),
@@ -41,12 +44,16 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     apiGet<RecSummary[]>("/api/v1/recs"),
     // Also the source of indicator names for the filter; the coverage section reuses it (one call per request).
     apiGet<AvailabilityMatrix>("/api/v1/availability-matrix"),
+    apiGet<CountryGroups>("/api/v1/country-groups"),
   ]);
   const indName = (id: string) =>
     indicatorName(locale, id, (matrix.ok ? matrix.data.indicators.find((i) => i.id === id)?.name : undefined) ?? id);
 
   const countryList = countries.ok ? countries.data : [];
   const recList = recs.ok ? recs.data : [];
+  // Geography filter: any ECA grouping (ECAStats snapshot); older rec:<CODE> links resolve to the same lists.
+  const groups = grp.ok ? groupOptions(grp.data, locale) : null;
+  const groupMembers = { ...memberIndex(groups), ...Object.fromEntries(recList.map((r) => [r.code, r.members])) };
   const mods = modules.ok ? modules.data : [];
   const indicatorIds = mods.flatMap((m) => m.indicators);
   const filter = parseFilter(sp, {
@@ -54,7 +61,9 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     recs: new Set(recList.map((r) => r.code)),
     modules: new Set(EVIDENCE_MODULES),
     indicators: new Set(indicatorIds),
+    groups: new Set(Object.keys(memberIndex(groups))),
   });
+  const geoGroup = filter.geo.startsWith("grp:") ? findGroup(groups, filter.geo.slice(4)) : null;
   // An indicator outside the chosen module cannot be combined with it: the module wins and the reason is shown.
   const indModule = mods.find((m) => filter.indicator && m.indicators.includes(filter.indicator))?.id ?? null;
   const conflict = !!(filter.module && filter.indicator && indModule !== filter.module);
@@ -65,9 +74,11 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const geoLabel =
     filter.geo === GEO_AFRICA
       ? t("ov.africa")
-      : filter.geo.startsWith("rec:")
-        ? filter.geo.slice(4)
-        : name(countryList.find((c) => c.iso3 === filter.geo) ?? { name_en: filter.geo, name_fr: filter.geo });
+      : geoGroup
+        ? geoGroup.name
+        : filter.geo.startsWith("rec:")
+          ? filter.geo.slice(4)
+          : name(countryList.find((c) => c.iso3 === filter.geo) ?? { name_en: filter.geo, name_fr: filter.geo });
 
   const datasets = sources.ok ? sources.data.flatMap((f) => f.datasets.map((d) => ({ ...d, family_id: f.id, family_name: f.name }))) : [];
   const operational = datasets.filter((d) => d.adapter_status === "operational");
@@ -95,13 +106,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           <label htmlFor="ov-geo">{t("ov.geo")}</label>
           <select id="ov-geo" name="geo" defaultValue={filter.geo}>
             <option value={GEO_AFRICA}>{t("ov.africa")}</option>
-            <optgroup label={t("nav.recs")}>
-              {recList.map((r) => (
-                <option key={r.code} value={`rec:${r.code}`}>
-                  {r.code} · {name(r)}
-                </option>
-              ))}
-            </optgroup>
+            {groups ? <CountryGroupOptions cats={groups} prefix="grp:" /> : null}
             <optgroup label={t("nav.countries")}>
               {[...countryList]
                 .sort((a, b) => name(a).localeCompare(name(b), locale))
@@ -213,7 +218,14 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </div>
       </section>
 
-      {filter.geo !== GEO_AFRICA && !filter.geo.startsWith("rec:") ? (
+      {geoGroup ? (
+        <p className="small ov-group-note">
+          <strong>{geoGroup.name}</strong> · {geoGroup.count} {t("grp.countries")} · {t("grp.source")}
+          {geoGroup.note ? <span className="grp-note">{geoGroup.note}</span> : null}
+        </p>
+      ) : null}
+
+      {filter.geo !== GEO_AFRICA && !isGroupGeo(filter.geo) ? (
         <Suspense fallback={<LoadingState label={t("state.loading")} />}>
           <CountryDetail iso3={filter.geo} countryName={geoLabel} filter={filter} locale={locale} t={t} />
         </Suspense>
@@ -242,7 +254,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           </a>
         </p>
         <Suspense fallback={<LoadingState label={t("state.loading")} />}>
-          <CoverageSection matrix={matrix} filter={filter} sort={sort} view={view} recs={recList} locale={locale} t={t} />
+          <CoverageSection matrix={matrix} filter={filter} sort={sort} view={view} members={groupMembers} locale={locale} t={t} />
         </Suspense>
       </section>
 
@@ -405,10 +417,9 @@ function Stat({
 }
 
 /** Coverage table / map for the selected slice. */
-async function CoverageSection({ matrix, filter, sort, view, recs, locale, t }: { matrix: ApiResult<AvailabilityMatrix>; filter: CoverageFilter; sort: SortKey; view: string; recs: RecSummary[]; locale: Locale; t: Translator }) {
+async function CoverageSection({ matrix, filter, sort, view, members, locale, t }: { matrix: ApiResult<AvailabilityMatrix>; filter: CoverageFilter; sort: SortKey; view: string; members: Record<string, string[]>; locale: Locale; t: Translator }) {
   if (!matrix.ok) return <ErrorState t={t} status={matrix.status} message={matrix.message} retryHref={`/overview${overviewQuery({ ...filter, sort, view })}#coverage-h`} />;
   const names = Object.fromEntries(matrix.data.countries.map((c) => [c.iso3, locale === "fr" ? c.name_fr ?? c.name_en : c.name_en]));
-  const members = Object.fromEntries(recs.map((r) => [r.code, r.members]));
   const rows = sortRows(
     sliceCoverage(matrix.data, filter, members, names).map((r) => ({ ...r, name: indicatorName(locale, r.id, r.name) })),
     sort,
@@ -455,7 +466,7 @@ async function CoverageSection({ matrix, filter, sort, view, recs, locale, t }: 
 
 function CoverageRowView({ r, filter, locale, t }: { r: CoverageRow; filter: CoverageFilter; locale: Locale; t: Translator }) {
   const k = (key: string) => t(key as MessageKey);
-  const geoParam = filter.geo !== GEO_AFRICA && !filter.geo.startsWith("rec:") ? `&iso3=${filter.geo}` : "";
+  const geoParam = filter.geo !== GEO_AFRICA && !isGroupGeo(filter.geo) ? `&iso3=${filter.geo}` : "";
   return (
     <tr>
       <th scope="row">

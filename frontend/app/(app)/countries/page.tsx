@@ -4,7 +4,9 @@ import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import { subregionLabel } from "@/lib/i18n";
 import { fmtMonth, na } from "@/lib/format";
-import type { CountrySummary } from "@/lib/types";
+import { findGroup, groupOptions } from "@/lib/country-groups";
+import type { CountryGroups, CountrySummary } from "@/lib/types";
+import { CountryGroupOptions } from "@/components/CountryGroupOptions";
 import { EmptyState, ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { AfricaMap, shareFill, type MapCell } from "@/components/AfricaMap";
@@ -15,9 +17,16 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function CountriesPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const subregion = typeof sp.subregion === "string" ? sp.subregion : "";
   const { locale, t } = await getI18n();
-  const res = await apiGet<CountrySummary[]>("/api/v1/countries");
+  const [res, grp] = await Promise.all([apiGet<CountrySummary[]>("/api/v1/countries"), apiGet<CountryGroups>("/api/v1/country-groups")]);
+  const groups = grp.ok ? groupOptions(grp.data, locale) : null;
+  // ?group=<id> (any ECA grouping); older ?subregion=<name> links map onto the matching subregional office.
+  const legacy: Record<string, string> = {
+    "Central Africa": "sro_central", "East Africa": "sro_eastern", "North Africa": "sro_north",
+    "Southern Africa": "sro_southern", "West Africa": "sro_west",
+  };
+  const groupId = typeof sp.group === "string" ? sp.group : typeof sp.subregion === "string" ? legacy[sp.subregion] ?? "" : "";
+  const group = groupId ? findGroup(groups, groupId) : null;
 
   const header = (
     <div className="page-header">
@@ -36,9 +45,9 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
   }
 
   const all = res.data;
-  const subregions = Array.from(new Set(all.map((c) => c.eca_subregion))).sort();
+  const inGroup = group ? new Set(group.members) : null;
   const rows = all
-    .filter((c) => !subregion || c.eca_subregion === subregion)
+    .filter((c) => !inGroup || inGroup.has(c.iso3))
     .sort((a, b) => (locale === "fr" ? a.name_fr : a.name_en).localeCompare(locale === "fr" ? b.name_fr : b.name_en, locale));
 
   return (
@@ -46,20 +55,16 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
       {header}
       <form className="filters" method="get" action="/countries" aria-label={t("evidence.filters")}>
         <div className="field">
-          <label htmlFor="subregion">{t("countries.subregion")}</label>
-          <select id="subregion" name="subregion" defaultValue={subregion}>
-            <option value="">{t("common.all")}</option>
-            {subregions.map((s) => (
-              <option key={s} value={s}>
-                {subregionLabel(locale, s)}
-              </option>
-            ))}
+          <label htmlFor="group">{t("lx.region")}</label>
+          <select id="group" name="group" defaultValue={group?.id ?? ""} disabled={!groups} aria-describedby={group ? "group-note" : undefined}>
+            <option value="">{groups ? t("lx.allRegions") : t("grp.unavailable")}</option>
+            {groups ? <CountryGroupOptions cats={groups} /> : null}
           </select>
         </div>
         <button className="btn" type="submit">
           {t("common.apply")}
         </button>
-        {subregion ? (
+        {group ? (
           <Link className="btn btn--secondary" href="/countries">
             {t("common.reset")}
           </Link>
@@ -68,6 +73,12 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
           {rows.length} / {all.length} {t("countries.count")}
         </p>
       </form>
+      {group ? (
+        <p id="group-note" className="small">
+          <strong>{group.name}</strong> · {group.count} {t("grp.countries")} · {t("grp.source")}
+          {group.note ? <span className="grp-note">{group.note}</span> : null}
+        </p>
+      ) : null}
 
       <section aria-labelledby="cmap-h">
         <h2 id="cmap-h" className="visually-hidden">
@@ -81,6 +92,9 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
             all.map((c): [string, MapCell] => {
               const name = locale === "fr" ? c.name_fr : c.name_en;
               const share = c.indicators_total ? c.indicators_available / c.indicators_total : 0;
+              if (inGroup && !inGroup.has(c.iso3)) {
+                return [c.iso3, { fill: "mid", title: `${name}: ${t("grp.outside")}`, href: `/countries/${c.iso3}` }];
+              }
               return [
                 c.iso3,
                 {
@@ -97,6 +111,7 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
             { fill: "s3", label: "40–59%" },
             { fill: "s4", label: "60–79%" },
             { fill: "s5", label: "≥ 80%" },
+            ...(group ? [{ fill: "mid", label: `${t("grp.outside")} (${group.name})` }] : []),
           ]}
           missingLabel={t("map.noData")}
           otherLabel={t("map.other")}

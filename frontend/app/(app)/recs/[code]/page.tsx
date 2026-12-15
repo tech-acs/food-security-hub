@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
-import { fmtDate } from "@/lib/format";
 import type { CountrySummary, RecProfile } from "@/lib/types";
 import { ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
@@ -15,14 +14,12 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   return { title: decodeURIComponent(code).toUpperCase() };
 }
 
-export default async function RecPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: SP }) {
+export default async function RecPage({ params }: { params: Promise<{ code: string }>; searchParams: SP }) {
   const { code: raw } = await params;
-  const sp = await searchParams;
   const code = decodeURIComponent(raw).toUpperCase();
-  const on = typeof sp.on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.on) ? sp.on : "";
   const { locale, t } = await getI18n();
   const [res, countries] = await Promise.all([
-    apiGet<RecProfile>(`/api/v1/recs/${encodeURIComponent(code)}/profile`, { on }),
+    apiGet<RecProfile>(`/api/v1/recs/${encodeURIComponent(code)}/profile`),
     apiGet<CountrySummary[]>("/api/v1/countries"),
   ]);
   if (!res.ok) {
@@ -37,6 +34,7 @@ export default async function RecPage({ params, searchParams }: { params: Promis
   const { rec, coverage, note } = res.data;
   const names = new Map((countries.ok ? countries.data : []).map((c) => [c.iso3, locale === "fr" ? c.name_fr : c.name_en]));
   const name = locale === "fr" ? rec.name_fr : rec.name_en;
+  const caveat = locale === "fr" ? rec.note_fr ?? rec.verification_note : rec.verification_note;
 
   return (
     <>
@@ -49,18 +47,18 @@ export default async function RecPage({ params, searchParams }: { params: Promis
           {name} ({rec.code})
         </h1>
         <p className="lede">
-          {t("rec.members")} {fmtDate(rec.as_of, locale)}: {rec.members.length}
+          {t("rec.members")}: {rec.count ?? rec.members.length} · {t("rec.membershipShort")}
         </p>
       </div>
 
-      {rec.verification_note ? (
+      {caveat ? (
         <div className="callout callout--warning" role="note">
           <span className="callout__icon" aria-hidden="true">
             !
           </span>
           <div>
             <p className="callout__title">{t("rec.verification")}</p>
-            <p>{rec.verification_note}</p>
+            <p>{caveat}</p>
           </div>
         </div>
       ) : null}
@@ -70,16 +68,6 @@ export default async function RecPage({ params, searchParams }: { params: Promis
         </span>
         <p>{note}</p>
       </div>
-
-      <form className="filters" method="get" action={`/recs/${encodeURIComponent(rec.code)}`}>
-        <div className="field">
-          <label htmlFor="rec-on">{t("rec.asOf")}</label>
-          <input id="rec-on" type="date" name="on" defaultValue={on || rec.as_of} />
-        </div>
-        <button className="btn" type="submit">
-          {t("common.apply")}
-        </button>
-      </form>
 
       <section aria-labelledby="rec-cov">
         <h2 id="rec-cov">{t("rec.coverage")}</h2>

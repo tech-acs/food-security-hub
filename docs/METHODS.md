@@ -255,8 +255,10 @@ geometry, `frontend/lib/geo/africa.json`, through one component (`frontend/compo
 
 ## Country groupings
 Which countries are in a group, and which groups a country is in, come from one registry,
-`backend/app/registry/data/country_groups.json`, served at `GET /api/v1/country-groups` and used by the landing
-region filter, the data-request form (*Add a grouping*) and each country profile (*ECA groupings*).
+`backend/app/registry/data/country_groups.json`, served at `GET /api/v1/country-groups`. It is the Hub's only
+source of REC and regional membership: the REC pages and REC profiles, the *Region or grouping* filters (landing
+page, Countries, Overview and its CSV export), the data-request form (*Add a grouping*), the country tables and
+profiles, the briefs feed and the regional supply briefing all read it.
 - **Source**: ECAStats country classifications, as a snapshot (taken for the ECA Water Hub). 30 groups in three
   categories: the five ECA Subregional Offices, the eight Regional Economic Communities, and 17 other ECAStats
   groupings (Africa 54, B5, ECA focus countries, island economies, land-locked, land-locked LDCs, LDC,
@@ -270,10 +272,11 @@ region filter, the data-request form (*Add a grouping*) and each country profile
   West Africa SRO). The Sahel group counts whole countries, not the climate belt. Western Sahara belongs to no
   grouping.
 - **Snapshot caveats**: EAC (7), ECOWAS (15), CEN-SAD (24) and LDC (33) are snapshot classifications and carry a
-  note, shown wherever the group is shown. The REC pages (`/recs`) use the Hub's own dated membership
-  (`backend/app/registry/countries.py`), which today gives EAC 8 (with Somalia), ECOWAS 12 (after Burkina Faso,
-  Mali and Niger left on 29 January 2025) and CEN-SAD 28; the two lists are kept apart on purpose. Refresh the
-  ECAStats snapshot as a whole and say so; never update one group quietly.
+  note, shown wherever the group is shown: today's EAC has 8 members (Somalia joined in 2024), ECOWAS 12
+  (Burkina Faso, Mali and Niger left on 29 January 2025), and secretariat sources list 28 for CEN-SAD. IGAD carries
+  a note on Eritrea's changing participation. The dated record of these changes stays in
+  `backend/app/registry/countries.py` as history only; nothing reads it for membership. Refresh the ECAStats
+  snapshot as a whole and say so; never update one group quietly.
 - **Scope**: choosing a group filters the map or ticks its members in a form; it does not compute a regional
   aggregate.
 

@@ -6,8 +6,10 @@ group on the country. `load()` checks the file once and refuses to start on any 
 not match its members, an unknown or duplicate ISO3, Western Sahara in a group, a missing snapshot caveat, or a
 broken documented identity. A region silently missing a member is a different region.
 
-These are snapshot classifications, kept as published by ECAStats. The Hub's REC pages use their own dated
-membership list (app/registry/countries.py); EAC, ECOWAS and CEN-SAD differ, and each such group says so in its note.
+These are snapshot classifications, kept as published by ECAStats, and since 2026-12-15 the Hub's only REC
+membership: REC pages, country tables and profiles, the briefs feed and the regional supply briefing all read
+`rec_map()` / `rec_members()`. app/registry/countries.py keeps the dated membership changes as history only; where
+today's membership differs (EAC, ECOWAS, CEN-SAD), the group's note says so.
 """
 from __future__ import annotations
 
@@ -26,6 +28,9 @@ NOTE = ("ECAStats country classifications (snapshot). Caveats travel with each g
 NOTE_FR = ("Classifications de pays ECAStats (instantané). Les réserves accompagnent chaque regroupement et "
            "l'instantané n'est jamais mis à jour un regroupement à la fois. Le Sahara occidental n'appartient à aucun "
            "regroupement de la CEA.")
+
+
+MEMBERSHIP = "ECAStats country classification (snapshot)"
 
 
 class GroupingError(ValueError):
@@ -105,6 +110,33 @@ def members(gid: str) -> set[str]:
             if g["id"] == gid:
                 return {m["iso3"] for m in g["members"]}
     raise GroupingError(f"no group {gid!r}")
+
+
+# REC codes used in URLs and the recs table -> registry group ids
+REC_GROUPS = {"AMU": "amu", "CEN-SAD": "cen_sad", "COMESA": "comesa", "EAC": "eac", "ECCAS": "eccas",
+              "ECOWAS": "ecowas", "IGAD": "igad", "SADC": "sadc"}
+
+
+def group(gid: str) -> dict:
+    for cat in load()["categories"]:
+        for g in cat["groups"]:
+            if g["id"] == gid:
+                return g
+    raise GroupingError(f"no group {gid!r}")
+
+
+def rec_members(code: str) -> set[str]:
+    """Members of a REC by its code (ECAStats classification)."""
+    return members(REC_GROUPS[code.upper()])
+
+
+def rec_map() -> dict[str, list[str]]:
+    """ISO3 -> the REC codes it belongs to (ECAStats classification)."""
+    out: dict[str, list[str]] = {}
+    for code, gid in REC_GROUPS.items():
+        for iso3 in members(gid):
+            out.setdefault(iso3, []).append(code)
+    return out
 
 
 def groups_of(iso3: str) -> list[dict]:

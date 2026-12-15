@@ -206,16 +206,21 @@ export interface CountryGroups {
 }
 export type CountryGroupRef = Omit<CountryGroup, "members"> & { category: string };
 
+/** A REC with its ECAStats membership (ECA country groupings) and caveat note in both languages. */
 export interface RecSummary {
   code: string;
   name_en: string;
   name_fr: string;
+  group_id?: string;
+  count?: number;
   verification_note: string | null;
+  note_fr?: string | null;
+  membership?: string;
   members: string[];
 }
 
 export interface RecProfile {
-  rec: RecSummary & { as_of: string };
+  rec: RecSummary;
   coverage: {
     indicator_id: string;
     indicator_name: string;

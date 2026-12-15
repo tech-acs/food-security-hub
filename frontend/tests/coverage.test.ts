@@ -82,3 +82,13 @@ test("URL state round-trips and unknown values fall back to safe defaults", () =
   assert.deepEqual(parseFilter({ geo: "XXX", module: "M99", indicator: "nope", since: "abc" }, known), all);
   assert.equal(overviewQuery(all), "");
 });
+
+test("ECA groupings filter the slice, and older rec: links resolve to the same grouping", () => {
+  const known = { iso3: new Set(["ETH"]), recs: new Set(["IGAD", "CEN-SAD"]), modules: new Set(["M4"]), indicators: new Set(["import_value"]), groups: new Set(["igad", "cen_sad", "sro_eastern"]) };
+  assert.equal(parseFilter({ geo: "grp:sro_eastern" }, known).geo, "grp:sro_eastern");
+  assert.equal(parseFilter({ geo: "rec:CEN-SAD" }, known).geo, "grp:cen_sad");
+  assert.equal(parseFilter({ geo: "grp:nowhere" }, known).geo, "AFRICA");
+  const members = { igad: ["ETH", "KEN"] };
+  const [imp] = sliceCoverage(matrix, { ...all, geo: "grp:igad", indicator: "import_value" }, members, names);
+  assert.equal(imp.total, 2);
+});
