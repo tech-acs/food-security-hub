@@ -136,6 +136,13 @@ p {
 a {
   color: var(--link);
   text-decoration: none;
+  font-weight: 600;
+}
+/* Links are bold so they stand out from the text around them. In navigation menus every entry is a link, so
+   only the current page is bold there. */
+.site-topbar__nav a,
+.seg-links a {
+  font-weight: 400;
 }
 a:hover {
   color: var(--link-hover);
@@ -2192,7 +2199,7 @@ td.cov-cell i {
     --map-up1: #8e2a2b; --map-up2: #d9484a; --map-up3: #f59c9b;
     --map-other: #191919; --map-hatch-bg: #191919; --map-hatch-line: #6b7280; --map-stroke: #191919;
     --map-hl: #ececec;
-    --unb-coast: #9ca3af; --unb-casing: #191919; --unb-line: #d4d4d4;
+    --unb-coast: #9ca3af; --unb-line: #d4d4d4;
   }
 }
 :root[data-theme="dark"] {
@@ -2201,7 +2208,7 @@ td.cov-cell i {
     --map-up1: #8e2a2b; --map-up2: #d9484a; --map-up3: #f59c9b;
     --map-other: #191919; --map-hatch-bg: #191919; --map-hatch-line: #6b7280; --map-stroke: #191919;
     --map-hl: #ececec;
-    --unb-coast: #9ca3af; --unb-casing: #191919; --unb-line: #d4d4d4;
+    --unb-coast: #9ca3af; --unb-line: #d4d4d4;
   }
 .africa-map { margin: 0 0 1rem; }
 .africa-map svg[role="img"] { width: 100%; max-width: 640px; height: auto; display: block; }
@@ -2449,7 +2456,7 @@ main.site__main {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
   gap: 2.5rem;
-  align-items: center;
+  align-items: start;
 }
 .hero h1 {
   color: #ffffff;
@@ -2513,10 +2520,6 @@ main.site__main {
 }
 .hero-map__link:focus {
   outline: none;
-}
-.hero-map__link:focus .hero-map__c {
-  stroke: #ffffff;
-  stroke-width: 2;
 }
 .hero-stats {
   max-width: 1240px;
@@ -2821,7 +2824,7 @@ main.site__main {
   margin: 0 auto;
   padding: 2.75rem 1rem 1.25rem;
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
   gap: 2rem;
 }
 .site-foot h2 {
@@ -2972,39 +2975,37 @@ main.site__main {
   padding: 0.2rem 0;
   min-height: 32px;
   color: #ffffff;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
   text-decoration: none;
-}
-.cx__pick[aria-pressed="true"] {
-  font-weight: 700;
-  text-decoration-thickness: 2px;
 }
 .cx__island {
   color: var(--teal-200);
   font-size: 0.85rem;
 }
-.cx__legend,
-.cx__disclaimer {
+.cx__legend {
   color: #c5d1e3;
   margin: 0;
 }
-.cx__disclaimer {
-  font-size: 0.78rem;
-}
-.cx__preview {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 8px;
-  padding: 0.8rem 1rem;
-  color: #e3eaf4;
-  min-height: 5.5rem;
-}
-.cx__preview p {
+/* UN disclaimer as the map's attribution line: over the Atlantic, bottom left; below the map on a phone. */
+.cx__attrib {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  max-width: 42%;
   margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.35;
+  color: rgba(214, 223, 236, 0.78);
+  pointer-events: none;
 }
-.cx__preview .cx__name {
-  margin-bottom: 0.35rem;
+@media (max-width: 600px) {
+  .cx__attrib {
+    position: static;
+    max-width: none;
+    margin-top: 0.4rem;
+  }
 }
 .cx__facts {
   margin: 0 0 0.6rem;
@@ -3352,11 +3353,11 @@ main.site__main {
   stroke: rgba(255, 255, 255, 0.4);
   stroke-width: 1.4;
 }
+/* Hover and selection brighten the fill; no outline, so each border stays a single UN line. */
 .hero-map__link:hover .hero-map__c,
 .hero-map__link:focus .hero-map__c,
 .hero-map__link.is-selected .hero-map__c {
-  stroke: #ffffff;
-  stroke-width: 2.2;
+  filter: brightness(1.35) saturate(1.15);
 }
 .hero-map__link.is-dim .hero-map__c {
   opacity: 0.25;
@@ -3757,20 +3758,12 @@ section[tabindex="-1"]:focus {
 
 /* UN boundaries (components/map/UnBoundaries.tsx): country fills carry no outline; the coastline and the UN
    boundary lines are drawn once, on top, with the type the UN gives each segment. Widths are screen pixels
-   (non-scaling strokes); a light casing keeps the lines visible over dark and light fills alike. */
+   (non-scaling strokes). Each border is one line, with no casing. */
 .unb-coast {
   fill: none;
   stroke: var(--unb-coast, #6b7280);
   stroke-width: 0.8;
   stroke-linejoin: round;
-}
-.unb-casing {
-  fill: none;
-  stroke: var(--unb-casing, #ffffff);
-  stroke-width: 2.6;
-  stroke-opacity: 0.55;
-  stroke-linejoin: round;
-  stroke-linecap: round;
 }
 .unb-line {
   fill: none;
@@ -3791,16 +3784,13 @@ section[tabindex="-1"]:focus {
 }
 .unb--hero {
   --unb-coast: rgba(255, 255, 255, 0.55);
-  --unb-casing: #0e1d38;
-  --unb-line: #ffffff;
+  /* dark navy: one line that reads on the light and the dark fill bands alike */
+  --unb-line: #0e1d38;
 }
 @media (forced-colors: active) {
   .unb-coast,
   .unb-line {
     stroke: CanvasText;
-  }
-  .unb-casing {
-    stroke: Canvas;
   }
 }
 

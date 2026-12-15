@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useMemo, useRef, useState } from "react";
-import { fmtDate, fmtInt, fmtNumber, na } from "@/lib/format";
+import { fmtInt, fmtNumber } from "@/lib/format";
 import { statusLabel } from "@/lib/i18n";
 import { COVERAGE_BREAKS, LAYER_LABEL, bandLabels, classOf, periodLabel, type LayerId } from "@/lib/map-layers";
 import type { MapLayer } from "@/lib/types";
@@ -40,13 +40,12 @@ interface Shown {
 }
 
 /**
- * Landing-page country exploration: search, a map/list switch, a layer toggle, a region filter, a hover card and a
- * compact preview.
+ * Landing-page country exploration: search, a map/list switch, a layer toggle, a region filter and a hover card.
  *
- * Every map shape stays a link to the country profile. Hover and keyboard focus show the preview; on touch, the
- * first tap shows the preview and a second tap on the same country opens the profile. The hover card is visual
- * only (aria-hidden): the preview below carries the same text for screen readers, and the comparison table is the
- * map's table view. With the coverage layer the shading is the Hub's own data coverage; every other layer is the
+ * Every map shape and every list entry is a link to the country profile. Hover and keyboard focus show the hover
+ * card; on touch, the first tap shows it and a second tap on the same country opens the profile. The hover card is
+ * visual only (aria-hidden): each shape's accessible name carries the same text. The UN disclaimer sits on the map
+ * itself as an attribution line. With the coverage layer the shading is the Hub's own data coverage; every other layer is the
  * latest national value of one source on fixed bands, never a severity classification.
  */
 export function CountryExplorer({
@@ -72,7 +71,6 @@ export function CountryExplorer({
   const [layerId, setLayerId] = useState<LayerId>("coverage");
   const [region, setRegion] = useState("");
   const [card, setCard] = useState<{ iso: string; x: number; y: number } | null>(null);
-  const [note, setNote] = useState("");
   const pointer = useRef<string>("mouse");
   const wrap = useRef<HTMLDivElement>(null);
   const byIso = useMemo(() => new Map(countries.map((c) => [c.iso3, c])), [countries]);
@@ -89,7 +87,6 @@ export function CountryExplorer({
     [countries, q, locale, members],
   );
   const matchSet = useMemo(() => new Set(matches.map((m) => m.iso3)), [matches]);
-  const sel = selected ? byIso.get(selected) ?? null : null;
 
   const shown = (iso: string): Shown | null => {
     if (layerId === "coverage") {
@@ -252,6 +249,7 @@ export function CountryExplorer({
             <UnBoundaryLines className="unb--hero" />
           </svg>
           {card ? hoverCard(card) : null}
+          <p className="cx__attrib">{disclaimer}</p>
         </div>
       ) : (
         <div className="cx__list" role="region" aria-label={t("cx.list")} tabIndex={0}>
@@ -263,10 +261,10 @@ export function CountryExplorer({
                 const v = shown(c.iso3);
                 return (
                   <li key={c.iso3}>
-                    <button type="button" className="cx__pick" aria-pressed={selected === c.iso3} onClick={() => setSelected(c.iso3)}>
+                    <Link className="cx__pick" href={`/countries/${c.iso3}`}>
                       {c.name}
                       {c.is_island ? <span className="cx__island"> · {t("cx.island")}</span> : null}
-                    </button>
+                    </Link>
                     <span className="small">{v ? v.text : t("lx.noData")}</span>
                   </li>
                 );
@@ -300,10 +298,6 @@ export function CountryExplorer({
         <p className="cx__legend-note">{layer ? t("lx.layerNote") : t("cx.legend")}</p>
         {layer?.id === "phase3" ? <p className="cx__legend-note">{t("lx.phase3Note")}</p> : null}
       </div>
-      <div className="cx__preview" aria-live="polite">
-        {sel ? preview(sel) : <p className="small">{t("cx.hint")}</p>}
-      </div>
-      <p className="cx__disclaimer">{disclaimer}</p>
     </div>
   );
 
@@ -323,99 +317,6 @@ export function CountryExplorer({
         {v?.persons ? <p className="hx-card__meta">{fmtInt(v.persons, locale)} {t("lx.persons")}</p> : null}
         {v?.partial ? <p className="hx-card__warn">{t("lx.partial")}</p> : null}
         <p className="hx-card__hint">{t("lx.openHint")}</p>
-      </div>
-    );
-  }
-
-  function csvFor(c: ExplorerCountry): string {
-    const esc = (x: string | number | null | undefined) => {
-      const s = x === null || x === undefined ? "" : String(x);
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const rows: (string | number | null)[][] = [["country", "iso3", "measure", "value", "unit", "period_start", "period_end", "evidence_type", "flags", "source"]];
-    rows.push([c.name, c.iso3, "Hub indicators with data", c.available, `of ${c.total}`, null, c.latest, null, null, "ECA Food Security Hub"]);
-    for (const l of layers ?? []) {
-      const v = l.countries[c.iso3];
-      rows.push([c.name, c.iso3, l.indicator_id, v ? v.value : null, l.unit, v?.period_start ?? null, v?.period_end ?? null, v?.evidence_type ?? null, v ? v.flags.join(" ") : "no data", l.source]);
-    }
-    return rows.map((r) => r.map(esc).join(",")).join("\n") + "\n";
-  }
-
-  function download(c: ExplorerCountry) {
-    const blob = new Blob([csvFor(c)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `fsh-${c.iso3.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  async function share(c: ExplorerCountry) {
-    const url = `${window.location.origin}/countries/${c.iso3}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: c.name, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setNote(t("cx.copied"));
-      window.setTimeout(() => setNote(""), 2500);
-    } catch {
-      /* the person dismissed the share sheet */
-    }
-  }
-
-  function preview(c: ExplorerCountry) {
-    const v = layer ? shown(c.iso3) : null;
-    return (
-      <div>
-        <p className="cx__name">
-          <strong>{c.name}</strong> <span className="small">({c.iso3})</span>
-        </p>
-        <ul className="cx__facts small">
-          {layer ? (
-            <li>
-              {t(LAYER_LABEL[layer.id])}: {v ? `${v.text} (${v.period}${v.evidence ? `, ${v.evidence}` : ""})` : t("lx.noData")}
-              {v?.partial ? ` · ${t("lx.partial")}` : ""}
-            </li>
-          ) : null}
-          <li>
-            {fmtInt(c.available, locale)} {t("cx.of")} {fmtInt(c.total, locale)} {t("cx.indicatorsAny")}
-          </li>
-          <li>
-            {fmtInt(c.current, locale)} {t("cx.current")} · {fmtInt(c.stale, locale)} {t("cx.stale")}
-            {c.unconfirmed ? ` · ${fmtInt(c.unconfirmed, locale)} ${t("cx.unconfirmed")}` : ""}
-          </li>
-          <li>
-            {t("cx.latest")}: {c.latest ? fmtDate(c.latest, locale) : na(locale)}
-            {c.latest && c.latest > new Date().toISOString().slice(0, 10) ? ` (${t("fresh.future_dated")})` : ""}
-          </li>
-          <li>
-            {t("cx.gaps")}: {c.modulesWithout.length ? c.modulesWithout.join(", ") : t("cx.noModuleGap")}
-          </li>
-        </ul>
-        <p className="cx__actions">
-          <Link className="btn btn--hero" href={`/countries/${c.iso3}`}>
-            {t("cx.openProfileBtn")}
-          </Link>
-          <Link className="btn btn--hero-secondary" href={`/evidence?iso3=${c.iso3}&availability=available`}>
-            {t("cx.openEvidence")}
-          </Link>
-        </p>
-        <p className="cx__actions cx__actions--small">
-          <button type="button" className="btn btn--hero-secondary btn--small" onClick={() => share(c)}>
-            {t("cx.share")}
-          </button>
-          <button type="button" className="btn btn--hero-secondary btn--small" onClick={() => download(c)}>
-            {t("cx.download")}
-          </button>
-        </p>
-        <p className="small cx__note" role="status">
-          {note}
-        </p>
       </div>
     );
   }

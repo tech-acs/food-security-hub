@@ -27,11 +27,9 @@ export const AFRICA = geo as AfricaGeo;
  */
 export function UnBoundaryLines({ className = "" }: { className?: string }) {
   const { coast, lines } = AFRICA;
-  const all = lines.international + lines.undetermined + lines.special;
   return (
     <g className={`unb ${className}`} aria-hidden="true" pointerEvents="none">
       <path d={coast} className="unb-coast" vectorEffect="non-scaling-stroke" />
-      <path d={all} className="unb-casing" vectorEffect="non-scaling-stroke" />
       <path d={lines.international} className="unb-line unb-intl" vectorEffect="non-scaling-stroke" />
       <path d={lines.undetermined} className="unb-line unb-undet" vectorEffect="non-scaling-stroke" />
       {lines.special ? <path d={lines.special} className="unb-line unb-special" vectorEffect="non-scaling-stroke" /> : null}

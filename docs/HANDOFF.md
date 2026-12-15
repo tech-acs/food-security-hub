@@ -108,24 +108,22 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    `FSH_SMTP_FROM`; DEPLOYMENT.md §1) through an ECA relay or a transactional mail service. Until then the
    console works without email: copy invitation links and temporary passwords, download requested files.
    Then optionally point Render's health check at `/health/ready` (503 when the database is down).
-2. Decide a second cue for links in running text: since 2026-12-15 they differ from the text by colour only,
-   which colour-blind readers can miss (WCAG 1.4.1). Bold links or an underline on hover would keep the look.
-3. Move the 2026-12-14 backup set from the workstation to ECA storage and decide the monthly routine (P1-2):
+2. Move the 2026-12-14 backup set from the workstation to ECA storage and decide the monthly routine (P1-2):
    where copies land, and who runs it. A scheduled task on a workstation can run the backup, copy the set and
    check the checksums (OPERATING_GUIDE §6).
-4. Confirm the CHIRPS plan: CHIRPS v2 production ends after December 2026. Ask WFP whether the HDX rainfall
+3. Confirm the CHIRPS plan: CHIRPS v2 production ends after December 2026. Ask WFP whether the HDX rainfall
    files move to CHIRPS v3; if not, the raster stack (P2-11, P2-12) becomes urgent.
-5. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
-6. Register the free keys: Comtrade (leaves preview mode), then ERA5-Land and UCDP.
-7. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
-8. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
-9. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
+4. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
+5. Register the free keys: Comtrade (leaves preview mode), then ERA5-Land and UCDP.
+6. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
+7. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
+8. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
    permission (B9), HungerMap LIVE (B10), JRC ASAP (B2).
-10. Ask ECA's map clearance to confirm the UN boundaries as drawn, in particular the Morocco - Western Sahara
+9. Ask ECA's map clearance to confirm the UN boundaries as drawn, in particular the Morocco - Western Sahara
    line, which is solid because UN BNDL types it international (METHODS.md, *Map boundaries*).
-11. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
+10. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
    briefs follows the same relay (the public Atom feeds cover it until then).
-12. Then P3: load test, accessibility audit, Arabic and Portuguese.
+11. Then P3: load test, accessibility audit, Arabic and Portuguese.
 
 ## Changes on 2026-12-15 (administration console, text clean-up)
 - **Accounts:** public *Request access* (`/register`) creates a pending account; its owner confirms the
@@ -158,7 +156,14 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   (`·`); date ranges use the en dash (`Jan 2020 – Dec 2024`); a missing value shows *n/a* (French *n.d.*)
   through `na(locale)` in `lib/format.ts`; an empty first option in a drop-down shows *None*. Write new text
   the same way. Links, headings and link-style buttons are no longer underlined; keyboard focus keeps its
-  outline. Text stored in the database (brief titles, source labels) was not changed.
+  outline. Text stored in the database (brief titles, source labels) was not changed. Links are bold (600) so
+  they do not rely on colour alone; in navigation menus only the current page is bold.
+- **Landing page:** the hero heading starts level with *Find a country*; the country card under the map
+  (facts, profile, evidence, share, CSV) was removed, so a map shape or a list entry opens the country profile;
+  each border is one dark line (no casing, no outline on hover: the hovered country brightens instead); the UN
+  disclaimer is an attribution line on the map (bottom left; below the map on a phone). Contacts
+  hunegnaw@un.org and yonas.yigezu@un.org are in the footer (*Contact*) and in the FAQ answer on access and
+  problems. Landing screenshots in `docs/screenshots` predate this.
 
 ## Changes on 2026-12-14 (interactive landing page, UN boundaries, off-site backup)
 - **In production**: checked after deployment. Map layers: stunting 54 countries, poverty 51, Phase 3+ 19,

@@ -5,6 +5,9 @@ import { apiGet, PUBLIC_API_BASE } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import type { Health } from "@/lib/types";
 
+/** ECA contacts for the platform, shown in the footer. */
+const CONTACTS = ["hunegnaw@un.org", "yonas.yigezu@un.org"];
+
 /** Frame for the public site: the landing page and sign-in. */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const { t } = await getI18n();
@@ -46,6 +49,14 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               <li><Link href="/register">{t("acct.requestAccess")}</Link></li>
             </ul>
           </nav>
+          <div aria-labelledby="sf-contact" role="group">
+            <h2 id="sf-contact">{t("land.footer.contact")}</h2>
+            <ul>
+              {CONTACTS.map((m) => (
+                <li key={m}><a href={`mailto:${m}`}>{m}</a></li>
+              ))}
+            </ul>
+          </div>
         </div>
         <p className="site-foot__meta small">{health.ok ? `v${health.data.version}` : ""}</p>
       </footer>
