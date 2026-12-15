@@ -172,7 +172,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   CEN-SAD. Deployed as `8eaca82`: checked on production, the endpoint serves 5 + 8 + 17 groups, the Ethiopia
   profile lists 12 and the landing filter shows the three categories. *Add a grouping* was checked locally only.
 - **Screenshots** `00`–`00f`, `m0`, `01d`, `02`, `03`, `06` and `m2` retaken from production (`e32c6f4`); they
-  predate the groupings filter, which shows in the landing shots only as the *Region or grouping* label.
+  predate the groupings, so the landing shots still show the old *Region* filter.
 
 ## Changes on 2026-12-14 (interactive landing page, UN boundaries, off-site backup)
 - **In production**: checked after deployment. Map layers: stunting 54 countries, poverty 51, Phase 3+ 19,
