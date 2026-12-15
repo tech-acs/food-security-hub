@@ -2,19 +2,21 @@
 from collections import Counter
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.analytics.registry import PRODUCTS
 from app.db import get_db
 from app.models import Country, Dataset, Indicator, IngestionRun, Module, Rec, RecMembership
+from app.registry import country_groups
 from app.registry.indicators import INDICATOR_SOURCES
 from app.security import PUBLIC as PUBLIC_VIEW, Principal, current_principal
 from app.services import readiness as R
 from app.services.status import freshness
 
 router = APIRouter(prefix="/api/v1", tags=["reference"])
+country_groups.load()  # refuse to start on a broken groupings registry
 
 
 @router.get("/indicators")
@@ -178,8 +180,17 @@ def country_profile(iso3: str, db: Session = Depends(get_db), p: Principal = Dep
         raise HTTPException(404, "Not an ECA member State code")
     cov = _coverage(db, [c.iso3], p).get(c.iso3, {})
     return {"country": {"iso3": c.iso3, "name_en": c.name_en, "name_fr": c.name_fr, "eca_subregion": c.eca_subregion,
-                        "is_island": c.is_island, "recs": sorted(_rec_map(db, date.today()).get(c.iso3, []))},
+                        "is_island": c.is_island, "recs": sorted(_rec_map(db, date.today()).get(c.iso3, [])),
+                        "groups": country_groups.groups_of(c.iso3)},
             "indicators": _indicator_rows(db, cov, c.iso3)}
+
+
+@router.get("/country-groups")
+def list_country_groups(response: Response):
+    """ECA country groupings (ECAStats snapshot classifications): categories, groups, declared counts, caveat notes and
+    members with their names. Static reference data, so it may be cached for a day."""
+    response.headers["Cache-Control"] = "public, max-age=86400"
+    return country_groups.load()
 
 
 @router.get("/recs")

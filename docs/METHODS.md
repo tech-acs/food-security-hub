@@ -253,6 +253,30 @@ geometry, `frontend/lib/geo/africa.json`, through one component (`frontend/compo
   `python scripts/build_africa_map.py <folder>` (needs shapely). The 2026-12-14 inputs are in
   `data/un_boundaries/` (not in git).
 
+## Country groupings
+Which countries are in a group, and which groups a country is in, come from one registry,
+`backend/app/registry/data/country_groups.json`, served at `GET /api/v1/country-groups` and used by the landing
+region filter, the data-request form (*Add a grouping*) and each country profile (*ECA groupings*).
+- **Source**: ECAStats country classifications, as a snapshot (taken for the ECA Water Hub). 30 groups in three
+  categories: the five ECA Subregional Offices, the eight Regional Economic Communities, and 17 other ECAStats
+  groupings (Africa 54, B5, ECA focus countries, island economies, land-locked, land-locked LDCs, LDC,
+  mineral-rich, oil and non-oil producing, oil and non-oil LDCs, Sahel, SIDS, small island states, SACU,
+  Sub-Saharan Africa). Cite ECAStats when the groupings are reused.
+- **Rules**: membership is many-to-many, stored as ISO3 lists per group; each group declares its count, and the
+  count, the members and the documented identities are checked at start-up and in `tests/test_country_groups.py`
+  (LDC = oil LDC + non-oil LDC; Africa = oil + non-oil producing; Sub-Saharan Africa = Africa minus the North
+  Africa SRO; SIDS = small island states + Guinea-Bissau; the five SROs partition the 54). Near-synonyms stay
+  separate groups (SIDS, small island states, island economies; ECCAS and the Central Africa SRO; ECOWAS and the
+  West Africa SRO). The Sahel group counts whole countries, not the climate belt. Western Sahara belongs to no
+  grouping.
+- **Snapshot caveats**: EAC (7), ECOWAS (15), CEN-SAD (24) and LDC (33) are snapshot classifications and carry a
+  note, shown wherever the group is shown. The REC pages (`/recs`) use the Hub's own dated membership
+  (`backend/app/registry/countries.py`), which today gives EAC 8 (with Somalia), ECOWAS 12 (after Burkina Faso,
+  Mali and Niger left on 29 January 2025) and CEN-SAD 28; the two lists are kept apart on purpose. Refresh the
+  ECAStats snapshot as a whole and say so; never update one group quietly.
+- **Scope**: choosing a group filters the map or ticks its members in a form; it does not compute a regional
+  aggregate.
+
 ## Backlog (requirements not yet met)
 - **Raster ingestion** (CHIRPS v3, VHI, WorldPop) needs a GDAL/rasterio stack and raster tiles in the object
   store.

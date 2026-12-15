@@ -7,6 +7,8 @@ import { statusLabel } from "@/lib/i18n";
 import { COVERAGE_BREAKS, LAYER_LABEL, bandLabels, classOf, periodLabel, type LayerId } from "@/lib/map-layers";
 import type { MapLayer } from "@/lib/types";
 import { useI18n } from "@/components/Providers";
+import { CountryGroupOptions } from "@/components/CountryGroupOptions";
+import { findGroup, type GroupCategoryOption } from "@/lib/country-groups";
 import { AFRICA as G, UnBoundaryLines } from "@/components/map/UnBoundaries";
 
 const VB = G.viewBox.split(/\s+/).map(Number); // minX minY width height
@@ -24,12 +26,6 @@ export interface ExplorerCountry {
   modulesWithout: string[];
 }
 
-export interface ExplorerRegion {
-  code: string;
-  name: string;
-  members: string[];
-}
-
 interface Shown {
   value: number;
   text: string;
@@ -40,7 +36,8 @@ interface Shown {
 }
 
 /**
- * Landing-page country exploration: search, a map/list switch, a layer toggle, a region filter and a hover card.
+ * Landing-page country exploration: search, a map/list switch, a layer toggle, a filter by ECA grouping (subregional
+ * office, REC or other ECAStats classification; its snapshot caveat shown under the filters) and a hover card.
  *
  * Every map shape and every list entry is a link to the country profile. Hover and keyboard focus show the hover
  * card; on touch, the first tap shows it and a second tap on the same country opens the profile. The hover card is
@@ -51,14 +48,15 @@ interface Shown {
 export function CountryExplorer({
   countries,
   layers,
-  regions,
+  groups,
   title,
   description,
   disclaimer,
 }: {
   countries: ExplorerCountry[];
   layers: MapLayer[] | null;
-  regions: ExplorerRegion[];
+  /** ECA groupings; null when they could not be loaded (the filter says so rather than looking empty). */
+  groups: GroupCategoryOption[] | null;
   title: string;
   description: string;
   disclaimer: string;
@@ -76,7 +74,8 @@ export function CountryExplorer({
   const byIso = useMemo(() => new Map(countries.map((c) => [c.iso3, c])), [countries]);
   const layer = layerId === "coverage" ? null : (layers ?? []).find((l) => l.id === layerId) ?? null;
   const breaks = layer ? layer.breaks : COVERAGE_BREAKS;
-  const members = useMemo(() => (region ? new Set(regions.find((r) => r.code === region)?.members ?? []) : null), [region, regions]);
+  const group = region ? findGroup(groups, region) : null;
+  const members = useMemo(() => (group ? new Set(group.members) : null), [group]);
   const q = query.trim().toLocaleLowerCase(locale);
   const matches = useMemo(
     () =>
@@ -180,16 +179,18 @@ export function CountryExplorer({
         </div>
         <div className="cx__field">
           <label htmlFor={`${uid}-region`}>{t("lx.region")}</label>
-          <select id={`${uid}-region`} value={region} onChange={(e) => setRegion(e.target.value)}>
-            <option value="">{t("lx.allRegions")}</option>
-            {regions.map((r) => (
-              <option key={r.code} value={r.code}>
-                {r.code} · {r.name}
-              </option>
-            ))}
+          <select id={`${uid}-region`} value={region} onChange={(e) => setRegion(e.target.value)} disabled={!groups} aria-describedby={group ? `${uid}-gnote` : undefined}>
+            <option value="">{groups ? t("lx.allRegions") : t("grp.unavailable")}</option>
+            {groups ? <CountryGroupOptions cats={groups} /> : null}
           </select>
         </div>
       </div>
+      {group ? (
+        <p id={`${uid}-gnote`} className="cx__group small">
+          <strong>{group.name}</strong> · {fmtInt(group.count, locale)} {t("grp.countries")} · {t("grp.source")}
+          {group.note ? <span className="cx__group-note">{group.note}</span> : null}
+        </p>
+      ) : null}
 
       {view === "map" ? (
         <div className="cx__mapwrap" ref={wrap} onMouseLeave={() => setCard(null)}>

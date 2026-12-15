@@ -1,0 +1,264 @@
+{
+  "_about": [
+    "ECA country groupings: ECAStats country classifications (snapshot taken for the ECA Water Hub; eca-country-groupings skill). Membership is many-to-many, stored as ISO3 lists per group.",
+    "Declared counts and the documented identities are tested (tests/test_country_groups.py) and checked at start-up.",
+    "Snapshot caveats travel as notes and are shown wherever the group is shown; never update one group quietly: refresh the whole snapshot and say so. Western Sahara (ESH) belongs to no ECA grouping.",
+    "The Hub's REC pages use their own dated membership list (app/registry/countries.py), which differs for EAC, ECOWAS and CEN-SAD."
+  ],
+  "source": "ECAStats country classifications (snapshot)",
+  "categories": [
+    {
+      "id": "sro",
+      "name": "ECA Subregional Offices (SROs)",
+      "name_fr": "Bureaux sous-régionaux de la CEA (BSR)",
+      "groups": [
+        {
+          "id": "sro_central",
+          "name": "Central Africa (SRO-CA)",
+          "name_fr": "Afrique centrale (BSR-AC)",
+          "count": 7,
+          "members": ["CMR", "CAF", "TCD", "COG", "GNQ", "GAB", "STP"]
+        },
+        {
+          "id": "sro_eastern",
+          "name": "Eastern Africa (SRO-EA)",
+          "name_fr": "Afrique de l'Est (BSR-AE)",
+          "count": 14,
+          "members": ["BDI", "COM", "COD", "DJI", "ERI", "ETH", "KEN", "MDG", "RWA", "SYC", "SOM", "SSD", "UGA", "TZA"]
+        },
+        {
+          "id": "sro_north",
+          "name": "North Africa (SRO-NA)",
+          "name_fr": "Afrique du Nord (BSR-AN)",
+          "count": 7,
+          "members": ["DZA", "EGY", "LBY", "MRT", "MAR", "SDN", "TUN"]
+        },
+        {
+          "id": "sro_southern",
+          "name": "Southern Africa (SRO-SA)",
+          "name_fr": "Afrique australe (BSR-AA)",
+          "count": 11,
+          "members": ["AGO", "BWA", "SWZ", "LSO", "MWI", "MUS", "MOZ", "NAM", "ZAF", "ZMB", "ZWE"]
+        },
+        {
+          "id": "sro_west",
+          "name": "West Africa (SRO-WA)",
+          "name_fr": "Afrique de l'Ouest (BSR-AO)",
+          "count": 15,
+          "members": ["BEN", "BFA", "CPV", "CIV", "GMB", "GHA", "GIN", "GNB", "LBR", "MLI", "NER", "NGA", "SEN", "SLE", "TGO"]
+        }
+      ]
+    },
+    {
+      "id": "rec",
+      "name": "Regional Economic Communities",
+      "name_fr": "Communautés économiques régionales",
+      "groups": [
+        {
+          "id": "amu",
+          "name": "AMU - Arab Maghreb Union",
+          "name_fr": "UMA - Union du Maghreb arabe",
+          "count": 5,
+          "members": ["DZA", "LBY", "MRT", "MAR", "TUN"]
+        },
+        {
+          "id": "cen_sad",
+          "name": "CEN-SAD - Community of Sahel-Saharan States",
+          "name_fr": "CEN-SAD - Communauté des États sahélo-sahariens",
+          "count": 24,
+          "note": "ECAStats classification (24 countries). Secretariat sources list more members: the Hub's REC page shows 28 (also Guinea, Kenya, Liberia, and Sao Tome and Principe). Verify before computing published totals.",
+          "note_fr": "Classification ECAStats (24 pays). Les sources du secrétariat citent davantage de membres : la page CER de la plateforme en compte 28 (avec la Guinée, le Kenya, le Libéria et Sao Tomé-et-Principe). À vérifier avant tout total publié.",
+          "members": ["BEN", "BFA", "CAF", "TCD", "COM", "CIV", "DJI", "EGY", "ERI", "GMB", "GHA", "GNB", "LBY", "MLI", "MRT", "MAR", "NER", "NGA", "SEN", "SLE", "SOM", "SDN", "TGO", "TUN"]
+        },
+        {
+          "id": "comesa",
+          "name": "COMESA - Common Market for Eastern and Southern Africa",
+          "name_fr": "COMESA - Marché commun de l'Afrique orientale et australe",
+          "count": 21,
+          "members": ["BDI", "COM", "COD", "DJI", "EGY", "ERI", "SWZ", "ETH", "KEN", "LBY", "MDG", "MWI", "MUS", "RWA", "SYC", "SOM", "SDN", "TUN", "UGA", "ZMB", "ZWE"]
+        },
+        {
+          "id": "eac",
+          "name": "EAC - East African Community",
+          "name_fr": "CAE - Communauté d'Afrique de l'Est",
+          "count": 7,
+          "note": "ECAStats snapshot classification: Somalia joined the EAC after this seven-country classification. The current EAC has eight members (see the Hub's REC page), but the ECAStats grouping remains EAC (7).",
+          "note_fr": "Classification instantanée ECAStats : la Somalie a rejoint la CAE après cette classification à sept pays. La CAE compte aujourd'hui huit membres (voir la page CER de la plateforme), mais le regroupement ECAStats reste CAE (7).",
+          "members": ["BDI", "COD", "KEN", "RWA", "SSD", "UGA", "TZA"]
+        },
+        {
+          "id": "eccas",
+          "name": "ECCAS - Economic Community of Central African States",
+          "name_fr": "CEEAC - Communauté économique des États de l'Afrique centrale",
+          "count": 11,
+          "members": ["AGO", "BDI", "CMR", "CAF", "TCD", "COG", "COD", "GNQ", "GAB", "RWA", "STP"]
+        },
+        {
+          "id": "ecowas",
+          "name": "ECOWAS - Economic Community of West African States",
+          "name_fr": "CEDEAO - Communauté économique des États de l'Afrique de l'Ouest",
+          "count": 15,
+          "note": "ECAStats snapshot classification: the 15-country count predates the withdrawals of Burkina Faso, Mali and Niger from ECOWAS (effective 29 January 2025; the Hub's REC page shows 12 current members).",
+          "note_fr": "Classification instantanée ECAStats : le total de 15 pays est antérieur aux retraits du Burkina Faso, du Mali et du Niger de la CEDEAO (effectifs le 29 janvier 2025 ; la page CER de la plateforme compte 12 membres actuels).",
+          "members": ["BEN", "BFA", "CPV", "CIV", "GMB", "GHA", "GIN", "GNB", "LBR", "MLI", "NER", "NGA", "SEN", "SLE", "TGO"]
+        },
+        {
+          "id": "igad",
+          "name": "IGAD - Intergovernmental Authority on Development",
+          "name_fr": "IGAD - Autorité intergouvernementale pour le développement",
+          "count": 8,
+          "members": ["DJI", "ERI", "ETH", "KEN", "SOM", "SSD", "SDN", "UGA"]
+        },
+        {
+          "id": "sadc",
+          "name": "SADC - Southern African Development Community",
+          "name_fr": "SADC - Communauté de développement de l'Afrique australe",
+          "count": 16,
+          "members": ["AGO", "BWA", "COM", "COD", "SWZ", "LSO", "MDG", "MWI", "MUS", "MOZ", "NAM", "SYC", "ZAF", "TZA", "ZMB", "ZWE"]
+        }
+      ]
+    },
+    {
+      "id": "ecastats",
+      "name": "Other ECAStats groupings",
+      "name_fr": "Autres regroupements ECAStats",
+      "groups": [
+        {
+          "id": "africa",
+          "name": "Africa",
+          "name_fr": "Afrique",
+          "count": 54,
+          "note": "The 54-country universe displayed by ECAStats.",
+          "note_fr": "L'ensemble de 54 pays affiché par ECAStats.",
+          "members": ["DZA", "AGO", "BEN", "BWA", "BFA", "BDI", "CPV", "CMR", "CAF", "TCD", "COM", "COG", "CIV", "COD", "DJI", "EGY", "GNQ", "ERI", "SWZ", "ETH", "GAB", "GMB", "GHA", "GIN", "GNB", "KEN", "LSO", "LBR", "LBY", "MDG", "MWI", "MLI", "MRT", "MUS", "MAR", "MOZ", "NAM", "NER", "NGA", "RWA", "STP", "SEN", "SYC", "SLE", "SOM", "ZAF", "SSD", "SDN", "TGO", "TUN", "UGA", "TZA", "ZMB", "ZWE"]
+        },
+        {
+          "id": "b5",
+          "name": "B5 - Big Five economies",
+          "name_fr": "B5 - Cinq grandes économies",
+          "count": 5,
+          "members": ["DZA", "EGY", "ETH", "NGA", "ZAF"]
+        },
+        {
+          "id": "eca_focus",
+          "name": "ECA countries of focus",
+          "name_fr": "Pays prioritaires de la CEA",
+          "count": 22,
+          "members": ["BFA", "CMR", "TCD", "COG", "CIV", "COD", "EGY", "ERI", "ETH", "GHA", "GIN", "KEN", "LBR", "MWI", "MRT", "NAM", "RWA", "SYC", "ZAF", "SDN", "ZMB", "ZWE"]
+        },
+        {
+          "id": "island_economies",
+          "name": "Island economies",
+          "name_fr": "Économies insulaires",
+          "count": 6,
+          "note": "Not identical to SIDS: Madagascar is included here, while Guinea-Bissau appears in the African SIDS grouping.",
+          "note_fr": "Différent des PEID : Madagascar figure ici, tandis que la Guinée-Bissau figure dans le regroupement africain des PEID.",
+          "members": ["CPV", "COM", "MDG", "MUS", "STP", "SYC"]
+        },
+        {
+          "id": "landlocked",
+          "name": "Land-locked countries",
+          "name_fr": "Pays sans littoral",
+          "count": 16,
+          "members": ["BWA", "BFA", "BDI", "CAF", "TCD", "SWZ", "ETH", "LSO", "MWI", "MLI", "NER", "RWA", "SSD", "UGA", "ZMB", "ZWE"]
+        },
+        {
+          "id": "landlocked_ldc",
+          "name": "Land-locked LDCs",
+          "name_fr": "PMA sans littoral",
+          "count": 13,
+          "members": ["BFA", "BDI", "CAF", "TCD", "ETH", "LSO", "MWI", "MLI", "NER", "RWA", "SSD", "UGA", "ZMB"]
+        },
+        {
+          "id": "ldc",
+          "name": "Least Developed Countries",
+          "name_fr": "Pays les moins avancés (PMA)",
+          "count": 33,
+          "note": "ECAStats 33-country LDC classification snapshot, not today's post-graduation list.",
+          "note_fr": "Classification ECAStats des PMA (33 pays) à la date de l'instantané, et non la liste actuelle après les reclassements.",
+          "members": ["AGO", "BEN", "BFA", "BDI", "CAF", "TCD", "COM", "COD", "DJI", "ERI", "ETH", "GMB", "GIN", "GNB", "LSO", "LBR", "MDG", "MWI", "MLI", "MRT", "MOZ", "NER", "RWA", "STP", "SEN", "SLE", "SOM", "SSD", "SDN", "TZA", "TGO", "UGA", "ZMB"]
+        },
+        {
+          "id": "mineral_rich",
+          "name": "Mineral-rich countries",
+          "name_fr": "Pays riches en minerais",
+          "count": 26,
+          "members": ["DZA", "BEN", "BWA", "BFA", "CAF", "COD", "DJI", "GNQ", "ERI", "GIN", "LSO", "LBR", "MDG", "MLI", "MRT", "MOZ", "NAM", "NER", "RWA", "SLE", "ZAF", "SDN", "TZA", "TGO", "ZMB", "ZWE"]
+        },
+        {
+          "id": "oil_producing",
+          "name": "Oil producing economies",
+          "name_fr": "Économies productrices de pétrole",
+          "count": 17,
+          "note": "ECA's statistical oil/non-oil classification, not a simple any-petroleum definition. 54 = 17 oil-producing + 37 non-oil-producing.",
+          "note_fr": "Classification statistique pétrole / hors pétrole de la CEA, et non une simple définition « tout producteur de pétrole ». 54 = 17 producteurs + 37 non producteurs.",
+          "members": ["DZA", "AGO", "CMR", "TCD", "COG", "CIV", "COD", "EGY", "GNQ", "GAB", "GHA", "LBY", "NER", "NGA", "SSD", "SDN", "TUN"]
+        },
+        {
+          "id": "oil_ldc",
+          "name": "Oil LDCs",
+          "name_fr": "PMA pétroliers",
+          "count": 6,
+          "note": "33 LDCs = 6 Oil LDCs + 27 Non-Oil LDCs.",
+          "note_fr": "33 PMA = 6 PMA pétroliers + 27 PMA non pétroliers.",
+          "members": ["AGO", "TCD", "COD", "NER", "SSD", "SDN"]
+        },
+        {
+          "id": "non_oil_ldc",
+          "name": "Non-Oil LDCs",
+          "name_fr": "PMA non pétroliers",
+          "count": 27,
+          "members": ["BEN", "BFA", "BDI", "CAF", "COM", "DJI", "ERI", "ETH", "GMB", "GIN", "GNB", "LSO", "LBR", "MDG", "MWI", "MLI", "MRT", "MOZ", "RWA", "STP", "SEN", "SLE", "SOM", "TZA", "TGO", "UGA", "ZMB"]
+        },
+        {
+          "id": "non_oil_producing",
+          "name": "Non-Oil Producing",
+          "name_fr": "Économies non productrices de pétrole",
+          "count": 37,
+          "members": ["BEN", "BWA", "BFA", "BDI", "CPV", "CAF", "COM", "DJI", "ERI", "SWZ", "ETH", "GMB", "GIN", "GNB", "KEN", "LSO", "LBR", "MDG", "MWI", "MLI", "MRT", "MUS", "MAR", "MOZ", "NAM", "RWA", "STP", "SEN", "SYC", "SLE", "SOM", "ZAF", "TGO", "UGA", "TZA", "ZMB", "ZWE"]
+        },
+        {
+          "id": "sahel",
+          "name": "Sahel",
+          "name_fr": "Sahel",
+          "count": 10,
+          "note": "Whole countries as listed by ECAStats (the UN Integrated Strategy for the Sahel), not the Sahelian climate belt: southern Nigeria and Cameroon are included.",
+          "note_fr": "Pays entiers selon ECAStats (Stratégie intégrée des Nations Unies pour le Sahel), et non la bande climatique sahélienne : le sud du Nigéria et du Cameroun est inclus.",
+          "members": ["BFA", "CMR", "TCD", "GMB", "GIN", "MLI", "MRT", "NER", "NGA", "SEN"]
+        },
+        {
+          "id": "sids",
+          "name": "SIDS - Small Island Developing States",
+          "name_fr": "PEID - Petits États insulaires en développement",
+          "count": 6,
+          "members": ["CPV", "COM", "GNB", "MUS", "STP", "SYC"]
+        },
+        {
+          "id": "small_island",
+          "name": "Small Island states",
+          "name_fr": "Petits États insulaires",
+          "count": 5,
+          "note": "Differs from SIDS (6) by Guinea-Bissau: an African SIDS but not geographically an island state.",
+          "note_fr": "Diffère des PEID (6) par la Guinée-Bissau : PEID africain, mais pas un État insulaire au sens géographique.",
+          "members": ["CPV", "COM", "MUS", "STP", "SYC"]
+        },
+        {
+          "id": "sacu",
+          "name": "SACU - Southern African Customs Union",
+          "name_fr": "SACU - Union douanière d'Afrique australe",
+          "count": 5,
+          "members": ["BWA", "SWZ", "LSO", "NAM", "ZAF"]
+        },
+        {
+          "id": "ssa",
+          "name": "Sub-Saharan Africa",
+          "name_fr": "Afrique subsaharienne",
+          "count": 47,
+          "note": "The 54 African countries minus the seven North Africa SRO countries.",
+          "note_fr": "Les 54 pays africains moins les sept pays du BSR Afrique du Nord.",
+          "members": ["AGO", "BEN", "BWA", "BFA", "BDI", "CPV", "CMR", "CAF", "TCD", "COM", "COG", "CIV", "COD", "DJI", "GNQ", "ERI", "SWZ", "ETH", "GAB", "GMB", "GHA", "GIN", "GNB", "KEN", "LSO", "LBR", "MDG", "MWI", "MLI", "MUS", "MOZ", "NAM", "NER", "NGA", "RWA", "STP", "SEN", "SYC", "SLE", "SOM", "ZAF", "SSD", "TGO", "UGA", "TZA", "ZMB", "ZWE"]
+        }
+      ]
+    }
+  ]
+}

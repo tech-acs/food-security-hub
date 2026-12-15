@@ -63,6 +63,25 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
           ))}
           {country.is_island ? (locale === "fr" ? " · État insulaire" : " · Island State") : ""}
         </p>
+        {country.groups?.length ? (
+          <details className="grp-list">
+            <summary>
+              {t("grp.title")} ({country.groups.length})
+            </summary>
+            <p className="small muted">{t("grp.intro")}</p>
+            <ul>
+              {country.groups.map((g) => {
+                const note = locale === "fr" ? g.note_fr : g.note;
+                return (
+                  <li key={g.id}>
+                    {locale === "fr" ? g.name_fr : g.name} <span className="muted small">({g.count})</span>
+                    {note && g.id !== "africa" ? <span className="grp-note">{note}</span> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        ) : null}
       </div>
 
       {list.ok ? (

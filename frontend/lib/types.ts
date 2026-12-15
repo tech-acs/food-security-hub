@@ -176,9 +176,35 @@ export interface CountryProfile {
     eca_subregion: string;
     is_island: boolean;
     recs: string[];
+    /** ECA groupings (ECAStats snapshot) the country belongs to; absent from an older API. */
+    groups?: CountryGroupRef[];
   };
   indicators: ProfileIndicator[];
 }
+
+/** ECA country groupings (ECAStats snapshot classifications), from /api/v1/country-groups. */
+export interface CountryGroup {
+  id: string;
+  name: string;
+  name_fr: string;
+  count: number;
+  note: string | null;
+  note_fr: string | null;
+  members: { iso3: string; name_en: string; name_fr: string }[];
+}
+export interface CountryGroupCategory {
+  id: string;
+  name: string;
+  name_fr: string;
+  groups: CountryGroup[];
+}
+export interface CountryGroups {
+  source: string;
+  note: string;
+  note_fr: string;
+  categories: CountryGroupCategory[];
+}
+export type CountryGroupRef = Omit<CountryGroup, "members"> & { category: string };
 
 export interface RecSummary {
   code: string;

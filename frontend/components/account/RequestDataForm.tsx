@@ -6,6 +6,8 @@ import { apiRequest } from "@/lib/api";
 import { fmtDate, fmtInt } from "@/lib/format";
 import { indicatorName } from "@/lib/indicators-fr";
 import { MODULES_FR } from "@/lib/modules-fr";
+import { findGroup, type GroupCategoryOption, type GroupOption } from "@/lib/country-groups";
+import { CountryGroupOptions } from "../CountryGroupOptions";
 import { useI18n } from "../Providers";
 import { countryName, countryOptions } from "./countries";
 import { FormStatus, useFailText } from "./FormStatus";
@@ -38,7 +40,16 @@ const SEEN = [
 ] as const;
 
 /** The public data-request form. Requests are read only by ECA administrators and never published. */
-export function RequestDataForm({ modules, indicators }: { modules: PickerModule[]; indicators: PickerIndicator[] }) {
+export function RequestDataForm({
+  modules,
+  indicators,
+  groups = null,
+}: {
+  modules: PickerModule[];
+  indicators: PickerIndicator[];
+  /** ECA groupings: adding one ticks its member States. */
+  groups?: GroupCategoryOption[] | null;
+}) {
   const { locale, t } = useI18n();
   const fail = useFailText();
   const [f, setF] = useState({
@@ -63,6 +74,7 @@ export function RequestDataForm({ modules, indicators }: { modules: PickerModule
   const [contactOk, setContactOk] = useState(true);
   const [inds, setInds] = useState<string[]>([]);
   const [countries, setCountries] = useState<string[]>([]);
+  const [added, setAdded] = useState<GroupOption | null>(null);
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -274,9 +286,24 @@ export function RequestDataForm({ modules, indicators }: { modules: PickerModule
             <button type="button" onClick={() => setCountries(options.map((c) => c.iso3))}>
               {t("acct.dr.allCountries")}
             </button>
-            <button type="button" onClick={() => setCountries([])}>
+            <button type="button" onClick={() => { setCountries([]); setAdded(null); }}>
               {t("acct.dr.clear")}
             </button>
+            {groups ? (
+              <select
+                aria-label={t("grp.add")}
+                value=""
+                onChange={(e) => {
+                  const g = findGroup(groups, e.target.value);
+                  if (!g) return;
+                  setCountries((cur) => [...cur, ...g.members.filter((m) => !cur.includes(m))]);
+                  setAdded(g);
+                }}
+              >
+                <option value="">{t("grp.add")}</option>
+                <CountryGroupOptions cats={groups} />
+              </select>
+            ) : null}
             {countries.length ? (
               <span className="acct-hint">{countries.map((c) => countryName(c, locale)).slice(0, 6).join(", ")}{countries.length > 6 ? "…" : ""}</span>
             ) : null}
@@ -289,6 +316,12 @@ export function RequestDataForm({ modules, indicators }: { modules: PickerModule
               </label>
             ))}
           </div>
+          {added ? (
+            <p className="acct-hint" role="status">
+              {t("grp.added")}: <strong>{added.name}</strong> ({fmtInt(added.count, locale)} {t("grp.countries")}). {t("grp.source")}
+              {added.note ? <span className="grp-note">{added.note}</span> : null}
+            </p>
+          ) : null}
           <p className="acct-hint">{t("acct.dr.countriesHint")}</p>
         </div>
         <div className="acct-row">

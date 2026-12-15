@@ -3879,3 +3879,44 @@ section[tabindex="-1"]:focus {
     outline-color: Highlight;
   }
 }
+
+/* ECA groupings (ECAStats snapshot): the selected group's size and source, and its caveat in the warning style
+   wherever the group is shown (landing filter, data-request form, country profile). */
+.cx__group {
+  margin: -0.25rem 0 0;
+  color: #d6dfec;
+}
+.cx__group-note,
+.grp-note {
+  display: block;
+  margin-top: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  border-left: 3px solid var(--status-warning);
+  background: color-mix(in srgb, var(--status-warning) 9%, transparent);
+  border-radius: 0 4px 4px 0;
+}
+.cx__group-note {
+  color: #fde3a7;
+}
+.grp-list {
+  margin-top: 0.6rem;
+}
+.grp-list summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.grp-list ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  columns: 2 18rem;
+  column-gap: 2rem;
+}
+.grp-list li {
+  break-inside: avoid;
+  margin-bottom: 0.3rem;
+}
+.acct-tools select {
+  font: inherit;
+  padding: 0.2rem 0.4rem;
+  max-width: 100%;
+}

@@ -4,7 +4,8 @@ import { apiGet, type ApiResult } from "@/lib/api";
 import { fmtDate, fmtInt } from "@/lib/format";
 import type { Locale, MessageKey, Translator } from "@/lib/i18n";
 import { getI18n } from "@/lib/locale-server";
-import type { CountrySummary, MapLayers, ModuleSummary, PriceStrip as PriceStripData, ProductStage, Publication, RecSummary, SourceFamily, WatchRule } from "@/lib/types";
+import { groupOptions } from "@/lib/country-groups";
+import type { CountryGroups, CountrySummary, MapLayers, ModuleSummary, PriceStrip as PriceStripData, ProductStage, Publication, RecSummary, SourceFamily, WatchRule } from "@/lib/types";
 import { CountryExplorer, type ExplorerCountry } from "@/components/site/CountryExplorer";
 import { PriceStrip } from "@/components/site/PriceStrip";
 import { CountUp, RevealOnScroll } from "@/components/site/Motion";
@@ -37,7 +38,7 @@ const WORKSPACE_LEAD: Record<string, { href: string; key: string }> = {
 export default async function LandingPage() {
   const { locale, t } = await getI18n();
   const k = (key: string) => t(key as MessageKey);
-  const [countries, sources, modules, pubs, recs, rules, mapLayers, priceStrip] = await Promise.all([
+  const [countries, sources, modules, pubs, recs, rules, mapLayers, priceStrip, groupData] = await Promise.all([
     apiGet<CountrySummary[]>("/api/v1/countries"),
     apiGet<SourceFamily[]>("/api/v1/sources"),
     apiGet<ModuleSummary[]>("/api/v1/modules"),
@@ -46,6 +47,7 @@ export default async function LandingPage() {
     apiGet<WatchRule[]>("/api/v1/watch/rules"),
     apiGet<MapLayers>("/api/v1/landing/map"),
     apiGet<PriceStripData>("/api/v1/landing/prices"),
+    apiGet<CountryGroups>("/api/v1/country-groups"),
   ]);
   const name = (c: { name_en: string; name_fr: string }) => (locale === "fr" ? c.name_fr : c.name_en);
   const countryList = countries.ok ? [...countries.data].sort((a, b) => name(a).localeCompare(name(b), locale)) : [];
@@ -69,9 +71,8 @@ export default async function LandingPage() {
   const prices = ds("wfp-hdx-food-prices");
   const trade = ds("comtrade-annual-bilateral");
   const recList = recs.ok ? recs.data : [];
-  const regions = recList
-    .map((r) => ({ code: r.code, name: locale === "fr" ? r.name_fr : r.name_en, members: r.members }))
-    .sort((a, b) => a.code.localeCompare(b.code));
+  // Region filter: the ECA groupings (SROs, RECs, other ECAStats classifications), not the REC pages' dated lists.
+  const groups = groupData.ok ? groupOptions(groupData.data, locale) : null;
   const explorerCountries: ExplorerCountry[] = countryList.map((c) => ({
     iso3: c.iso3,
     name: name(c),
@@ -192,7 +193,7 @@ export default async function LandingPage() {
               <CountryExplorer
                 countries={explorerCountries}
                 layers={layers}
-                regions={regions}
+                groups={groups}
                 title={t("land.mapTitle")}
                 description={t("land.mapDesc")}
                 disclaimer={t("map.disclaimer")}
