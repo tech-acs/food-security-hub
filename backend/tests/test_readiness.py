@@ -20,7 +20,9 @@ def _ds(ds_id, status, run=None, success=None):
 # ------------------------------------------------------------------ acquisition
 def test_family_status_comes_from_named_components():
     both = [_ds("faostat-bulk-qcl", "operational"), _ds("faostat-api", "operational")]
-    assert R.family_connection("P07", "FAOSTAT", both, NOW)["status"] == "connected"
+    assert R.family_connection("P07", "FAOSTAT", both, NOW)["status"] == "partial"  # FS and CAHD files not yet
+    every = both + [_ds("faostat-bulk-fs", "operational"), _ds("faostat-bulk-cahd", "operational")]
+    assert R.family_connection("P07", "FAOSTAT", every, NOW)["status"] == "connected"
     part = R.family_connection("P01", "WFP", [_ds("wfp-hdx-food-prices", "operational")], NOW)
     assert part["status"] == "partial"  # market prices connected, HungerMap outcome feed not
     assert [(c["key"], c["status"]) for c in part["components"]] == [("market_prices", "operational"),

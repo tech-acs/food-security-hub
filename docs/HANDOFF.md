@@ -59,7 +59,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | IPC (outside CH countries), JRC ASAP, VHI and WorldPop rasters, UCDP conflict | **blocked** | key, access or raster store needed (BACKLOG B1, B2, P2-11); UCDP token requested by email |
 
 ## Test and benchmark results
-- Backend: **182 passed, 1 skipped** on 2026-12-15 (the skip is the local backup round trip, which needs
+- Backend: **194 passed, 1 skipped** on 2026-12-15 (after CHIRPS v3 and Module 1 phase A) (the skip is the local backup round trip, which needs
   PostgreSQL client tools on the host; the same path runs as the production restore test). The full run takes
   5 to 12 minutes on the workstation; allow for that in any time limit.
 - Frontend: TypeScript and ESLint clean; 7 of 7 unit tests pass; production build passes.
