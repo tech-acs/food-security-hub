@@ -178,6 +178,11 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   `geo=rec:<CODE>` links resolve to the same grouping). Country tables, country profiles, the briefs feed and the
   regional supply briefing read the same lists (the briefing output names its membership source). The dated REC
   list in `backend/app/registry/countries.py` stays as history only. Sidebar entry: *RECs and groupings*.
+- **Maps and landing layout**: in-app maps (`AfricaMap`) draw each UN border as one white line (grey lines
+  vanished on the darkest blue); the landing hero keeps its navy line. The landing page's four headline figures
+  moved into the hero's left column (2 x 2, under *Open the platform*; on phones they still follow the map), and
+  the FAQ is one closed block, *Frequently asked questions (8)*, opened by the *FAQ* link, `#faq-ai` and
+  `#accessibility` (`OpenOnHash` opens the enclosing block).
 - **Screenshots** `00`–`00f`, `m0`, `01d`, `02`, `03`, `06` and `m2` retaken from production (`e32c6f4`); the
   landing shots `00`–`00f` and `m0` were retaken again after the groupings went live, with `00g` showing a
   grouping selected (ECOWAS, with its snapshot note).

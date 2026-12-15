@@ -187,6 +187,22 @@ export default async function LandingPage() {
                 {t("land.open")} <Icon name="arrowRight" size={18} />
               </Link>
             </p>
+            <ul className="hero-stats hero-stats--side" aria-label={t("land.stats.label")}>
+              {kpis.map((s) => (
+                <li key={s.key} className="hero-stats__item">
+                  <Link href={s.href} className="hero-stats__link">
+                    <span className="hero-stats__value">
+                      {s.value === null ? t("kpi.unavailable") : <CountUp value={s.value}>{fmtInt(s.value, locale)}</CountUp>}
+                    </span>
+                    <span className="hero-stats__label">{s.label}</span>
+                  </Link>
+                  <span className="hero-stats__def">
+                    {s.value === null && !s.result.ok ? `${t("kpi.unavailableDef")} (${s.result.status ?? t("kpi.noResponse")})` : s.def}
+                    {s.asOf ? ` ${t("kpi.asOfStart")} ${fmtDate(s.asOf, locale)}.` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="hero__map" id="explore">
             {countries.ok ? (
@@ -205,22 +221,6 @@ export default async function LandingPage() {
             )}
           </div>
         </div>
-        <ul className="hero-stats" aria-label={t("land.stats.label")}>
-          {kpis.map((s) => (
-            <li key={s.key} className="hero-stats__item">
-              <Link href={s.href} className="hero-stats__link">
-                <span className="hero-stats__value">
-                  {s.value === null ? t("kpi.unavailable") : <CountUp value={s.value}>{fmtInt(s.value, locale)}</CountUp>}
-                </span>
-                <span className="hero-stats__label">{s.label}</span>
-              </Link>
-              <span className="hero-stats__def">
-                {s.value === null && !s.result.ok ? `${t("kpi.unavailableDef")} (${s.result.status ?? t("kpi.noResponse")})` : s.def}
-                {s.asOf ? ` ${t("kpi.asOfStart")} ${fmtDate(s.asOf, locale)}.` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
         {priceStrip.ok ? (
           <div className="hero__strip">
             <PriceStrip data={priceStrip.data} />
@@ -441,17 +441,22 @@ export default async function LandingPage() {
       </section>
 
       <section id="faq" className="land-section land-section--alt" aria-labelledby="faq-h">
-        <div className="land-section__head">
-          <h2 id="faq-h">{t("land.faq.title")}</h2>
-        </div>
-        <div className="faq">
-          {FAQ.map((n) => (
-            <details key={n} className="faq__item" id={n === 8 ? "accessibility" : n === 4 ? "faq-ai" : undefined}>
-              <summary>{k(`land.q${n}`)}</summary>
-              <p>{k(`land.a${n}`)}</p>
-            </details>
-          ))}
-        </div>
+        {/* One closed block keeps the page short; OpenOnHash opens it for #faq, #faq-ai and #accessibility. */}
+        <details className="faq-block">
+          <summary>
+            <h2 id="faq-h">
+              {t("land.faq.title")} <span className="faq-block__count">({FAQ.length})</span>
+            </h2>
+          </summary>
+          <div className="faq">
+            {FAQ.map((n) => (
+              <details key={n} className="faq__item" id={n === 8 ? "accessibility" : n === 4 ? "faq-ai" : undefined}>
+                <summary>{k(`land.q${n}`)}</summary>
+                <p>{k(`land.a${n}`)}</p>
+              </details>
+            ))}
+          </div>
+        </details>
         <OpenOnHash />
       </section>
 
