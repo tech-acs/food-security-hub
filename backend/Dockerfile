@@ -5,13 +5,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 FSH_PDF_FONT_PATH=/usr/share/fo
 # pg_dump/pg_restore for the backup and restore-test jobs must match the server's major version (16): Debian
 # trixie ships only v17, whose pg_restore sends settings a v16 server rejects, so add the PGDG repository.
 # Change PG_CLIENT_MAJOR together with the Render database version.
+# libexpat1: rasterio's bundled GDAL links the system expat, which the slim image leaves out (CHIRPS v3).
 ARG PG_CLIENT_MAJOR=16
-RUN export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core postgresql-common \
+RUN export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core libexpat1 postgresql-common \
     && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
     && apt-get install -y --no-install-recommends postgresql-client-${PG_CLIENT_MAJOR} \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.lock .
-RUN pip install --no-cache-dir -r requirements.lock
+RUN pip install --no-cache-dir -r requirements.lock \
+    && python -c "import numpy, rasterio; print('rasterio', rasterio.__version__, 'GDAL', rasterio.__gdal_version__)"
 COPY . .
 # The entrypoint starts as root only to make a mounted disk writable, then drops to `fsh` (see the script).
 RUN useradd -m fsh && mkdir -p /data && chown fsh /data \
