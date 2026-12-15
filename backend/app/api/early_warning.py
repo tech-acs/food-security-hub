@@ -17,7 +17,8 @@ from app.models.common import Role
 from app.registry.countries import ISO3
 from app.security import Principal, require_role
 from app.services import watch
-from app.services.climate import RAIN_INDICATORS, latest_period, rainfall_summary_inputs, run_rainfall_summary
+from app.services.climate import (RAIN_INDICATORS, RAIN_SERIES, latest_period, rain_series, rainfall_summary_inputs,
+                                  run_rainfall_summary)
 from app.services.review import WorkflowError
 
 router = APIRouter(prefix="/api/v1", tags=["early-warning"])
@@ -119,17 +120,20 @@ def climate_summary(iso3: str, db: Session = Depends(get_db)):
     iso3 = _iso3(iso3)
     out = {"iso3": iso3, "rainfall": {}, "agricultural_stress": None}
     for ind in RAIN_INDICATORS:
-        dekad = latest_period(db, iso3, ind)
+        series = rain_series(db, iso3, ind)
+        dekad = latest_period(db, iso3, ind, dataset=series) if series else None
         if dekad is None:
             out["rainfall"][ind] = {"available": False, "reason": "No rainfall observations acquired for this country"}
             continue
-        obs, units, expected = rainfall_summary_inputs(db, iso3, dekad, ind)
-        res = rainfall_anomaly_summary(units, expected)
+        obs, units, expected = rainfall_summary_inputs(db, iso3, dekad, ind, series)
+        res = rainfall_anomaly_summary(units, expected, baseline=RAIN_SERIES[series]["baseline"])
         out["rainfall"][ind] = {"available": res["eligible"], "dekad": dekad, "checks": res["checks"],
                                 "gaps": res["gaps"], "outputs": res["outputs"],
                                 "units": sorted([{"unit": u.unit_id, "value": u.value, "prelim": u.prelim}
                                                  for u in units], key=lambda x: x["unit"]),
-                                "source": "CHIRPS v2 via WFP (HDX)", "method": "pixel-weighted mean over admin 1"}
+                                "source": RAIN_SERIES[series]["label"], "series": series,
+                                "baseline": RAIN_SERIES[series]["baseline"],
+                                "method": "pixel-weighted mean over admin 1"}
     latest = db.scalar(select(func.max(Observation.period_start)).where(
         Observation.iso3 == iso3, Observation.indicator_id == "agricultural_stress_index"))
     if latest:

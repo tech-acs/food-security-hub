@@ -16,7 +16,8 @@ class UnitValue:
 
 
 def rainfall_anomaly_summary(units: list[UnitValue], expected: dict[str, float], *, min_coverage: float = 0.9,
-                             deficit_below: float = 75.0, surplus_above: float = 125.0) -> dict:
+                             deficit_below: float = 75.0, surplus_above: float = 125.0,
+                             baseline: str = "1989-2018") -> dict:
     """Pixel-weighted national rainfall anomaly and the area share in deficit/surplus.
 
     `expected` maps every admin unit of the country (as published by the provider) to its pixel count; coverage
@@ -46,6 +47,7 @@ def rainfall_anomaly_summary(units: list[UnitValue], expected: dict[str, float],
         "units_in_deficit": sorted(u.unit_id for u in have if u.value < deficit_below),
         "formula": "sum(anomaly x n_pixels) / sum(n_pixels) over admin units with values; deficit share = "
                    "pixel share of units below the deficit threshold",
-        "interpretation": "Rainfall anomaly relative to 1989-2018 (100 = normal). A deficit does not by itself "
-                          "establish crop loss or food insecurity.",
+        "baseline": baseline,
+        "interpretation": f"Rainfall anomaly relative to the {baseline} average (100 = normal). A deficit does not "
+                          "by itself establish crop loss or food insecurity.",
     }}

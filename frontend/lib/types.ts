@@ -1118,6 +1118,9 @@ export interface RainfallSummary {
   outputs?: RainfallOutputs;
   units?: { unit: string; value: number | null; prelim: boolean }[];
   source?: string;
+  /** Dataset id of the one rainfall series used (CHIRPS v3 Hub-processed, or the v2 history). */
+  series?: string;
+  baseline?: string;
   method?: string;
 }
 
@@ -1375,4 +1378,71 @@ export interface LandingBrief {
   rec: string | null;
   period: Record<string, unknown>;
   summary: string;
+}
+
+// ------------------------------------------------------------------ M1 food security and nutrition
+export interface FsCheck {
+  check: string;
+  passed: boolean;
+  detail: string;
+}
+export interface FsAnalysis {
+  situation: "current" | "projected";
+  period_start: string;
+  period_end: string;
+  phase3plus: number | null;
+  population_analysed: number | null;
+  share_phase3plus_pct: number | null;
+  classification_system: string;
+  analysis_cycle: string;
+  flags: string[];
+  analysed_share_of_national_pct?: number;
+}
+export interface FsPoint {
+  indicator: string;
+  value: number | null;
+  period: string;
+  period_start: string;
+  period_end: string;
+  dataset: string;
+  evidence_type: string;
+  unit: string | null;
+  uncertainty: { lower_bound?: number | null; upper_bound?: number | null; type?: string } | null;
+  flags: string[];
+  observation_id: string;
+}
+interface FsProduct<O> {
+  eligible: boolean;
+  checks: FsCheck[];
+  gaps: { requirement: string; status: string }[];
+  outputs: O | null;
+  inputs: number;
+}
+export interface FoodSecuritySummary {
+  iso3: string;
+  acute_fi_situation: FsProduct<{
+    current: FsAnalysis;
+    projected: FsAnalysis | null;
+    change_phase3plus: number | null;
+    same_cycle: boolean;
+    later_partial_analyses: FsAnalysis[];
+    stale: boolean;
+    national_population: number | null;
+    national_population_year: number | null;
+  }>;
+  assessment_timeline: FsProduct<{
+    periods: FsAnalysis[];
+    first: string;
+    last: string;
+    systems: string[];
+    years_with_current_analysis: number[];
+    years_without_current_analysis: number[];
+  }>;
+  nutrition_diet_profile: FsProduct<{
+    rows: { domain: string; indicator: string; label: string; latest: FsPoint | null; earlier: FsPoint | null; change?: number }[];
+  }>;
+  source_comparison: FsProduct<{
+    years: number[];
+    table: { measure: string; label: string; construct: string; cells: Record<string, FsPoint> }[];
+  }>;
 }

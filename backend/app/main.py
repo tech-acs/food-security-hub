@@ -10,8 +10,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from sqlalchemy import func, select, text
 
 from app import __version__
-from app.api import (accounts, admin, ai, commodities, data_requests, early_warning, evidence, landing, operations,
-                     ops, overview, publishing, reference, system, users, workflows)
+from app.api import (accounts, admin, ai, commodities, data_requests, early_warning, evidence, food_security,
+                     landing, operations, ops, overview, publishing, reference, system, users, workflows)
 from app.config import get_settings
 from app.db import session_scope
 from app.models import Dataset, IngestionRun
@@ -44,6 +44,7 @@ app.include_router(operations.router)
 app.include_router(workflows.router)
 app.include_router(publishing.router)
 app.include_router(early_warning.router)
+app.include_router(food_security.router)
 app.include_router(ops.router)
 app.include_router(overview.router)
 app.include_router(ai.router)

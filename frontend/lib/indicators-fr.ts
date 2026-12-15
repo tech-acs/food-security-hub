@@ -36,6 +36,13 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   social_assistance_coverage_q1: "Couverture de l'assistance sociale, quintile le plus pauvre",
   social_protection_adequacy: "Adéquation de la protection sociale",
   social_assistance_adequacy: "Adéquation de l'assistance sociale",
+  undernourishment_prevalence: "Prévalence de la sous-alimentation (ODD 2.1.1)",
+  undernourished_people: "Nombre de personnes sous-alimentées",
+  fies_moderate_severe_prevalence: "Insécurité alimentaire modérée ou grave (FIES, ODD 2.1.2)",
+  fies_severe_prevalence: "Insécurité alimentaire grave (FIES, ODD 2.1.2)",
+  healthy_diet_cost_ppp: "Coût d'une alimentation saine",
+  healthy_diet_unaffordable_pct: "Population n'ayant pas les moyens d'une alimentation saine",
+  healthy_diet_unaffordable_people: "Personnes n'ayant pas les moyens d'une alimentation saine",
 };
 
 export function indicatorName(locale: "en" | "fr", id: string, english: string): string {
@@ -79,11 +86,11 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
     "Personnes déplacées internes du fait d'un conflit, protégées ou assistées par le HCR ; ce n'est pas un décompte complet des déplacés internes (voir la DTM de l'OIM).",
   stateless_persons: "Personnes apatrides déclarées au HCR (effectif en fin d'année).",
   rainfall_dekad_mm:
-    "Cumul des pluies sur la décade (8 à 11 jours), moyenné sur l'unité administrative ; CHIRPS v2 via le PAM.",
+    "Cumul des pluies sur la décade (8 à 11 jours), moyenné sur l'unité administrative : CHIRPS v3 traité par le Hub (série actuelle) ou CHIRPS v2 via le PAM (historique jusqu'à 2026). Les deux séries sont distinctes.",
   rainfall_1m_anomaly_pct:
-    "Pluies du mois se terminant à la décade, en % de la moyenne 1989–2018 (100 = normale).",
+    "Pluies du mois se terminant à la décade, en % de la moyenne de long terme de la série (100 = normale) : 1991–2020 pour CHIRPS v3, 1989–2018 pour l'historique v2. Ne jamais comparer d'une série à l'autre.",
   rainfall_3m_anomaly_pct:
-    "Pluies des 3 mois se terminant à la décade, en % de la moyenne 1989–2018 (100 = normale).",
+    "Pluies des 3 mois se terminant à la décade, en % de la moyenne de long terme de la série (100 = normale) : 1991–2020 pour CHIRPS v3, 1989–2018 pour l'historique v2. Ne jamais comparer d'une série à l'autre.",
   agricultural_stress_index:
     "Part (%) des terres cultivées de l'unité administrative dont l'indice de santé de la végétation (VHI) moyen est inférieur à 35 sur la saison en cours (FAO ASIS). Stress environnemental uniquement : ni perte de récolte, ni rendement, ni phase d'insécurité alimentaire.",
   acute_fi_population_analysed:
@@ -104,6 +111,18 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
     "Prestations de protection sociale et du marché du travail en part du bien-être total des ménages bénéficiaires, l'année de l'enquête (ASPIRE).",
   social_assistance_adequacy:
     "Prestations d'assistance sociale en part du bien-être total des ménages bénéficiaires, l'année de l'enquête (ASPIRE).",
+  undernourishment_prevalence:
+    "Part de la population dont la consommation alimentaire habituelle ne fournit pas l'énergie nécessaire à une vie normale, active et saine. Estimation modélisée de la FAO, moyenne sur 3 ans ; les petites valeurs publiées « <2,5 » sont enregistrées à 2,5 avec le signal below_threshold.",
+  undernourished_people: "Personnes sous-alimentées (numérateur de l'ODD 2.1.1), estimation modélisée de la FAO, moyenne sur 3 ans.",
+  fies_moderate_severe_prevalence:
+    "Part de la population vivant dans un ménage en insécurité alimentaire modérée ou grave, mesurée par l'échelle FIES ; FAO, moyenne sur 3 ans avec son intervalle de confiance. Mesure annuelle fondée sur l'expérience vécue, pas une phase d'insécurité alimentaire aiguë.",
+  fies_severe_prevalence:
+    "Part de la population vivant dans un ménage en insécurité alimentaire grave (FIES) ; FAO, moyenne sur 3 ans avec son intervalle de confiance.",
+  healthy_diet_cost_ppp:
+    "Coût des aliments disponibles localement les moins chers couvrant le panier d'alimentation saine, en dollars en parité de pouvoir d'achat par personne et par jour (FAO/Banque mondiale, SOFI).",
+  healthy_diet_unaffordable_pct:
+    "Part de la population dont le revenu (52 % de celui-ci, méthode SOFI) est inférieur au coût d'une alimentation saine (FAO/Banque mondiale).",
+  healthy_diet_unaffordable_people: "Nombre de personnes n'ayant pas les moyens d'une alimentation saine (FAO/Banque mondiale, SOFI).",
 };
 
 export function indicatorDefinition(locale: "en" | "fr", id: string, english: string): string {

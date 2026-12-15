@@ -46,11 +46,13 @@ RULES: dict[str, dict] = {
         evaluation=None, limitations="Annual flows; does not establish current stocks, corridor delays or a supply "
                                      "shortfall."),
     "W-RAIN-01": dict(
-        version="1.0.0", module_id="M5", status="experimental", title="Widespread 3-month rainfall deficit",
+        version="1.1.0", module_id="M5", status="experimental", title="Widespread 3-month rainfall deficit",
         question="Is a large part of the country well below average rainfall over the last three months?",
-        inputs=["rainfall_3m_anomaly_pct per admin 1 (CHIRPS v2 via WFP)", "admin pixel counts for coverage"],
-        logic="national summary eligible (>= 90% pixel coverage) and >= 30% of the area below 75% of the 1989-2018 "
-              "average in the latest dekad within 45 days; warning when >= 50% of the area.",
+        inputs=["rainfall_3m_anomaly_pct per admin 1, one series at a time: CHIRPS v3 processed by the Hub "
+                "(1991-2020 baseline) where the country has it, else CHIRPS v2 via WFP (1989-2018)",
+                "admin pixel counts for coverage"],
+        logic="national summary eligible (>= 90% pixel coverage) and >= 30% of the area below 75% of the series' "
+              "long-term average in the latest dekad within 45 days; warning when >= 50% of the area.",
         thresholds={"area_share_watch_pct": 30.0, "area_share_warning_pct": 50.0, "deficit_below_pct": 75.0,
                     "max_age_days": 45},
         evaluation=None, limitations="Ignores whether the window is inside the cropping season; dry-season "
@@ -211,14 +213,16 @@ def eval_forecast(s: Session, iso3: str, today: date) -> list[Candidate]:
 
 def eval_rain(s: Session, iso3: str, today: date) -> list[Candidate]:
     from app.analytics.climate import rainfall_anomaly_summary
-    from app.services.climate import latest_period, rainfall_summary_inputs
+    from app.services.climate import RAIN_SERIES, latest_period, rain_series, rainfall_summary_inputs
     th = RULES["W-RAIN-01"]["thresholds"]
     ind = "rainfall_3m_anomaly_pct"
-    dekad = latest_period(s, iso3, ind)
+    series = rain_series(s, iso3, ind)
+    dekad = latest_period(s, iso3, ind, dataset=series) if series else None
     if dekad is None or dekad < today - timedelta(days=th["max_age_days"]):
         return []
-    obs, units, expected = rainfall_summary_inputs(s, iso3, dekad, ind)
-    res = rainfall_anomaly_summary(units, expected, deficit_below=th["deficit_below_pct"])
+    obs, units, expected = rainfall_summary_inputs(s, iso3, dekad, ind, series)
+    baseline = RAIN_SERIES[series]["baseline"]
+    res = rainfall_anomaly_summary(units, expected, deficit_below=th["deficit_below_pct"], baseline=baseline)
     if not res["eligible"]:
         return []
     o = res["outputs"]
@@ -228,7 +232,8 @@ def eval_rain(s: Session, iso3: str, today: date) -> list[Candidate]:
         iso3=iso3, period_start=dekad, period_end=max(x.period_end for x in obs),
         severity="warning" if o["area_share_deficit_pct"] >= th["area_share_warning_pct"] else "watch",
         summary=f"{o['area_share_deficit_pct']}% of the country's area had 3-month rainfall below "
-                f"{th['deficit_below_pct']:.0f}% of the 1989-2018 average (dekad starting {dekad}); "
+                f"{th['deficit_below_pct']:.0f}% of the {baseline} average (dekad starting {dekad}, "
+                f"{RAIN_SERIES[series]['label']}); "
                 f"pixel-weighted anomaly {o['weighted_anomaly_pct']}%." + (" Includes preliminary data." if o["contains_prelim"] else ""),
         values=o, evidence={"observation_ids": [x.id for x in obs]})]
 

@@ -128,8 +128,19 @@ def _refresh(job: JobDef, record: dict) -> str:
         return "skipped"
     counts: dict[str, int] = {}
     problems = []
+    from app.adapters.base import get_adapter
+    adapter = get_adapter(job.dataset_id)
     for i, scope in enumerate(scopes):
         res = run_ingestion(job.dataset_id, scope, trigger="schedule", refresh_coverage=False)
+        # Sources that load a long history in bounded chunks (memory) say whether another chunk is due.
+        catch_up = 0
+        while res["status"] == "succeeded" and catch_up < getattr(adapter, "max_catch_up_runs", 0) \
+                and adapter.more_to_load():
+            counts[res["status"]] = counts.get(res["status"], 0) + 1
+            res = run_ingestion(job.dataset_id, scope, trigger="schedule", refresh_coverage=False)
+            catch_up += 1
+        if catch_up:
+            record["catch_up_runs"] = record.get("catch_up_runs", 0) + catch_up
         counts[res["status"]] = counts.get(res["status"], 0) + 1
         if res["status"] in ("failed", "quarantined"):
             problems.append({"scope": scope, "status": res["status"], "error": (res.get("error") or "")[:300],

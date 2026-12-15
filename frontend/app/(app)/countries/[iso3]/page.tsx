@@ -12,6 +12,7 @@ import { StatusChip } from "@/components/StatusChip";
 import { MarketPricePanel } from "@/components/MarketPricePanel";
 import { ClimatePanel } from "@/components/climate/ClimatePanel";
 import { BaselineIndicators } from "@/components/baseline/BaselineIndicators";
+import { FoodSecurityPanel } from "@/components/foodsec/FoodSecurityPanel";
 import { Suspense } from "react";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -182,6 +183,9 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
 
       <Suspense fallback={<LoadingState label={t("state.loading")} />}>
         <BaselineIndicators iso3={iso3} module="M1" profile={indicators} locale={locale} t={t} />
+      </Suspense>
+      <Suspense fallback={<LoadingState label={t("state.loading")} />}>
+        <FoodSecurityPanel iso3={iso3} countryName={name} locale={locale} t={t} />
       </Suspense>
       <Suspense fallback={<LoadingState label={t("state.loading")} />}>
         <BaselineIndicators iso3={iso3} module="M6" profile={indicators} locale={locale} t={t} />

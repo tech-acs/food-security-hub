@@ -10,6 +10,8 @@ pyjwt
 pandas
 openpyxl>=3.1.5  # reads XLSX releases (FSNWG Cadre Harmonisé)
 pyarrow
+numpy
+rasterio>=1.4  # CHIRPS v3 rasters: windowed COG reads for admin-1 rainfall (bundles GDAL)
 python-docx
 fpdf2
 pytest

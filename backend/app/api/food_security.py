@@ -1,0 +1,44 @@
+"""M1 food security and nutrition: country summary (public) and persisted product runs (analysts)."""
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.db import get_db, session_scope
+from app.models.common import Role
+from app.registry.countries import ISO3
+from app.security import Principal, require_role
+from app.services import food_security as fs
+
+router = APIRouter(prefix="/api/v1", tags=["food-security"])
+
+
+def _iso3(c: str) -> str:
+    c = c.upper()
+    if c not in ISO3:
+        raise HTTPException(404, f"{c} is not an ECA member State")
+    return c
+
+
+@router.get("/food-security/{iso3}/summary")
+def summary(iso3: str, db: Session = Depends(get_db)):
+    """Acute situation, assessment timeline, nutrition and diet profile, and source comparison for one country.
+    Computed on request from accepted observations; persist a run to cite it."""
+    return fs.country_summary(db, _iso3(iso3))
+
+
+class M1RunIn(BaseModel):
+    iso3: str
+
+
+def _runner(product_id: str):
+    def run(body: M1RunIn, p: Principal = Depends(require_role(Role.analyst))):
+        with session_scope() as s:
+            r = fs.run_product(s, product_id, _iso3(body.iso3), actor_id=p.id)
+            return {"id": r.id, "product_id": r.product_id, "status": r.status, "params": r.params,
+                    "eligibility": r.eligibility, "outputs": r.outputs}
+    run.__name__ = f"run_{product_id}"
+    return run
+
+
+for _pid in fs.M1_PRODUCTS:  # persisted with input lineage, so attributed to a signed-in analyst
+    router.post(f"/products/{_pid}/run", summary=f"Run and persist {_pid}")(_runner(_pid))

@@ -12,13 +12,14 @@ const RAIN = [
   ["rainfall_3m_anomaly_pct", "climate.r3m"],
   ["rainfall_1m_anomaly_pct", "climate.r1m"],
 ] as const;
-// Bars run 0–200 % of the 1989–2018 average; 100 = normal is marked.
+// Bars run 0–200 % of the series' long-term average; 100 = normal is marked.
 const BAR_MAX = 200;
 
 type ObsPage = { total: number; items: ObservationRow[] };
 
 /**
- * M5 climate panel: latest rainfall anomaly summaries (CHIRPS via WFP/HDX) and FAO ASIS agricultural stress.
+ * M5 climate panel: latest rainfall anomaly summaries (CHIRPS v3 processed by the Hub, or the v2 history from
+ * WFP/HDX; one series per summary) and FAO ASIS agricultural stress.
  * Unavailable summaries show the coverage checks and gaps verbatim instead of a number.
  */
 export async function ClimatePanel({
@@ -73,7 +74,7 @@ export async function ClimatePanel({
           <EvidencePanel
             t={t}
             title={`${t("evidence.panel")} · ${t("climate.rainfall")}`}
-            unit={rainRow?.unit ?? "% of 1989-2018 average"}
+            unit={rainRow?.unit ?? "% of long-term average"}
             period={
               res.data.rainfall.rainfall_3m_anomaly_pct?.dekad
                 ? `${t("climate.dekad")} ${fmtDate(res.data.rainfall.rainfall_3m_anomaly_pct.dekad, locale)}`
@@ -81,11 +82,11 @@ export async function ClimatePanel({
             }
             source={
               <>
-                CHIRPS v2 via WFP/HDX
-                {rainRow ? (
+                {seriesLabel(res.data.rainfall.rainfall_3m_anomaly_pct?.series, t)}
+                {res.data.rainfall.rainfall_3m_anomaly_pct?.series ? (
                   <>
                     {" "}
-                    · <code>{rainRow.dataset_id}</code>
+                    · <code>{res.data.rainfall.rainfall_3m_anomaly_pct.series}</code>
                   </>
                 ) : null}
               </>
@@ -124,6 +125,12 @@ export async function ClimatePanel({
       </details>
     </section>
   );
+}
+
+function seriesLabel(series: string | undefined, t: Translator) {
+  if (series === "chirps-v3-admin1") return t("climate.series.v3");
+  if (series === "wfp-hdx-rainfall") return t("climate.series.v2");
+  return "CHIRPS";
 }
 
 function RowStatus({ row, fresh, locale, t }: { row?: ObservationRow; fresh?: string; locale: Locale; t: Translator }) {
@@ -215,6 +222,12 @@ function RainfallCard({
           </p>
           <p className="small muted">
             {t("climate.dekad")} {fmtDate(r.dekad, locale)}
+            {r.baseline ? (
+              <>
+                {" "}
+                · {t("climate.baseline")} {r.baseline.replace("-", "–")}
+              </>
+            ) : null}
             {o?.contains_prelim ? (
               <>
                 {" "}

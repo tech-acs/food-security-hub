@@ -114,6 +114,33 @@ DATASETS: list[dict] = [
                   "food balance (FBS) domains for M4 supply-balance products.",
     ),
     dict(
+        id="faostat-bulk-fs", family_id="P07",
+        name="FAOSTAT Suite of Food Security Indicators (FS) bulk download, Africa",
+        description="Prevalence and number of undernourished people (SDG 2.1.1) and moderate or severe / severe "
+                    "food insecurity measured with the FIES (SDG 2.1.2), national, 3-year averages.",
+        original_provider="FAO (SOFI estimates)", distributing_platform="FAOSTAT bulk download service",
+        docs_url="https://www.fao.org/faostat/en/#data/FS", modules=["M1"], access_mode="bulk_download",
+        auth_required=False, license="CC BY 4.0 (FAO statistical databases)", redistribution="attribution",
+        cadence="annual (with the SOFI report)", expected_cadence_days=400, adapter_status="sample-verified",
+        verification_evidence="2026-12-15: Food_Security_Data_E_Africa.zip returned HTTP 200 (254,877 bytes, "
+                              "dataset update 2026-11-23); 54 member States; 3,672 rows for the four loaded items.",
+        next_step="Loads by itself on the scheduler (scope AFRICA). Sex-disaggregated FIES is in the file but not "
+                  "loaded yet.",
+    ),
+    dict(
+        id="faostat-bulk-cahd", family_id="P07",
+        name="FAOSTAT Cost and Affordability of a Healthy Diet (CAHD) bulk download",
+        description="Cost of a healthy diet (PPP dollars per person per day) and the share and number of people "
+                    "unable to afford it, per country and year.",
+        original_provider="FAO and the World Bank (SOFI)", distributing_platform="FAOSTAT bulk download service",
+        docs_url="https://www.fao.org/faostat/en/#data/CAHD", modules=["M1", "M3"], access_mode="bulk_download",
+        auth_required=False, license="CC BY 4.0 (FAO statistical databases)", redistribution="attribution",
+        cadence="annual (with the SOFI report)", expected_cadence_days=400, adapter_status="sample-verified",
+        verification_evidence="2026-12-15: CAHD normalized all-areas file returned HTTP 200 (88,131 bytes, release "
+                              "July 2026); 52 member States with values, 2017-2025.",
+        next_step="Loads by itself on the scheduler (scope AFRICA).",
+    ),
+    dict(
         id="faostat-api", family_id="P07", name="FAOSTAT data API",
         original_provider="FAO Statistics Division", distributing_platform="FAOSTAT API",
         modules=["M1", "M2", "M3", "M4", "M6"], access_mode="automated_api", auth_required=True,
@@ -241,8 +268,25 @@ DATASETS: list[dict] = [
         auth_required=False, license="Creative Commons Attribution International (CC BY)", redistribution="attribution",
         cadence="dekadal (updated about every 14 days)", expected_cadence_days=20, adapter_status="sample-verified",
         verification_evidence="2026-12-09: HDX has rainfall datasets for 52 of 54 countries (no GAB, MUS).",
-        next_step="Run `python -m app.cli ingest wfp-hdx-rainfall --country ETH`. CHIRPS v2 production ends after "
-                  "December 2026: plan migration to CHIRPS v3 (needs a raster processing stack).",
+        next_step="Kept as the CHIRPS v2 history (1989-2018 baseline). CHIRPS v2 production ends after December "
+                  "2026 and WFP has not moved these tables to v3; the current series is `chirps-v3-admin1`.",
+    ),
+    dict(
+        id="chirps-v3-admin1", family_id="A02", name="CHIRPS v3 rainfall per admin 1 (Hub-processed rasters)",
+        description="Dekadal rainfall (mm) and 1-/3-month rainfall anomalies (% of the 1991-2020 average) per "
+                    "OCHA COD-AB admin-1 unit, computed by the Hub from the CHIRPS v3 dekadal rasters.",
+        original_provider="Climate Hazards Center, UC Santa Barbara (CHIRPS v3)",
+        distributing_platform="Source Cooperative (rasters published by WFP)",
+        docs_url="https://source.coop/wfp/chirps-dekad", modules=["M5", "M7"], access_mode="bulk_download",
+        auth_required=False, license="Creative Commons Attribution 4.0 (CC BY 4.0)", redistribution="attribution",
+        cadence="dekadal (preliminary a few days after each dekad, final about six weeks later)",
+        expected_cadence_days=10, adapter_status="sample-verified",
+        verification_evidence="2026-12-15: final dekadal rasters 1981 to 2026-10 dekad 3 and preliminary rasters to "
+                              "2026-12 dekad 1 answered range reads on data.source.coop; 0.05 degree global grid "
+                              "(7200 x 2400, 60N-60S) as expected.",
+        next_step="Loads by itself on the scheduler (scope AFRICA): first load from January 2021, then the last 24 "
+                  "dekads on each refresh. Admin units and the 1991-2020 baseline are built offline by "
+                  "scripts/build_chirps_admin1.py and scripts/build_chirps_lta.py.",
     ),
     dict(
         id="fao-asis-asi", family_id="P09", name="FAO ASIS Agricultural Stress Index (admin 1, dekadal)",

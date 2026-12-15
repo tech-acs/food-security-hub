@@ -8,6 +8,7 @@ import type { Locale, Translator } from "@/lib/i18n";
 import Link from "next/link";
 import { ClimatePanel } from "@/components/climate/ClimatePanel";
 import { BaselineIndicators } from "@/components/baseline/BaselineIndicators";
+import { FoodSecurityPanel } from "@/components/foodsec/FoodSecurityPanel";
 import { ExperimentalBadge, ExperimentalNotice } from "@/components/watch/WatchRules";
 import { StatusChip } from "@/components/StatusChip";
 import { ErrorState, LoadingState } from "@/components/States";
@@ -121,6 +122,7 @@ async function CountryModuleBody({ id, iso3, name, locale, t }: { id: "M1" | "M5
           {t("module.fullProfile")}: {name}
         </Link>
       </p>
+      {id === "M1" ? <FoodSecurityPanel iso3={iso3} countryName={name} locale={locale} t={t} headingLevel={3} /> : null}
       <BaselineIndicators iso3={iso3} module={id} profile={rows} locale={locale} t={t} headingLevel={3} />
     </>
   );

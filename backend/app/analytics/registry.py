@@ -1,6 +1,52 @@
 """Analytical product definitions: question, inputs, method, units, uncertainty, version, failure behaviour."""
 
 PRODUCTS: dict[str, dict] = {
+    "acute_fi_situation": dict(
+        module_id="M1", version="1.0.0", implemented=True,
+        question="How many people are in Phase 3 or above now, and what is projected next?",
+        required_inputs=["acute_fi_phase3plus and acute_fi_population_analysed per reference period (Cadre "
+                         "Harmonisé or IPC)", "population_total (context only)"],
+        method="latest current analysis and the first projection for a later period; Phase 3+ as a share of the "
+               "population of the areas analysed; the analysed population as a share of the national population "
+               "(WDI) for context.",
+        units="persons; % of population analysed", geography="country (areas analysed)", period="analysis period",
+        uncertainty="Consensus classification; projections are scenarios. Partial-area analyses are flagged.",
+        failure_behaviour="Ineligible without a current analysis; a current analysis older than 18 months is "
+                          "shown with a failed recency check.",
+    ),
+    "assessment_timeline": dict(
+        module_id="M1", version="1.0.0", implemented=True,
+        question="Which periods have been analysed for a country, and where are the gaps?",
+        required_inputs=["acute_fi_phase3plus and acute_fi_population_analysed per reference period"],
+        method="every current and projected period on record, in order, with the cycle that produced it; years "
+               "without a current analysis listed.",
+        units="persons; % of population analysed", geography="country (areas analysed)", period="analysis period",
+        uncertainty="Each period shows the most recent cycle's figure; earlier figures stay as revisions.",
+        failure_behaviour="Ineligible when no analysis is on record.",
+    ),
+    "nutrition_diet_profile": dict(
+        module_id="M1", version="1.0.0", implemented=True,
+        question="What do the latest nutrition, food-access and diet-cost indicators say for a country?",
+        required_inputs=["JME survey and modelled nutrition series", "FAOSTAT undernourishment and FIES",
+                         "FAOSTAT cost and affordability of a healthy diet"],
+        method="latest value per series with its own period and source; change against the same series about "
+               "five years earlier. Survey and modelled series are separate lines.",
+        units="% (per indicator); PPP$ per person per day", geography="country", period="per series",
+        uncertainty="Survey intervals and FIES confidence intervals are carried; FAO values are 3-year averages.",
+        failure_behaviour="Ineligible without a nutrition value and a food-access or diet-cost value.",
+    ),
+    "source_comparison": dict(
+        module_id="M1", version="1.0.0", implemented=True,
+        question="How do the acute, experience-based, chronic and economic-access measures compare by year?",
+        required_inputs=["CH/IPC current analyses", "FIES moderate or severe and severe", "undernourishment",
+                         "healthy-diet unaffordability"],
+        method="one row per measure, one column per year (last six years with data); FAO 3-year windows are "
+               "placed on the year they are centred on, CH/IPC on the year's latest current analysis. No "
+               "averaging, reconciliation or ranking.",
+        units="% (each measure on its own base)", geography="country", period="annual columns",
+        uncertainty="Different constructs, populations and periods; each cell keeps its own source and period.",
+        failure_behaviour="Ineligible with fewer than two measures in the window.",
+    ),
     "price_change": dict(
         module_id="M3", version="1.0.0", implemented=True,
         question="How much has the price of a commodity changed at a market between two periods?",
@@ -91,12 +137,14 @@ PRODUCTS: dict[str, dict] = {
                           "misaligned grids or insufficient valid cells.",
     ),
     "rainfall_anomaly_summary": dict(
-        module_id="M5", version="1.0.0", implemented=True,
-        question="How does recent rainfall across a country compare with the 1989-2018 average?",
-        required_inputs=["1- or 3-month rainfall anomaly per admin unit (CHIRPS via WFP)", "admin unit pixel counts"],
-        method="pixel-weighted mean anomaly over admin units; area share below 75% (deficit) and above 125% "
-               "(surplus) of average.",
-        units="% of 1989-2018 average", geography="country", period="dekadal",
+        module_id="M5", version="1.1.0", implemented=True,
+        question="How does recent rainfall across a country compare with its long-term average?",
+        required_inputs=["1- or 3-month rainfall anomaly per admin unit from one series: CHIRPS v3 processed by the "
+                         "Hub (1991-2020 average) where available, else CHIRPS v2 via WFP (1989-2018)",
+                         "admin unit pixel counts"],
+        method="pixel-weighted mean anomaly over admin units of one series; area share below 75% (deficit) and "
+               "above 125% (surplus) of average. The two series are never mixed in one run.",
+        units="% of long-term average (baseline in the run)", geography="country", period="dekadal",
         uncertainty="CHIRPS is a satellite-station blend; preliminary dekads are flagged and later revised.",
         failure_behaviour="Ineligible when units with values cover < 90% of the country's pixels.",
     ),

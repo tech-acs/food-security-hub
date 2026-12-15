@@ -88,10 +88,10 @@ export const PRODUCTS_FR: Record<string, ProductText> = {
     uncertainty: "Estimation modélisée ; jamais substituée au dénominateur d'une évaluation officielle.",
   },
   rainfall_anomaly_summary: {
-    question: "Comment les pluies récentes dans un pays se comparent-elles à la moyenne 1989–2018 ?",
+    question: "Comment les pluies récentes dans un pays se comparent-elles à sa moyenne de long terme ?",
     method:
-      "anomalie moyenne pondérée par pixel sur les unités administratives ; part de la superficie sous 75 % (déficit) et au-dessus de 125 % (excédent) de la moyenne.",
-    units: "% de la moyenne 1989–2018",
+      "anomalie moyenne pondérée par pixel sur les unités administratives d'une seule série ; part de la superficie sous 75 % (déficit) et au-dessus de 125 % (excédent) de la moyenne. Les deux séries ne sont jamais mélangées dans un même calcul.",
+    units: "% de la moyenne de long terme (période de référence indiquée dans le calcul)",
     failure_behaviour: "Non éligible lorsque les unités ayant des valeurs couvrent moins de 90 % des pixels du pays.",
     uncertainty:
       "CHIRPS combine satellite et stations ; les décades provisoires sont signalées et révisées ultérieurement.",

@@ -1,0 +1,7011 @@
+{
+ "built": "2026-12-15",
+ "grid": {
+  "res": 0.05,
+  "west": -26.0,
+  "north": 38.0,
+  "width": 1800,
+  "height": 1700,
+  "col_off": 3080,
+  "row_off": 440,
+  "global_width": 7200,
+  "global_height": 2400
+ },
+ "boundaries": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+ "method": "OCHA COD-AB admin 1 clipped to UN BNDA_simplified country polygons; cell-centre assignment on the CHIRPS v3 0.05 degree grid; slivers to the nearest unit of the same country",
+ "units": [
+  {
+   "idx": 1,
+   "iso3": "DZA",
+   "code": "DZA.001",
+   "name": "Ouled Djellal",
+   "boundary": "COD-AB DZA.001 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 442
+  },
+  {
+   "idx": 2,
+   "iso3": "DZA",
+   "code": "DZA.002",
+   "name": "Bashar",
+   "boundary": "COD-AB DZA.002 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1874
+  },
+  {
+   "idx": 3,
+   "iso3": "DZA",
+   "code": "DZA.003",
+   "name": "Naâma",
+   "boundary": "COD-AB DZA.003 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1153
+  },
+  {
+   "idx": 4,
+   "iso3": "DZA",
+   "code": "DZA.004",
+   "name": "El Bayadh",
+   "boundary": "COD-AB DZA.004 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2755
+  },
+  {
+   "idx": 5,
+   "iso3": "DZA",
+   "code": "DZA.005",
+   "name": "Adrar",
+   "boundary": "COD-AB DZA.005 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 8391
+  },
+  {
+   "idx": 6,
+   "iso3": "DZA",
+   "code": "DZA.006",
+   "name": "Tinduf",
+   "boundary": "COD-AB DZA.006 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5880
+  },
+  {
+   "idx": 7,
+   "iso3": "DZA",
+   "code": "DZA.007",
+   "name": "Oran",
+   "boundary": "COD-AB DZA.007 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 85
+  },
+  {
+   "idx": 8,
+   "iso3": "DZA",
+   "code": "DZA.008",
+   "name": "Aïn Témouchent",
+   "boundary": "COD-AB DZA.008 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 93
+  },
+  {
+   "idx": 9,
+   "iso3": "DZA",
+   "code": "DZA.009",
+   "name": "Sidi Bel Abbès",
+   "boundary": "COD-AB DZA.009 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 368
+  },
+  {
+   "idx": 10,
+   "iso3": "DZA",
+   "code": "DZA.010",
+   "name": "Mascara",
+   "boundary": "COD-AB DZA.010 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 226
+  },
+  {
+   "idx": 11,
+   "iso3": "DZA",
+   "code": "DZA.011",
+   "name": "Mostaganem",
+   "boundary": "COD-AB DZA.011 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 88
+  },
+  {
+   "idx": 12,
+   "iso3": "DZA",
+   "code": "DZA.012",
+   "name": "Constantine",
+   "boundary": "COD-AB DZA.012 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 91
+  },
+  {
+   "idx": 13,
+   "iso3": "DZA",
+   "code": "DZA.013",
+   "name": "Guelma",
+   "boundary": "COD-AB DZA.013 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 148
+  },
+  {
+   "idx": 14,
+   "iso3": "DZA",
+   "code": "DZA.014",
+   "name": "Mila",
+   "boundary": "COD-AB DZA.014 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 141
+  },
+  {
+   "idx": 15,
+   "iso3": "DZA",
+   "code": "DZA.015",
+   "name": "Skikda",
+   "boundary": "COD-AB DZA.015 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 158
+  },
+  {
+   "idx": 16,
+   "iso3": "DZA",
+   "code": "DZA.016",
+   "name": "Jijel",
+   "boundary": "COD-AB DZA.016 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 95
+  },
+  {
+   "idx": 17,
+   "iso3": "DZA",
+   "code": "DZA.017",
+   "name": "Setif",
+   "boundary": "COD-AB DZA.017 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 267
+  },
+  {
+   "idx": 18,
+   "iso3": "DZA",
+   "code": "DZA.018",
+   "name": "Batna",
+   "boundary": "COD-AB DZA.018 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 481
+  },
+  {
+   "idx": 19,
+   "iso3": "DZA",
+   "code": "DZA.019",
+   "name": "Oum El Bouaghi",
+   "boundary": "COD-AB DZA.019 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 249
+  },
+  {
+   "idx": 20,
+   "iso3": "DZA",
+   "code": "DZA.020",
+   "name": "Bejaia",
+   "boundary": "COD-AB DZA.020 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 141
+  },
+  {
+   "idx": 21,
+   "iso3": "DZA",
+   "code": "DZA.021",
+   "name": "Bordj Bou Arreridj",
+   "boundary": "COD-AB DZA.021 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 158
+  },
+  {
+   "idx": 22,
+   "iso3": "DZA",
+   "code": "DZA.022",
+   "name": "M'Sila",
+   "boundary": "COD-AB DZA.022 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 710
+  },
+  {
+   "idx": 23,
+   "iso3": "DZA",
+   "code": "DZA.023",
+   "name": "Ghardaia",
+   "boundary": "COD-AB DZA.023 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 807
+  },
+  {
+   "idx": 24,
+   "iso3": "DZA",
+   "code": "DZA.024",
+   "name": "Tamanrasset",
+   "boundary": "COD-AB DZA.024 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 12953
+  },
+  {
+   "idx": 25,
+   "iso3": "DZA",
+   "code": "DZA.025",
+   "name": "Ouargla",
+   "boundary": "COD-AB DZA.025 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5471
+  },
+  {
+   "idx": 26,
+   "iso3": "DZA",
+   "code": "DZA.026",
+   "name": "Illizi",
+   "boundary": "COD-AB DZA.026 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 7611
+  },
+  {
+   "idx": 27,
+   "iso3": "DZA",
+   "code": "DZA.027",
+   "name": "El Oued",
+   "boundary": "COD-AB DZA.027 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1389
+  },
+  {
+   "idx": 28,
+   "iso3": "DZA",
+   "code": "DZA.028",
+   "name": "Biskra",
+   "boundary": "COD-AB DZA.028 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 403
+  },
+  {
+   "idx": 29,
+   "iso3": "DZA",
+   "code": "DZA.029",
+   "name": "Djelfa",
+   "boundary": "COD-AB DZA.029 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1267
+  },
+  {
+   "idx": 30,
+   "iso3": "DZA",
+   "code": "DZA.030",
+   "name": "Laghouat",
+   "boundary": "COD-AB DZA.030 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1075
+  },
+  {
+   "idx": 31,
+   "iso3": "DZA",
+   "code": "DZA.031",
+   "name": "Tébessa",
+   "boundary": "COD-AB DZA.031 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 541
+  },
+  {
+   "idx": 32,
+   "iso3": "DZA",
+   "code": "DZA.032",
+   "name": "Khenchela",
+   "boundary": "COD-AB DZA.032 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 375
+  },
+  {
+   "idx": 33,
+   "iso3": "DZA",
+   "code": "DZA.033",
+   "name": "Tilimsen",
+   "boundary": "COD-AB DZA.033 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 347
+  },
+  {
+   "idx": 34,
+   "iso3": "DZA",
+   "code": "DZA.034",
+   "name": "Saïda",
+   "boundary": "COD-AB DZA.034 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 264
+  },
+  {
+   "idx": 35,
+   "iso3": "DZA",
+   "code": "DZA.035",
+   "name": "Tiaret",
+   "boundary": "COD-AB DZA.035 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 793
+  },
+  {
+   "idx": 36,
+   "iso3": "DZA",
+   "code": "DZA.036",
+   "name": "Tissemsilt",
+   "boundary": "COD-AB DZA.036 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 131
+  },
+  {
+   "idx": 37,
+   "iso3": "DZA",
+   "code": "DZA.037",
+   "name": "Relizane",
+   "boundary": "COD-AB DZA.037 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 194
+  },
+  {
+   "idx": 38,
+   "iso3": "DZA",
+   "code": "DZA.038",
+   "name": "Médéa",
+   "boundary": "COD-AB DZA.038 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 350
+  },
+  {
+   "idx": 39,
+   "iso3": "DZA",
+   "code": "DZA.039",
+   "name": "Bouira",
+   "boundary": "COD-AB DZA.039 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 177
+  },
+  {
+   "idx": 40,
+   "iso3": "DZA",
+   "code": "DZA.040",
+   "name": "Souk Ahras",
+   "boundary": "COD-AB DZA.040 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 163
+  },
+  {
+   "idx": 41,
+   "iso3": "DZA",
+   "code": "DZA.041",
+   "name": "Tizi Ouzou",
+   "boundary": "COD-AB DZA.041 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 121
+  },
+  {
+   "idx": 42,
+   "iso3": "DZA",
+   "code": "DZA.042",
+   "name": "Boumerdès",
+   "boundary": "COD-AB DZA.042 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 60
+  },
+  {
+   "idx": 43,
+   "iso3": "DZA",
+   "code": "DZA.043",
+   "name": "Aïn Defla",
+   "boundary": "COD-AB DZA.043 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 182
+  },
+  {
+   "idx": 44,
+   "iso3": "DZA",
+   "code": "DZA.044",
+   "name": "Blida",
+   "boundary": "COD-AB DZA.044 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 60
+  },
+  {
+   "idx": 45,
+   "iso3": "DZA",
+   "code": "DZA.045",
+   "name": "Chlef",
+   "boundary": "COD-AB DZA.045 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 168
+  },
+  {
+   "idx": 46,
+   "iso3": "DZA",
+   "code": "DZA.046",
+   "name": "Tipaza",
+   "boundary": "COD-AB DZA.046 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 69
+  },
+  {
+   "idx": 47,
+   "iso3": "DZA",
+   "code": "DZA.047",
+   "name": "Annaba",
+   "boundary": "COD-AB DZA.047 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 55
+  },
+  {
+   "idx": 48,
+   "iso3": "DZA",
+   "code": "DZA.048",
+   "name": "El Tarf",
+   "boundary": "COD-AB DZA.048 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 124
+  },
+  {
+   "idx": 49,
+   "iso3": "DZA",
+   "code": "DZA.049",
+   "name": "Algiers",
+   "boundary": "COD-AB DZA.049 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 23
+  },
+  {
+   "idx": 50,
+   "iso3": "DZA",
+   "code": "DZA.050",
+   "name": "Bordj Badji Mokhtar",
+   "boundary": "COD-AB DZA.050 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4687
+  },
+  {
+   "idx": 51,
+   "iso3": "DZA",
+   "code": "DZA.051",
+   "name": "Timimoune",
+   "boundary": "COD-AB DZA.051 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2439
+  },
+  {
+   "idx": 52,
+   "iso3": "DZA",
+   "code": "DZA.052",
+   "name": "Touggourt",
+   "boundary": "COD-AB DZA.052 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 378
+  },
+  {
+   "idx": 53,
+   "iso3": "DZA",
+   "code": "DZA.053",
+   "name": "Beni Abbes",
+   "boundary": "COD-AB DZA.053 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4143
+  },
+  {
+   "idx": 54,
+   "iso3": "DZA",
+   "code": "DZA.054",
+   "name": "In Salah",
+   "boundary": "COD-AB DZA.054 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5037
+  },
+  {
+   "idx": 55,
+   "iso3": "DZA",
+   "code": "DZA.055",
+   "name": "El M'Ghair",
+   "boundary": "COD-AB DZA.055 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 315
+  },
+  {
+   "idx": 56,
+   "iso3": "DZA",
+   "code": "DZA.056",
+   "name": "Djanet",
+   "boundary": "COD-AB DZA.056 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3172
+  },
+  {
+   "idx": 57,
+   "iso3": "DZA",
+   "code": "DZA.057",
+   "name": "In Guezzam",
+   "boundary": "COD-AB DZA.057 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3397
+  },
+  {
+   "idx": 58,
+   "iso3": "DZA",
+   "code": "DZA.058",
+   "name": "El Menia",
+   "boundary": "COD-AB DZA.058 (valid from 2023-04-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2387
+  },
+  {
+   "idx": 59,
+   "iso3": "AGO",
+   "code": "AGO.001",
+   "name": "Bengo",
+   "boundary": "COD-AB AGO.001 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 663
+  },
+  {
+   "idx": 60,
+   "iso3": "AGO",
+   "code": "AGO.002",
+   "name": "Bié",
+   "boundary": "COD-AB AGO.002 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2352
+  },
+  {
+   "idx": 61,
+   "iso3": "AGO",
+   "code": "AGO.003",
+   "name": "Benguela",
+   "boundary": "COD-AB AGO.003 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1309
+  },
+  {
+   "idx": 62,
+   "iso3": "AGO",
+   "code": "AGO.004",
+   "name": "Cabinda",
+   "boundary": "COD-AB AGO.004 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 223
+  },
+  {
+   "idx": 63,
+   "iso3": "AGO",
+   "code": "AGO.005",
+   "name": "Cuando",
+   "boundary": "COD-AB AGO.005 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3687
+  },
+  {
+   "idx": 64,
+   "iso3": "AGO",
+   "code": "AGO.006",
+   "name": "Cubango",
+   "boundary": "COD-AB AGO.006 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3082
+  },
+  {
+   "idx": 65,
+   "iso3": "AGO",
+   "code": "AGO.007",
+   "name": "Cunene",
+   "boundary": "COD-AB AGO.007 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2620
+  },
+  {
+   "idx": 66,
+   "iso3": "AGO",
+   "code": "AGO.008",
+   "name": "Cuanza-Norte",
+   "boundary": "COD-AB AGO.008 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 678
+  },
+  {
+   "idx": 67,
+   "iso3": "AGO",
+   "code": "AGO.009",
+   "name": "Cuanza-Sul",
+   "boundary": "COD-AB AGO.009 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1827
+  },
+  {
+   "idx": 68,
+   "iso3": "AGO",
+   "code": "AGO.010",
+   "name": "Huambo",
+   "boundary": "COD-AB AGO.010 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1115
+  },
+  {
+   "idx": 69,
+   "iso3": "AGO",
+   "code": "AGO.011",
+   "name": "Huila",
+   "boundary": "COD-AB AGO.011 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2651
+  },
+  {
+   "idx": 70,
+   "iso3": "AGO",
+   "code": "AGO.012",
+   "name": "Icolo e Bengo",
+   "boundary": "COD-AB AGO.012 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 569
+  },
+  {
+   "idx": 71,
+   "iso3": "AGO",
+   "code": "AGO.013",
+   "name": "Luanda",
+   "boundary": "COD-AB AGO.013 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 46
+  },
+  {
+   "idx": 72,
+   "iso3": "AGO",
+   "code": "AGO.014",
+   "name": "Lunda-Norte",
+   "boundary": "COD-AB AGO.014 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3218
+  },
+  {
+   "idx": 73,
+   "iso3": "AGO",
+   "code": "AGO.015",
+   "name": "Lunda-Sul",
+   "boundary": "COD-AB AGO.015 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2705
+  },
+  {
+   "idx": 74,
+   "iso3": "AGO",
+   "code": "AGO.016",
+   "name": "Moxico-Leste",
+   "boundary": "COD-AB AGO.016 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2462
+  },
+  {
+   "idx": 75,
+   "iso3": "AGO",
+   "code": "AGO.017",
+   "name": "Malanje",
+   "boundary": "COD-AB AGO.017 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2856
+  },
+  {
+   "idx": 76,
+   "iso3": "AGO",
+   "code": "AGO.018",
+   "name": "Moxico",
+   "boundary": "COD-AB AGO.018 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4204
+  },
+  {
+   "idx": 77,
+   "iso3": "AGO",
+   "code": "AGO.019",
+   "name": "Namibe",
+   "boundary": "COD-AB AGO.019 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1930
+  },
+  {
+   "idx": 78,
+   "iso3": "AGO",
+   "code": "AGO.020",
+   "name": "Uíge",
+   "boundary": "COD-AB AGO.020 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2052
+  },
+  {
+   "idx": 79,
+   "iso3": "AGO",
+   "code": "AGO.021",
+   "name": "Zaire",
+   "boundary": "COD-AB AGO.021 (valid from 2026-01-02, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1214
+  },
+  {
+   "idx": 80,
+   "iso3": "BEN",
+   "code": "BEN.001",
+   "name": "Alibori",
+   "boundary": "COD-AB BEN.001 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 875
+  },
+  {
+   "idx": 81,
+   "iso3": "BEN",
+   "code": "BEN.002",
+   "name": "Atacora",
+   "boundary": "COD-AB BEN.002 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 680
+  },
+  {
+   "idx": 82,
+   "iso3": "BEN",
+   "code": "BEN.003",
+   "name": "Atlantique",
+   "boundary": "COD-AB BEN.003 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 105
+  },
+  {
+   "idx": 83,
+   "iso3": "BEN",
+   "code": "BEN.004",
+   "name": "Borgou",
+   "boundary": "COD-AB BEN.004 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 854
+  },
+  {
+   "idx": 84,
+   "iso3": "BEN",
+   "code": "BEN.005",
+   "name": "Collines",
+   "boundary": "COD-AB BEN.005 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 457
+  },
+  {
+   "idx": 85,
+   "iso3": "BEN",
+   "code": "BEN.006",
+   "name": "Couffo",
+   "boundary": "COD-AB BEN.006 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 74
+  },
+  {
+   "idx": 86,
+   "iso3": "BEN",
+   "code": "BEN.007",
+   "name": "Donga",
+   "boundary": "COD-AB BEN.007 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 364
+  },
+  {
+   "idx": 87,
+   "iso3": "BEN",
+   "code": "BEN.008",
+   "name": "Littoral",
+   "boundary": "COD-AB BEN.008 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3
+  },
+  {
+   "idx": 88,
+   "iso3": "BEN",
+   "code": "BEN.009",
+   "name": "Mono",
+   "boundary": "COD-AB BEN.009 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 51
+  },
+  {
+   "idx": 89,
+   "iso3": "BEN",
+   "code": "BEN.010",
+   "name": "Oueme",
+   "boundary": "COD-AB BEN.010 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 42
+  },
+  {
+   "idx": 90,
+   "iso3": "BEN",
+   "code": "BEN.011",
+   "name": "Plateau",
+   "boundary": "COD-AB BEN.011 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 105
+  },
+  {
+   "idx": 91,
+   "iso3": "BEN",
+   "code": "BEN.012",
+   "name": "Zou",
+   "boundary": "COD-AB BEN.012 (valid from 2023-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 172
+  },
+  {
+   "idx": 92,
+   "iso3": "BWA",
+   "code": "BWA.001",
+   "name": "Gaborone",
+   "boundary": "COD-AB BWA.001 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 12
+  },
+  {
+   "idx": 93,
+   "iso3": "BWA",
+   "code": "BWA.002",
+   "name": "Francistown",
+   "boundary": "COD-AB BWA.002 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2
+  },
+  {
+   "idx": 94,
+   "iso3": "BWA",
+   "code": "BWA.003",
+   "name": "Lobatse",
+   "boundary": "COD-AB BWA.003 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1
+  },
+  {
+   "idx": 95,
+   "iso3": "BWA",
+   "code": "BWA.004",
+   "name": "Selibe Phikwe",
+   "boundary": "COD-AB BWA.004 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4
+  },
+  {
+   "idx": 96,
+   "iso3": "BWA",
+   "code": "BWA.005",
+   "name": "Orapa",
+   "boundary": "COD-AB BWA.005 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6
+  },
+  {
+   "idx": 97,
+   "iso3": "BWA",
+   "code": "BWA.006",
+   "name": "Jwaneng",
+   "boundary": "COD-AB BWA.006 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 0
+  },
+  {
+   "idx": 98,
+   "iso3": "BWA",
+   "code": "BWA.007",
+   "name": "Sowa Town",
+   "boundary": "COD-AB BWA.007 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6
+  },
+  {
+   "idx": 99,
+   "iso3": "BWA",
+   "code": "BWA.008",
+   "name": "Southern",
+   "boundary": "COD-AB BWA.008 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 979
+  },
+  {
+   "idx": 100,
+   "iso3": "BWA",
+   "code": "BWA.009",
+   "name": "South East",
+   "boundary": "COD-AB BWA.009 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 55
+  },
+  {
+   "idx": 101,
+   "iso3": "BWA",
+   "code": "BWA.010",
+   "name": "Kweneng",
+   "boundary": "COD-AB BWA.010 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1343
+  },
+  {
+   "idx": 102,
+   "iso3": "BWA",
+   "code": "BWA.011",
+   "name": "Kgatleng",
+   "boundary": "COD-AB BWA.011 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 257
+  },
+  {
+   "idx": 103,
+   "iso3": "BWA",
+   "code": "BWA.012",
+   "name": "Central",
+   "boundary": "COD-AB BWA.012 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5064
+  },
+  {
+   "idx": 104,
+   "iso3": "BWA",
+   "code": "BWA.013",
+   "name": "North East",
+   "boundary": "COD-AB BWA.013 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 192
+  },
+  {
+   "idx": 105,
+   "iso3": "BWA",
+   "code": "BWA.014",
+   "name": "North West",
+   "boundary": "COD-AB BWA.014 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3866
+  },
+  {
+   "idx": 106,
+   "iso3": "BWA",
+   "code": "BWA.015",
+   "name": "Chobe",
+   "boundary": "COD-AB BWA.015 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 720
+  },
+  {
+   "idx": 107,
+   "iso3": "BWA",
+   "code": "BWA.016",
+   "name": "Ghanzi",
+   "boundary": "COD-AB BWA.016 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3986
+  },
+  {
+   "idx": 108,
+   "iso3": "BWA",
+   "code": "BWA.017",
+   "name": "Kgalagadi",
+   "boundary": "COD-AB BWA.017 (valid from 2021-05-18, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3786
+  },
+  {
+   "idx": 109,
+   "iso3": "BFA",
+   "code": "BFA.001",
+   "name": "Kadiogo",
+   "boundary": "COD-AB BFA.001 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 98
+  },
+  {
+   "idx": 110,
+   "iso3": "BFA",
+   "code": "BFA.002",
+   "name": "Tannounyan",
+   "boundary": "COD-AB BFA.002 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 598
+  },
+  {
+   "idx": 111,
+   "iso3": "BFA",
+   "code": "BFA.003",
+   "name": "Nakambe",
+   "boundary": "COD-AB BFA.003 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 476
+  },
+  {
+   "idx": 112,
+   "iso3": "BFA",
+   "code": "BFA.004",
+   "name": "Koulse",
+   "boundary": "COD-AB BFA.004 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 658
+  },
+  {
+   "idx": 113,
+   "iso3": "BFA",
+   "code": "BFA.005",
+   "name": "Nando",
+   "boundary": "COD-AB BFA.005 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 714
+  },
+  {
+   "idx": 114,
+   "iso3": "BFA",
+   "code": "BFA.006",
+   "name": "Nazinon",
+   "boundary": "COD-AB BFA.006 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 384
+  },
+  {
+   "idx": 115,
+   "iso3": "BFA",
+   "code": "BFA.007",
+   "name": "Guiriko",
+   "boundary": "COD-AB BFA.007 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 833
+  },
+  {
+   "idx": 116,
+   "iso3": "BFA",
+   "code": "BFA.008",
+   "name": "Yaadga",
+   "boundary": "COD-AB BFA.008 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 556
+  },
+  {
+   "idx": 117,
+   "iso3": "BFA",
+   "code": "BFA.009",
+   "name": "Oubri",
+   "boundary": "COD-AB BFA.009 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 289
+  },
+  {
+   "idx": 118,
+   "iso3": "BFA",
+   "code": "BFA.010",
+   "name": "Djoro",
+   "boundary": "COD-AB BFA.010 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 551
+  },
+  {
+   "idx": 119,
+   "iso3": "BFA",
+   "code": "BFA.011",
+   "name": "Sirba",
+   "boundary": "COD-AB BFA.011 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 484
+  },
+  {
+   "idx": 120,
+   "iso3": "BFA",
+   "code": "BFA.012",
+   "name": "Soum",
+   "boundary": "COD-AB BFA.012 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 419
+  },
+  {
+   "idx": 121,
+   "iso3": "BFA",
+   "code": "BFA.013",
+   "name": "Tapoa",
+   "boundary": "COD-AB BFA.013 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 511
+  },
+  {
+   "idx": 122,
+   "iso3": "BFA",
+   "code": "BFA.014",
+   "name": "Sourou",
+   "boundary": "COD-AB BFA.014 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 567
+  },
+  {
+   "idx": 123,
+   "iso3": "BFA",
+   "code": "BFA.015",
+   "name": "Bankui",
+   "boundary": "COD-AB BFA.015 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 570
+  },
+  {
+   "idx": 124,
+   "iso3": "BFA",
+   "code": "BFA.016",
+   "name": "Goulmou",
+   "boundary": "COD-AB BFA.016 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 594
+  },
+  {
+   "idx": 125,
+   "iso3": "BFA",
+   "code": "BFA.017",
+   "name": "Liptako",
+   "boundary": "COD-AB BFA.017 (valid from 2025-08-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 765
+  },
+  {
+   "idx": 126,
+   "iso3": "BDI",
+   "code": "BDI.001",
+   "name": "Buhumuza",
+   "boundary": "COD-AB BDI.001 (valid from 2026-07-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 189
+  },
+  {
+   "idx": 127,
+   "iso3": "BDI",
+   "code": "BDI.002",
+   "name": "Bujumbura",
+   "boundary": "COD-AB BDI.002 (valid from 2026-07-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 150
+  },
+  {
+   "idx": 128,
+   "iso3": "BDI",
+   "code": "BDI.003",
+   "name": "Burunga",
+   "boundary": "COD-AB BDI.003 (valid from 2026-07-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 247
+  },
+  {
+   "idx": 129,
+   "iso3": "BDI",
+   "code": "BDI.004",
+   "name": "Butanyerera",
+   "boundary": "COD-AB BDI.004 (valid from 2026-07-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 147
+  },
+  {
+   "idx": 130,
+   "iso3": "BDI",
+   "code": "BDI.005",
+   "name": "Gitega",
+   "boundary": "COD-AB BDI.005 (valid from 2026-07-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 148
+  },
+  {
+   "idx": 131,
+   "iso3": "CPV",
+   "code": "CPV.001",
+   "name": "Boa Vista",
+   "boundary": "COD-AB CPV.001 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 21
+  },
+  {
+   "idx": 132,
+   "iso3": "CPV",
+   "code": "CPV.002",
+   "name": "Brava",
+   "boundary": "COD-AB CPV.002 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4
+  },
+  {
+   "idx": 133,
+   "iso3": "CPV",
+   "code": "CPV.003",
+   "name": "Maio",
+   "boundary": "COD-AB CPV.003 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 10
+  },
+  {
+   "idx": 134,
+   "iso3": "CPV",
+   "code": "CPV.004",
+   "name": "Mosteiros",
+   "boundary": "COD-AB CPV.004 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3
+  },
+  {
+   "idx": 135,
+   "iso3": "CPV",
+   "code": "CPV.005",
+   "name": "Paul",
+   "boundary": "COD-AB CPV.005 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1
+  },
+  {
+   "idx": 136,
+   "iso3": "CPV",
+   "code": "CPV.006",
+   "name": "Porto Novo",
+   "boundary": "COD-AB CPV.006 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 22
+  },
+  {
+   "idx": 137,
+   "iso3": "CPV",
+   "code": "CPV.007",
+   "name": "Praia",
+   "boundary": "COD-AB CPV.007 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5
+  },
+  {
+   "idx": 138,
+   "iso3": "CPV",
+   "code": "CPV.008",
+   "name": "Ribeira Brava",
+   "boundary": "COD-AB CPV.008 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 10
+  },
+  {
+   "idx": 139,
+   "iso3": "CPV",
+   "code": "CPV.009",
+   "name": "Ribeira Grande",
+   "boundary": "COD-AB CPV.009 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6
+  },
+  {
+   "idx": 140,
+   "iso3": "CPV",
+   "code": "CPV.010",
+   "name": "Ribeira Grande de Santiago",
+   "boundary": "COD-AB CPV.010 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6
+  },
+  {
+   "idx": 141,
+   "iso3": "CPV",
+   "code": "CPV.011",
+   "name": "Sal",
+   "boundary": "COD-AB CPV.011 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 8
+  },
+  {
+   "idx": 142,
+   "iso3": "CPV",
+   "code": "CPV.012",
+   "name": "Santa Catarina",
+   "boundary": "COD-AB CPV.012 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 8
+  },
+  {
+   "idx": 143,
+   "iso3": "CPV",
+   "code": "CPV.013",
+   "name": "Santa Catarina do Fogo",
+   "boundary": "COD-AB CPV.013 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 7
+  },
+  {
+   "idx": 144,
+   "iso3": "CPV",
+   "code": "CPV.014",
+   "name": "Santa Cruz",
+   "boundary": "COD-AB CPV.014 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4
+  },
+  {
+   "idx": 145,
+   "iso3": "CPV",
+   "code": "CPV.015",
+   "name": "Sao Domingos",
+   "boundary": "COD-AB CPV.015 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3
+  },
+  {
+   "idx": 146,
+   "iso3": "CPV",
+   "code": "CPV.016",
+   "name": "Sao Filipe",
+   "boundary": "COD-AB CPV.016 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6
+  },
+  {
+   "idx": 147,
+   "iso3": "CPV",
+   "code": "CPV.017",
+   "name": "Sao Lourenco dos Orgaos",
+   "boundary": "COD-AB CPV.017 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1
+  },
+  {
+   "idx": 148,
+   "iso3": "CPV",
+   "code": "CPV.018",
+   "name": "Sao Miguel",
+   "boundary": "COD-AB CPV.018 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3
+  },
+  {
+   "idx": 149,
+   "iso3": "CPV",
+   "code": "CPV.019",
+   "name": "Sao Salvador do Mundo",
+   "boundary": "COD-AB CPV.019 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1
+  },
+  {
+   "idx": 150,
+   "iso3": "CPV",
+   "code": "CPV.020",
+   "name": "Sao Vicente",
+   "boundary": "COD-AB CPV.020 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 9
+  },
+  {
+   "idx": 151,
+   "iso3": "CPV",
+   "code": "CPV.021",
+   "name": "Tarrafal",
+   "boundary": "COD-AB CPV.021 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5
+  },
+  {
+   "idx": 152,
+   "iso3": "CPV",
+   "code": "CPV.022",
+   "name": "Tarrafal de Sao Nicolau",
+   "boundary": "COD-AB CPV.022 (valid from 2024-06-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3
+  },
+  {
+   "idx": 153,
+   "iso3": "CMR",
+   "code": "CMR.001",
+   "name": "Adamaoua",
+   "boundary": "COD-AB CMR.001 (valid from 2019-01-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2109
+  },
+  {
+   "idx": 154,
+   "iso3": "CMR",
+   "code": "CMR.002",
+   "name": "Centre",
+   "boundary": "COD-AB CMR.002 (valid from 2019-01-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2237
+  },
+  {
+   "idx": 155,
+   "iso3": "CMR",
+   "code": "CMR.003",
+   "name": "Est",
+   "boundary": "COD-AB CMR.003 (valid from 2019-01-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3563
+  },
+  {
+   "idx": 156,
+   "iso3": "CMR",
+   "code": "CMR.004",
+   "name": "Extrême-Nord",
+   "boundary": "COD-AB CMR.004 (valid from 2019-01-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1125
+  },
+  {
+   "idx": 157,
+   "iso3": "CMR",
+   "code": "CMR.005",
+   "name": "Littoral",
+   "boundary": "COD-AB CMR.005 (valid from 2019-01-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 657
+  },
+  {
+   "idx": 158,
+   "iso3": "CMR",
+   "code": "CMR.006",
+   "name": "Nord",
+   "boundary": "COD-AB CMR.006 (valid from 2019-01-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2163
+  },
+  {
+   "idx": 159,
+   "iso3": "CMR",
+   "code": "CMR.007",
+   "name": "Nord-Ouest",
+   "boundary": "COD-AB CMR.007 (valid from 2019-01-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 579
+  },
+  {
+   "idx": 160,
+   "iso3": "CMR",
+   "code": "CMR.008",
+   "name": "Ouest",
+   "boundary": "COD-AB CMR.008 (valid from 2019-01-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 458
+  },
+  {
+   "idx": 161,
+   "iso3": "CMR",
+   "code": "CMR.009",
+   "name": "Sud",
+   "boundary": "COD-AB CMR.009 (valid from 2019-01-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1556
+  },
+  {
+   "idx": 162,
+   "iso3": "CMR",
+   "code": "CMR.010",
+   "name": "Sud-Ouest",
+   "boundary": "COD-AB CMR.010 (valid from 2019-01-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 805
+  },
+  {
+   "idx": 163,
+   "iso3": "CAF",
+   "code": "CAF.001",
+   "name": "Ombella M'Poko",
+   "boundary": "COD-AB CAF.001 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 942
+  },
+  {
+   "idx": 164,
+   "iso3": "CAF",
+   "code": "CAF.002",
+   "name": "Lobaye",
+   "boundary": "COD-AB CAF.002 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 598
+  },
+  {
+   "idx": 165,
+   "iso3": "CAF",
+   "code": "CAF.003",
+   "name": "Mambéré-Kadéï",
+   "boundary": "COD-AB CAF.003 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 444
+  },
+  {
+   "idx": 166,
+   "iso3": "CAF",
+   "code": "CAF.004",
+   "name": "Nana-Mambéré",
+   "boundary": "COD-AB CAF.004 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 872
+  },
+  {
+   "idx": 167,
+   "iso3": "CAF",
+   "code": "CAF.005",
+   "name": "Sangha-Mbaéré",
+   "boundary": "COD-AB CAF.005 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 596
+  },
+  {
+   "idx": 168,
+   "iso3": "CAF",
+   "code": "CAF.006",
+   "name": "Mambéré",
+   "boundary": "COD-AB CAF.006 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 522
+  },
+  {
+   "idx": 169,
+   "iso3": "CAF",
+   "code": "CAF.007",
+   "name": "Ouham Pendé",
+   "boundary": "COD-AB CAF.007 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 632
+  },
+  {
+   "idx": 170,
+   "iso3": "CAF",
+   "code": "CAF.008",
+   "name": "Ouham",
+   "boundary": "COD-AB CAF.008 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 664
+  },
+  {
+   "idx": 171,
+   "iso3": "CAF",
+   "code": "CAF.009",
+   "name": "Ouham-Fafa",
+   "boundary": "COD-AB CAF.009 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1061
+  },
+  {
+   "idx": 172,
+   "iso3": "CAF",
+   "code": "CAF.010",
+   "name": "Lim-pendé",
+   "boundary": "COD-AB CAF.010 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 395
+  },
+  {
+   "idx": 173,
+   "iso3": "CAF",
+   "code": "CAF.011",
+   "name": "Kémo",
+   "boundary": "COD-AB CAF.011 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 541
+  },
+  {
+   "idx": 174,
+   "iso3": "CAF",
+   "code": "CAF.012",
+   "name": "Nana-Gribizi",
+   "boundary": "COD-AB CAF.012 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 645
+  },
+  {
+   "idx": 175,
+   "iso3": "CAF",
+   "code": "CAF.013",
+   "name": "Ouaka",
+   "boundary": "COD-AB CAF.013 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1606
+  },
+  {
+   "idx": 176,
+   "iso3": "CAF",
+   "code": "CAF.014",
+   "name": "Bamingui-Bangoran",
+   "boundary": "COD-AB CAF.014 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1910
+  },
+  {
+   "idx": 177,
+   "iso3": "CAF",
+   "code": "CAF.015",
+   "name": "Haute-Kotto",
+   "boundary": "COD-AB CAF.015 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2813
+  },
+  {
+   "idx": 178,
+   "iso3": "CAF",
+   "code": "CAF.016",
+   "name": "Vakaga",
+   "boundary": "COD-AB CAF.016 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1552
+  },
+  {
+   "idx": 179,
+   "iso3": "CAF",
+   "code": "CAF.017",
+   "name": "Basse-Kotto",
+   "boundary": "COD-AB CAF.017 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 548
+  },
+  {
+   "idx": 180,
+   "iso3": "CAF",
+   "code": "CAF.018",
+   "name": "Mbomou",
+   "boundary": "COD-AB CAF.018 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1963
+  },
+  {
+   "idx": 181,
+   "iso3": "CAF",
+   "code": "CAF.019",
+   "name": "Haut-Mbomou",
+   "boundary": "COD-AB CAF.019 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1850
+  },
+  {
+   "idx": 182,
+   "iso3": "CAF",
+   "code": "CAF.020",
+   "name": "Bangui",
+   "boundary": "COD-AB CAF.020 (valid from 2024-05-30, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 95
+  },
+  {
+   "idx": 183,
+   "iso3": "TCD",
+   "code": "TCD.001",
+   "name": "Batha",
+   "boundary": "COD-AB TCD.001 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3040
+  },
+  {
+   "idx": 184,
+   "iso3": "TCD",
+   "code": "TCD.002",
+   "name": "Borkou",
+   "boundary": "COD-AB TCD.002 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5026
+  },
+  {
+   "idx": 185,
+   "iso3": "TCD",
+   "code": "TCD.003",
+   "name": "Chari Baguirmi",
+   "boundary": "COD-AB TCD.003 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1518
+  },
+  {
+   "idx": 186,
+   "iso3": "TCD",
+   "code": "TCD.004",
+   "name": "Guéra",
+   "boundary": "COD-AB TCD.004 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2021
+  },
+  {
+   "idx": 187,
+   "iso3": "TCD",
+   "code": "TCD.005",
+   "name": "Hadjer Lamis",
+   "boundary": "COD-AB TCD.005 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1006
+  },
+  {
+   "idx": 188,
+   "iso3": "TCD",
+   "code": "TCD.006",
+   "name": "Kanem",
+   "boundary": "COD-AB TCD.006 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2440
+  },
+  {
+   "idx": 189,
+   "iso3": "TCD",
+   "code": "TCD.007",
+   "name": "Lac",
+   "boundary": "COD-AB TCD.007 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 657
+  },
+  {
+   "idx": 190,
+   "iso3": "TCD",
+   "code": "TCD.008",
+   "name": "Logone Occidental",
+   "boundary": "COD-AB TCD.008 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 290
+  },
+  {
+   "idx": 191,
+   "iso3": "TCD",
+   "code": "TCD.009",
+   "name": "Logone Oriental",
+   "boundary": "COD-AB TCD.009 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 787
+  },
+  {
+   "idx": 192,
+   "iso3": "TCD",
+   "code": "TCD.010",
+   "name": "Mandoul",
+   "boundary": "COD-AB TCD.010 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 572
+  },
+  {
+   "idx": 193,
+   "iso3": "TCD",
+   "code": "TCD.011",
+   "name": "Mayo Kebbi Est",
+   "boundary": "COD-AB TCD.011 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 607
+  },
+  {
+   "idx": 194,
+   "iso3": "TCD",
+   "code": "TCD.012",
+   "name": "Mayo Kebbi Ouest",
+   "boundary": "COD-AB TCD.012 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 424
+  },
+  {
+   "idx": 195,
+   "iso3": "TCD",
+   "code": "TCD.013",
+   "name": "Moyen Chari",
+   "boundary": "COD-AB TCD.013 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1364
+  },
+  {
+   "idx": 196,
+   "iso3": "TCD",
+   "code": "TCD.014",
+   "name": "Ouaddaï",
+   "boundary": "COD-AB TCD.014 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1356
+  },
+  {
+   "idx": 197,
+   "iso3": "TCD",
+   "code": "TCD.015",
+   "name": "Salamat",
+   "boundary": "COD-AB TCD.015 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2249
+  },
+  {
+   "idx": 198,
+   "iso3": "TCD",
+   "code": "TCD.016",
+   "name": "Tandjilé",
+   "boundary": "COD-AB TCD.016 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 578
+  },
+  {
+   "idx": 199,
+   "iso3": "TCD",
+   "code": "TCD.017",
+   "name": "Wadi Fira",
+   "boundary": "COD-AB TCD.017 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1754
+  },
+  {
+   "idx": 200,
+   "iso3": "TCD",
+   "code": "TCD.018",
+   "name": "N'Djamena",
+   "boundary": "COD-AB TCD.018 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 15
+  },
+  {
+   "idx": 201,
+   "iso3": "TCD",
+   "code": "TCD.019",
+   "name": "Barh El Gazel",
+   "boundary": "COD-AB TCD.019 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1686
+  },
+  {
+   "idx": 202,
+   "iso3": "TCD",
+   "code": "TCD.020",
+   "name": "Ennedi Est",
+   "boundary": "COD-AB TCD.020 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2841
+  },
+  {
+   "idx": 203,
+   "iso3": "TCD",
+   "code": "TCD.021",
+   "name": "Sila",
+   "boundary": "COD-AB TCD.021 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 822
+  },
+  {
+   "idx": 204,
+   "iso3": "TCD",
+   "code": "TCD.022",
+   "name": "Tibesti",
+   "boundary": "COD-AB TCD.022 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 7488
+  },
+  {
+   "idx": 205,
+   "iso3": "TCD",
+   "code": "TCD.023",
+   "name": "Ennedi Ouest",
+   "boundary": "COD-AB TCD.023 (valid from 2025-02-12, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4281
+  },
+  {
+   "idx": 206,
+   "iso3": "COM",
+   "code": "COM.001",
+   "name": "Anjouan (Ndzouani)",
+   "boundary": "COD-AB COM.001 (valid from 2019-12-05, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 13
+  },
+  {
+   "idx": 207,
+   "iso3": "COM",
+   "code": "COM.002",
+   "name": "Grande Comore (Ngazidja)",
+   "boundary": "COD-AB COM.002 (valid from 2019-12-05, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 42
+  },
+  {
+   "idx": 208,
+   "iso3": "COM",
+   "code": "COM.003",
+   "name": "Mohéli (Mwali)",
+   "boundary": "COD-AB COM.003 (valid from 2019-12-05, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 8
+  },
+  {
+   "idx": 209,
+   "iso3": "COG",
+   "code": "COG.001",
+   "name": "Bouenza",
+   "boundary": "COD-AB COG.001 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 400
+  },
+  {
+   "idx": 210,
+   "iso3": "COG",
+   "code": "COG.002",
+   "name": "Cuvette",
+   "boundary": "COD-AB COG.002 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1439
+  },
+  {
+   "idx": 211,
+   "iso3": "COG",
+   "code": "COG.003",
+   "name": "Cuvette-Ouest",
+   "boundary": "COD-AB COG.003 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 938
+  },
+  {
+   "idx": 212,
+   "iso3": "COG",
+   "code": "COG.004",
+   "name": "Kouilou",
+   "boundary": "COD-AB COG.004 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 433
+  },
+  {
+   "idx": 213,
+   "iso3": "COG",
+   "code": "COG.005",
+   "name": "Lékoumou",
+   "boundary": "COD-AB COG.005 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 676
+  },
+  {
+   "idx": 214,
+   "iso3": "COG",
+   "code": "COG.006",
+   "name": "Likouala",
+   "boundary": "COD-AB COG.006 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2025
+  },
+  {
+   "idx": 215,
+   "iso3": "COG",
+   "code": "COG.007",
+   "name": "Niari",
+   "boundary": "COD-AB COG.007 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 926
+  },
+  {
+   "idx": 216,
+   "iso3": "COG",
+   "code": "COG.008",
+   "name": "Plateaux",
+   "boundary": "COD-AB COG.008 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1279
+  },
+  {
+   "idx": 217,
+   "iso3": "COG",
+   "code": "COG.009",
+   "name": "Pool",
+   "boundary": "COD-AB COG.009 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1097
+  },
+  {
+   "idx": 218,
+   "iso3": "COG",
+   "code": "COG.010",
+   "name": "Sangha",
+   "boundary": "COD-AB COG.010 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1868
+  },
+  {
+   "idx": 219,
+   "iso3": "COG",
+   "code": "COG.011",
+   "name": "Brazzaville",
+   "boundary": "COD-AB COG.011 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 17
+  },
+  {
+   "idx": 220,
+   "iso3": "COG",
+   "code": "COG.012",
+   "name": "Point-Noire",
+   "boundary": "COD-AB COG.012 (valid from 2017-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 7
+  },
+  {
+   "idx": 221,
+   "iso3": "CIV",
+   "code": "CIV.001",
+   "name": "District Autonome D'Abidjan",
+   "boundary": "COD-AB CIV.001 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 68
+  },
+  {
+   "idx": 222,
+   "iso3": "CIV",
+   "code": "CIV.002",
+   "name": "District Autonome De Yamoussoukro",
+   "boundary": "COD-AB CIV.002 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 70
+  },
+  {
+   "idx": 223,
+   "iso3": "CIV",
+   "code": "CIV.003",
+   "name": "Agneby-Tiassa",
+   "boundary": "COD-AB CIV.003 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 262
+  },
+  {
+   "idx": 224,
+   "iso3": "CIV",
+   "code": "CIV.004",
+   "name": "Bafing",
+   "boundary": "COD-AB CIV.004 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 284
+  },
+  {
+   "idx": 225,
+   "iso3": "CIV",
+   "code": "CIV.005",
+   "name": "Bagoue",
+   "boundary": "COD-AB CIV.005 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 345
+  },
+  {
+   "idx": 226,
+   "iso3": "CIV",
+   "code": "CIV.006",
+   "name": "Belier",
+   "boundary": "COD-AB CIV.006 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 223
+  },
+  {
+   "idx": 227,
+   "iso3": "CIV",
+   "code": "CIV.007",
+   "name": "Bere",
+   "boundary": "COD-AB CIV.007 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 357
+  },
+  {
+   "idx": 228,
+   "iso3": "CIV",
+   "code": "CIV.008",
+   "name": "Bounkani",
+   "boundary": "COD-AB CIV.008 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 741
+  },
+  {
+   "idx": 229,
+   "iso3": "CIV",
+   "code": "CIV.009",
+   "name": "Cavally",
+   "boundary": "COD-AB CIV.009 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 358
+  },
+  {
+   "idx": 230,
+   "iso3": "CIV",
+   "code": "CIV.010",
+   "name": "Folon",
+   "boundary": "COD-AB CIV.010 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 204
+  },
+  {
+   "idx": 231,
+   "iso3": "CIV",
+   "code": "CIV.011",
+   "name": "Gbeke",
+   "boundary": "COD-AB CIV.011 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 291
+  },
+  {
+   "idx": 232,
+   "iso3": "CIV",
+   "code": "CIV.012",
+   "name": "Gbokle",
+   "boundary": "COD-AB CIV.012 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 198
+  },
+  {
+   "idx": 233,
+   "iso3": "CIV",
+   "code": "CIV.013",
+   "name": "Goh",
+   "boundary": "COD-AB CIV.013 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 235
+  },
+  {
+   "idx": 234,
+   "iso3": "CIV",
+   "code": "CIV.014",
+   "name": "Gontougo",
+   "boundary": "COD-AB CIV.014 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 527
+  },
+  {
+   "idx": 235,
+   "iso3": "CIV",
+   "code": "CIV.015",
+   "name": "Grands Ponts",
+   "boundary": "COD-AB CIV.015 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 148
+  },
+  {
+   "idx": 236,
+   "iso3": "CIV",
+   "code": "CIV.016",
+   "name": "Guemon",
+   "boundary": "COD-AB CIV.016 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 236
+  },
+  {
+   "idx": 237,
+   "iso3": "CIV",
+   "code": "CIV.017",
+   "name": "Hambol",
+   "boundary": "COD-AB CIV.017 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 633
+  },
+  {
+   "idx": 238,
+   "iso3": "CIV",
+   "code": "CIV.018",
+   "name": "Haut-Sassandra",
+   "boundary": "COD-AB CIV.018 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 498
+  },
+  {
+   "idx": 239,
+   "iso3": "CIV",
+   "code": "CIV.019",
+   "name": "Iffou",
+   "boundary": "COD-AB CIV.019 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 285
+  },
+  {
+   "idx": 240,
+   "iso3": "CIV",
+   "code": "CIV.020",
+   "name": "Indenie-Djuablin",
+   "boundary": "COD-AB CIV.020 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 228
+  },
+  {
+   "idx": 241,
+   "iso3": "CIV",
+   "code": "CIV.021",
+   "name": "Kabadougou",
+   "boundary": "COD-AB CIV.021 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 475
+  },
+  {
+   "idx": 242,
+   "iso3": "CIV",
+   "code": "CIV.022",
+   "name": "Loh-Djiboua",
+   "boundary": "COD-AB CIV.022 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 283
+  },
+  {
+   "idx": 243,
+   "iso3": "CIV",
+   "code": "CIV.023",
+   "name": "Marahoue",
+   "boundary": "COD-AB CIV.023 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 281
+  },
+  {
+   "idx": 244,
+   "iso3": "CIV",
+   "code": "CIV.024",
+   "name": "Me",
+   "boundary": "COD-AB CIV.024 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 263
+  },
+  {
+   "idx": 245,
+   "iso3": "CIV",
+   "code": "CIV.025",
+   "name": "Moronou",
+   "boundary": "COD-AB CIV.025 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 187
+  },
+  {
+   "idx": 246,
+   "iso3": "CIV",
+   "code": "CIV.026",
+   "name": "Nawa",
+   "boundary": "COD-AB CIV.026 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 321
+  },
+  {
+   "idx": 247,
+   "iso3": "CIV",
+   "code": "CIV.027",
+   "name": "N'Zi",
+   "boundary": "COD-AB CIV.027 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 156
+  },
+  {
+   "idx": 248,
+   "iso3": "CIV",
+   "code": "CIV.028",
+   "name": "Poro",
+   "boundary": "COD-AB CIV.028 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 410
+  },
+  {
+   "idx": 249,
+   "iso3": "CIV",
+   "code": "CIV.029",
+   "name": "San Pedro",
+   "boundary": "COD-AB CIV.029 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 395
+  },
+  {
+   "idx": 250,
+   "iso3": "CIV",
+   "code": "CIV.030",
+   "name": "Sud-Comoe",
+   "boundary": "COD-AB CIV.030 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 237
+  },
+  {
+   "idx": 251,
+   "iso3": "CIV",
+   "code": "CIV.031",
+   "name": "Tchologo",
+   "boundary": "COD-AB CIV.031 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 571
+  },
+  {
+   "idx": 252,
+   "iso3": "CIV",
+   "code": "CIV.032",
+   "name": "Tonkpi",
+   "boundary": "COD-AB CIV.032 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 398
+  },
+  {
+   "idx": 253,
+   "iso3": "CIV",
+   "code": "CIV.033",
+   "name": "Worodougou",
+   "boundary": "COD-AB CIV.033 (valid from 2018-07-06, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 374
+  },
+  {
+   "idx": 254,
+   "iso3": "COD",
+   "code": "COD.001",
+   "name": "Kinshasa",
+   "boundary": "COD-AB COD.001 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 334
+  },
+  {
+   "idx": 255,
+   "iso3": "COD",
+   "code": "COD.002",
+   "name": "Kongo-Central",
+   "boundary": "COD-AB COD.002 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1736
+  },
+  {
+   "idx": 256,
+   "iso3": "COD",
+   "code": "COD.003",
+   "name": "Kwango",
+   "boundary": "COD-AB COD.003 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2952
+  },
+  {
+   "idx": 257,
+   "iso3": "COD",
+   "code": "COD.004",
+   "name": "Kwilu",
+   "boundary": "COD-AB COD.004 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2585
+  },
+  {
+   "idx": 258,
+   "iso3": "COD",
+   "code": "COD.005",
+   "name": "Maï-Ndombe",
+   "boundary": "COD-AB COD.005 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4251
+  },
+  {
+   "idx": 259,
+   "iso3": "COD",
+   "code": "COD.006",
+   "name": "Equateur",
+   "boundary": "COD-AB COD.006 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3298
+  },
+  {
+   "idx": 260,
+   "iso3": "COD",
+   "code": "COD.007",
+   "name": "Sud-Ubangi",
+   "boundary": "COD-AB COD.007 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1703
+  },
+  {
+   "idx": 261,
+   "iso3": "COD",
+   "code": "COD.008",
+   "name": "Nord-Ubangi",
+   "boundary": "COD-AB COD.008 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1777
+  },
+  {
+   "idx": 262,
+   "iso3": "COD",
+   "code": "COD.009",
+   "name": "Mongala",
+   "boundary": "COD-AB COD.009 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1883
+  },
+  {
+   "idx": 263,
+   "iso3": "COD",
+   "code": "COD.010",
+   "name": "Tshuapa",
+   "boundary": "COD-AB COD.010 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4400
+  },
+  {
+   "idx": 264,
+   "iso3": "COD",
+   "code": "COD.011",
+   "name": "Tshopo",
+   "boundary": "COD-AB COD.011 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6362
+  },
+  {
+   "idx": 265,
+   "iso3": "COD",
+   "code": "COD.012",
+   "name": "Bas-Uele",
+   "boundary": "COD-AB COD.012 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4843
+  },
+  {
+   "idx": 266,
+   "iso3": "COD",
+   "code": "COD.013",
+   "name": "Haut-Uele",
+   "boundary": "COD-AB COD.013 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2929
+  },
+  {
+   "idx": 267,
+   "iso3": "COD",
+   "code": "COD.014",
+   "name": "Ituri",
+   "boundary": "COD-AB COD.014 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2133
+  },
+  {
+   "idx": 268,
+   "iso3": "COD",
+   "code": "COD.015",
+   "name": "Nord-Kivu",
+   "boundary": "COD-AB COD.015 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1907
+  },
+  {
+   "idx": 269,
+   "iso3": "COD",
+   "code": "COD.016",
+   "name": "Sud-Kivu",
+   "boundary": "COD-AB COD.016 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2075
+  },
+  {
+   "idx": 270,
+   "iso3": "COD",
+   "code": "COD.017",
+   "name": "Maniema",
+   "boundary": "COD-AB COD.017 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4205
+  },
+  {
+   "idx": 271,
+   "iso3": "COD",
+   "code": "COD.018",
+   "name": "Haut-Katanga",
+   "boundary": "COD-AB COD.018 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4178
+  },
+  {
+   "idx": 272,
+   "iso3": "COD",
+   "code": "COD.019",
+   "name": "Lualaba",
+   "boundary": "COD-AB COD.019 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3996
+  },
+  {
+   "idx": 273,
+   "iso3": "COD",
+   "code": "COD.020",
+   "name": "Haut-Lomami",
+   "boundary": "COD-AB COD.020 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3589
+  },
+  {
+   "idx": 274,
+   "iso3": "COD",
+   "code": "COD.021",
+   "name": "Tanganyika",
+   "boundary": "COD-AB COD.021 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4289
+  },
+  {
+   "idx": 275,
+   "iso3": "COD",
+   "code": "COD.022",
+   "name": "Lomami",
+   "boundary": "COD-AB COD.022 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1763
+  },
+  {
+   "idx": 276,
+   "iso3": "COD",
+   "code": "COD.023",
+   "name": "Kasaï-Oriental",
+   "boundary": "COD-AB COD.023 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 317
+  },
+  {
+   "idx": 277,
+   "iso3": "COD",
+   "code": "COD.024",
+   "name": "Sankuru",
+   "boundary": "COD-AB COD.024 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3494
+  },
+  {
+   "idx": 278,
+   "iso3": "COD",
+   "code": "COD.025",
+   "name": "Kasaï-Central",
+   "boundary": "COD-AB COD.025 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1882
+  },
+  {
+   "idx": 279,
+   "iso3": "COD",
+   "code": "COD.026",
+   "name": "Kasaï",
+   "boundary": "COD-AB COD.026 (valid from 2026-11-26, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3195
+  },
+  {
+   "idx": 280,
+   "iso3": "DJI",
+   "code": "DJI.001",
+   "name": "Ali Sabieh",
+   "boundary": "COD-AB DJI.001 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 73
+  },
+  {
+   "idx": 281,
+   "iso3": "DJI",
+   "code": "DJI.002",
+   "name": "Arta",
+   "boundary": "COD-AB DJI.002 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 75
+  },
+  {
+   "idx": 282,
+   "iso3": "DJI",
+   "code": "DJI.003",
+   "name": "Dikhill",
+   "boundary": "COD-AB DJI.003 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 215
+  },
+  {
+   "idx": 283,
+   "iso3": "DJI",
+   "code": "DJI.004",
+   "name": "Djibouti",
+   "boundary": "COD-AB DJI.004 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4
+  },
+  {
+   "idx": 284,
+   "iso3": "DJI",
+   "code": "DJI.005",
+   "name": "Obock",
+   "boundary": "COD-AB DJI.005 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 152
+  },
+  {
+   "idx": 285,
+   "iso3": "DJI",
+   "code": "DJI.006",
+   "name": "Tadjourah",
+   "boundary": "COD-AB DJI.006 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 210
+  },
+  {
+   "idx": 286,
+   "iso3": "EGY",
+   "code": "EGY.001",
+   "name": "Cairo",
+   "boundary": "COD-AB EGY.001 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 98
+  },
+  {
+   "idx": 287,
+   "iso3": "EGY",
+   "code": "EGY.002",
+   "name": "Alexandria",
+   "boundary": "COD-AB EGY.002 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 96
+  },
+  {
+   "idx": 288,
+   "iso3": "EGY",
+   "code": "EGY.003",
+   "name": "Port Said",
+   "boundary": "COD-AB EGY.003 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 26
+  },
+  {
+   "idx": 289,
+   "iso3": "EGY",
+   "code": "EGY.004",
+   "name": "Suez",
+   "boundary": "COD-AB EGY.004 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 341
+  },
+  {
+   "idx": 290,
+   "iso3": "EGY",
+   "code": "EGY.005",
+   "name": "Damietta",
+   "boundary": "COD-AB EGY.005 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 28
+  },
+  {
+   "idx": 291,
+   "iso3": "EGY",
+   "code": "EGY.006",
+   "name": "Dakahlia",
+   "boundary": "COD-AB EGY.006 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 130
+  },
+  {
+   "idx": 292,
+   "iso3": "EGY",
+   "code": "EGY.007",
+   "name": "Sharqia",
+   "boundary": "COD-AB EGY.007 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 180
+  },
+  {
+   "idx": 293,
+   "iso3": "EGY",
+   "code": "EGY.008",
+   "name": "Qalyubia",
+   "boundary": "COD-AB EGY.008 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 48
+  },
+  {
+   "idx": 294,
+   "iso3": "EGY",
+   "code": "EGY.009",
+   "name": "Kafr El Sheikh",
+   "boundary": "COD-AB EGY.009 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 115
+  },
+  {
+   "idx": 295,
+   "iso3": "EGY",
+   "code": "EGY.010",
+   "name": "Gharbia",
+   "boundary": "COD-AB EGY.010 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 77
+  },
+  {
+   "idx": 296,
+   "iso3": "EGY",
+   "code": "EGY.011",
+   "name": "Monufia",
+   "boundary": "COD-AB EGY.011 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 86
+  },
+  {
+   "idx": 297,
+   "iso3": "EGY",
+   "code": "EGY.012",
+   "name": "Beheira",
+   "boundary": "COD-AB EGY.012 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 431
+  },
+  {
+   "idx": 298,
+   "iso3": "EGY",
+   "code": "EGY.013",
+   "name": "Ismailia",
+   "boundary": "COD-AB EGY.013 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 204
+  },
+  {
+   "idx": 299,
+   "iso3": "EGY",
+   "code": "EGY.014",
+   "name": "Giza",
+   "boundary": "COD-AB EGY.014 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1362
+  },
+  {
+   "idx": 300,
+   "iso3": "EGY",
+   "code": "EGY.015",
+   "name": "Beni Suef",
+   "boundary": "COD-AB EGY.015 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 399
+  },
+  {
+   "idx": 301,
+   "iso3": "EGY",
+   "code": "EGY.016",
+   "name": "Fayoum",
+   "boundary": "COD-AB EGY.016 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 200
+  },
+  {
+   "idx": 302,
+   "iso3": "EGY",
+   "code": "EGY.017",
+   "name": "Minya",
+   "boundary": "COD-AB EGY.017 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1147
+  },
+  {
+   "idx": 303,
+   "iso3": "EGY",
+   "code": "EGY.018",
+   "name": "Assiut",
+   "boundary": "COD-AB EGY.018 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 607
+  },
+  {
+   "idx": 304,
+   "iso3": "EGY",
+   "code": "EGY.019",
+   "name": "Sohag",
+   "boundary": "COD-AB EGY.019 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 406
+  },
+  {
+   "idx": 305,
+   "iso3": "EGY",
+   "code": "EGY.020",
+   "name": "Qena",
+   "boundary": "COD-AB EGY.020 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 454
+  },
+  {
+   "idx": 306,
+   "iso3": "EGY",
+   "code": "EGY.021",
+   "name": "Aswan",
+   "boundary": "COD-AB EGY.021 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2136
+  },
+  {
+   "idx": 307,
+   "iso3": "EGY",
+   "code": "EGY.022",
+   "name": "Luxor",
+   "boundary": "COD-AB EGY.022 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 155
+  },
+  {
+   "idx": 308,
+   "iso3": "EGY",
+   "code": "EGY.023",
+   "name": "Red Sea",
+   "boundary": "COD-AB EGY.023 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3681
+  },
+  {
+   "idx": 309,
+   "iso3": "EGY",
+   "code": "EGY.024",
+   "name": "New Valley",
+   "boundary": "COD-AB EGY.024 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 15044
+  },
+  {
+   "idx": 310,
+   "iso3": "EGY",
+   "code": "EGY.025",
+   "name": "Matrouh",
+   "boundary": "COD-AB EGY.025 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5915
+  },
+  {
+   "idx": 311,
+   "iso3": "EGY",
+   "code": "EGY.026",
+   "name": "North Sinia",
+   "boundary": "COD-AB EGY.026 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1015
+  },
+  {
+   "idx": 312,
+   "iso3": "EGY",
+   "code": "EGY.027",
+   "name": "South Sinia",
+   "boundary": "COD-AB EGY.027 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1070
+  },
+  {
+   "idx": 313,
+   "iso3": "GNQ",
+   "code": "GNQ.002",
+   "name": "Bioko Norte",
+   "boundary": "COD-AB GNQ.002 (valid from 2021-07-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 14
+  },
+  {
+   "idx": 314,
+   "iso3": "GNQ",
+   "code": "GNQ.003",
+   "name": "Bioko Sur",
+   "boundary": "COD-AB GNQ.003 (valid from 2021-07-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 48
+  },
+  {
+   "idx": 315,
+   "iso3": "GNQ",
+   "code": "GNQ.004",
+   "name": "Centro Sur",
+   "boundary": "COD-AB GNQ.004 (valid from 2021-07-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 269
+  },
+  {
+   "idx": 316,
+   "iso3": "GNQ",
+   "code": "GNQ.005",
+   "name": "Kié-Ntem",
+   "boundary": "COD-AB GNQ.005 (valid from 2021-07-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 105
+  },
+  {
+   "idx": 317,
+   "iso3": "GNQ",
+   "code": "GNQ.006",
+   "name": "Litoral",
+   "boundary": "COD-AB GNQ.006 (valid from 2021-07-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 238
+  },
+  {
+   "idx": 318,
+   "iso3": "GNQ",
+   "code": "GNQ.007",
+   "name": "Wele-Nzas",
+   "boundary": "COD-AB GNQ.007 (valid from 2021-07-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 198
+  },
+  {
+   "idx": 319,
+   "iso3": "ERI",
+   "code": "ERI.001",
+   "name": "Debubawi Keih Bahri",
+   "boundary": "COD-AB ERI.001 (valid from 2020-04-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 674
+  },
+  {
+   "idx": 320,
+   "iso3": "ERI",
+   "code": "ERI.002",
+   "name": "Maekel",
+   "boundary": "COD-AB ERI.002 (valid from 2020-04-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 35
+  },
+  {
+   "idx": 321,
+   "iso3": "ERI",
+   "code": "ERI.003",
+   "name": "Semienawi Keih Bahri",
+   "boundary": "COD-AB ERI.003 (valid from 2020-04-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1168
+  },
+  {
+   "idx": 322,
+   "iso3": "ERI",
+   "code": "ERI.004",
+   "name": "Anseba",
+   "boundary": "COD-AB ERI.004 (valid from 2020-04-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 708
+  },
+  {
+   "idx": 323,
+   "iso3": "ERI",
+   "code": "ERI.005",
+   "name": "Gash Barka",
+   "boundary": "COD-AB ERI.005 (valid from 2020-04-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1115
+  },
+  {
+   "idx": 324,
+   "iso3": "ERI",
+   "code": "ERI.006",
+   "name": "Debub",
+   "boundary": "COD-AB ERI.006 (valid from 2020-04-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 317
+  },
+  {
+   "idx": 325,
+   "iso3": "SWZ",
+   "code": "SWZ.001",
+   "name": "Hhohho",
+   "boundary": "COD-AB SWZ.001 (valid from 2018-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 132
+  },
+  {
+   "idx": 326,
+   "iso3": "SWZ",
+   "code": "SWZ.002",
+   "name": "Lubombo",
+   "boundary": "COD-AB SWZ.002 (valid from 2018-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 210
+  },
+  {
+   "idx": 327,
+   "iso3": "SWZ",
+   "code": "SWZ.003",
+   "name": "Manzini",
+   "boundary": "COD-AB SWZ.003 (valid from 2018-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 142
+  },
+  {
+   "idx": 328,
+   "iso3": "SWZ",
+   "code": "SWZ.004",
+   "name": "Shiselweni",
+   "boundary": "COD-AB SWZ.004 (valid from 2018-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 147
+  },
+  {
+   "idx": 329,
+   "iso3": "ETH",
+   "code": "ETH.001",
+   "name": "Tigray",
+   "boundary": "COD-AB ETH.001 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1116
+  },
+  {
+   "idx": 330,
+   "iso3": "ETH",
+   "code": "ETH.002",
+   "name": "Afar",
+   "boundary": "COD-AB ETH.002 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3165
+  },
+  {
+   "idx": 331,
+   "iso3": "ETH",
+   "code": "ETH.003",
+   "name": "Amhara",
+   "boundary": "COD-AB ETH.003 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5150
+  },
+  {
+   "idx": 332,
+   "iso3": "ETH",
+   "code": "ETH.004",
+   "name": "Oromia",
+   "boundary": "COD-AB ETH.004 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 10575
+  },
+  {
+   "idx": 333,
+   "iso3": "ETH",
+   "code": "ETH.005",
+   "name": "Somali",
+   "boundary": "COD-AB ETH.005 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 10214
+  },
+  {
+   "idx": 334,
+   "iso3": "ETH",
+   "code": "ETH.006",
+   "name": "Benishangul-Gumuz",
+   "boundary": "COD-AB ETH.006 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1662
+  },
+  {
+   "idx": 335,
+   "iso3": "ETH",
+   "code": "ETH.007",
+   "name": "Central Ethiopia",
+   "boundary": "COD-AB ETH.007 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 498
+  },
+  {
+   "idx": 336,
+   "iso3": "ETH",
+   "code": "ETH.008",
+   "name": "South Ethiopia",
+   "boundary": "COD-AB ETH.008 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1571
+  },
+  {
+   "idx": 337,
+   "iso3": "ETH",
+   "code": "ETH.009",
+   "name": "South West Ethiopia",
+   "boundary": "COD-AB ETH.009 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1268
+  },
+  {
+   "idx": 338,
+   "iso3": "ETH",
+   "code": "ETH.010",
+   "name": "Gambela",
+   "boundary": "COD-AB ETH.010 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1003
+  },
+  {
+   "idx": 339,
+   "iso3": "ETH",
+   "code": "ETH.011",
+   "name": "Harari",
+   "boundary": "COD-AB ETH.011 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 12
+  },
+  {
+   "idx": 340,
+   "iso3": "ETH",
+   "code": "ETH.012",
+   "name": "Addis Ababa",
+   "boundary": "COD-AB ETH.012 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 19
+  },
+  {
+   "idx": 341,
+   "iso3": "ETH",
+   "code": "ETH.013",
+   "name": "Dire Dawa",
+   "boundary": "COD-AB ETH.013 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 34
+  },
+  {
+   "idx": 342,
+   "iso3": "ETH",
+   "code": "ETH.014",
+   "name": "Sidama",
+   "boundary": "COD-AB ETH.014 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 221
+  },
+  {
+   "idx": 343,
+   "iso3": "ETH",
+   "code": "ETH.015",
+   "name": "Contested",
+   "boundary": "COD-AB ETH.015 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 631
+  },
+  {
+   "idx": 344,
+   "iso3": "GAB",
+   "code": "GAB.001",
+   "name": "Estuaire",
+   "boundary": "COD-AB GAB.001 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 645
+  },
+  {
+   "idx": 345,
+   "iso3": "GAB",
+   "code": "GAB.002",
+   "name": "Haut-Ogooue",
+   "boundary": "COD-AB GAB.002 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1141
+  },
+  {
+   "idx": 346,
+   "iso3": "GAB",
+   "code": "GAB.003",
+   "name": "Moyen-Ogooue",
+   "boundary": "COD-AB GAB.003 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 544
+  },
+  {
+   "idx": 347,
+   "iso3": "GAB",
+   "code": "GAB.004",
+   "name": "Ngounie",
+   "boundary": "COD-AB GAB.004 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1228
+  },
+  {
+   "idx": 348,
+   "iso3": "GAB",
+   "code": "GAB.005",
+   "name": "Nyanga",
+   "boundary": "COD-AB GAB.005 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 664
+  },
+  {
+   "idx": 349,
+   "iso3": "GAB",
+   "code": "GAB.006",
+   "name": "Ogooue-Ivindo",
+   "boundary": "COD-AB GAB.006 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1415
+  },
+  {
+   "idx": 350,
+   "iso3": "GAB",
+   "code": "GAB.007",
+   "name": "Ogooue-Lolo",
+   "boundary": "COD-AB GAB.007 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 944
+  },
+  {
+   "idx": 351,
+   "iso3": "GAB",
+   "code": "GAB.008",
+   "name": "Ogooue-Maritime",
+   "boundary": "COD-AB GAB.008 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 772
+  },
+  {
+   "idx": 352,
+   "iso3": "GAB",
+   "code": "GAB.009",
+   "name": "Woleu-Ntem",
+   "boundary": "COD-AB GAB.009 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1204
+  },
+  {
+   "idx": 353,
+   "iso3": "GMB",
+   "code": "GMB.001",
+   "name": "Banjul City Council",
+   "boundary": "COD-AB GMB.001 (valid from 2022-09-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1
+  },
+  {
+   "idx": 354,
+   "iso3": "GMB",
+   "code": "GMB.002",
+   "name": "Upper River",
+   "boundary": "COD-AB GMB.002 (valid from 2022-09-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 64
+  },
+  {
+   "idx": 355,
+   "iso3": "GMB",
+   "code": "GMB.003",
+   "name": "West Coast",
+   "boundary": "COD-AB GMB.003 (valid from 2022-09-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 58
+  },
+  {
+   "idx": 356,
+   "iso3": "GMB",
+   "code": "GMB.004",
+   "name": "Central River South",
+   "boundary": "COD-AB GMB.004 (valid from 2022-09-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 47
+  },
+  {
+   "idx": 357,
+   "iso3": "GMB",
+   "code": "GMB.005",
+   "name": "Kanifing Municipal Council",
+   "boundary": "COD-AB GMB.005 (valid from 2022-09-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3
+  },
+  {
+   "idx": 358,
+   "iso3": "GMB",
+   "code": "GMB.006",
+   "name": "North Bank",
+   "boundary": "COD-AB GMB.006 (valid from 2022-09-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 85
+  },
+  {
+   "idx": 359,
+   "iso3": "GMB",
+   "code": "GMB.007",
+   "name": "Central River North",
+   "boundary": "COD-AB GMB.007 (valid from 2022-09-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 52
+  },
+  {
+   "idx": 360,
+   "iso3": "GMB",
+   "code": "GMB.008",
+   "name": "Lower River",
+   "boundary": "COD-AB GMB.008 (valid from 2022-09-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 53
+  },
+  {
+   "idx": 361,
+   "iso3": "GHA",
+   "code": "GHA.001",
+   "name": "Ashanti",
+   "boundary": "COD-AB GHA.001 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 800
+  },
+  {
+   "idx": 362,
+   "iso3": "GHA",
+   "code": "GHA.002",
+   "name": "Central",
+   "boundary": "COD-AB GHA.002 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 324
+  },
+  {
+   "idx": 363,
+   "iso3": "GHA",
+   "code": "GHA.003",
+   "name": "Eastern",
+   "boundary": "COD-AB GHA.003 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 619
+  },
+  {
+   "idx": 364,
+   "iso3": "GHA",
+   "code": "GHA.004",
+   "name": "Greater Accra",
+   "boundary": "COD-AB GHA.004 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 123
+  },
+  {
+   "idx": 365,
+   "iso3": "GHA",
+   "code": "GHA.005",
+   "name": "Upper East",
+   "boundary": "COD-AB GHA.005 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 290
+  },
+  {
+   "idx": 366,
+   "iso3": "GHA",
+   "code": "GHA.006",
+   "name": "Upper West",
+   "boundary": "COD-AB GHA.006 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 620
+  },
+  {
+   "idx": 367,
+   "iso3": "GHA",
+   "code": "GHA.007",
+   "name": "Western",
+   "boundary": "COD-AB GHA.007 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 463
+  },
+  {
+   "idx": 368,
+   "iso3": "GHA",
+   "code": "GHA.008",
+   "name": "Western North",
+   "boundary": "COD-AB GHA.008 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 330
+  },
+  {
+   "idx": 369,
+   "iso3": "GHA",
+   "code": "GHA.009",
+   "name": "Ahafo",
+   "boundary": "COD-AB GHA.009 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 167
+  },
+  {
+   "idx": 370,
+   "iso3": "GHA",
+   "code": "GHA.010",
+   "name": "Bono",
+   "boundary": "COD-AB GHA.010 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 381
+  },
+  {
+   "idx": 371,
+   "iso3": "GHA",
+   "code": "GHA.011",
+   "name": "Bono East",
+   "boundary": "COD-AB GHA.011 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 762
+  },
+  {
+   "idx": 372,
+   "iso3": "GHA",
+   "code": "GHA.012",
+   "name": "Northern East",
+   "boundary": "COD-AB GHA.012 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 298
+  },
+  {
+   "idx": 373,
+   "iso3": "GHA",
+   "code": "GHA.013",
+   "name": "Savannah",
+   "boundary": "COD-AB GHA.013 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1172
+  },
+  {
+   "idx": 374,
+   "iso3": "GHA",
+   "code": "GHA.014",
+   "name": "Northern",
+   "boundary": "COD-AB GHA.014 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 821
+  },
+  {
+   "idx": 375,
+   "iso3": "GHA",
+   "code": "GHA.015",
+   "name": "Oti",
+   "boundary": "COD-AB GHA.015 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 363
+  },
+  {
+   "idx": 376,
+   "iso3": "GHA",
+   "code": "GHA.016",
+   "name": "Volta",
+   "boundary": "COD-AB GHA.016 (valid from 2026-01-23, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 309
+  },
+  {
+   "idx": 377,
+   "iso3": "GIN",
+   "code": "GIN.001",
+   "name": "Boke",
+   "boundary": "COD-AB GIN.001 (valid from 2016-03-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1105
+  },
+  {
+   "idx": 378,
+   "iso3": "GIN",
+   "code": "GIN.002",
+   "name": "Conakry",
+   "boundary": "COD-AB GIN.002 (valid from 2016-03-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 14
+  },
+  {
+   "idx": 379,
+   "iso3": "GIN",
+   "code": "GIN.003",
+   "name": "Faranah",
+   "boundary": "COD-AB GIN.003 (valid from 2016-03-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1171
+  },
+  {
+   "idx": 380,
+   "iso3": "GIN",
+   "code": "GIN.004",
+   "name": "Kankan",
+   "boundary": "COD-AB GIN.004 (valid from 2016-03-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2390
+  },
+  {
+   "idx": 381,
+   "iso3": "GIN",
+   "code": "GIN.005",
+   "name": "Kindia",
+   "boundary": "COD-AB GIN.005 (valid from 2016-03-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 844
+  },
+  {
+   "idx": 382,
+   "iso3": "GIN",
+   "code": "GIN.006",
+   "name": "Labe",
+   "boundary": "COD-AB GIN.006 (valid from 2016-03-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 755
+  },
+  {
+   "idx": 383,
+   "iso3": "GIN",
+   "code": "GIN.007",
+   "name": "Mamou",
+   "boundary": "COD-AB GIN.007 (valid from 2016-03-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 579
+  },
+  {
+   "idx": 384,
+   "iso3": "GIN",
+   "code": "GIN.008",
+   "name": "Nzerekore",
+   "boundary": "COD-AB GIN.008 (valid from 2016-03-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1211
+  },
+  {
+   "idx": 385,
+   "iso3": "GNB",
+   "code": "GNB.001",
+   "name": "Bafata",
+   "boundary": "COD-AB GNB.001 (valid from 2021-06-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 198
+  },
+  {
+   "idx": 386,
+   "iso3": "GNB",
+   "code": "GNB.002",
+   "name": "Biombo",
+   "boundary": "COD-AB GNB.002 (valid from 2021-06-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 15
+  },
+  {
+   "idx": 387,
+   "iso3": "GNB",
+   "code": "GNB.003",
+   "name": "Bolama/Bijagos",
+   "boundary": "COD-AB GNB.003 (valid from 2021-06-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5
+  },
+  {
+   "idx": 388,
+   "iso3": "GNB",
+   "code": "GNB.004",
+   "name": "Cacheu",
+   "boundary": "COD-AB GNB.004 (valid from 2021-06-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 157
+  },
+  {
+   "idx": 389,
+   "iso3": "GNB",
+   "code": "GNB.005",
+   "name": "Gabu",
+   "boundary": "COD-AB GNB.005 (valid from 2021-06-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 302
+  },
+  {
+   "idx": 390,
+   "iso3": "GNB",
+   "code": "GNB.006",
+   "name": "Oio",
+   "boundary": "COD-AB GNB.006 (valid from 2021-06-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 171
+  },
+  {
+   "idx": 391,
+   "iso3": "GNB",
+   "code": "GNB.007",
+   "name": "Quinara",
+   "boundary": "COD-AB GNB.007 (valid from 2021-06-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 91
+  },
+  {
+   "idx": 392,
+   "iso3": "GNB",
+   "code": "GNB.008",
+   "name": "Bissau",
+   "boundary": "COD-AB GNB.008 (valid from 2021-06-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2
+  },
+  {
+   "idx": 393,
+   "iso3": "GNB",
+   "code": "GNB.009",
+   "name": "Tombali",
+   "boundary": "COD-AB GNB.009 (valid from 2021-06-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 118
+  },
+  {
+   "idx": 394,
+   "iso3": "KEN",
+   "code": "KEN.001",
+   "name": "Mombasa",
+   "boundary": "COD-AB KEN.001 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6
+  },
+  {
+   "idx": 395,
+   "iso3": "KEN",
+   "code": "KEN.002",
+   "name": "Kwale",
+   "boundary": "COD-AB KEN.002 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 272
+  },
+  {
+   "idx": 396,
+   "iso3": "KEN",
+   "code": "KEN.003",
+   "name": "Kilifi",
+   "boundary": "COD-AB KEN.003 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 407
+  },
+  {
+   "idx": 397,
+   "iso3": "KEN",
+   "code": "KEN.004",
+   "name": "Tana River",
+   "boundary": "COD-AB KEN.004 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1269
+  },
+  {
+   "idx": 398,
+   "iso3": "KEN",
+   "code": "KEN.005",
+   "name": "Lamu",
+   "boundary": "COD-AB KEN.005 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 199
+  },
+  {
+   "idx": 399,
+   "iso3": "KEN",
+   "code": "KEN.006",
+   "name": "Taita Taveta",
+   "boundary": "COD-AB KEN.006 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 560
+  },
+  {
+   "idx": 400,
+   "iso3": "KEN",
+   "code": "KEN.007",
+   "name": "Garissa",
+   "boundary": "COD-AB KEN.007 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1423
+  },
+  {
+   "idx": 401,
+   "iso3": "KEN",
+   "code": "KEN.008",
+   "name": "Wajir",
+   "boundary": "COD-AB KEN.008 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1848
+  },
+  {
+   "idx": 402,
+   "iso3": "KEN",
+   "code": "KEN.009",
+   "name": "Mandera",
+   "boundary": "COD-AB KEN.009 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 851
+  },
+  {
+   "idx": 403,
+   "iso3": "KEN",
+   "code": "KEN.010",
+   "name": "Marsabit",
+   "boundary": "COD-AB KEN.010 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2469
+  },
+  {
+   "idx": 404,
+   "iso3": "KEN",
+   "code": "KEN.011",
+   "name": "Isiolo",
+   "boundary": "COD-AB KEN.011 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 827
+  },
+  {
+   "idx": 405,
+   "iso3": "KEN",
+   "code": "KEN.012",
+   "name": "Meru",
+   "boundary": "COD-AB KEN.012 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 225
+  },
+  {
+   "idx": 406,
+   "iso3": "KEN",
+   "code": "KEN.013",
+   "name": "Tharaka-Nithi",
+   "boundary": "COD-AB KEN.013 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 86
+  },
+  {
+   "idx": 407,
+   "iso3": "KEN",
+   "code": "KEN.014",
+   "name": "Embu",
+   "boundary": "COD-AB KEN.014 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 92
+  },
+  {
+   "idx": 408,
+   "iso3": "KEN",
+   "code": "KEN.015",
+   "name": "Kitui",
+   "boundary": "COD-AB KEN.015 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 993
+  },
+  {
+   "idx": 409,
+   "iso3": "KEN",
+   "code": "KEN.016",
+   "name": "Machakos",
+   "boundary": "COD-AB KEN.016 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 196
+  },
+  {
+   "idx": 410,
+   "iso3": "KEN",
+   "code": "KEN.017",
+   "name": "Makueni",
+   "boundary": "COD-AB KEN.017 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 263
+  },
+  {
+   "idx": 411,
+   "iso3": "KEN",
+   "code": "KEN.018",
+   "name": "Nyandarua",
+   "boundary": "COD-AB KEN.018 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 107
+  },
+  {
+   "idx": 412,
+   "iso3": "KEN",
+   "code": "KEN.019",
+   "name": "Nyeri",
+   "boundary": "COD-AB KEN.019 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 109
+  },
+  {
+   "idx": 413,
+   "iso3": "KEN",
+   "code": "KEN.020",
+   "name": "Kirinyaga",
+   "boundary": "COD-AB KEN.020 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 49
+  },
+  {
+   "idx": 414,
+   "iso3": "KEN",
+   "code": "KEN.021",
+   "name": "Murang'a",
+   "boundary": "COD-AB KEN.021 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 83
+  },
+  {
+   "idx": 415,
+   "iso3": "KEN",
+   "code": "KEN.022",
+   "name": "Kiambu",
+   "boundary": "COD-AB KEN.022 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 81
+  },
+  {
+   "idx": 416,
+   "iso3": "KEN",
+   "code": "KEN.023",
+   "name": "Turkana",
+   "boundary": "COD-AB KEN.023 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1960
+  },
+  {
+   "idx": 417,
+   "iso3": "KEN",
+   "code": "KEN.024",
+   "name": "West Pokot",
+   "boundary": "COD-AB KEN.024 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 300
+  },
+  {
+   "idx": 418,
+   "iso3": "KEN",
+   "code": "KEN.025",
+   "name": "Samburu",
+   "boundary": "COD-AB KEN.025 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 684
+  },
+  {
+   "idx": 419,
+   "iso3": "KEN",
+   "code": "KEN.026",
+   "name": "Trans Nzoia",
+   "boundary": "COD-AB KEN.026 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 83
+  },
+  {
+   "idx": 420,
+   "iso3": "KEN",
+   "code": "KEN.027",
+   "name": "Uasin Gishu",
+   "boundary": "COD-AB KEN.027 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 112
+  },
+  {
+   "idx": 421,
+   "iso3": "KEN",
+   "code": "KEN.028",
+   "name": "Elgeyo-Marakwet",
+   "boundary": "COD-AB KEN.028 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 96
+  },
+  {
+   "idx": 422,
+   "iso3": "KEN",
+   "code": "KEN.029",
+   "name": "Nandi",
+   "boundary": "COD-AB KEN.029 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 91
+  },
+  {
+   "idx": 423,
+   "iso3": "KEN",
+   "code": "KEN.030",
+   "name": "Baringo",
+   "boundary": "COD-AB KEN.030 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 357
+  },
+  {
+   "idx": 424,
+   "iso3": "KEN",
+   "code": "KEN.031",
+   "name": "Laikipia",
+   "boundary": "COD-AB KEN.031 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 307
+  },
+  {
+   "idx": 425,
+   "iso3": "KEN",
+   "code": "KEN.032",
+   "name": "Nakuru",
+   "boundary": "COD-AB KEN.032 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 241
+  },
+  {
+   "idx": 426,
+   "iso3": "KEN",
+   "code": "KEN.033",
+   "name": "Narok",
+   "boundary": "COD-AB KEN.033 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 583
+  },
+  {
+   "idx": 427,
+   "iso3": "KEN",
+   "code": "KEN.034",
+   "name": "Kajiado",
+   "boundary": "COD-AB KEN.034 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 721
+  },
+  {
+   "idx": 428,
+   "iso3": "KEN",
+   "code": "KEN.035",
+   "name": "Kericho",
+   "boundary": "COD-AB KEN.035 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 81
+  },
+  {
+   "idx": 429,
+   "iso3": "KEN",
+   "code": "KEN.036",
+   "name": "Bomet",
+   "boundary": "COD-AB KEN.036 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 80
+  },
+  {
+   "idx": 430,
+   "iso3": "KEN",
+   "code": "KEN.037",
+   "name": "Kakamega",
+   "boundary": "COD-AB KEN.037 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 96
+  },
+  {
+   "idx": 431,
+   "iso3": "KEN",
+   "code": "KEN.038",
+   "name": "Vihiga",
+   "boundary": "COD-AB KEN.038 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 19
+  },
+  {
+   "idx": 432,
+   "iso3": "KEN",
+   "code": "KEN.039",
+   "name": "Bungoma",
+   "boundary": "COD-AB KEN.039 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 98
+  },
+  {
+   "idx": 433,
+   "iso3": "KEN",
+   "code": "KEN.040",
+   "name": "Busia",
+   "boundary": "COD-AB KEN.040 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 52
+  },
+  {
+   "idx": 434,
+   "iso3": "KEN",
+   "code": "KEN.041",
+   "name": "Siaya",
+   "boundary": "COD-AB KEN.041 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 118
+  },
+  {
+   "idx": 435,
+   "iso3": "KEN",
+   "code": "KEN.042",
+   "name": "Kisumu",
+   "boundary": "COD-AB KEN.042 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 86
+  },
+  {
+   "idx": 436,
+   "iso3": "KEN",
+   "code": "KEN.043",
+   "name": "Homa Bay",
+   "boundary": "COD-AB KEN.043 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 150
+  },
+  {
+   "idx": 437,
+   "iso3": "KEN",
+   "code": "KEN.044",
+   "name": "Migori",
+   "boundary": "COD-AB KEN.044 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 102
+  },
+  {
+   "idx": 438,
+   "iso3": "KEN",
+   "code": "KEN.045",
+   "name": "Kisii",
+   "boundary": "COD-AB KEN.045 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 42
+  },
+  {
+   "idx": 439,
+   "iso3": "KEN",
+   "code": "KEN.046",
+   "name": "Nyamira",
+   "boundary": "COD-AB KEN.046 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 30
+  },
+  {
+   "idx": 440,
+   "iso3": "KEN",
+   "code": "KEN.047",
+   "name": "Nairobi",
+   "boundary": "COD-AB KEN.047 (valid from 2019-10-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 26
+  },
+  {
+   "idx": 441,
+   "iso3": "LSO",
+   "code": "LSO.001",
+   "name": "Maseru",
+   "boundary": "COD-AB LSO.001 (valid from 2019-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 152
+  },
+  {
+   "idx": 442,
+   "iso3": "LSO",
+   "code": "LSO.002",
+   "name": "Butha-Buthe",
+   "boundary": "COD-AB LSO.002 (valid from 2019-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 64
+  },
+  {
+   "idx": 443,
+   "iso3": "LSO",
+   "code": "LSO.003",
+   "name": "Leribe",
+   "boundary": "COD-AB LSO.003 (valid from 2019-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 103
+  },
+  {
+   "idx": 444,
+   "iso3": "LSO",
+   "code": "LSO.004",
+   "name": "Berea",
+   "boundary": "COD-AB LSO.004 (valid from 2019-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 72
+  },
+  {
+   "idx": 445,
+   "iso3": "LSO",
+   "code": "LSO.005",
+   "name": "Mafeteng",
+   "boundary": "COD-AB LSO.005 (valid from 2019-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 78
+  },
+  {
+   "idx": 446,
+   "iso3": "LSO",
+   "code": "LSO.006",
+   "name": "Mohale's Hoek",
+   "boundary": "COD-AB LSO.006 (valid from 2019-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 140
+  },
+  {
+   "idx": 447,
+   "iso3": "LSO",
+   "code": "LSO.007",
+   "name": "Quthing",
+   "boundary": "COD-AB LSO.007 (valid from 2019-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 114
+  },
+  {
+   "idx": 448,
+   "iso3": "LSO",
+   "code": "LSO.008",
+   "name": "Qacha's Nek",
+   "boundary": "COD-AB LSO.008 (valid from 2019-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 83
+  },
+  {
+   "idx": 449,
+   "iso3": "LSO",
+   "code": "LSO.009",
+   "name": "Mokhotlong",
+   "boundary": "COD-AB LSO.009 (valid from 2019-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 157
+  },
+  {
+   "idx": 450,
+   "iso3": "LSO",
+   "code": "LSO.010",
+   "name": "Thaba-Tseka",
+   "boundary": "COD-AB LSO.010 (valid from 2019-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 188
+  },
+  {
+   "idx": 451,
+   "iso3": "LBR",
+   "code": "LBR.001",
+   "name": "Bomi",
+   "boundary": "COD-AB LBR.001 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 65
+  },
+  {
+   "idx": 452,
+   "iso3": "LBR",
+   "code": "LBR.002",
+   "name": "Bong",
+   "boundary": "COD-AB LBR.002 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 284
+  },
+  {
+   "idx": 453,
+   "iso3": "LBR",
+   "code": "LBR.003",
+   "name": "Gbarpolu",
+   "boundary": "COD-AB LBR.003 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 317
+  },
+  {
+   "idx": 454,
+   "iso3": "LBR",
+   "code": "LBR.004",
+   "name": "Grand Bassa",
+   "boundary": "COD-AB LBR.004 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 259
+  },
+  {
+   "idx": 455,
+   "iso3": "LBR",
+   "code": "LBR.005",
+   "name": "Grand Cape Mount",
+   "boundary": "COD-AB LBR.005 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 156
+  },
+  {
+   "idx": 456,
+   "iso3": "LBR",
+   "code": "LBR.006",
+   "name": "Grand Gedeh",
+   "boundary": "COD-AB LBR.006 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 359
+  },
+  {
+   "idx": 457,
+   "iso3": "LBR",
+   "code": "LBR.007",
+   "name": "Grand Kru",
+   "boundary": "COD-AB LBR.007 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 128
+  },
+  {
+   "idx": 458,
+   "iso3": "LBR",
+   "code": "LBR.008",
+   "name": "Lofa",
+   "boundary": "COD-AB LBR.008 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 309
+  },
+  {
+   "idx": 459,
+   "iso3": "LBR",
+   "code": "LBR.009",
+   "name": "Margibi",
+   "boundary": "COD-AB LBR.009 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 84
+  },
+  {
+   "idx": 460,
+   "iso3": "LBR",
+   "code": "LBR.010",
+   "name": "Maryland",
+   "boundary": "COD-AB LBR.010 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 77
+  },
+  {
+   "idx": 461,
+   "iso3": "LBR",
+   "code": "LBR.011",
+   "name": "Montserrado",
+   "boundary": "COD-AB LBR.011 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 55
+  },
+  {
+   "idx": 462,
+   "iso3": "LBR",
+   "code": "LBR.012",
+   "name": "Nimba",
+   "boundary": "COD-AB LBR.012 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 368
+  },
+  {
+   "idx": 463,
+   "iso3": "LBR",
+   "code": "LBR.013",
+   "name": "River Gee",
+   "boundary": "COD-AB LBR.013 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 169
+  },
+  {
+   "idx": 464,
+   "iso3": "LBR",
+   "code": "LBR.014",
+   "name": "Rivercess",
+   "boundary": "COD-AB LBR.014 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 181
+  },
+  {
+   "idx": 465,
+   "iso3": "LBR",
+   "code": "LBR.015",
+   "name": "Sinoe",
+   "boundary": "COD-AB LBR.015 (valid from 2019-11-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 310
+  },
+  {
+   "idx": 466,
+   "iso3": "LBY",
+   "code": "LBY.001",
+   "name": "East",
+   "boundary": "COD-AB LBY.001 (valid from 2018-05-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 27306
+  },
+  {
+   "idx": 467,
+   "iso3": "LBY",
+   "code": "LBY.002",
+   "name": "West",
+   "boundary": "COD-AB LBY.002 (valid from 2018-05-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 10018
+  },
+  {
+   "idx": 468,
+   "iso3": "LBY",
+   "code": "LBY.003",
+   "name": "South",
+   "boundary": "COD-AB LBY.003 (valid from 2018-05-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 21598
+  },
+  {
+   "idx": 469,
+   "iso3": "MDG",
+   "code": "MDG.001",
+   "name": "Analamanga",
+   "boundary": "COD-AB MDG.001 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 592
+  },
+  {
+   "idx": 470,
+   "iso3": "MDG",
+   "code": "MDG.002",
+   "name": "Vakinankaratra",
+   "boundary": "COD-AB MDG.002 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 613
+  },
+  {
+   "idx": 471,
+   "iso3": "MDG",
+   "code": "MDG.003",
+   "name": "Itasy",
+   "boundary": "COD-AB MDG.003 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 225
+  },
+  {
+   "idx": 472,
+   "iso3": "MDG",
+   "code": "MDG.004",
+   "name": "Bongolava",
+   "boundary": "COD-AB MDG.004 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 624
+  },
+  {
+   "idx": 473,
+   "iso3": "MDG",
+   "code": "MDG.005",
+   "name": "Haute Matsiatra",
+   "boundary": "COD-AB MDG.005 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 729
+  },
+  {
+   "idx": 474,
+   "iso3": "MDG",
+   "code": "MDG.006",
+   "name": "Amoron I Mania",
+   "boundary": "COD-AB MDG.006 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 575
+  },
+  {
+   "idx": 475,
+   "iso3": "MDG",
+   "code": "MDG.007",
+   "name": "Ihorombe",
+   "boundary": "COD-AB MDG.007 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 909
+  },
+  {
+   "idx": 476,
+   "iso3": "MDG",
+   "code": "MDG.008",
+   "name": "Atsimo Atsinanana",
+   "boundary": "COD-AB MDG.008 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 579
+  },
+  {
+   "idx": 477,
+   "iso3": "MDG",
+   "code": "MDG.009",
+   "name": "Vatovavy",
+   "boundary": "COD-AB MDG.009 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 469
+  },
+  {
+   "idx": 478,
+   "iso3": "MDG",
+   "code": "MDG.010",
+   "name": "Fitovinany",
+   "boundary": "COD-AB MDG.010 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 265
+  },
+  {
+   "idx": 479,
+   "iso3": "MDG",
+   "code": "MDG.011",
+   "name": "Atsinanana",
+   "boundary": "COD-AB MDG.011 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 762
+  },
+  {
+   "idx": 480,
+   "iso3": "MDG",
+   "code": "MDG.012",
+   "name": "Analanjirofo",
+   "boundary": "COD-AB MDG.012 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 337
+  },
+  {
+   "idx": 481,
+   "iso3": "MDG",
+   "code": "MDG.013",
+   "name": "Alaotra Mangoro",
+   "boundary": "COD-AB MDG.013 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 953
+  },
+  {
+   "idx": 482,
+   "iso3": "MDG",
+   "code": "MDG.014",
+   "name": "Ambatosoa",
+   "boundary": "COD-AB MDG.014 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 385
+  },
+  {
+   "idx": 483,
+   "iso3": "MDG",
+   "code": "MDG.015",
+   "name": "Boeny",
+   "boundary": "COD-AB MDG.015 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1021
+  },
+  {
+   "idx": 484,
+   "iso3": "MDG",
+   "code": "MDG.016",
+   "name": "Sofia",
+   "boundary": "COD-AB MDG.016 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1709
+  },
+  {
+   "idx": 485,
+   "iso3": "MDG",
+   "code": "MDG.017",
+   "name": "Betsiboka",
+   "boundary": "COD-AB MDG.017 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 989
+  },
+  {
+   "idx": 486,
+   "iso3": "MDG",
+   "code": "MDG.018",
+   "name": "Melaky",
+   "boundary": "COD-AB MDG.018 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1398
+  },
+  {
+   "idx": 487,
+   "iso3": "MDG",
+   "code": "MDG.019",
+   "name": "Atsimo Andrefana",
+   "boundary": "COD-AB MDG.019 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2373
+  },
+  {
+   "idx": 488,
+   "iso3": "MDG",
+   "code": "MDG.020",
+   "name": "Androy",
+   "boundary": "COD-AB MDG.020 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 679
+  },
+  {
+   "idx": 489,
+   "iso3": "MDG",
+   "code": "MDG.021",
+   "name": "Anosy",
+   "boundary": "COD-AB MDG.021 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1048
+  },
+  {
+   "idx": 490,
+   "iso3": "MDG",
+   "code": "MDG.022",
+   "name": "Menabe",
+   "boundary": "COD-AB MDG.022 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1680
+  },
+  {
+   "idx": 491,
+   "iso3": "MDG",
+   "code": "MDG.023",
+   "name": "Diana",
+   "boundary": "COD-AB MDG.023 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 612
+  },
+  {
+   "idx": 492,
+   "iso3": "MDG",
+   "code": "MDG.024",
+   "name": "Sava",
+   "boundary": "COD-AB MDG.024 (valid from 2018-08-10, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 792
+  },
+  {
+   "idx": 493,
+   "iso3": "MWI",
+   "code": "MWI.001",
+   "name": "Northern",
+   "boundary": "COD-AB MWI.001 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1352
+  },
+  {
+   "idx": 494,
+   "iso3": "MWI",
+   "code": "MWI.002",
+   "name": "Central",
+   "boundary": "COD-AB MWI.002 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1383
+  },
+  {
+   "idx": 495,
+   "iso3": "MWI",
+   "code": "MWI.003",
+   "name": "Southern",
+   "boundary": "COD-AB MWI.003 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1216
+  },
+  {
+   "idx": 496,
+   "iso3": "MLI",
+   "code": "MLI.001",
+   "name": "Kayes",
+   "boundary": "COD-AB MLI.001 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2129
+  },
+  {
+   "idx": 497,
+   "iso3": "MLI",
+   "code": "MLI.002",
+   "name": "Koulikoro",
+   "boundary": "COD-AB MLI.002 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1424
+  },
+  {
+   "idx": 498,
+   "iso3": "MLI",
+   "code": "MLI.003",
+   "name": "Sikasso",
+   "boundary": "COD-AB MLI.003 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 695
+  },
+  {
+   "idx": 499,
+   "iso3": "MLI",
+   "code": "MLI.004",
+   "name": "Segou",
+   "boundary": "COD-AB MLI.004 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1754
+  },
+  {
+   "idx": 500,
+   "iso3": "MLI",
+   "code": "MLI.005",
+   "name": "Mopti",
+   "boundary": "COD-AB MLI.005 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 901
+  },
+  {
+   "idx": 501,
+   "iso3": "MLI",
+   "code": "MLI.006",
+   "name": "Timbuktu",
+   "boundary": "COD-AB MLI.006 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 7068
+  },
+  {
+   "idx": 502,
+   "iso3": "MLI",
+   "code": "MLI.007",
+   "name": "Gao",
+   "boundary": "COD-AB MLI.007 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3436
+  },
+  {
+   "idx": 503,
+   "iso3": "MLI",
+   "code": "MLI.008",
+   "name": "Kidal",
+   "boundary": "COD-AB MLI.008 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5124
+  },
+  {
+   "idx": 504,
+   "iso3": "MLI",
+   "code": "MLI.009",
+   "name": "Taoudenni",
+   "boundary": "COD-AB MLI.009 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 10229
+  },
+  {
+   "idx": 505,
+   "iso3": "MLI",
+   "code": "MLI.010",
+   "name": "Ménaka",
+   "boundary": "COD-AB MLI.010 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2645
+  },
+  {
+   "idx": 506,
+   "iso3": "MLI",
+   "code": "MLI.011",
+   "name": "Nioro",
+   "boundary": "COD-AB MLI.011 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 790
+  },
+  {
+   "idx": 507,
+   "iso3": "MLI",
+   "code": "MLI.012",
+   "name": "Kita",
+   "boundary": "COD-AB MLI.012 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1189
+  },
+  {
+   "idx": 508,
+   "iso3": "MLI",
+   "code": "MLI.013",
+   "name": "Dioïla",
+   "boundary": "COD-AB MLI.013 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 413
+  },
+  {
+   "idx": 509,
+   "iso3": "MLI",
+   "code": "MLI.014",
+   "name": "Nara",
+   "boundary": "COD-AB MLI.014 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1049
+  },
+  {
+   "idx": 510,
+   "iso3": "MLI",
+   "code": "MLI.015",
+   "name": "Bougouni",
+   "boundary": "COD-AB MLI.015 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1338
+  },
+  {
+   "idx": 511,
+   "iso3": "MLI",
+   "code": "MLI.016",
+   "name": "Koutiala",
+   "boundary": "COD-AB MLI.016 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 496
+  },
+  {
+   "idx": 512,
+   "iso3": "MLI",
+   "code": "MLI.017",
+   "name": "San",
+   "boundary": "COD-AB MLI.017 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 472
+  },
+  {
+   "idx": 513,
+   "iso3": "MLI",
+   "code": "MLI.018",
+   "name": "Douentza",
+   "boundary": "COD-AB MLI.018 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 782
+  },
+  {
+   "idx": 514,
+   "iso3": "MLI",
+   "code": "MLI.019",
+   "name": "Bandiagara",
+   "boundary": "COD-AB MLI.019 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 825
+  },
+  {
+   "idx": 515,
+   "iso3": "MLI",
+   "code": "MLI.020",
+   "name": "Bamako",
+   "boundary": "COD-AB MLI.020 (valid from 2025-09-04, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 23
+  },
+  {
+   "idx": 516,
+   "iso3": "MRT",
+   "code": "MRT.001",
+   "name": "Hodh Chargui",
+   "boundary": "COD-AB MRT.001 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6175
+  },
+  {
+   "idx": 517,
+   "iso3": "MRT",
+   "code": "MRT.002",
+   "name": "Hodh El Gharbi",
+   "boundary": "COD-AB MRT.002 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1692
+  },
+  {
+   "idx": 518,
+   "iso3": "MRT",
+   "code": "MRT.003",
+   "name": "Assaba",
+   "boundary": "COD-AB MRT.003 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1200
+  },
+  {
+   "idx": 519,
+   "iso3": "MRT",
+   "code": "MRT.004",
+   "name": "Gorgol",
+   "boundary": "COD-AB MRT.004 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 457
+  },
+  {
+   "idx": 520,
+   "iso3": "MRT",
+   "code": "MRT.005",
+   "name": "Brakna",
+   "boundary": "COD-AB MRT.005 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1130
+  },
+  {
+   "idx": 521,
+   "iso3": "MRT",
+   "code": "MRT.006",
+   "name": "Trarza",
+   "boundary": "COD-AB MRT.006 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2248
+  },
+  {
+   "idx": 522,
+   "iso3": "MRT",
+   "code": "MRT.007",
+   "name": "Adrar",
+   "boundary": "COD-AB MRT.007 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 7721
+  },
+  {
+   "idx": 523,
+   "iso3": "MRT",
+   "code": "MRT.008",
+   "name": "Dakhlet Nouadhibou",
+   "boundary": "COD-AB MRT.008 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1317
+  },
+  {
+   "idx": 524,
+   "iso3": "MRT",
+   "code": "MRT.009",
+   "name": "Tagant",
+   "boundary": "COD-AB MRT.009 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3356
+  },
+  {
+   "idx": 525,
+   "iso3": "MRT",
+   "code": "MRT.010",
+   "name": "Guidimagha",
+   "boundary": "COD-AB MRT.010 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 369
+  },
+  {
+   "idx": 526,
+   "iso3": "MRT",
+   "code": "MRT.011",
+   "name": "Tiris Zemmour",
+   "boundary": "COD-AB MRT.011 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 9100
+  },
+  {
+   "idx": 527,
+   "iso3": "MRT",
+   "code": "MRT.012",
+   "name": "Inchiri",
+   "boundary": "COD-AB MRT.012 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1084
+  },
+  {
+   "idx": 528,
+   "iso3": "MRT",
+   "code": "MRT.013",
+   "name": "Nouakchott Ouest",
+   "boundary": "COD-AB MRT.013 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 21
+  },
+  {
+   "idx": 529,
+   "iso3": "MRT",
+   "code": "MRT.014",
+   "name": "Nouakchott Nord",
+   "boundary": "COD-AB MRT.014 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6
+  },
+  {
+   "idx": 530,
+   "iso3": "MRT",
+   "code": "MRT.015",
+   "name": "Nouakchott Sud",
+   "boundary": "COD-AB MRT.015 (valid from 2026-01-16, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 13
+  },
+  {
+   "idx": 531,
+   "iso3": "MUS",
+   "code": "MUS.001",
+   "name": "Port Louis",
+   "boundary": "COD-AB MUS.001 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3
+  },
+  {
+   "idx": 532,
+   "iso3": "MUS",
+   "code": "MUS.002",
+   "name": "Pamplemousses",
+   "boundary": "COD-AB MUS.002 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 8
+  },
+  {
+   "idx": 533,
+   "iso3": "MUS",
+   "code": "MUS.003",
+   "name": "Riviere du Rempart",
+   "boundary": "COD-AB MUS.003 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5
+  },
+  {
+   "idx": 534,
+   "iso3": "MUS",
+   "code": "MUS.004",
+   "name": "Flacq",
+   "boundary": "COD-AB MUS.004 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 12
+  },
+  {
+   "idx": 535,
+   "iso3": "MUS",
+   "code": "MUS.005",
+   "name": "Grand Port",
+   "boundary": "COD-AB MUS.005 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 10
+  },
+  {
+   "idx": 536,
+   "iso3": "MUS",
+   "code": "MUS.006",
+   "name": "Savanne",
+   "boundary": "COD-AB MUS.006 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 7
+  },
+  {
+   "idx": 537,
+   "iso3": "MUS",
+   "code": "MUS.007",
+   "name": "Plaine Wilhems",
+   "boundary": "COD-AB MUS.007 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 7
+  },
+  {
+   "idx": 538,
+   "iso3": "MUS",
+   "code": "MUS.008",
+   "name": "Moka",
+   "boundary": "COD-AB MUS.008 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 7
+  },
+  {
+   "idx": 539,
+   "iso3": "MUS",
+   "code": "MUS.009",
+   "name": "Black River",
+   "boundary": "COD-AB MUS.009 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 9
+  },
+  {
+   "idx": 540,
+   "iso3": "MUS",
+   "code": "MUS.010",
+   "name": "Rodriguez Island",
+   "boundary": "COD-AB MUS.010 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5
+  },
+  {
+   "idx": 541,
+   "iso3": "MUS",
+   "code": "MUS.011",
+   "name": "North Islands",
+   "boundary": "COD-AB MUS.011 (valid from 2020-08-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1
+  },
+  {
+   "idx": 542,
+   "iso3": "MAR",
+   "code": "MAR.001",
+   "name": "Béni Mellal-Khénifra",
+   "boundary": "COD-AB MAR.001 (valid from 2024-01-03, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1036
+  },
+  {
+   "idx": 543,
+   "iso3": "MAR",
+   "code": "MAR.002",
+   "name": "Drâa-Tafilalet",
+   "boundary": "COD-AB MAR.002 (valid from 2024-01-03, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3277
+  },
+  {
+   "idx": 544,
+   "iso3": "MAR",
+   "code": "MAR.003",
+   "name": "Fès-Meknès",
+   "boundary": "COD-AB MAR.003 (valid from 2024-01-03, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1511
+  },
+  {
+   "idx": 545,
+   "iso3": "MAR",
+   "code": "MAR.004",
+   "name": "Casablanca-Settat",
+   "boundary": "COD-AB MAR.004 (valid from 2024-01-03, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 784
+  },
+  {
+   "idx": 546,
+   "iso3": "MAR",
+   "code": "MAR.005",
+   "name": "Guelmim-Oued Noun",
+   "boundary": "COD-AB MAR.005 (valid from 2024-01-03, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1819
+  },
+  {
+   "idx": 547,
+   "iso3": "MAR",
+   "code": "MAR.006",
+   "name": "Marrakech-Safi",
+   "boundary": "COD-AB MAR.006 (valid from 2024-01-03, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1475
+  },
+  {
+   "idx": 548,
+   "iso3": "MAR",
+   "code": "MAR.007",
+   "name": "Oriental",
+   "boundary": "COD-AB MAR.007 (valid from 2024-01-03, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2581
+  },
+  {
+   "idx": 549,
+   "iso3": "MAR",
+   "code": "MAR.008",
+   "name": "Rabat-Salé-Kénitra",
+   "boundary": "COD-AB MAR.008 (valid from 2024-01-03, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 695
+  },
+  {
+   "idx": 550,
+   "iso3": "MAR",
+   "code": "MAR.009",
+   "name": "Souss-Massa",
+   "boundary": "COD-AB MAR.009 (valid from 2024-01-03, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1983
+  },
+  {
+   "idx": 551,
+   "iso3": "MAR",
+   "code": "MAR.010",
+   "name": "Tanger-Tétouan-Al Hoceima",
+   "boundary": "COD-AB MAR.010 (valid from 2024-01-03, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 645
+  },
+  {
+   "idx": 552,
+   "iso3": "MOZ",
+   "code": "MOZ.001",
+   "name": "Niassa",
+   "boundary": "COD-AB MOZ.001 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4296
+  },
+  {
+   "idx": 553,
+   "iso3": "MOZ",
+   "code": "MOZ.002",
+   "name": "Cabo Delgado",
+   "boundary": "COD-AB MOZ.002 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2567
+  },
+  {
+   "idx": 554,
+   "iso3": "MOZ",
+   "code": "MOZ.003",
+   "name": "Nampula",
+   "boundary": "COD-AB MOZ.003 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2626
+  },
+  {
+   "idx": 555,
+   "iso3": "MOZ",
+   "code": "MOZ.004",
+   "name": "Zambézia",
+   "boundary": "COD-AB MOZ.004 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3447
+  },
+  {
+   "idx": 556,
+   "iso3": "MOZ",
+   "code": "MOZ.005",
+   "name": "Tete",
+   "boundary": "COD-AB MOZ.005 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3377
+  },
+  {
+   "idx": 557,
+   "iso3": "MOZ",
+   "code": "MOZ.006",
+   "name": "Manica",
+   "boundary": "COD-AB MOZ.006 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2095
+  },
+  {
+   "idx": 558,
+   "iso3": "MOZ",
+   "code": "MOZ.007",
+   "name": "Sofala",
+   "boundary": "COD-AB MOZ.007 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2321
+  },
+  {
+   "idx": 559,
+   "iso3": "MOZ",
+   "code": "MOZ.008",
+   "name": "Inhambane",
+   "boundary": "COD-AB MOZ.008 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2420
+  },
+  {
+   "idx": 560,
+   "iso3": "MOZ",
+   "code": "MOZ.009",
+   "name": "Gaza",
+   "boundary": "COD-AB MOZ.009 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2648
+  },
+  {
+   "idx": 561,
+   "iso3": "MOZ",
+   "code": "MOZ.010",
+   "name": "Maputo",
+   "boundary": "COD-AB MOZ.010 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 820
+  },
+  {
+   "idx": 562,
+   "iso3": "MOZ",
+   "code": "MOZ.011",
+   "name": "Cidade de Maputo",
+   "boundary": "COD-AB MOZ.011 (valid from 2025-01-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 8
+  },
+  {
+   "idx": 563,
+   "iso3": "NAM",
+   "code": "NAM.001",
+   "name": "Erongo",
+   "boundary": "COD-AB NAM.001 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2223
+  },
+  {
+   "idx": 564,
+   "iso3": "NAM",
+   "code": "NAM.002",
+   "name": "Hardap",
+   "boundary": "COD-AB NAM.002 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3927
+  },
+  {
+   "idx": 565,
+   "iso3": "NAM",
+   "code": "NAM.003",
+   "name": "Karas",
+   "boundary": "COD-AB NAM.003 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5846
+  },
+  {
+   "idx": 566,
+   "iso3": "NAM",
+   "code": "NAM.004",
+   "name": "Kavango East",
+   "boundary": "COD-AB NAM.004 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 810
+  },
+  {
+   "idx": 567,
+   "iso3": "NAM",
+   "code": "NAM.005",
+   "name": "Kavango West",
+   "boundary": "COD-AB NAM.005 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 841
+  },
+  {
+   "idx": 568,
+   "iso3": "NAM",
+   "code": "NAM.006",
+   "name": "Khomas",
+   "boundary": "COD-AB NAM.006 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1297
+  },
+  {
+   "idx": 569,
+   "iso3": "NAM",
+   "code": "NAM.007",
+   "name": "Kunene",
+   "boundary": "COD-AB NAM.007 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3948
+  },
+  {
+   "idx": 570,
+   "iso3": "NAM",
+   "code": "NAM.008",
+   "name": "Ohangwena",
+   "boundary": "COD-AB NAM.008 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 351
+  },
+  {
+   "idx": 571,
+   "iso3": "NAM",
+   "code": "NAM.009",
+   "name": "Omaheke",
+   "boundary": "COD-AB NAM.009 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2959
+  },
+  {
+   "idx": 572,
+   "iso3": "NAM",
+   "code": "NAM.010",
+   "name": "Omusati",
+   "boundary": "COD-AB NAM.010 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 904
+  },
+  {
+   "idx": 573,
+   "iso3": "NAM",
+   "code": "NAM.011",
+   "name": "Oshana",
+   "boundary": "COD-AB NAM.011 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 298
+  },
+  {
+   "idx": 574,
+   "iso3": "NAM",
+   "code": "NAM.012",
+   "name": "Oshikoto",
+   "boundary": "COD-AB NAM.012 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1328
+  },
+  {
+   "idx": 575,
+   "iso3": "NAM",
+   "code": "NAM.013",
+   "name": "Otjozondjupa",
+   "boundary": "COD-AB NAM.013 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3651
+  },
+  {
+   "idx": 576,
+   "iso3": "NAM",
+   "code": "NAM.014",
+   "name": "Zambezi",
+   "boundary": "COD-AB NAM.014 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 486
+  },
+  {
+   "idx": 577,
+   "iso3": "NER",
+   "code": "NER.001",
+   "name": "Agadez",
+   "boundary": "COD-AB NER.001 (valid from 2023-07-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 21365
+  },
+  {
+   "idx": 578,
+   "iso3": "NER",
+   "code": "NER.002",
+   "name": "Diffa",
+   "boundary": "COD-AB NER.002 (valid from 2023-07-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4929
+  },
+  {
+   "idx": 579,
+   "iso3": "NER",
+   "code": "NER.003",
+   "name": "Dosso",
+   "boundary": "COD-AB NER.003 (valid from 2023-07-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1056
+  },
+  {
+   "idx": 580,
+   "iso3": "NER",
+   "code": "NER.004",
+   "name": "Maradi",
+   "boundary": "COD-AB NER.004 (valid from 2023-07-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1322
+  },
+  {
+   "idx": 581,
+   "iso3": "NER",
+   "code": "NER.005",
+   "name": "Tahoua",
+   "boundary": "COD-AB NER.005 (valid from 2023-07-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3605
+  },
+  {
+   "idx": 582,
+   "iso3": "NER",
+   "code": "NER.006",
+   "name": "Tillabéri",
+   "boundary": "COD-AB NER.006 (valid from 2023-07-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3013
+  },
+  {
+   "idx": 583,
+   "iso3": "NER",
+   "code": "NER.007",
+   "name": "Zinder",
+   "boundary": "COD-AB NER.007 (valid from 2023-07-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4917
+  },
+  {
+   "idx": 584,
+   "iso3": "NER",
+   "code": "NER.008",
+   "name": "Niamey",
+   "boundary": "COD-AB NER.008 (valid from 2023-07-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 17
+  },
+  {
+   "idx": 585,
+   "iso3": "NGA",
+   "code": "NGA.001",
+   "name": "Abia",
+   "boundary": "COD-AB NGA.001 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 162
+  },
+  {
+   "idx": 586,
+   "iso3": "NGA",
+   "code": "NGA.002",
+   "name": "Adamawa",
+   "boundary": "COD-AB NGA.002 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1248
+  },
+  {
+   "idx": 587,
+   "iso3": "NGA",
+   "code": "NGA.003",
+   "name": "Akwa Ibom",
+   "boundary": "COD-AB NGA.003 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 219
+  },
+  {
+   "idx": 588,
+   "iso3": "NGA",
+   "code": "NGA.004",
+   "name": "Anambra",
+   "boundary": "COD-AB NGA.004 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 159
+  },
+  {
+   "idx": 589,
+   "iso3": "NGA",
+   "code": "NGA.005",
+   "name": "Bauchi",
+   "boundary": "COD-AB NGA.005 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1604
+  },
+  {
+   "idx": 590,
+   "iso3": "NGA",
+   "code": "NGA.006",
+   "name": "Bayelsa",
+   "boundary": "COD-AB NGA.006 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 310
+  },
+  {
+   "idx": 591,
+   "iso3": "NGA",
+   "code": "NGA.007",
+   "name": "Benue",
+   "boundary": "COD-AB NGA.007 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1033
+  },
+  {
+   "idx": 592,
+   "iso3": "NGA",
+   "code": "NGA.008",
+   "name": "Borno",
+   "boundary": "COD-AB NGA.008 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2413
+  },
+  {
+   "idx": 593,
+   "iso3": "NGA",
+   "code": "NGA.009",
+   "name": "Cross River",
+   "boundary": "COD-AB NGA.009 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 688
+  },
+  {
+   "idx": 594,
+   "iso3": "NGA",
+   "code": "NGA.010",
+   "name": "Delta",
+   "boundary": "COD-AB NGA.010 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 550
+  },
+  {
+   "idx": 595,
+   "iso3": "NGA",
+   "code": "NGA.011",
+   "name": "Ebonyi",
+   "boundary": "COD-AB NGA.011 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 204
+  },
+  {
+   "idx": 596,
+   "iso3": "NGA",
+   "code": "NGA.012",
+   "name": "Edo",
+   "boundary": "COD-AB NGA.012 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 640
+  },
+  {
+   "idx": 597,
+   "iso3": "NGA",
+   "code": "NGA.013",
+   "name": "Ekiti",
+   "boundary": "COD-AB NGA.013 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 187
+  },
+  {
+   "idx": 598,
+   "iso3": "NGA",
+   "code": "NGA.014",
+   "name": "Enugu",
+   "boundary": "COD-AB NGA.014 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 250
+  },
+  {
+   "idx": 599,
+   "iso3": "NGA",
+   "code": "NGA.015",
+   "name": "Federal Capital Territory",
+   "boundary": "COD-AB NGA.015 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 239
+  },
+  {
+   "idx": 600,
+   "iso3": "NGA",
+   "code": "NGA.016",
+   "name": "Gombe",
+   "boundary": "COD-AB NGA.016 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 576
+  },
+  {
+   "idx": 601,
+   "iso3": "NGA",
+   "code": "NGA.017",
+   "name": "Imo",
+   "boundary": "COD-AB NGA.017 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 163
+  },
+  {
+   "idx": 602,
+   "iso3": "NGA",
+   "code": "NGA.018",
+   "name": "Jigawa",
+   "boundary": "COD-AB NGA.018 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 775
+  },
+  {
+   "idx": 603,
+   "iso3": "NGA",
+   "code": "NGA.019",
+   "name": "Kaduna",
+   "boundary": "COD-AB NGA.019 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1459
+  },
+  {
+   "idx": 604,
+   "iso3": "NGA",
+   "code": "NGA.020",
+   "name": "Kano",
+   "boundary": "COD-AB NGA.020 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 673
+  },
+  {
+   "idx": 605,
+   "iso3": "NGA",
+   "code": "NGA.021",
+   "name": "Katsina",
+   "boundary": "COD-AB NGA.021 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 783
+  },
+  {
+   "idx": 606,
+   "iso3": "NGA",
+   "code": "NGA.022",
+   "name": "Kebbi",
+   "boundary": "COD-AB NGA.022 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1212
+  },
+  {
+   "idx": 607,
+   "iso3": "NGA",
+   "code": "NGA.023",
+   "name": "Kogi",
+   "boundary": "COD-AB NGA.023 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 948
+  },
+  {
+   "idx": 608,
+   "iso3": "NGA",
+   "code": "NGA.024",
+   "name": "Kwara",
+   "boundary": "COD-AB NGA.024 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1115
+  },
+  {
+   "idx": 609,
+   "iso3": "NGA",
+   "code": "NGA.025",
+   "name": "Lagos",
+   "boundary": "COD-AB NGA.025 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 121
+  },
+  {
+   "idx": 610,
+   "iso3": "NGA",
+   "code": "NGA.026",
+   "name": "Nasarawa",
+   "boundary": "COD-AB NGA.026 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 880
+  },
+  {
+   "idx": 611,
+   "iso3": "NGA",
+   "code": "NGA.027",
+   "name": "Niger",
+   "boundary": "COD-AB NGA.027 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2365
+  },
+  {
+   "idx": 612,
+   "iso3": "NGA",
+   "code": "NGA.028",
+   "name": "Ogun",
+   "boundary": "COD-AB NGA.028 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 550
+  },
+  {
+   "idx": 613,
+   "iso3": "NGA",
+   "code": "NGA.029",
+   "name": "Ondo",
+   "boundary": "COD-AB NGA.029 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 494
+  },
+  {
+   "idx": 614,
+   "iso3": "NGA",
+   "code": "NGA.030",
+   "name": "Osun",
+   "boundary": "COD-AB NGA.030 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 279
+  },
+  {
+   "idx": 615,
+   "iso3": "NGA",
+   "code": "NGA.031",
+   "name": "Oyo",
+   "boundary": "COD-AB NGA.031 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 905
+  },
+  {
+   "idx": 616,
+   "iso3": "NGA",
+   "code": "NGA.032",
+   "name": "Plateau",
+   "boundary": "COD-AB NGA.032 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 872
+  },
+  {
+   "idx": 617,
+   "iso3": "NGA",
+   "code": "NGA.033",
+   "name": "Rivers",
+   "boundary": "COD-AB NGA.033 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 327
+  },
+  {
+   "idx": 618,
+   "iso3": "NGA",
+   "code": "NGA.034",
+   "name": "Sokoto",
+   "boundary": "COD-AB NGA.034 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1083
+  },
+  {
+   "idx": 619,
+   "iso3": "NGA",
+   "code": "NGA.035",
+   "name": "Taraba",
+   "boundary": "COD-AB NGA.035 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1920
+  },
+  {
+   "idx": 620,
+   "iso3": "NGA",
+   "code": "NGA.036",
+   "name": "Yobe",
+   "boundary": "COD-AB NGA.036 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1494
+  },
+  {
+   "idx": 621,
+   "iso3": "NGA",
+   "code": "NGA.037",
+   "name": "Zamfara",
+   "boundary": "COD-AB NGA.037 (valid from 2019-04-17, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1116
+  },
+  {
+   "idx": 622,
+   "iso3": "RWA",
+   "code": "RWA.001",
+   "name": "Kigali City",
+   "boundary": "COD-AB RWA.001 (valid from 2018-09-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 23
+  },
+  {
+   "idx": 623,
+   "iso3": "RWA",
+   "code": "RWA.002",
+   "name": "Southern Province",
+   "boundary": "COD-AB RWA.002 (valid from 2018-09-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 198
+  },
+  {
+   "idx": 624,
+   "iso3": "RWA",
+   "code": "RWA.003",
+   "name": "Western Province",
+   "boundary": "COD-AB RWA.003 (valid from 2018-09-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 203
+  },
+  {
+   "idx": 625,
+   "iso3": "RWA",
+   "code": "RWA.004",
+   "name": "Northern Province",
+   "boundary": "COD-AB RWA.004 (valid from 2018-09-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 108
+  },
+  {
+   "idx": 626,
+   "iso3": "RWA",
+   "code": "RWA.005",
+   "name": "Eastern Province",
+   "boundary": "COD-AB RWA.005 (valid from 2018-09-27, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 304
+  },
+  {
+   "idx": 627,
+   "iso3": "STP",
+   "code": "STP.001",
+   "name": "Príncipe (Autonomous Region)",
+   "boundary": "COD-AB STP.001 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6
+  },
+  {
+   "idx": 628,
+   "iso3": "STP",
+   "code": "STP.002",
+   "name": "Água Grande",
+   "boundary": "COD-AB STP.002 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1
+  },
+  {
+   "idx": 629,
+   "iso3": "STP",
+   "code": "STP.003",
+   "name": "Cantagalo",
+   "boundary": "COD-AB STP.003 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6
+  },
+  {
+   "idx": 630,
+   "iso3": "STP",
+   "code": "STP.004",
+   "name": "Caué",
+   "boundary": "COD-AB STP.004 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 8
+  },
+  {
+   "idx": 631,
+   "iso3": "STP",
+   "code": "STP.005",
+   "name": "Lembá",
+   "boundary": "COD-AB STP.005 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 7
+  },
+  {
+   "idx": 632,
+   "iso3": "STP",
+   "code": "STP.006",
+   "name": "Lobata",
+   "boundary": "COD-AB STP.006 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3
+  },
+  {
+   "idx": 633,
+   "iso3": "STP",
+   "code": "STP.007",
+   "name": "Mé-Zóchi",
+   "boundary": "COD-AB STP.007 (valid from 2026-06-01, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3
+  },
+  {
+   "idx": 634,
+   "iso3": "SEN",
+   "code": "SEN.001",
+   "name": "Dakar",
+   "boundary": "COD-AB SEN.001 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6
+  },
+  {
+   "idx": 635,
+   "iso3": "SEN",
+   "code": "SEN.002",
+   "name": "Diourbel",
+   "boundary": "COD-AB SEN.002 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 162
+  },
+  {
+   "idx": 636,
+   "iso3": "SEN",
+   "code": "SEN.003",
+   "name": "Fatick",
+   "boundary": "COD-AB SEN.003 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 219
+  },
+  {
+   "idx": 637,
+   "iso3": "SEN",
+   "code": "SEN.004",
+   "name": "Kaffrine",
+   "boundary": "COD-AB SEN.004 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 369
+  },
+  {
+   "idx": 638,
+   "iso3": "SEN",
+   "code": "SEN.005",
+   "name": "Kaolack",
+   "boundary": "COD-AB SEN.005 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 169
+  },
+  {
+   "idx": 639,
+   "iso3": "SEN",
+   "code": "SEN.006",
+   "name": "Kédougou",
+   "boundary": "COD-AB SEN.006 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 551
+  },
+  {
+   "idx": 640,
+   "iso3": "SEN",
+   "code": "SEN.007",
+   "name": "Kolda",
+   "boundary": "COD-AB SEN.007 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 466
+  },
+  {
+   "idx": 641,
+   "iso3": "SEN",
+   "code": "SEN.008",
+   "name": "Louga",
+   "boundary": "COD-AB SEN.008 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 871
+  },
+  {
+   "idx": 642,
+   "iso3": "SEN",
+   "code": "SEN.009",
+   "name": "Matam",
+   "boundary": "COD-AB SEN.009 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 968
+  },
+  {
+   "idx": 643,
+   "iso3": "SEN",
+   "code": "SEN.010",
+   "name": "Saint-Louis",
+   "boundary": "COD-AB SEN.010 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 636
+  },
+  {
+   "idx": 644,
+   "iso3": "SEN",
+   "code": "SEN.011",
+   "name": "Sédhiou",
+   "boundary": "COD-AB SEN.011 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 244
+  },
+  {
+   "idx": 645,
+   "iso3": "SEN",
+   "code": "SEN.012",
+   "name": "Tambacounda",
+   "boundary": "COD-AB SEN.012 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1438
+  },
+  {
+   "idx": 646,
+   "iso3": "SEN",
+   "code": "SEN.013",
+   "name": "Thiès",
+   "boundary": "COD-AB SEN.013 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 224
+  },
+  {
+   "idx": 647,
+   "iso3": "SEN",
+   "code": "SEN.014",
+   "name": "Ziguinchor",
+   "boundary": "COD-AB SEN.014 (valid from 2024-05-20, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 236
+  },
+  {
+   "idx": 648,
+   "iso3": "SYC",
+   "code": "SYC.001",
+   "name": "Mahe",
+   "boundary": "COD-AB SYC.001 (valid from 2020-05-28, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5
+  },
+  {
+   "idx": 649,
+   "iso3": "SYC",
+   "code": "SYC.002",
+   "name": "Praslin",
+   "boundary": "COD-AB SYC.002 (valid from 2020-05-28, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2
+  },
+  {
+   "idx": 650,
+   "iso3": "SYC",
+   "code": "SYC.003",
+   "name": "La Digue",
+   "boundary": "COD-AB SYC.003 (valid from 2020-05-28, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1
+  },
+  {
+   "idx": 651,
+   "iso3": "SYC",
+   "code": "SYC.004",
+   "name": "Other Islands",
+   "boundary": "COD-AB SYC.004 (valid from 2020-05-28, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 5
+  },
+  {
+   "idx": 652,
+   "iso3": "SLE",
+   "code": "SLE.001",
+   "name": "Eastern",
+   "boundary": "COD-AB SLE.001 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 530
+  },
+  {
+   "idx": 653,
+   "iso3": "SLE",
+   "code": "SLE.002",
+   "name": "North Western",
+   "boundary": "COD-AB SLE.002 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 439
+  },
+  {
+   "idx": 654,
+   "iso3": "SLE",
+   "code": "SLE.003",
+   "name": "Northern",
+   "boundary": "COD-AB SLE.003 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 745
+  },
+  {
+   "idx": 655,
+   "iso3": "SLE",
+   "code": "SLE.004",
+   "name": "Southern",
+   "boundary": "COD-AB SLE.004 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 655
+  },
+  {
+   "idx": 656,
+   "iso3": "SLE",
+   "code": "SLE.005",
+   "name": "Western Area",
+   "boundary": "COD-AB SLE.005 (valid from NaT, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 23
+  },
+  {
+   "idx": 657,
+   "iso3": "SOM",
+   "code": "SOM.001",
+   "name": "Awdal",
+   "boundary": "COD-AB SOM.001 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 528
+  },
+  {
+   "idx": 658,
+   "iso3": "SOM",
+   "code": "SOM.002",
+   "name": "Woqooyi Galbeed",
+   "boundary": "COD-AB SOM.002 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 932
+  },
+  {
+   "idx": 659,
+   "iso3": "SOM",
+   "code": "SOM.003",
+   "name": "Togdheer",
+   "boundary": "COD-AB SOM.003 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1116
+  },
+  {
+   "idx": 660,
+   "iso3": "SOM",
+   "code": "SOM.004",
+   "name": "Sool",
+   "boundary": "COD-AB SOM.004 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1224
+  },
+  {
+   "idx": 661,
+   "iso3": "SOM",
+   "code": "SOM.005",
+   "name": "Sanaag",
+   "boundary": "COD-AB SOM.005 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1761
+  },
+  {
+   "idx": 662,
+   "iso3": "SOM",
+   "code": "SOM.006",
+   "name": "Bari",
+   "boundary": "COD-AB SOM.006 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2246
+  },
+  {
+   "idx": 663,
+   "iso3": "SOM",
+   "code": "SOM.007",
+   "name": "Nugaal",
+   "boundary": "COD-AB SOM.007 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 917
+  },
+  {
+   "idx": 664,
+   "iso3": "SOM",
+   "code": "SOM.008",
+   "name": "Mudug",
+   "boundary": "COD-AB SOM.008 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1920
+  },
+  {
+   "idx": 665,
+   "iso3": "SOM",
+   "code": "SOM.009",
+   "name": "Galgaduud",
+   "boundary": "COD-AB SOM.009 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1611
+  },
+  {
+   "idx": 666,
+   "iso3": "SOM",
+   "code": "SOM.010",
+   "name": "Hiraan",
+   "boundary": "COD-AB SOM.010 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1113
+  },
+  {
+   "idx": 667,
+   "iso3": "SOM",
+   "code": "SOM.011",
+   "name": "Middle Shabelle",
+   "boundary": "COD-AB SOM.011 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 602
+  },
+  {
+   "idx": 668,
+   "iso3": "SOM",
+   "code": "SOM.012",
+   "name": "Banadir",
+   "boundary": "COD-AB SOM.012 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 10
+  },
+  {
+   "idx": 669,
+   "iso3": "SOM",
+   "code": "SOM.013",
+   "name": "Lower Shabelle",
+   "boundary": "COD-AB SOM.013 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 844
+  },
+  {
+   "idx": 670,
+   "iso3": "SOM",
+   "code": "SOM.014",
+   "name": "Bay",
+   "boundary": "COD-AB SOM.014 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1425
+  },
+  {
+   "idx": 671,
+   "iso3": "SOM",
+   "code": "SOM.015",
+   "name": "Bakool",
+   "boundary": "COD-AB SOM.015 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 845
+  },
+  {
+   "idx": 672,
+   "iso3": "SOM",
+   "code": "SOM.016",
+   "name": "Gedo",
+   "boundary": "COD-AB SOM.016 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1462
+  },
+  {
+   "idx": 673,
+   "iso3": "SOM",
+   "code": "SOM.017",
+   "name": "Middle Juba",
+   "boundary": "COD-AB SOM.017 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 619
+  },
+  {
+   "idx": 674,
+   "iso3": "SOM",
+   "code": "SOM.018",
+   "name": "Lower Juba",
+   "boundary": "COD-AB SOM.018 (valid from 2025-01-08, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1547
+  },
+  {
+   "idx": 675,
+   "iso3": "ZAF",
+   "code": "ZAF.001",
+   "name": "Western Cape",
+   "boundary": "COD-AB ZAF.001 (valid from 2020-11-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4996
+  },
+  {
+   "idx": 676,
+   "iso3": "ZAF",
+   "code": "ZAF.002",
+   "name": "Eastern Cape",
+   "boundary": "COD-AB ZAF.002 (valid from 2020-11-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6466
+  },
+  {
+   "idx": 677,
+   "iso3": "ZAF",
+   "code": "ZAF.003",
+   "name": "Northern Cape",
+   "boundary": "COD-AB ZAF.003 (valid from 2020-11-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 13869
+  },
+  {
+   "idx": 678,
+   "iso3": "ZAF",
+   "code": "ZAF.004",
+   "name": "Free State",
+   "boundary": "COD-AB ZAF.004 (valid from 2020-11-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4795
+  },
+  {
+   "idx": 679,
+   "iso3": "ZAF",
+   "code": "ZAF.005",
+   "name": "KwaZulu-Natal",
+   "boundary": "COD-AB ZAF.005 (valid from 2020-11-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3455
+  },
+  {
+   "idx": 680,
+   "iso3": "ZAF",
+   "code": "ZAF.006",
+   "name": "North West",
+   "boundary": "COD-AB ZAF.006 (valid from 2020-11-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3783
+  },
+  {
+   "idx": 681,
+   "iso3": "ZAF",
+   "code": "ZAF.007",
+   "name": "Gauteng",
+   "boundary": "COD-AB ZAF.007 (valid from 2020-11-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 658
+  },
+  {
+   "idx": 682,
+   "iso3": "ZAF",
+   "code": "ZAF.008",
+   "name": "Mpumalanga",
+   "boundary": "COD-AB ZAF.008 (valid from 2020-11-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2755
+  },
+  {
+   "idx": 683,
+   "iso3": "ZAF",
+   "code": "ZAF.009",
+   "name": "Limpopo",
+   "boundary": "COD-AB ZAF.009 (valid from 2020-11-09, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4478
+  },
+  {
+   "idx": 684,
+   "iso3": "SSD",
+   "code": "SSD.001",
+   "name": "Central Equatoria",
+   "boundary": "COD-AB SSD.001 (valid from 2022-12-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1405
+  },
+  {
+   "idx": 685,
+   "iso3": "SSD",
+   "code": "SSD.002",
+   "name": "Eastern Equatoria",
+   "boundary": "COD-AB SSD.002 (valid from 2022-12-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2286
+  },
+  {
+   "idx": 686,
+   "iso3": "SSD",
+   "code": "SSD.003",
+   "name": "Jonglei",
+   "boundary": "COD-AB SSD.003 (valid from 2022-12-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4003
+  },
+  {
+   "idx": 687,
+   "iso3": "SSD",
+   "code": "SSD.004",
+   "name": "Lakes",
+   "boundary": "COD-AB SSD.004 (valid from 2022-12-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1405
+  },
+  {
+   "idx": 688,
+   "iso3": "SSD",
+   "code": "SSD.005",
+   "name": "Northern Bahr el Ghazal",
+   "boundary": "COD-AB SSD.005 (valid from 2022-12-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1027
+  },
+  {
+   "idx": 689,
+   "iso3": "SSD",
+   "code": "SSD.006",
+   "name": "Unity",
+   "boundary": "COD-AB SSD.006 (valid from 2022-12-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1262
+  },
+  {
+   "idx": 690,
+   "iso3": "SSD",
+   "code": "SSD.007",
+   "name": "Upper Nile",
+   "boundary": "COD-AB SSD.007 (valid from 2022-12-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2545
+  },
+  {
+   "idx": 691,
+   "iso3": "SSD",
+   "code": "SSD.008",
+   "name": "Warrap",
+   "boundary": "COD-AB SSD.008 (valid from 2022-12-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1230
+  },
+  {
+   "idx": 692,
+   "iso3": "SSD",
+   "code": "SSD.009",
+   "name": "Western Bahr el Ghazal",
+   "boundary": "COD-AB SSD.009 (valid from 2022-12-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3006
+  },
+  {
+   "idx": 693,
+   "iso3": "SSD",
+   "code": "SSD.010",
+   "name": "Western Equatoria",
+   "boundary": "COD-AB SSD.010 (valid from 2022-12-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2580
+  },
+  {
+   "idx": 694,
+   "iso3": "SDN",
+   "code": "SDN.001",
+   "name": "Khartoum",
+   "boundary": "COD-AB SDN.001 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 714
+  },
+  {
+   "idx": 695,
+   "iso3": "SDN",
+   "code": "SDN.002",
+   "name": "North Darfur",
+   "boundary": "COD-AB SDN.002 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 10727
+  },
+  {
+   "idx": 696,
+   "iso3": "SDN",
+   "code": "SDN.003",
+   "name": "South Darfur",
+   "boundary": "COD-AB SDN.003 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2835
+  },
+  {
+   "idx": 697,
+   "iso3": "SDN",
+   "code": "SDN.004",
+   "name": "West Darfur",
+   "boundary": "COD-AB SDN.004 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 736
+  },
+  {
+   "idx": 698,
+   "iso3": "SDN",
+   "code": "SDN.005",
+   "name": "East Darfur",
+   "boundary": "COD-AB SDN.005 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1675
+  },
+  {
+   "idx": 699,
+   "iso3": "SDN",
+   "code": "SDN.006",
+   "name": "Central Darfur",
+   "boundary": "COD-AB SDN.006 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1030
+  },
+  {
+   "idx": 700,
+   "iso3": "SDN",
+   "code": "SDN.007",
+   "name": "South Kordofan",
+   "boundary": "COD-AB SDN.007 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2599
+  },
+  {
+   "idx": 701,
+   "iso3": "SDN",
+   "code": "SDN.008",
+   "name": "Blue Nile",
+   "boundary": "COD-AB SDN.008 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1252
+  },
+  {
+   "idx": 702,
+   "iso3": "SDN",
+   "code": "SDN.009",
+   "name": "White Nile",
+   "boundary": "COD-AB SDN.009 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1261
+  },
+  {
+   "idx": 703,
+   "iso3": "SDN",
+   "code": "SDN.010",
+   "name": "Red Sea",
+   "boundary": "COD-AB SDN.010 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6798
+  },
+  {
+   "idx": 704,
+   "iso3": "SDN",
+   "code": "SDN.011",
+   "name": "Kassala",
+   "boundary": "COD-AB SDN.011 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1648
+  },
+  {
+   "idx": 705,
+   "iso3": "SDN",
+   "code": "SDN.012",
+   "name": "Gedaref",
+   "boundary": "COD-AB SDN.012 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1992
+  },
+  {
+   "idx": 706,
+   "iso3": "SDN",
+   "code": "SDN.013",
+   "name": "North Kordofan",
+   "boundary": "COD-AB SDN.013 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 6252
+  },
+  {
+   "idx": 707,
+   "iso3": "SDN",
+   "code": "SDN.014",
+   "name": "Sennar",
+   "boundary": "COD-AB SDN.014 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1309
+  },
+  {
+   "idx": 708,
+   "iso3": "SDN",
+   "code": "SDN.015",
+   "name": "Aj Jazirah",
+   "boundary": "COD-AB SDN.015 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 913
+  },
+  {
+   "idx": 709,
+   "iso3": "SDN",
+   "code": "SDN.016",
+   "name": "River Nile",
+   "boundary": "COD-AB SDN.016 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4450
+  },
+  {
+   "idx": 710,
+   "iso3": "SDN",
+   "code": "SDN.017",
+   "name": "Northern",
+   "boundary": "COD-AB SDN.017 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 12620
+  },
+  {
+   "idx": 711,
+   "iso3": "SDN",
+   "code": "SDN.018",
+   "name": "West Kordofan",
+   "boundary": "COD-AB SDN.018 (valid from 2020-08-31, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3759
+  },
+  {
+   "idx": 712,
+   "iso3": "TZA",
+   "code": "TZA.001",
+   "name": "Dodoma",
+   "boundary": "COD-AB TZA.001 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1372
+  },
+  {
+   "idx": 713,
+   "iso3": "TZA",
+   "code": "TZA.002",
+   "name": "Arusha",
+   "boundary": "COD-AB TZA.002 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1231
+  },
+  {
+   "idx": 714,
+   "iso3": "TZA",
+   "code": "TZA.003",
+   "name": "Kilimanjaro",
+   "boundary": "COD-AB TZA.003 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 433
+  },
+  {
+   "idx": 715,
+   "iso3": "TZA",
+   "code": "TZA.004",
+   "name": "Tanga",
+   "boundary": "COD-AB TZA.004 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 901
+  },
+  {
+   "idx": 716,
+   "iso3": "TZA",
+   "code": "TZA.005",
+   "name": "Morogoro",
+   "boundary": "COD-AB TZA.005 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2294
+  },
+  {
+   "idx": 717,
+   "iso3": "TZA",
+   "code": "TZA.006",
+   "name": "Pwani",
+   "boundary": "COD-AB TZA.006 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1040
+  },
+  {
+   "idx": 718,
+   "iso3": "TZA",
+   "code": "TZA.007",
+   "name": "Dar-es-salaam",
+   "boundary": "COD-AB TZA.007 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 42
+  },
+  {
+   "idx": 719,
+   "iso3": "TZA",
+   "code": "TZA.008",
+   "name": "Lindi",
+   "boundary": "COD-AB TZA.008 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2125
+  },
+  {
+   "idx": 720,
+   "iso3": "TZA",
+   "code": "TZA.009",
+   "name": "Mtwara",
+   "boundary": "COD-AB TZA.009 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 587
+  },
+  {
+   "idx": 721,
+   "iso3": "TZA",
+   "code": "TZA.010",
+   "name": "Ruvuma",
+   "boundary": "COD-AB TZA.010 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2082
+  },
+  {
+   "idx": 722,
+   "iso3": "TZA",
+   "code": "TZA.011",
+   "name": "Iringa",
+   "boundary": "COD-AB TZA.011 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1200
+  },
+  {
+   "idx": 723,
+   "iso3": "TZA",
+   "code": "TZA.012",
+   "name": "Mbeya",
+   "boundary": "COD-AB TZA.012 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1236
+  },
+  {
+   "idx": 724,
+   "iso3": "TZA",
+   "code": "TZA.013",
+   "name": "Singida",
+   "boundary": "COD-AB TZA.013 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1587
+  },
+  {
+   "idx": 725,
+   "iso3": "TZA",
+   "code": "TZA.014",
+   "name": "Tabora",
+   "boundary": "COD-AB TZA.014 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2468
+  },
+  {
+   "idx": 726,
+   "iso3": "TZA",
+   "code": "TZA.015",
+   "name": "Rukwa",
+   "boundary": "COD-AB TZA.015 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 914
+  },
+  {
+   "idx": 727,
+   "iso3": "TZA",
+   "code": "TZA.016",
+   "name": "Kigoma",
+   "boundary": "COD-AB TZA.016 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1469
+  },
+  {
+   "idx": 728,
+   "iso3": "TZA",
+   "code": "TZA.017",
+   "name": "Shinyanga",
+   "boundary": "COD-AB TZA.017 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 534
+  },
+  {
+   "idx": 729,
+   "iso3": "TZA",
+   "code": "TZA.018",
+   "name": "Kagera",
+   "boundary": "COD-AB TZA.018 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1275
+  },
+  {
+   "idx": 730,
+   "iso3": "TZA",
+   "code": "TZA.019",
+   "name": "Mwanza",
+   "boundary": "COD-AB TZA.019 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 807
+  },
+  {
+   "idx": 731,
+   "iso3": "TZA",
+   "code": "TZA.020",
+   "name": "Mara",
+   "boundary": "COD-AB TZA.020 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 906
+  },
+  {
+   "idx": 732,
+   "iso3": "TZA",
+   "code": "TZA.021",
+   "name": "Manyara",
+   "boundary": "COD-AB TZA.021 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1513
+  },
+  {
+   "idx": 733,
+   "iso3": "TZA",
+   "code": "TZA.022",
+   "name": "Njombe",
+   "boundary": "COD-AB TZA.022 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 694
+  },
+  {
+   "idx": 734,
+   "iso3": "TZA",
+   "code": "TZA.023",
+   "name": "Katavi",
+   "boundary": "COD-AB TZA.023 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1600
+  },
+  {
+   "idx": 735,
+   "iso3": "TZA",
+   "code": "TZA.024",
+   "name": "Simiyu",
+   "boundary": "COD-AB TZA.024 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 810
+  },
+  {
+   "idx": 736,
+   "iso3": "TZA",
+   "code": "TZA.025",
+   "name": "Geita",
+   "boundary": "COD-AB TZA.025 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 686
+  },
+  {
+   "idx": 737,
+   "iso3": "TZA",
+   "code": "TZA.026",
+   "name": "Songwe",
+   "boundary": "COD-AB TZA.026 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 791
+  },
+  {
+   "idx": 738,
+   "iso3": "TZA",
+   "code": "TZA.027",
+   "name": "Kaskazini Unguja",
+   "boundary": "COD-AB TZA.027 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 10
+  },
+  {
+   "idx": 739,
+   "iso3": "TZA",
+   "code": "TZA.028",
+   "name": "Kusini Unguja",
+   "boundary": "COD-AB TZA.028 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 28
+  },
+  {
+   "idx": 740,
+   "iso3": "TZA",
+   "code": "TZA.029",
+   "name": "Mjini Magharibi",
+   "boundary": "COD-AB TZA.029 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2
+  },
+  {
+   "idx": 741,
+   "iso3": "TZA",
+   "code": "TZA.030",
+   "name": "Kaskazini Pemba",
+   "boundary": "COD-AB TZA.030 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 11
+  },
+  {
+   "idx": 742,
+   "iso3": "TZA",
+   "code": "TZA.031",
+   "name": "Kusini Pemba",
+   "boundary": "COD-AB TZA.031 (valid from 2018-10-19, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 17
+  },
+  {
+   "idx": 743,
+   "iso3": "TGO",
+   "code": "TGO.001",
+   "name": "Centrale",
+   "boundary": "COD-AB TGO.001 (valid from 2021-01-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 423
+  },
+  {
+   "idx": 744,
+   "iso3": "TGO",
+   "code": "TGO.002",
+   "name": "Kara",
+   "boundary": "COD-AB TGO.002 (valid from 2021-01-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 383
+  },
+  {
+   "idx": 745,
+   "iso3": "TGO",
+   "code": "TGO.003",
+   "name": "Maritime",
+   "boundary": "COD-AB TGO.003 (valid from 2021-01-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 210
+  },
+  {
+   "idx": 746,
+   "iso3": "TGO",
+   "code": "TGO.004",
+   "name": "Plateaux",
+   "boundary": "COD-AB TGO.004 (valid from 2021-01-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 583
+  },
+  {
+   "idx": 747,
+   "iso3": "TGO",
+   "code": "TGO.005",
+   "name": "Savanes",
+   "boundary": "COD-AB TGO.005 (valid from 2021-01-07, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 287
+  },
+  {
+   "idx": 748,
+   "iso3": "TUN",
+   "code": "TUN.001",
+   "name": "North East",
+   "boundary": "COD-AB TUN.001 (valid from 2022-11-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 469
+  },
+  {
+   "idx": 749,
+   "iso3": "TUN",
+   "code": "TUN.002",
+   "name": "North West",
+   "boundary": "COD-AB TUN.002 (valid from 2022-11-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 656
+  },
+  {
+   "idx": 750,
+   "iso3": "TUN",
+   "code": "TUN.003",
+   "name": "Centre East",
+   "boundary": "COD-AB TUN.003 (valid from 2022-11-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 532
+  },
+  {
+   "idx": 751,
+   "iso3": "TUN",
+   "code": "TUN.004",
+   "name": "Centre West",
+   "boundary": "COD-AB TUN.004 (valid from 2022-11-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 871
+  },
+  {
+   "idx": 752,
+   "iso3": "TUN",
+   "code": "TUN.005",
+   "name": "South East",
+   "boundary": "COD-AB TUN.005 (valid from 2022-11-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2082
+  },
+  {
+   "idx": 753,
+   "iso3": "TUN",
+   "code": "TUN.006",
+   "name": "South West",
+   "boundary": "COD-AB TUN.006 (valid from 2022-11-15, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1395
+  },
+  {
+   "idx": 754,
+   "iso3": "UGA",
+   "code": "UGA.001",
+   "name": "Central",
+   "boundary": "COD-AB UGA.001 (valid from 2020-08-24, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2027
+  },
+  {
+   "idx": 755,
+   "iso3": "UGA",
+   "code": "UGA.002",
+   "name": "Eastern",
+   "boundary": "COD-AB UGA.002 (valid from 2020-08-24, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1258
+  },
+  {
+   "idx": 756,
+   "iso3": "UGA",
+   "code": "UGA.003",
+   "name": "Northern",
+   "boundary": "COD-AB UGA.003 (valid from 2020-08-24, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2788
+  },
+  {
+   "idx": 757,
+   "iso3": "UGA",
+   "code": "UGA.004",
+   "name": "Western",
+   "boundary": "COD-AB UGA.004 (valid from 2020-08-24, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1797
+  },
+  {
+   "idx": 758,
+   "iso3": "ZMB",
+   "code": "ZMB.001",
+   "name": "Central",
+   "boundary": "COD-AB ZMB.001 (valid from 2023-06-29, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 3193
+  },
+  {
+   "idx": 759,
+   "iso3": "ZMB",
+   "code": "ZMB.002",
+   "name": "Copperbelt",
+   "boundary": "COD-AB ZMB.002 (valid from 2023-06-29, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1026
+  },
+  {
+   "idx": 760,
+   "iso3": "ZMB",
+   "code": "ZMB.003",
+   "name": "Eastern",
+   "boundary": "COD-AB ZMB.003 (valid from 2023-06-29, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2300
+  },
+  {
+   "idx": 761,
+   "iso3": "ZMB",
+   "code": "ZMB.004",
+   "name": "Luapula",
+   "boundary": "COD-AB ZMB.004 (valid from 2023-06-29, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1641
+  },
+  {
+   "idx": 762,
+   "iso3": "ZMB",
+   "code": "ZMB.005",
+   "name": "Lusaka",
+   "boundary": "COD-AB ZMB.005 (valid from 2023-06-29, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 786
+  },
+  {
+   "idx": 763,
+   "iso3": "ZMB",
+   "code": "ZMB.006",
+   "name": "Muchinga",
+   "boundary": "COD-AB ZMB.006 (valid from 2023-06-29, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2299
+  },
+  {
+   "idx": 764,
+   "iso3": "ZMB",
+   "code": "ZMB.007",
+   "name": "Northern",
+   "boundary": "COD-AB ZMB.007 (valid from 2023-06-29, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2553
+  },
+  {
+   "idx": 765,
+   "iso3": "ZMB",
+   "code": "ZMB.008",
+   "name": "North-Western",
+   "boundary": "COD-AB ZMB.008 (valid from 2023-06-29, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4170
+  },
+  {
+   "idx": 766,
+   "iso3": "ZMB",
+   "code": "ZMB.009",
+   "name": "Southern",
+   "boundary": "COD-AB ZMB.009 (valid from 2023-06-29, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2827
+  },
+  {
+   "idx": 767,
+   "iso3": "ZMB",
+   "code": "ZMB.010",
+   "name": "Western",
+   "boundary": "COD-AB ZMB.010 (valid from 2023-06-29, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 4295
+  },
+  {
+   "idx": 768,
+   "iso3": "ZWE",
+   "code": "ZWE.001",
+   "name": "Bulawayo",
+   "boundary": "COD-AB ZWE.001 (valid from 2018-09-11, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 18
+  },
+  {
+   "idx": 769,
+   "iso3": "ZWE",
+   "code": "ZWE.002",
+   "name": "Manicaland",
+   "boundary": "COD-AB ZWE.002 (valid from 2018-09-11, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1245
+  },
+  {
+   "idx": 770,
+   "iso3": "ZWE",
+   "code": "ZWE.003",
+   "name": "Mashonaland Central",
+   "boundary": "COD-AB ZWE.003 (valid from 2018-09-11, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 954
+  },
+  {
+   "idx": 771,
+   "iso3": "ZWE",
+   "code": "ZWE.004",
+   "name": "Mashonaland East",
+   "boundary": "COD-AB ZWE.004 (valid from 2018-09-11, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1111
+  },
+  {
+   "idx": 772,
+   "iso3": "ZWE",
+   "code": "ZWE.005",
+   "name": "Mashonaland West",
+   "boundary": "COD-AB ZWE.005 (valid from 2018-09-11, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1969
+  },
+  {
+   "idx": 773,
+   "iso3": "ZWE",
+   "code": "ZWE.006",
+   "name": "Matabeleland North",
+   "boundary": "COD-AB ZWE.006 (valid from 2018-09-11, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 2588
+  },
+  {
+   "idx": 774,
+   "iso3": "ZWE",
+   "code": "ZWE.007",
+   "name": "Matabeleland South",
+   "boundary": "COD-AB ZWE.007 (valid from 2018-09-11, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1870
+  },
+  {
+   "idx": 775,
+   "iso3": "ZWE",
+   "code": "ZWE.008",
+   "name": "Midlands",
+   "boundary": "COD-AB ZWE.008 (valid from 2018-09-11, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1690
+  },
+  {
+   "idx": 776,
+   "iso3": "ZWE",
+   "code": "ZWE.009",
+   "name": "Masvingo",
+   "boundary": "COD-AB ZWE.009 (valid from 2018-09-11, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 1977
+  },
+  {
+   "idx": 777,
+   "iso3": "ZWE",
+   "code": "ZWE.010",
+   "name": "Harare",
+   "boundary": "COD-AB ZWE.010 (valid from 2018-09-11, v1)",
+   "license": "OCHA COD-AB global admin 1, CC BY-IGO (HDX cod-ab-global)",
+   "cells": 30
+  }
+ ]
+}
