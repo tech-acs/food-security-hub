@@ -1,6 +1,6 @@
 # Handoff: ECA Food Security Hub
 
-Status on 2026-12-15. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12; on 2026-12-14 the landing page became interactive, every map moved to UN Geospatial boundaries and a fresh backup was copied off the server (see *Changes on 2026-12-14*); on 2026-12-15 an administration console went live (accounts, invitations, data requests, API keys, System Monitor) and em dashes and underlines were removed from the visible text (see *Changes on 2026-12-15*). This page summarizes what works and what
+Status on 2026-12-15. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12; on 2026-12-14 the landing page became interactive, every map moved to UN Geospatial boundaries and a fresh backup was copied off the server (see *Changes on 2026-12-14*); on 2026-12-15 an administration console went live (accounts, invitations, data requests, API keys, System Monitor) em dashes and underlines were removed from the visible text, the landing page was simplified (bold links, single border line, contacts) and the ECA country groupings (ECAStats) were added (see *Changes on 2026-12-15*). This page summarizes what works and what
 does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checklist and benchmarks),
 [OPERATING_GUIDE.md](OPERATING_GUIDE.md) (day-to-day running), [BACKLOG.md](BACKLOG.md) (what is left).
 
@@ -125,7 +125,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    briefs follows the same relay (the public Atom feeds cover it until then).
 11. Then P3: load test, accessibility audit, Arabic and Portuguese.
 
-## Changes on 2026-12-15 (administration console, text clean-up)
+## Changes on 2026-12-15 (administration console, text clean-up, landing page, country groupings)
 - **Accounts:** public *Request access* (`/register`) creates a pending account; its owner confirms the
   address (48 h link), administrators are emailed only then, and approval is refused until the address is
   confirmed. Invitations (14-day links, one per address, shown once on screen); password reset by email
@@ -163,13 +163,16 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   each border is one dark line (no casing, no outline on hover: the hovered country brightens instead); the UN
   disclaimer is an attribution line on the map (bottom left; below the map on a phone). Contacts
   hunegnaw@un.org and yonas.yigezu@un.org are in the footer (*Contact*) and in the FAQ answer on access and
-  problems.
+  problems. Deployed as `9423315`.
 - **ECA country groupings** (ECAStats snapshot, `eca-country-groupings` skill; METHODS.md *Country groupings*):
   30 groups in `backend/app/registry/data/country_groups.json`, checked at start-up and by 10 tests, served at
   `GET /api/v1/country-groups`. The landing filter (*Region or grouping*) lists them by category, the
   data-request form has *Add a grouping*, and country profiles list their groupings. EAC, ECOWAS, CEN-SAD and LDC
   carry their snapshot notes; the REC pages keep the Hub's dated current lists, which differ for EAC, ECOWAS and
-  CEN-SAD.
+  CEN-SAD. Deployed as `8eaca82`: checked on production, the endpoint serves 5 + 8 + 17 groups, the Ethiopia
+  profile lists 12 and the landing filter shows the three categories. *Add a grouping* was checked locally only.
+- **Screenshots** `00`–`00f`, `m0`, `01d`, `02`, `03`, `06` and `m2` retaken from production (`e32c6f4`); they
+  predate the groupings filter, which shows in the landing shots only as the *Region or grouping* label.
 
 ## Changes on 2026-12-14 (interactive landing page, UN boundaries, off-site backup)
 - **In production**: checked after deployment. Map layers: stunting 54 countries, poverty 51, Phase 3+ 19,
