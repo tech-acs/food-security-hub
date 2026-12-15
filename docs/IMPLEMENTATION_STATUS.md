@@ -100,8 +100,21 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 - API gaps found by the UI: no `attrs` on observations; no total count on paginated lists other than
   `/observations` (which caps its count at 10,000 and reports `total_capped`); alert counts
   ignore filters; climate units carry admin codes without names; matrix cells have no `missing_reason`
-- [ ] IPC/CH phases (API key needed), JRC ASAP warnings (HTTP 403), raster products (stack missing)
+- [x] CHIRPS v3 admin-1 rainfall computed by the Hub (2026-12-15): 777 OCHA COD-AB units clipped to the UN
+      polygons, 1991-2020 baseline built from the 1,080 final rasters, anomalies as ratios of unit totals,
+      first load from 2021 in chunks of 18 dekads. The WFP v2 series stays as history (separate baseline)
+- [ ] IPC API (key needed; CH and IPC national figures load from the FSNWG file), JRC ASAP warnings (HTTP 403),
+      VHI and WorldPop rasters (no raster store)
 - [ ] Watch-rule evaluation against outcomes (needs a reference event set)
+
+### Module 1 food security and nutrition, phase A (2026-12-15)
+- [x] FAOSTAT bulk adapters, no account: Food Security indicators (undernourishment, FIES moderate-or-severe
+      and severe with confidence bounds) and Cost and Affordability of a Healthy Diet (latest release)
+- [x] Four products with eligibility checks and stored runs: acute situation (CH/IPC, full-coverage analyses
+      only, projected next), assessment timeline, nutrition and diet profile, measures side by side (context
+      only, never averaged or ranked)
+- [x] `GET /api/v1/food-security/{iso3}/summary`; panel on the M1 module page and the country profile (EN/FR)
+- [ ] Phase B: IPC API (key), sub-national CH/IPC areas, conflict context (UCDP token requested)
 
 ### M7 AI, operations and handoff: done (two follow-ups for the operator)
 - [x] Interactive benchmark (`scripts/bench.py`, results below); ingestion throughput recorded
@@ -188,8 +201,8 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 | IPC API | HTTP 401 without a key | Request a key; `FSH_IPC_API_KEY` |
 | FAOSTAT API | HTTP 401 without a token | Bulk downloads in use; token optional |
 | JRC ASAP warnings | HTTP 403 from this host | Retest from the deployment network or request access |
-| Raster products (CHIRPS v3, VHI, WorldPop) | No GDAL/rasterio stack; no raster store | Add the stack to the worker image; register tiles |
-| CHIRPS v2 / MODIS NDVI continuity | CHIRPS v2 ends December 2026; MODIS is being retired | Move to CHIRPS v3 and VIIRS-based products |
+| Raster products (VHI, WorldPop) | No raster store (rasterio is installed since 2026-12-15, used for CHIRPS v3) | Register tiles |
+| MODIS NDVI continuity | MODIS is being retired (rainfall moved to Hub-computed CHIRPS v3 on 2026-12-15) | Move to VIIRS-based products |
 | Licences to confirm | PIP, JME, UNHCR (believed CC BY); ASIS is non-commercial | Confirm terms; public exports already withhold non-redistributable values |
 | Official baskets/MEBs, household resources | Institutional (A08) | Agreed baskets and resource series from NSOs/ministries |
 | Watch-rule evaluation | No reference set of past events | Agree a reference event set with analysts, then evaluate hit and false-alarm rates |

@@ -124,7 +124,12 @@ missing.
 
 ## M5 climate and M6 baseline products
 ### Rainfall anomaly summary (`rainfall_anomaly_summary`, M5)
-- **Input.** WFP's CHIRPS v2 admin-1 anomalies (1- or 3-month, % of the 1989-2018 average) for one dekad.
+- **Input.** One rainfall series per country, never mixed:
+  - **CHIRPS v3, Hub-computed** (`chirps-v3-admin1`): 1- or 3-month rainfall as % of the 1991-2020 average;
+    used when the country has v3 data.
+  - **CHIRPS v2, WFP** (`wfp-hdx-rainfall`): % of the 1989-2018 average; kept as history and used otherwise.
+  - The two baselines differ, so a v2 value and a v3 value are not comparable. The output names its series and
+    baseline, and so do watch rule W-RAIN-01 (1.1.0) and the alert text.
 - **Calculation.**
   - Pixel-weighted mean over units (weights: `n_pixels`).
   - Area share below 75% of average (deficit) and above 125% (surplus).
@@ -136,6 +141,38 @@ missing.
   - CHIRPS-GEFS forecast rows: no local skill evaluation exists.
   - Admin-2 rows: not loaded by default (`ADMIN_LEVELS`).
 
+### CHIRPS v3 admin-1 rainfall (`chirps-v3-admin1`, method `chirps-v3-admin1/1.0.0`)
+WFP has not published admin-1 statistics for CHIRPS v3, so the Hub computes them from the public dekadal rasters.
+- **Rasters.** CHIRPS v3.0 dekadal COGs (0.05°) on Source Cooperative (`wfp/chirps-dekad`, and
+  `chirps-dekad-prelim` for the latest dekads). Only the Africa window is read (26°W-64°E, 47°S-38°N). The grid
+  is checked on every read; a change of size, origin, cell size or nodata stops the load.
+- **Units.** OCHA COD-AB global admin 1 (HDX `cod-ab-global`, CC BY-IGO, P-codes), clipped to the UN BNDA
+  country polygons, so no unit crosses a UN border. Western Sahara and the undetermined areas belong to no unit.
+  - Why not geoBoundaries: the open release mislabelled Ethiopia's regions (6 polygons for 11 regions), and its
+    country files carry mixed licences (ODbL, CC BY-SA). COD-AB covers all 54 countries with one licence.
+  - Each 0.05° cell belongs to the unit that holds its centre. Sliver cells along borders go to the nearest
+    unit of the same country. A unit too small to hold a cell centre gets its representative-point cell, when
+    no other unit holds it.
+  - 777 units, 1,012,354 cells (`backend/app/registry/data/chirps3/`, built by
+    `backend/scripts/build_chirps_admin1.py`). Jwaneng (Botswana) holds no cell and has no value. North Islands
+    (Mauritius) has no valid CHIRPS cell.
+- **Unit rainfall.** The mean of the unit's valid cells (nodata excluded), in mm per dekad.
+- **Baseline.** 1991-2020, per unit and dekad of the year: the mean over the years of the unit's dekadal mean
+  (`backend/scripts/build_chirps_lta.py`, from the 1,080 final v3 rasters). A dekad needs at least 25 valid
+  years, else that unit has no baseline for it. WFP's own v3 long-term average is not public (its bucket refuses
+  access), so the Hub's baseline is its own and is named as such.
+- **Anomaly.** 100 × the unit's rainfall over the window ÷ the unit's baseline over the same dekads: 3 dekads
+  for 1 month, 9 for 3 months. It is a ratio of totals, not an average of dekadal percentages.
+  - `low_baseline` flags a window whose baseline is under 10 mm (1 month) or 30 mm (3 months): a large
+    percentage of a few millimetres means little.
+  - `prelim` flags values from the preliminary rasters. The final raster replaces them under the same record
+    key, so the pipeline records a revision and dependent runs go stale.
+- **Loading in chunks.** The first load starts at 2021-01-01 and adds at most 18 new dekads a run; each run also
+  re-reads the last 12 dekads stored, to pick up final rasters and corrections. While the newest stored dekad is
+  more than 45 days old, the refresh job runs again, up to 20 times. This keeps one run near 70,000 rows on the
+  512 MB API host.
+- **Checks.** The zone file's checksum is stored with every release and must match the baseline file's.
+
 ### Agricultural stress (FAO ASIS, attributed)
 - **What it is.** The percentage of cropland with mean VHI below 35 (season 1, admin 1).
 - **How it is stored.** As an attributed modelled estimate.
@@ -143,7 +180,7 @@ missing.
 
 ### Agricultural stress exposure and population exposure (raster methods)
 Both live in `backend/app/analytics/exposure.py`. They are implemented and tested, but have no operational
-raster input yet because the host has no GDAL/rasterio stack.
+raster input yet (VHI and WorldPop tiles are not loaded).
 - **Stress exposure.**
   - Weighted by true lat/lon cell area.
   - Reports the masks, season, threshold and valid-area fraction.
@@ -205,6 +242,50 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
   - A "-" is stored as null with a reason; zeros are kept as values.
 - **Encoding.** Some ASIS country files (CMR, CAF, CIV, MAR) are Windows-1252, so the adapter falls back to that
   encoding.
+
+## M1 food security and nutrition products (`backend/app/analytics/food_security.py`)
+All four are computed from accepted observations and stored as product runs with their inputs. Endpoint:
+`GET /api/v1/food-security/{iso3}/summary`.
+
+### Acute food insecurity situation (`acute_fi_situation`)
+- **Input.** Cadre Harmonisé and IPC national analyses: people in Phase 3 or above and the population analysed,
+  current and projected.
+- **Which analysis.** The latest current analysis that covers the usual area. Analyses flagged
+  `partial_area_coverage` (for example Nigeria's Jan-May 2026 update, about 2% of the population) are listed
+  separately, never shown as the national situation.
+- **Projection.** The first full-coverage projection whose period starts after the current one.
+- **Shares.** Phase 3+ as a share of the population analysed, plus the population analysed as a share of the
+  national population (WDI), so a reader sees how much of the country the analysis covers.
+- **Recency.** A current period that ended more than 548 days ago is reported, but marked stale.
+
+### Assessment timeline (`assessment_timeline`)
+Every analysis period on record, by system and cycle, with the years in the range that have no current
+analysis.
+
+### Nutrition and diet profile (`nutrition_diet_profile`)
+- **Rows.** Stunting, wasting and overweight under 5 (survey and JME-modelled series on separate rows),
+  undernourishment, FIES moderate-or-severe and severe, healthy-diet cost and the share unable to afford it.
+- **Earlier value.** The same dataset and window length about five years before, when there is one.
+- **Eligibility.** Needs a nutrition value and a food-access or diet-cost value.
+
+### Measures side by side (`source_comparison`)
+- **Table.** Phase 3+ share (CH/IPC), FIES moderate-or-severe and severe, undernourishment and healthy-diet
+  unaffordability, over the six years ending at the latest year with data.
+- **Placement in time.** A FAO 3-year average sits on its middle year (2021-2023 → 2022). CH/IPC shows the year's
+  latest full-coverage current analysis.
+- **Rule.** The measures answer different questions over different populations and periods. They are shown
+  together for context only: never averaged, reconciled or ranked. Partial-coverage CH/IPC analyses are left out.
+- **Eligibility.** Needs at least two measures with values.
+
+### FAOSTAT food security and diet cost (`faostat-bulk-fs`, `faostat-bulk-cahd`)
+- **Files.** FAOSTAT bulk downloads (no account): Food Security indicators (Africa) and Cost and Affordability
+  of a Healthy Diet (latest release only).
+- **Flags.** A and X are official values; E is a modelled estimate. O, L and Q are stored as missing, with
+  the reason.
+- **Thresholds.** FAO publishes small values as "<2.5" or "<0.1". These are stored as the threshold, flagged
+  `below_threshold`, and displayed as "below 2.5", never as 2.5.
+- **FIES.** The published confidence bounds are kept with each value.
+- **Licence.** CC BY 4.0 (FAO statistical databases).
 
 ## Unit standardization (`backend/app/pipeline/units.py`)
 - Mass → per kg (G, KG, MT/TON, LB); volume → per L (ML, L, GALLON); counts kept per unit/head/bunch.
@@ -281,8 +362,8 @@ profiles, the briefs feed and the regional supply briefing all read it.
   aggregate.
 
 ## Backlog (requirements not yet met)
-- **Raster ingestion** (CHIRPS v3, VHI, WorldPop) needs a GDAL/rasterio stack and raster tiles in the object
-  store.
+- **Raster ingestion** beyond CHIRPS v3 (VHI, WorldPop) needs raster tiles in the object store. The API
+  now has rasterio, used for CHIRPS v3.
 - **Advanced methods** each need their own data and validation:
   - crop-yield prediction;
   - corridor nowcasting;

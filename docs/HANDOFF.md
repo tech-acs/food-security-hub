@@ -48,13 +48,15 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | World Bank WDI population, PIP poverty | operational API | 54 / 51 countries; ETH spot-checked |
 | UNICEF/WHO/WB nutrition (JME) | operational API | 54 countries; ETH spot-checked |
 | UNHCR displacement | operational API | 52 countries; ETH spot-checked; current-year rows are dated 31 December and shown as "dated after today" until UNHCR confirms their basis (B7) |
-| WFP/HDX rainfall (CHIRPS-based) | operational bulk download | 52 countries |
+| WFP/HDX rainfall (CHIRPS v2) | operational bulk download, kept as history (1989-2018 baseline) | 52 countries |
+| CHIRPS v3 admin-1 rainfall (`chirps-v3-admin1`, Hub-computed from the public rasters) | built 2026-12-15; first loads by the scheduler after the deploy (from 2021, 18 dekads a run) | 777 OCHA COD-AB units in 54 countries, 1991-2020 Hub baseline; checked locally on the Oct 2026 rasters |
+| FAOSTAT food security and healthy-diet cost (bulk, no account) | built 2026-12-15; first loads by the scheduler after the deploy | Locally: 3,672 food security and 1,404 diet-cost records for the 54 countries |
 | FAO ASIS agricultural stress | operational bulk download, non-commercial licence | 51 countries |
 | UN Comtrade | public preview, quota-limited | 54 reporters queried, 2019–2024; 45 returned import values |
 | Cadre Harmonisé (FSNWG file on HDX) | operational since 2026-12-12 (first load by the scheduler: 1,114 records, 18 s) | 19 West and Central African countries (CAR as IPC), 2014 to the Jan-May 2026 cycle; per country, situation (current or projected) and reference period, the latest cycle's population analysed and Phase 3+ totals over the areas analysed. Analyses covering under half the usual population are flagged `partial_area_coverage` (e.g. Nigeria Jan-May 2026: 23 areas) |
 | ILOSTAT wages (`ilostat-wages`, SDMX, no key) | operational since 2026-12-12 (first load by the scheduler: 1,247 records, 51 countries, 5 s) | Monthly minimum wage (47 countries) and average monthly earnings of employees, both sexes (46), nominal local currency per year, with ILO's USD and PPP conversions as attributes. Per-worker figures, never household income: they do not unblock affordability (B3). Partial geographic coverage and breaks in series are flagged. Licence not yet confirmed (ILOSTAT terms page refuses automated fetches) |
 | World Bank ASPIRE (`wb-aspire`, API source 29, no key) | operational since 2026-12-12 (scheduler: 541 records, 48 countries, 10 s) | Social protection and social assistance coverage (all, poorest quintile) and adequacy, 37 to 48 countries, survey years 2000-2022 only. Structural benchmarks, not programme records. The first scheduled load failed with HTTP 502 during a World Bank API outage (all Indicators API queries, WDI included); the automatic retry 6 hours later succeeded. A failed refresh job now shows its first run's error in the Operations issue list. Licence not yet confirmed |
-| IPC (outside CH countries), JRC ASAP, raster products | **blocked** | key, access or raster stack needed (BACKLOG B1, B2, P2-11) |
+| IPC (outside CH countries), JRC ASAP, VHI and WorldPop rasters, UCDP conflict | **blocked** | key, access or raster store needed (BACKLOG B1, B2, P2-11); UCDP token requested by email |
 
 ## Test and benchmark results
 - Backend: **182 passed, 1 skipped** on 2026-12-15 (the skip is the local backup round trip, which needs
@@ -111,8 +113,11 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 2. Move the 2026-12-14 backup set from the workstation to ECA storage and decide the monthly routine (P1-2):
    where copies land, and who runs it. A scheduled task on a workstation can run the backup, copy the set and
    check the checksums (OPERATING_GUIDE §6).
-3. Confirm the CHIRPS plan: CHIRPS v2 production ends after December 2026. Ask WFP whether the HDX rainfall
-   files move to CHIRPS v3; if not, the raster stack (P2-11, P2-12) becomes urgent.
+3. CHIRPS v3: WFP confirmed it will not move the HDX rainfall files to v3, so the Hub computes v3 admin-1
+   rainfall itself (`chirps-v3-admin1`, 2026-12-15). After the deploy, check that the scheduler's first loads
+   catch up to the latest dekad (about 6 runs of 18 dekads), then retire the v2 series from the climate panel
+   once v3 covers every country. If COD-AB or UN boundaries change, rebuild the zones
+   (`scripts/build_chirps_admin1.py`) and the baseline (`scripts/build_chirps_lta.py`, about 4 hours).
 4. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
 5. Register the free keys: Comtrade (leaves preview mode), then ERA5-Land and UCDP.
 6. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
@@ -124,6 +129,28 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 10. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
    briefs follows the same relay (the public Atom feeds cover it until then).
 11. Then P3: load test, accessibility audit, Arabic and Portuguese.
+
+## Changes on 2026-12-15, later (CHIRPS v3 rainfall, Module 1 phase A)
+- **Rainfall on CHIRPS v3, computed by the Hub.** WFP is not moving its HDX rainfall files to v3, so the Hub
+  reads the public v3 dekadal rasters (Source Cooperative) and computes admin-1 means and anomalies itself.
+  - **Units: OCHA COD-AB, not geoBoundaries.** The open geoBoundaries release mislabelled Ethiopia's regions,
+    and its licences are mixed. COD-AB (CC BY-IGO) covers the 54 countries and is clipped to the UN polygons.
+  - **Baseline built by the Hub.** WFP's v3 long-term average is not public, so the Hub computes its own
+    1991-2020 baseline from 1,080 rasters.
+  - **Series kept apart.** The v2 series (1989-2018 baseline) is kept as history. Each country shows one
+    series, v3 when it has data; the climate panel, early-warning page and rule W-RAIN-01 (1.1.0) name the
+    series and baseline.
+  - **Loading.** The first load runs in chunks of 18 dekads, to fit the 512 MB API host. The refresh job
+    repeats until the series is current. rasterio and numpy are now API dependencies.
+  - Method in METHODS.md, *CHIRPS v3 admin-1 rainfall*.
+- **Module 1 phase A.**
+  - **New sources.** FAOSTAT food security indicators and healthy-diet cost (bulk files, no account). Values
+    FAO publishes as "<2.5" are stored with a `below_threshold` flag and shown as "below 2.5".
+  - **Four products.** Acute situation (CH/IPC; partial-coverage analyses listed separately, not shown as
+    national), assessment timeline, nutrition and diet profile, and measures side by side (context only).
+  - **Where to see it.** A new panel on the M1 module page and every country profile, in EN and FR;
+    `GET /api/v1/food-security/{iso3}/summary`.
+  - **Not yet:** IPC API (key), sub-national CH/IPC areas, conflict context (UCDP token requested).
 
 ## Changes on 2026-12-15 (administration console, text clean-up, landing page, country groupings)
 - **Accounts:** public *Request access* (`/register`) creates a pending account; its owner confirms the
