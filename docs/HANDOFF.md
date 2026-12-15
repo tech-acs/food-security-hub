@@ -115,7 +115,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    check the checksums (OPERATING_GUIDE §6).
 3. CHIRPS v3: WFP confirmed it will not move the HDX rainfall files to v3, so the Hub computes v3 admin-1
    rainfall itself (`chirps-v3-admin1`, 2026-12-15). After the deploy, check that the scheduler's first loads
-   catch up to the latest dekad (about 6 runs of 18 dekads), then retire the v2 series from the climate panel
+   catch up to the latest dekad (about 215 dekads since 2021, so about 12 runs of 18 dekads within one refresh job; locally 13 rasters took 39 s), then retire the v2 series from the climate panel
    once v3 covers every country. If COD-AB or UN boundaries change, rebuild the zones
    (`scripts/build_chirps_admin1.py`) and the baseline (`scripts/build_chirps_lta.py`, about 4 hours).
 4. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
