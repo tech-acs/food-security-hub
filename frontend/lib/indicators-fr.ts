@@ -22,6 +22,7 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   refugees_hosted: "Réfugiés accueillis",
   asylum_seekers_hosted: "Demandeurs d'asile accueillis",
   idps_unhcr: "Personnes déplacées internes (HCR)",
+  idps_dtm: "Personnes déplacées internes (DTM de l'OIM, évaluation de référence)",
   stateless_persons: "Personnes apatrides",
   conflict_events: "Événements de violence organisée (UCDP)",
   conflict_fatalities: "Décès dus à la violence organisée (estimation centrale UCDP)",
@@ -86,6 +87,8 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
   asylum_seekers_hosted: "Demandeurs d'asile dans le pays d'asile (effectif en fin d'année).",
   idps_unhcr:
     "Personnes déplacées internes du fait d'un conflit, protégées ou assistées par le HCR ; ce n'est pas un décompte complet des déplacés internes (voir la DTM de l'OIM).",
+  idps_dtm:
+    "Personnes déplacées internes présentes (numPresentIdpInd) selon les évaluations de référence de la DTM, par État membre ou par unité admin 1 telle que publiée par la DTM, pour le dernier cycle d'une opération DTM, à sa date de référence. Une valeur par opération : les opérations peuvent se recouper et ne sont jamais additionnées. Accès restreint tant que la licence de partage de données de l'OIM n'est pas enregistrée.",
   stateless_persons: "Personnes apatrides déclarées au HCR (effectif en fin d'année).",
   conflict_events:
     "Événements de violence organisée meurtrière (étatique, non étatique, unilatérale ; au moins un décès) dont la date de fin tombe dans le mois, codés par l'UCDP : GED annuel, ou UCDP Candidate (provisoire) pour les mois récents. Le Sahara occidental et les zones indéterminées ne sont comptés dans aucun pays.",

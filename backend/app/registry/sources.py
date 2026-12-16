@@ -258,7 +258,8 @@ DATASETS: list[dict] = [
         cadence="semi-annual", expected_cadence_days=200, adapter_status="sample-verified",
         verification_evidence="2026-12-09: API returned 52 of 54 countries (no STP, SYC) with cf_type=ISO.",
         next_step="Run `python -m app.cli ingest unhcr-population --country AFRICA`; confirm reuse terms. IOM DTM "
-                  "needs its API key and IOM's data-sharing licence and remains planned; UCDP is `ucdp-ged`.",
+                  "baseline IDP figures are `iom-dtm-baseline` (restricted until IOM's licence is recorded); UCDP "
+                  "is `ucdp-ged`.",
     ),
     dict(
         id="ucdp-ged", family_id="A07", name="UCDP organized violence events per country and month (GED + Candidate)",
@@ -278,6 +279,44 @@ DATASETS: list[dict] = [
         next_step="Once the UCDP API answers again, run `python -m app.cli ingest ucdp-ged --country AFRICA` (first "
                   "load: 2010-2025 in runs of four years, then the Candidate months; the scheduler repeats the run "
                   "until done).",
+    ),
+    dict(
+        id="iom-dtm-baseline", family_id="A07",
+        name="IOM DTM baseline IDP figures per member State and admin 1 (DTM API v3)",
+        description="Internally displaced persons present (numPresentIdpInd) from DTM baseline assessments, per "
+                    "member State and per admin-1 unit as published by DTM, latest round of each DTM operation. "
+                    "Restricted: never shown publicly until IOM's data-sharing licence is recorded.",
+        original_provider="International Organization for Migration (IOM), Displacement Tracking Matrix (DTM)",
+        distributing_platform="DTM API v3 (dtm-apim portal)", docs_url="https://dtm.iom.int/data-and-analysis/dtm-api",
+        modules=["M6", "M7"], access_mode="automated_api", auth_required=True,
+        auth_note="Subscription key from https://dtm-apim-portal.iom.int/ (product API v3), set server-side as "
+                  "FSH_DTM_API_KEY (Render only; not available locally). Header Ocp-Apim-Subscription-Key.",
+        license="IOM DTM data-sharing licence (to be recorded); restricted until then", redistribution="restricted",
+        restricted=True, cadence="per DTM operation round (monthly to yearly)", expected_cadence_days=90,
+        adapter_status="planned",
+        verification_evidence="2026-12-16 (documentation only; no keyed call made, the key is on the server): "
+                              "https://dtm.iom.int/data-and-analysis/dtm-api says API v3 launched on the DTM "
+                              "developer portal (https://dtm-apim-portal.iom.int) in August 2025, v1/v2 unmaintained, "
+                              "IDP figures at admin 0, 1 and 2. IOM's client dtmapi 0.2.1 (PyPI, 2026-10-09; "
+                              "github.com/Displacement-Tracking-Matrix/dtmapi) uses "
+                              "https://dtmapi.iom.int/v3/displacement/{admin0,admin1,admin2,country-list,"
+                              "operation-list}, header Ocp-Apim-Subscription-Key, parameters Operation / CountryName "
+                              "/ Admin0Pcode (ISO3; one of the three required), Admin1Name, Admin1Pcode, "
+                              "From/ToReportingDate (YYYY-MM-DD), From/ToRoundNumber; envelope {isSuccess, result, "
+                              "errorMessages}, no paging; fields operation, admin0Name, admin0Pcode, admin1Name, "
+                              "admin1Pcode, numPresentIdpInd, reportingDate, yearReportingDate, monthReportingDate, "
+                              "roundNumber, displacementReason, numberMales, numberFemales, idpOriginAdmin1Name/Pcode, "
+                              "assessmentType (example output 'BA'). No returnee figure in this API. Rate limits not "
+                              "documented (the client retries 429/5xx). Terms (https://dtm.iom.int/terms-and-"
+                              "conditions): no redistribution or derivative works without IOM's written permission; "
+                              "citation 'International Organization for Migration (IOM), [month, year], "
+                              "Displacement Tracking Matrix (DTM)' with the URL.",
+        next_step="Record IOM's data-sharing licence: set FSH_DTM_LICENCE_REFERENCE (licence date and reference) and "
+                  "FSH_DTM_PUBLIC_DISPLAY=true on the API host, and update this entry's licence and redistribution. "
+                  "Then run `python -m app.cli ingest iom-dtm-baseline --country AFRICA` on the server (needs "
+                  "FSH_DTM_API_KEY). Until the licence is recorded a run still loads, but every value stays restricted; "
+                  "after recording it, re-run to flip existing rows to public. Check the first run's admin-0 totals "
+                  "against DTM's published figures (v3 breakdown rows are summed).",
     ),
     dict(
         id="wfp-hdx-rainfall", family_id="A02", name="WFP subnational rainfall indicators (CHIRPS v2, HDX)",

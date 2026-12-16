@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     ipc_api_key: str = Field(default="", repr=False)
     faostat_token: str = Field(default="", repr=False)
     ucdp_token: str = Field(default="", repr=False)  # UCDP API access token (x-ucdp-access-token header)
+    dtm_api_key: str = Field(default="", repr=False)  # IOM DTM API v3 subscription key (Ocp-Apim-Subscription-Key)
+    # IOM DTM values are stored restricted (never shown publicly) until IOM's data-sharing licence is recorded:
+    # both the flag and a licence reference (e.g. "IOM DTM data-sharing licence signed 2027-01-15, ref ...") are
+    # needed. Changing either takes effect at the next `ingest iom-dtm-baseline` run, which flips existing rows.
+    dtm_public_display: bool = False
+    dtm_licence_reference: str = ""
 
     # Review: default human review stages for a new brief, and whether an author may clear their own brief.
     review_stages_default: list[str] = ["technical"]
