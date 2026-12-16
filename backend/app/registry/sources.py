@@ -308,6 +308,39 @@ DATASETS: list[dict] = [
                   "scripts/build_chirps_admin1.py and scripts/build_chirps_lta.py.",
     ),
     dict(
+        id="era5-land-admin1", family_id="A02",
+        name="ERA5-Land temperature and soil moisture per admin 1 (Hub-processed monthly means)",
+        description="Monthly 2 m temperature (deg C) and top-layer (0-7 cm) volumetric soil moisture per OCHA COD-AB "
+                    "admin-1 unit, with anomalies against the units' 1991-2020 means, computed by the Hub from the "
+                    "ERA5-Land monthly means on the CDS. Drought and heat context next to CHIRPS v3 rainfall.",
+        original_provider="Copernicus Climate Change Service (C3S) / ECMWF (ERA5-Land)",
+        distributing_platform="Copernicus Climate Data Store (CDS Retrieve API)",
+        docs_url="https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means",
+        modules=["M5", "M7"], access_mode="automated_api", auth_required=True,
+        license="Creative Commons Attribution 4.0 (CC BY 4.0); 'Contains modified Copernicus Climate Change Service "
+                "information [year]'; cite https://doi.org/10.24381/cds.68d2bb30",
+        redistribution="attribution",
+        cadence="monthly (ERA5-Land-T ~5 days after the month; final ~2 months later)",
+        expected_cadence_days=31, adapter_status="planned",
+        verification_evidence="2026-12-16: the CDS catalogue entry reanalysis-era5-land-monthly-means answered "
+                              "(licence CC-BY-4.0, temporal extent 1950-01 to 2026-11, updated 2026-12-06); its "
+                              "Retrieve API process description lists product_type monthly_averaged_reanalysis, "
+                              "variables 2m_temperature and volumetric_soil_water_layer_1, area subsetting and "
+                              "data_format grib/netcdf, with async execution at /api/retrieve/v1/processes/"
+                              "reanalysis-era5-land-monthly-means/execution (token in the PRIVATE-TOKEN header, as in "
+                              "ECMWF's ecmwf-datastores-client). The CC-BY licence replaced the Licence to use "
+                              "Copernicus Products on 2 July 2025 (ECMWF forum). No keyed call yet: the key "
+                              "(FSH_CDS_API_KEY) is only on the API host; tested on synthetic fixtures.",
+        next_step="A human, once: (1) log in to the CDS with the account that owns FSH_CDS_API_KEY and accept the "
+                  "dataset licence (CC-BY) at the bottom of the download tab of "
+                  "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-monthly-means (else HTTP 403); "
+                  "(2) with the key in the environment, run `python scripts/build_era5_land_lta.py` from backend/ "
+                  "(30 CDS jobs) and commit backend/app/registry/data/era5_land/lta_1991_2020.json; (3) on the API "
+                  "host run `python -m app.cli ingest era5-land-admin1 --country AFRICA` (first load from January "
+                  "2021 in runs of 6 months; a success promotes it to operational and the scheduler then continues "
+                  "and refreshes the last 4 months each run).",
+    ),
+    dict(
         id="fao-asis-asi", family_id="P09", name="FAO ASIS Agricultural Stress Index (admin 1, dekadal)",
         description="Percentage of cropland area with mean Vegetation Health Index below 35 over the season to date.",
         original_provider="FAO GIEWS", distributing_platform="FAO ASIS country pages",

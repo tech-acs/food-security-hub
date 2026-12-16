@@ -28,6 +28,10 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   rainfall_dekad_mm: "Pluviométrie décadaire (mm)",
   rainfall_1m_anomaly_pct: "Anomalie pluviométrique sur 1 mois (%)",
   rainfall_3m_anomaly_pct: "Anomalie pluviométrique sur 3 mois (%)",
+  temperature_2m_monthly_c: "Température moyenne mensuelle à 2 m (ERA5-Land)",
+  temperature_2m_anomaly_c: "Anomalie mensuelle de température à 2 m (ERA5-Land)",
+  soil_moisture_l1_m3m3: "Humidité du sol en surface (ERA5-Land, 0–7 cm)",
+  soil_moisture_l1_anomaly_pct: "Anomalie d'humidité du sol en surface (ERA5-Land)",
   agricultural_stress_index: "Indice de stress agricole (ASI)",
   acute_fi_population_analysed: "Population analysée (Cadre Harmonisé / IPC)",
   acute_fi_phase3plus: "Population en phase 3 ou plus (Cadre Harmonisé / IPC)",
@@ -97,6 +101,14 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
     "Pluies du mois se terminant à la décade, en % de la moyenne de long terme de la série (100 = normale) : 1991–2020 pour CHIRPS v3, 1989–2018 pour l'historique v2. Ne jamais comparer d'une série à l'autre.",
   rainfall_3m_anomaly_pct:
     "Pluies des 3 mois se terminant à la décade, en % de la moyenne de long terme de la série (100 = normale) : 1991–2020 pour CHIRPS v3, 1989–2018 pour l'historique v2. Ne jamais comparer d'une série à l'autre.",
+  temperature_2m_monthly_c:
+    "Température moyenne de l'air à 2 m au-dessus du sol sur le mois civil, moyennée sur l'unité admin 1 (réanalyse ERA5-Land, mailles de 0,1°, traitée par le Hub).",
+  temperature_2m_anomaly_c:
+    "Température moyenne mensuelle à 2 m de l'unité moins sa moyenne 1991–2020 pour le même mois civil, en °C (positif = plus chaud que la normale). ERA5-Land, traité par le Hub.",
+  soil_moisture_l1_m3m3:
+    "Teneur volumique moyenne en eau de la couche superficielle du sol (0–7 cm) sur le mois, moyennée sur l'unité admin 1 (réanalyse ERA5-Land : valeur modélisée, non mesurée).",
+  soil_moisture_l1_anomaly_pct:
+    "Humidité du sol en surface du mois en % de la moyenne 1991–2020 de l'unité pour le même mois civil (100 = normale, moins de 100 = plus sec). Signalée « low_baseline » sur les sols très secs.",
   agricultural_stress_index:
     "Part (%) des terres cultivées de l'unité administrative dont l'indice de santé de la végétation (VHI) moyen est inférieur à 35 sur la saison en cours (FAO ASIS). Stress environnemental uniquement : ni perte de récolte, ni rendement, ni phase d'insécurité alimentaire.",
   acute_fi_population_analysed:

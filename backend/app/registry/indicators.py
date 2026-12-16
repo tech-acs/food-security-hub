@@ -195,6 +195,28 @@ INDICATORS: list[dict] = [
          definition="Rainfall over the 3 months ending in the dekad as % of the series' long-term average (100 = "
                     "normal): 1991-2020 for CHIRPS v3, 1989-2018 for the v2 history. Never compare across series.",
          standard_unit="% of long-term average", expected_cadence_days=10, stale_after_days=30, expire_after_days=365),
+    dict(id="temperature_2m_monthly_c", name="Monthly mean 2 m temperature (ERA5-Land)", module_id="M5",
+         evidence_type="modelled_estimate",
+         definition="Mean air temperature 2 m above ground over the calendar month, averaged over the admin-1 unit "
+                    "(ERA5-Land reanalysis, 0.1 degree cells, processed by the Hub).",
+         standard_unit="°C", expected_cadence_days=31, stale_after_days=120, expire_after_days=730),
+    dict(id="temperature_2m_anomaly_c", name="Monthly 2 m temperature anomaly (ERA5-Land)", module_id="M5",
+         evidence_type="modelled_estimate",
+         definition="The unit's monthly mean 2 m temperature minus its 1991-2020 mean for the same calendar month, "
+                    "in °C (positive = warmer than normal). ERA5-Land, processed by the Hub.",
+         standard_unit="°C difference from 1991-2020 mean", expected_cadence_days=31, stale_after_days=120,
+         expire_after_days=730),
+    dict(id="soil_moisture_l1_m3m3", name="Top-layer soil moisture (ERA5-Land, 0-7 cm)", module_id="M5",
+         evidence_type="modelled_estimate",
+         definition="Monthly mean volumetric soil water in the top soil layer (0-7 cm), averaged over the admin-1 "
+                    "unit (ERA5-Land reanalysis, modelled, not measured).",
+         standard_unit="m3/m3", expected_cadence_days=31, stale_after_days=120, expire_after_days=730),
+    dict(id="soil_moisture_l1_anomaly_pct", name="Top-layer soil moisture anomaly (ERA5-Land)", module_id="M5",
+         evidence_type="modelled_estimate",
+         definition="The unit's monthly top-layer soil moisture as % of its 1991-2020 mean for the same calendar "
+                    "month (100 = normal, below 100 = drier). Flagged low_baseline on very dry soils.",
+         standard_unit="% of 1991-2020 average", expected_cadence_days=31, stale_after_days=120,
+         expire_after_days=730),
     dict(id="agricultural_stress_index", name="Agricultural Stress Index (FAO ASIS)", module_id="M5",
          evidence_type="modelled_estimate",
          definition="% of cropland area in the admin unit with mean VHI below 35 over the season to date (FAO ASIS). "
@@ -231,6 +253,10 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "rainfall_dekad_mm": ["chirps-v3-admin1", "wfp-hdx-rainfall"],
     "rainfall_1m_anomaly_pct": ["chirps-v3-admin1", "wfp-hdx-rainfall"],
     "rainfall_3m_anomaly_pct": ["chirps-v3-admin1", "wfp-hdx-rainfall"],
+    "temperature_2m_monthly_c": ["era5-land-admin1"],
+    "temperature_2m_anomaly_c": ["era5-land-admin1"],
+    "soil_moisture_l1_m3m3": ["era5-land-admin1"],
+    "soil_moisture_l1_anomaly_pct": ["era5-land-admin1"],
     "agricultural_stress_index": ["fao-asis-asi", "jrc-asap-warnings"],
     "household_resource": ["a08-planned", "wb-pip-poverty"],
     "acute_fi_population_analysed": ["fsnwg-cadre-harmonise", "ipc-api-population"],
