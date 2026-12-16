@@ -1,10 +1,12 @@
-"""M1 food security and nutrition: country summary (public) and persisted product runs (analysts)."""
-from fastapi import APIRouter, Depends, HTTPException
+"""M1 food security and nutrition: country summary and all-country overview (public), and persisted product runs
+(analysts)."""
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.db import get_db, session_scope
 from app.models.common import Role
+from app.registry import country_groups
 from app.registry.countries import ISO3
 from app.security import Principal, require_role
 from app.services import food_security as fs
@@ -19,11 +21,27 @@ def _iso3(c: str) -> str:
     return c
 
 
+@router.get("/food-security/overview")
+def overview(db: Session = Depends(get_db)):
+    """Every member State's M1 series (compact points) and CH/IPC analyses, for the map and the cross-country
+    comparison. Measures carry their map classes and the basis of those classes."""
+    return fs.overview_public(db)
+
+
 @router.get("/food-security/{iso3}/summary")
-def summary(iso3: str, db: Session = Depends(get_db)):
-    """Acute situation, assessment timeline, nutrition and diet profile, and source comparison for one country.
-    Computed on request from accepted observations; persist a run to cite it."""
-    return fs.country_summary(db, _iso3(iso3))
+def summary(iso3: str, group: str | None = Query(None, description="country group id to benchmark against "
+                                                                    "(default: all 54 member States)"),
+            db: Session = Depends(get_db)):
+    """Acute situation, assessment timeline, nutrition and diet profile, and source comparison for one country,
+    with its series per measure and key findings against a comparison group. Computed on request from accepted
+    observations; persist a run to cite it."""
+    iso3 = _iso3(iso3)
+    if group is not None:
+        try:
+            country_groups.group(group)
+        except country_groups.GroupingError:
+            raise HTTPException(404, f"no country group {group!r}")
+    return fs.country_summary(db, iso3, group=group)
 
 
 class M1RunIn(BaseModel):

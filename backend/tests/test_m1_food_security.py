@@ -177,3 +177,80 @@ def test_m1_products_over_observations_and_api(client, db):
         assert pr.module_id == "M1" and pr.params["iso3"] == "NGA"
     products = {p["id"]: p for p in client.get(f"{API}/products").json()}
     assert all(products[p]["module_id"] == "M1" for p in fs.M1_PRODUCTS)
+
+
+# ------------------------------------------------------------------ cross-country view and key findings
+def test_measures_have_increasing_breaks_and_known_basis():
+    assert len(F.MEASURE_IDS) == len(set(F.MEASURE_IDS))
+    for m in F.MEASURES:
+        assert m["breaks"] == sorted(m["breaks"]) and len(m["breaks"]) == 4, m["id"]
+        assert m["basis"] in {"hub", "who_unicef", "fao_hunger_map"} and m["worse"] in {"up", None}
+    assert set(F.BENCHMARK_MEASURES) <= set(F.MEASURE_IDS) and set(F.WHO_CLASSES) <= set(F.MEASURE_IDS)
+
+
+def test_group_medians_ignore_values_older_than_five_years():
+    pou = "undernourishment_prevalence"
+    latest = {"A": {pou: P(pou, 10.0, 2023, 2025)}, "B": {pou: P(pou, 20.0, 2023, 2025)},
+              "C": {pou: P(pou, 30.0, 2022, 2024)}, "D": {pou: P(pou, 90.0, 2010, 2012)}, "E": {}}
+    m = F.group_medians(latest, ["A", "B", "C", "D", "E"])
+    assert m[pou] == {"median": 20.0, "n": 3, "members": 5}
+    assert "stunting_prevalence_modelled" not in m
+
+
+def test_key_findings_codes_and_order():
+    pou, stunt, cost = "undernourishment_prevalence", "stunting_prevalence_modelled", "healthy_diet_cost_ppp"
+    latest = {pou: P(pou, 30.0, 2023, 2025), stunt: P(stunt, 32.0, 2024), cost: P(cost, 4.6, 2024),
+              "wasting_prevalence": P("wasting_prevalence", 8.0, 2016),
+              "fies_severe_prevalence": P("fies_severe_prevalence", 2.5, 2023, 2025, flags=["below_threshold"])}
+    earlier = {pou: P(pou, 25.0, 2018, 2020), stunt: P(stunt, 36.0, 2019), cost: P(cost, 3.5, 2019)}
+    acute = {"current": {"phase3plus": 1000, "share_phase3plus_pct": 10.0, "period_start": "2025-10-01",
+                         "period_end": "2025-12-31", "classification_system": "Cadre Harmonisé",
+                         "analysed_share_of_national_pct": 60.0},
+             "projected": {"phase3plus": 1500, "period_start": "2026-06-01", "period_end": "2026-08-31"},
+             "stale": False, "later_partial_analyses": []}
+    medians = {pou: {"median": 15.0, "n": 40, "members": 54}, stunt: {"median": 30.0, "n": 2, "members": 54}}
+    r = F.key_findings(latest=latest, earlier=earlier, acute=acute, medians=medians, today=date(2026, 12, 15))
+    codes = [(i["kind"], i["code"], i["measure"]) for i in r["items"]]
+    assert ("concern", "acute_projected_rise", "acute_fi_phase3plus") in codes
+    assert ("concern", "worsening", pou) in codes and ("finding", "improving", stunt) in codes
+    assert ("concern", "who_class", stunt) in codes  # 32% stunting: very high
+    assert next(i for i in r["items"] if i["code"] == "who_class")["params"]["level"] == "very_high"
+    assert ("finding", "change", cost) in codes  # a cost moves, it is never called a deterioration
+    assert ("finding", "above_median", pou) in codes
+    assert not any(c == "above_median" and m == stunt for _, c, m in codes)  # median of 2 values: not used
+    assert ("limitation", "acute_partial_coverage", "acute_fi_phase3plus") in codes
+    assert ("limitation", "survey_old", "wasting_prevalence") in codes
+    below = next(i for i in r["items"] if i["code"] == "below_threshold")
+    assert below["params"]["measures"] == ["fies_severe_prevalence"]
+    kinds = [i["kind"] for i in r["items"]]
+    assert kinds == sorted(kinds, key=["concern", "finding", "limitation"].index)
+    assert r["counts"]["concern"] == 3 and "no model" in r["rules"]
+    rise = next(i for i in r["items"] if i["code"] == "acute_projected_rise")
+    assert rise["params"]["pct"] == 50.0
+    none = F.key_findings(latest={}, earlier={}, acute=None, medians={}, today=date(2026, 12, 15))
+    missing = next(i for i in none["items"] if i["code"] == "missing")["params"]["measures"]
+    assert missing[0] == "acute_fi_phase3plus" and len(missing) == len(F.MEASURE_IDS) - 1
+
+
+def test_overview_and_summary_findings_over_the_api(client, db):
+    assert run_ingestion("fsnwg-cadre-harmonise", "AFRICA",
+                         adapter=fixture(FsnwgCadreHarmonise, workbook(base_rows()), ".xlsx"))["status"] == "succeeded"
+    body = client.get(f"{API}/food-security/overview").json()
+    assert "_points" not in body and len(body["countries"]) >= 54
+    assert {m["id"] for m in body["measures"]} == set(F.MEASURE_IDS)
+    assert body["acute"]["NGA"]["analyses"] and "undernourishment_prevalence" not in body["series"]
+    # a new load changes the data fingerprint: the cached overview is not served
+    assert run_ingestion("faostat-bulk-fs", "AFRICA", adapter=fixture(FaostatFoodSecurity, fs_file(), ".zip"))["status"] == "succeeded"
+    body = client.get(f"{API}/food-security/overview").json()
+    nga = body["series"]["undernourishment_prevalence"]["NGA"]
+    assert [p["v"] for p in nga] == [19.3, 20.8] and nga[-1]["y"] == 2023 and nga[-1]["p"] == "2022-2024"
+    assert body["freshness"]["undernourishment_prevalence"]["NGA"]
+    mus = body["series"]["undernourishment_prevalence"]["MUS"][-1]
+    assert mus["v"] == 2.5 and "below_threshold" in mus["f"]
+    s = client.get(f"{API}/food-security/NGA/summary?group=sro_west").json()
+    assert s["findings"]["benchmark"]["group"] == "sro_west" and s["findings"]["benchmark"]["members"] == 15
+    assert any(i["code"] == "acute_current" for i in s["findings"]["items"])
+    assert [p["v"] for p in s["series"]["undernourishment_prevalence"]] == [19.3, 20.8]
+    assert client.get(f"{API}/food-security/NGA/summary?group=nope").status_code == 404
+    default = client.get(f"{API}/food-security/NGA/summary").json()
+    assert default["findings"]["benchmark"]["group"] == "africa"

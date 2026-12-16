@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from sqlalchemy import func, select, text
@@ -38,6 +39,8 @@ app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins,
                    allow_origin_regex=get_settings().cors_origin_regex or None, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["Content-Disposition", "X-Content-SHA256", "X-Request-ID", "Retry-After"])
+# Outermost: compresses what the browser or the web server receives (the M1 overview is about 1 MB of JSON).
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.include_router(reference.router)
 app.include_router(evidence.router)
 app.include_router(operations.router)

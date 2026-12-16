@@ -1,16 +1,20 @@
 """M1 products over persisted observations: load inputs, run the pure functions, persist runs with lineage."""
+import time
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.analytics import food_security as F
-from app.models import Observation, ProductRun
+from app.models import Country, IngestionRun, Indicator, Observation, ProductRun
+from app.registry import country_groups
 from app.services.products import persist_run
+from app.services.status import freshness
 
 ACUTE = ("acute_fi_phase3plus", "acute_fi_population_analysed")
 M1_PRODUCTS = ("acute_fi_situation", "assessment_timeline", "nutrition_diet_profile", "source_comparison")
 COMPARISON_YEARS = 6
+DEFAULT_GROUP = "africa"  # the 54 member States
 
 
 def _available(s: Session, iso3: str, indicator: str) -> list[Observation]:
@@ -26,9 +30,12 @@ def _point(o: Observation) -> F.Point:
 
 def analyses(s: Session, iso3: str) -> tuple[list[F.Analysis], list[Observation]]:
     """One Analysis per situation x reference period, joining Phase 3+ and the population analysed."""
-    p3 = _available(s, iso3, "acute_fi_phase3plus")
-    pop = {(o.dataset_id, (o.attrs or {}).get("situation"), o.period_start, o.period_end): o
-           for o in _available(s, iso3, "acute_fi_population_analysed")}
+    return _analyses_from(_available(s, iso3, "acute_fi_phase3plus"),
+                          _available(s, iso3, "acute_fi_population_analysed"))
+
+
+def _analyses_from(p3: list[Observation], pop_rows: list[Observation]) -> tuple[list[F.Analysis], list[Observation]]:
+    pop = {(o.dataset_id, (o.attrs or {}).get("situation"), o.period_start, o.period_end): o for o in pop_rows}
     out, used = [], []
     for o in p3:
         a = o.attrs or {}
@@ -114,11 +121,143 @@ def run_product(s: Session, product_id: str, iso3: str, actor_id: str | None = N
     return persist_run(s, product_id, params, res, inputs, actor_id)
 
 
-def country_summary(s: Session, iso3: str, today: date | None = None) -> dict:
-    """All four M1 products for one country, computed on request (not persisted), for pages."""
+def country_summary(s: Session, iso3: str, today: date | None = None, group: str | None = None) -> dict:
+    """All four M1 products for one country, computed on request (not persisted), for pages; plus the country's
+    full series per measure (trend charts) and its key findings against a comparison group (default: the 54 member
+    States)."""
+    today = today or date.today()
     out = {"iso3": iso3}
     for pid in M1_PRODUCTS:
         _, res, inputs = compute(s, pid, iso3, today)
         out[pid] = {"eligible": res["eligible"], "checks": res["checks"], "gaps": res["gaps"],
                     "outputs": res["outputs"], "inputs": len(inputs)}
+    ov = overview(s, today)
+    group = group or DEFAULT_GROUP
+    members = country_groups.members(group)
+    latest_all = {c: {mid: _last_point(ov["_points"].get(mid, {}).get(c, [])) for mid in F.BENCHMARK_MEASURES}
+                  for c in members}
+    medians = F.group_medians(latest_all, sorted(members))
+    latest, earlier, _ = latest_points(s, iso3, [m for m in F.MEASURE_IDS if not m.startswith("acute_")])
+    acute = out["acute_fi_situation"]["outputs"] if out["acute_fi_situation"]["eligible"] else None
+    out["findings"] = F.key_findings(latest=latest, earlier=earlier, acute=acute, medians=medians, today=today)
+    out["findings"]["benchmark"] = {"group": group, "members": len(members), "medians": medians}
+    out["series"] = {mid: [_compact(p) for p in ov["_points"].get(mid, {}).get(iso3, [])] for mid in _value_ids()}
     return out
+
+
+# ------------------------------------------------------------------ all countries at once (map, comparison)
+_OVERVIEW: dict = {}
+OVERVIEW_TTL_S = 600
+ACUTE_MAX_AGE_DAYS = 548
+
+
+def _last_point(pts: list[F.Point]) -> F.Point | None:
+    pts = [p for p in pts if p.value is not None]
+    return pts[-1] if pts else None
+
+
+def _r(x: float) -> float:
+    return round(x, 2)
+
+
+def _compact(p: F.Point, full: bool = True) -> dict:
+    """A point as pages read it: year it is shown under (`y`), value, period label, flags. `full` adds the period,
+    source, evidence type, observation id and confidence bounds (one country's trend charts and their tables)."""
+    d = {"y": F.year_of(p), "v": _r(p.value), "p": p.label}
+    if p.flags:
+        d["f"] = list(p.flags)
+    if not full:
+        return d
+    u = p.uncertainty or {}
+    d.update({"s": p.period_start.isoformat(), "e": p.period_end.isoformat(), "d": p.dataset, "t": p.evidence_type,
+              "id": p.observation_id})
+    if isinstance(u.get("lower_bound"), (int, float)) and isinstance(u.get("upper_bound"), (int, float)):
+        d["lo"], d["hi"] = _r(u["lower_bound"]), _r(u["upper_bound"])
+    return d
+
+
+def _value_ids() -> list[str]:
+    return [m for m in F.MEASURE_IDS if not m.startswith("acute_")]
+
+
+def _fingerprint(s: Session, wanted: list[str]) -> tuple:
+    """What the cached overview was built from: the database, the rows it read and the last load. A new load or
+    a revision changes it, so the cache never serves figures older than the database."""
+    n = s.scalar(select(func.count(Observation.id)).where(Observation.indicator_id.in_(wanted)))
+    last = s.scalar(select(func.max(IngestionRun.finished_at)))
+    return (str(s.get_bind().url), n, last.isoformat() if last else None)
+
+
+def overview(s: Session, today: date | None = None) -> dict:
+    """Every member State's series for each M1 measure, and its CH/IPC analyses, from one query. Cached for ten
+    minutes per process and data fingerprint (the page asks for it on every country change)."""
+    today = today or date.today()
+    value_ids = _value_ids()
+    wanted = value_ids + list(ACUTE) + ["population_total"]
+    key = (today, _fingerprint(s, wanted))
+    hit = _OVERVIEW.get(key)
+    if hit and time.monotonic() - hit[0] < OVERVIEW_TTL_S:
+        return hit[1]
+    rows = s.scalars(select(Observation).where(
+        Observation.indicator_id.in_(wanted), Observation.availability == "available",
+        Observation.restricted.is_(False), Observation.value.is_not(None))
+        .order_by(Observation.period_start, Observation.period_end)).all()
+    by: dict[tuple[str, str], list[Observation]] = {}
+    for o in rows:
+        by.setdefault((o.indicator_id, o.iso3), []).append(o)
+    countries = [{"iso3": c.iso3, "name_en": c.name_en, "name_fr": c.name_fr}
+                 for c in s.scalars(select(Country).order_by(Country.name_en))]
+    inds = {i.id: i for i in s.scalars(select(Indicator).where(Indicator.id.in_(value_ids + list(ACUTE))))}
+    points: dict[str, dict[str, list[F.Point]]] = {}
+    series: dict[str, dict[str, list[dict]]] = {}
+    for (ind, iso3), obs in by.items():
+        if ind not in value_ids:
+            continue
+        pts = [_point(o) for o in obs]
+        points.setdefault(ind, {})[iso3] = pts
+        series.setdefault(ind, {})[iso3] = [_compact(p, full=False) for p in pts]
+    acute: dict[str, dict] = {}
+    for c in countries:
+        iso3 = c["iso3"]
+        an, _ = _analyses_from(by.get(("acute_fi_phase3plus", iso3), []),
+                               by.get(("acute_fi_population_analysed", iso3), []))
+        an = [a for a in an if a.analysed]
+        if not an:
+            continue
+        pop = by.get(("population_total", iso3), [])
+        nat = pop[-1].value if pop else None
+        acute[iso3] = {"analyses": [_acute_compact(a.out(nat))
+                                    for a in sorted(an, key=lambda a: (a.period_start, a.situation))],
+                       "national_population": nat}
+    datasets: dict[str, set[str]] = {}
+    for (ind, _), obs in by.items():
+        datasets.setdefault(ind, set()).update(o.dataset_id for o in obs)
+    measures = []
+    for m in F.MEASURES:
+        i = inds.get(m["id"]) or inds.get("acute_fi_phase3plus")
+        src = datasets.get(m["id"], set()) if m["id"] in value_ids else datasets.get("acute_fi_phase3plus", set())
+        measures.append({**m, "name": i.name if i and m["id"] in inds else None,
+                         "stale_after_days": i.stale_after_days if i else None,
+                         "expire_after_days": i.expire_after_days if i else None, "datasets": sorted(src)})
+    fresh = {mid: {iso3: freshness(v[-1].period_end, next(
+        (m["stale_after_days"] for m in measures if m["id"] == mid), None), next(
+        (m["expire_after_days"] for m in measures if m["id"] == mid), None), today)
+        for iso3, v in per.items() if v} for mid, per in points.items()}
+    out = {"as_of": today.isoformat(), "countries": countries, "measures": measures, "series": series,
+           "acute": acute, "acute_max_age_days": ACUTE_MAX_AGE_DAYS, "freshness": fresh, "_points": points,
+           "findings_rules": F.FINDINGS_RULES}
+    _OVERVIEW.clear()
+    _OVERVIEW[key] = (time.monotonic(), out)
+    return out
+
+
+_ACUTE_KEEP = ("situation", "period_start", "period_end", "phase3plus", "population_analysed", "share_phase3plus_pct",
+               "classification_system", "flags", "analysed_share_of_national_pct")
+
+
+def _acute_compact(a: dict) -> dict:
+    return {k: a[k] for k in _ACUTE_KEEP if k in a and a[k] not in (None, [])}
+
+
+def overview_public(s: Session, today: date | None = None) -> dict:
+    return {k: v for k, v in overview(s, today).items() if not k.startswith("_")}

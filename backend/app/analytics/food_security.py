@@ -232,3 +232,172 @@ def source_comparison(series: dict[str, list[Point]], *, years: list[int]) -> di
                                           "status": "insufficient_inputs"}],
             "outputs": {"years": years, "table": table, "measures_available": have, "language_rule": COMPARISON_RULE},
             "language_rule": COMPARISON_RULE}
+
+
+# ------------------------------------------------------------------ cross-country view and key findings
+# Measures a map or a cross-country comparison may show, one at a time. `breaks` are the lower bounds of map
+# classes 2-5 (class 1 is below the first). Published classes where they exist: WHO-UNICEF prevalence thresholds
+# (de Onis et al. 2019) for child nutrition, FAO Hunger Map classes for undernourishment (its two lowest merged).
+# `worse` says which direction is a deterioration (None: no direction, e.g. a cost in PPP dollars).
+MEASURES = [
+    {"id": "acute_fi_phase3plus_share", "domain": "acute", "unit": "% of population analysed",
+     "breaks": [5, 10, 20, 30], "basis": "hub", "worse": "up"},
+    {"id": "acute_fi_phase3plus", "domain": "acute", "unit": "persons",
+     "breaks": [100_000, 500_000, 1_000_000, 5_000_000], "basis": "hub", "worse": "up"},
+    {"id": "undernourishment_prevalence", "domain": "food_access", "unit": "%",
+     "breaks": [5, 15, 25, 35], "basis": "fao_hunger_map", "worse": "up"},
+    {"id": "fies_moderate_severe_prevalence", "domain": "food_access", "unit": "%",
+     "breaks": [20, 40, 60, 80], "basis": "hub", "worse": "up"},
+    {"id": "fies_severe_prevalence", "domain": "food_access", "unit": "%",
+     "breaks": [10, 20, 30, 40], "basis": "hub", "worse": "up"},
+    {"id": "stunting_prevalence_modelled", "domain": "nutrition", "unit": "%",
+     "breaks": [2.5, 10, 20, 30], "basis": "who_unicef", "worse": "up"},
+    {"id": "stunting_prevalence", "domain": "nutrition", "unit": "%",
+     "breaks": [2.5, 10, 20, 30], "basis": "who_unicef", "worse": "up"},
+    {"id": "wasting_prevalence", "domain": "nutrition", "unit": "%",
+     "breaks": [2.5, 5, 10, 15], "basis": "who_unicef", "worse": "up"},
+    {"id": "overweight_prevalence_modelled", "domain": "nutrition", "unit": "%",
+     "breaks": [2.5, 5, 10, 15], "basis": "who_unicef", "worse": "up"},
+    {"id": "overweight_prevalence", "domain": "nutrition", "unit": "%",
+     "breaks": [2.5, 5, 10, 15], "basis": "who_unicef", "worse": "up"},
+    {"id": "healthy_diet_cost_ppp", "domain": "diet_cost", "unit": "PPP$ per person per day",
+     "breaks": [3, 3.5, 4, 4.5], "basis": "hub", "worse": None},
+    {"id": "healthy_diet_unaffordable_pct", "domain": "diet_cost", "unit": "%",
+     "breaks": [20, 40, 60, 80], "basis": "hub", "worse": "up"},
+]
+MEASURE_IDS = [m["id"] for m in MEASURES]
+
+# WHO-UNICEF prevalence classes (lower bounds of high and very high), for the findings
+WHO_CLASSES = {"stunting_prevalence_modelled": (20, 30), "stunting_prevalence": (20, 30),
+               "wasting_prevalence": (10, 15), "overweight_prevalence_modelled": (10, 15),
+               "overweight_prevalence": (10, 15)}
+# Measures followed over time in the findings, with the change that counts as notable
+TREND_RULES = {"undernourishment_prevalence": ("pp", 2.0), "fies_moderate_severe_prevalence": ("pp", 2.0),
+               "fies_severe_prevalence": ("pp", 2.0), "stunting_prevalence_modelled": ("pp", 2.0),
+               "overweight_prevalence_modelled": ("pp", 2.0), "healthy_diet_unaffordable_pct": ("pp", 2.0),
+               "healthy_diet_cost_ppp": ("rel", 15.0)}
+BENCHMARK_MEASURES = ("undernourishment_prevalence", "fies_moderate_severe_prevalence", "stunting_prevalence_modelled",
+                      "healthy_diet_unaffordable_pct")
+SURVEY_MEASURES = ("stunting_prevalence", "wasting_prevalence", "overweight_prevalence")
+BENCHMARK_PP, PROJECTED_CHANGE_PCT, SURVEY_MAX_AGE_YEARS, PARTIAL_NATIONAL_PCT = 5.0, 10.0, 5, 80.0
+FINDINGS_RULES = (
+    "Deterministic rules over the values shown, no model. Findings: the current CH/IPC situation; a measure above or "
+    f"below the comparison group's median by {BENCHMARK_PP:g} points or more; a fall of a prevalence by 2 points or "
+    "more against its value about five years earlier, in the same series. Concerns: a projection at least "
+    f"{PROJECTED_CHANGE_PCT:g}% above the current Phase 3+ population; a rise of a prevalence by 2 points or more in "
+    "the same series; child nutrition in the WHO-UNICEF high or very high class. Limitations: a CH/IPC analysis that "
+    f"is stale, covers under {PARTIAL_NATIONAL_PCT:g}% of the national population or has later partial updates; a "
+    f"survey older than {SURVEY_MAX_AGE_YEARS} years; values FAO reports only as below a threshold; measures with no "
+    "value. The cost of a healthy diet is in current PPP dollars: its change is reported, never called a "
+    "deterioration.")
+
+
+def year_of(p: Point) -> int:
+    return _year_of(p)
+
+
+def _median(xs: list[float]) -> float | None:
+    xs = sorted(xs)
+    if not xs:
+        return None
+    n = len(xs)
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+
+
+def group_medians(latest_by_country: dict[str, dict[str, Point | None]], members: list[str]) -> dict[str, dict]:
+    """Median of the members' latest values per benchmark measure, counting only values within five years of the
+    newest year any member has for that measure (an old survey does not stand for the present)."""
+    out = {}
+    for mid in BENCHMARK_MEASURES:
+        pts = [latest_by_country.get(c, {}).get(mid) for c in members]
+        pts = [p for p in pts if p is not None and p.value is not None]
+        if not pts:
+            continue
+        newest = max(_year_of(p) for p in pts)
+        vals = [p.value for p in pts if _year_of(p) >= newest - 5]
+        out[mid] = {"median": round(_median(vals), 1), "n": len(vals), "members": len(members)}
+    return out
+
+
+def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | None], acute: dict | None,
+                 medians: dict[str, dict], today: date) -> dict:
+    """Structured findings, concerns and limitations for one country. Each item carries a code and its numbers so a
+    page words it in its own language; no free text is generated here."""
+    items: list[dict] = []
+
+    def add(kind, code, measure=None, ids=(), **params):
+        items.append({"kind": kind, "code": code, "measure": measure, "params": params,
+                      "observation_ids": [i for i in ids if i]})
+
+    if acute:
+        cur, proj = acute.get("current"), acute.get("projected")
+        add("finding", "acute_current", "acute_fi_phase3plus", people=cur["phase3plus"],
+            share=cur["share_phase3plus_pct"], period_start=cur["period_start"], period_end=cur["period_end"],
+            system=cur["classification_system"])
+        if proj and cur.get("phase3plus") and proj.get("phase3plus") is not None:
+            pct = round(100 * (proj["phase3plus"] - cur["phase3plus"]) / cur["phase3plus"], 1)
+            if pct >= PROJECTED_CHANGE_PCT:
+                add("concern", "acute_projected_rise", "acute_fi_phase3plus", current=cur["phase3plus"],
+                    projected=proj["phase3plus"], pct=pct, period_start=proj["period_start"],
+                    period_end=proj["period_end"])
+            elif pct <= -PROJECTED_CHANGE_PCT:
+                add("finding", "acute_projected_fall", "acute_fi_phase3plus", current=cur["phase3plus"],
+                    projected=proj["phase3plus"], pct=pct, period_start=proj["period_start"],
+                    period_end=proj["period_end"])
+        if acute.get("stale"):
+            add("limitation", "acute_stale", "acute_fi_phase3plus", period_end=cur["period_end"])
+        nat = cur.get("analysed_share_of_national_pct")
+        if nat is not None and nat < PARTIAL_NATIONAL_PCT:
+            add("limitation", "acute_partial_coverage", "acute_fi_phase3plus", analysed_share_of_national_pct=nat)
+        if acute.get("later_partial_analyses"):
+            add("limitation", "acute_partial_later", "acute_fi_phase3plus", n=len(acute["later_partial_analyses"]))
+
+    for mid, (kind, threshold) in TREND_RULES.items():
+        p, e = latest.get(mid), earlier.get(mid)
+        if not p or not e or p.value is None or e.value is None:
+            continue
+        ids = (p.observation_id, e.observation_id)
+        common = {"latest": p.value, "latest_period": p.label, "earlier": e.value, "earlier_period": e.label}
+        if kind == "rel":
+            if e.value and abs(100 * (p.value - e.value) / e.value) >= threshold:
+                add("finding", "change", mid, ids, change_pct=round(100 * (p.value - e.value) / e.value, 1), **common)
+            continue
+        d = round(p.value - e.value, 1)
+        if d >= threshold:
+            add("concern", "worsening", mid, ids, change_pp=d, **common)
+        elif d <= -threshold:
+            add("finding", "improving", mid, ids, change_pp=d, **common)
+
+    for mid, (high, very_high) in WHO_CLASSES.items():
+        p = latest.get(mid)
+        if p and p.value is not None and p.value >= high:
+            add("concern", "who_class", mid, (p.observation_id,), value=p.value, period=p.label,
+                level="very_high" if p.value >= very_high else "high", threshold=very_high if p.value >= very_high
+                else high)
+
+    for mid in BENCHMARK_MEASURES:
+        p, m = latest.get(mid), medians.get(mid)
+        if not p or p.value is None or not m or m["n"] < 3:
+            continue
+        d = round(p.value - m["median"], 1)
+        if abs(d) >= BENCHMARK_PP:
+            add("finding", "above_median" if d > 0 else "below_median", mid, (p.observation_id,), value=p.value,
+                period=p.label, median=m["median"], n=m["n"], diff_pp=d)
+
+    for mid in SURVEY_MEASURES:
+        p = latest.get(mid)
+        if p and p.value is not None and today.year - p.period_end.year > SURVEY_MAX_AGE_YEARS:
+            add("limitation", "survey_old", mid, (p.observation_id,), year=p.period_end.year)
+    below = [mid for mid, p in latest.items() if p and "below_threshold" in (p.flags or [])]
+    if below:
+        add("limitation", "below_threshold", None, measures=sorted(below))
+    missing = [mid for mid in MEASURE_IDS if mid not in ("acute_fi_phase3plus_share", "acute_fi_phase3plus")
+               and not (latest.get(mid) and latest[mid].value is not None)]
+    if not acute:
+        missing = ["acute_fi_phase3plus"] + missing
+    if missing:
+        add("limitation", "missing", None, measures=missing)
+    order = {"concern": 0, "finding": 1, "limitation": 2}
+    items.sort(key=lambda i: order[i["kind"]])
+    return {"items": items, "rules": FINDINGS_RULES,
+            "counts": {k: sum(1 for i in items if i["kind"] == k) for k in order}}
