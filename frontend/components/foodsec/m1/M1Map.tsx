@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { AFRICA as G, UnBoundaryLines } from "@/components/map/UnBoundaries";
 import { useI18n } from "@/components/Providers";
+import { fmtInt } from "@/lib/format";
 import { bandLabels } from "@/lib/map-layers";
 import { classIndex, type Cell, type M1Measure } from "@/lib/m1";
 
@@ -160,12 +161,12 @@ export function M1Map({
             </div>
             {c.persons !== undefined && measure.id !== "acute_fi_phase3plus" ? (
               <div className="muted">
-                {c.persons.toLocaleString(locale)} {t("m1.map.persons")}
+                {fmtInt(c.persons, locale)} {t("m1.map.persons")}
               </div>
             ) : null}
             {c.analysed !== undefined ? (
               <div className="muted">
-                {c.analysed.toLocaleString(locale)} {t("m1.map.analysed")}
+                {fmtInt(c.analysed, locale)} {t("m1.map.analysed")}
               </div>
             ) : null}
             {c.system ? <div className="muted">{c.system}</div> : null}
