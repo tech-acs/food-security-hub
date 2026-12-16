@@ -179,6 +179,45 @@ WFP has not published admin-1 statistics for CHIRPS v3, so the Hub computes them
   325 MB; a catch-up run now 273 MB; a refresh once current 303 MB.
 - **Checks.** The zone file's checksum is stored with every release and must match the baseline file's.
 
+### ERA5-Land admin-1 temperature and soil moisture (`era5-land-admin1`, method `era5-land-admin1/1.0.0`)
+Drought and heat context next to CHIRPS v3 rainfall. Rainfall stays with CHIRPS; ERA5-Land precipitation is not read.
+- **Source.** Copernicus CDS `reanalysis-era5-land-monthly-means`, `monthly_averaged_reanalysis`, variables
+  `2m_temperature` and `volumetric_soil_water_layer_1` (0-7 cm), Africa window only (`area` 38, -26, -47, 64),
+  GRIB. CC BY 4.0 (since 2 July 2025): "Contains modified Copernicus Climate Change Service information [year]",
+  DOI 10.24381/cds.68d2bb30. Key `FSH_CDS_API_KEY` (CDS personal access token, `PRIVATE-TOKEN` header). The
+  account must accept the dataset licence on its CDS page, or the API answers 403.
+- **Grid.** ERA5-Land values sit on multiples of 0.1°, each standing for the cell ±0.05° around it. On the
+  CHIRPS window (origin 26°W, 38°N, 0.05°) every ERA5-Land cell covers exactly 2 × 2 CHIRPS cells, offset by one
+  CHIRPS cell: no resampling.
+- **Units.** The CHIRPS v3 zone grid (same COD-AB units clipped to the UN polygons), coarsened, not redrawn.
+  - Each 0.1° cell goes to the unit holding most of its four sub-cells. Zone 0 (no unit) wins only with 3 or 4
+    of them, so coastal cells stay with their unit. Ties between units go to the lower unit index.
+  - A unit that wins no cell (16 islands and city regions, e.g. Banjul, Praslin, Mjini Magharibi) shares the cells
+    it overlaps, weighted by its sub-cells. Its values carry `shared_cells`. Jwaneng (Botswana) holds no CHIRPS
+    cell, so it has no value here either.
+  - 760 units hold 253,575 cells. Western Sahara and the undetermined areas stay zone 0. The derived grid is
+    checksummed; the baseline file must match it.
+- **Values.** The mean of the unit's valid cells. Temperature K → °C (`temperature_2m_monthly_c`); soil moisture
+  in m³/m³ (`soil_moisture_l1_m3m3`). A unit with no valid cell (sea or inland water only) gets a missing value
+  with its reason, never zero.
+- **Baseline.** 1991-2020, per unit and calendar month: the mean and standard deviation (ddof 1) of the unit's
+  30 monthly means (`backend/scripts/build_era5_land_lta.py`, 30 CDS jobs, run by hand with the key). A month
+  needs at least 25 valid years. Without the committed file the adapter stops with a next step.
+- **Anomalies.**
+  - `temperature_2m_anomaly_c`: unit mean minus its baseline, in °C.
+  - `soil_moisture_l1_anomaly_pct`: 100 × unit soil moisture ÷ its baseline (100 = normal). Why a percentage:
+    it is the convention of the CHIRPS anomalies shown next to it, and it reads directly ("20% drier than
+    normal"). A z-score is not more robust here: desert soils have tiny interannual spread too.
+  - Both keep the standardized anomaly (z-score against the 30 yearly values) as an attribute.
+  - `low_baseline` flags a soil-moisture baseline under 0.05 m³/m³: a percentage of a near-dry soil means little.
+- **Preliminary data.** ERA5-Land-T (expver 0005, about 5 days after the month) carries `prelim`. The final data
+  (expver 0001) replace it about two months later under the same record key, so the pipeline records a revision.
+  expver is read from each GRIB message header; if unreadable, the 3 newest published months count as `prelim`.
+- **Loading in chunks.** One CDS job per calendar year in the run. First load from 2021-01, 6 months a run
+  (about 19,000 records), repeated by the refresh job while the newest stored month is over 100 days old. Once
+  current, each run re-reads the last 4 months stored plus any new ones. Fields are read one at a time (3 MB
+  each); GDAL's cache is capped at 32 MB.
+
 ### Agricultural stress (FAO ASIS, attributed)
 - **What it is.** The percentage of cropland with mean VHI below 35 (season 1, admin 1).
 - **How it is stored.** As an attributed modelled estimate.

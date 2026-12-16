@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     # needed. Changing either takes effect at the next `ingest iom-dtm-baseline` run, which flips existing rows.
     dtm_public_display: bool = False
     dtm_licence_reference: str = ""
+    cds_api_key: str = Field(default="", repr=False)  # Copernicus CDS personal access token (PRIVATE-TOKEN header)
 
     # Review: default human review stages for a new brief, and whether an author may clear their own brief.
     review_stages_default: list[str] = ["technical"]
