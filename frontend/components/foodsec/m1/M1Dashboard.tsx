@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, useTransition, type ReactNode } from "react";
 import { useI18n } from "@/components/Providers";
 import { CountryGroupOptions } from "@/components/CountryGroupOptions";
 import { StatusChip, Tag } from "@/components/StatusChip";
@@ -25,12 +25,14 @@ import {
   type M1Finding,
   type M1Overview,
   type M1Pt,
+  type PhaseKey,
   type Situation,
 } from "@/lib/m1";
 import type { FoodSecuritySummary, FsAnalysis } from "@/lib/types";
 import { AcuteColumns, Dumbbell, RankedBars, type PairRow, type RankRow } from "./CompareCharts";
 import { CsvButton, TableTwin } from "./chartKit";
-import { M1Map } from "./M1Map";
+import { AcuteBreakdown } from "./AcuteBreakdown";
+import { M1MapSection } from "./M1MapSection";
 import { TrendChart } from "./TrendChart";
 
 const SECTIONS = ["summary", "map", "acute", "access", "nutrition", "diets", "compare", "interp", "methods"] as const;
@@ -55,7 +57,7 @@ export function M1Dashboard({
   iso3: string;
   group: string;
   groups: GroupCategoryOption[] | null;
-  init: { measure: string; year: number | null; situation: Situation };
+  init: { measure: string; year: number | null; situation: Situation; layer: string | null; phase: string | null; cmp: number | null };
   errors: ReactNode;
   /** Server-rendered technical detail for section 10 (product outputs, coverage, module documentation). */
   children: ReactNode;
@@ -71,11 +73,13 @@ export function M1Dashboard({
   const m = measures.find((x) => x.id === measure) ?? measures[0];
   const years = useMemo(() => (ov && m ? yearsOf(ov, m.id, situation) : []), [ov, m, situation]);
   const yearShown = year !== null && years.includes(year) ? year : null;
-  const q = { country: iso3, group, measure, year: yearShown, situation };
+  const [mapState, setMapState] = useState<{ layer: string; phase: PhaseKey; cmp: number | null }>({ layer: init.layer ?? "acute_share", phase: (init.phase as PhaseKey) ?? "3+", cmp: init.cmp });
+  const onMapState = useCallback((s: { layer: string; phase: PhaseKey; cmp: number | null }) => setMapState(s), []);
+  const q = { country: iso3, group, measure, year: yearShown, situation, ...mapState };
 
   useEffect(() => {
-    window.history.replaceState(null, "", m1Href({ country: iso3, group, measure, year: yearShown, situation }));
-  }, [iso3, group, measure, yearShown, situation]);
+    window.history.replaceState(null, "", m1Href({ country: iso3, group, measure, year: yearShown, situation, ...mapState }));
+  }, [iso3, group, measure, yearShown, situation, mapState]);
 
   const names = useMemo(() => Object.fromEntries((ov?.countries ?? []).map((c) => [c.iso3, locale === "fr" ? c.name_fr : c.name_en])), [ov, locale]);
   const countryList = useMemo(() => Object.entries(names).sort((a, b) => a[1].localeCompare(b[1], locale)), [names, locale]);
@@ -108,7 +112,6 @@ export function M1Dashboard({
     if (ov && m) for (const c of Object.keys(names)) out[c] = cellFor(ov, m.id, c, yearShown, situation);
     return out;
   }, [ov, m, names, yearShown, situation]);
-  const withValue = Object.values(cells).filter(Boolean).length;
   const ranked = (grp?.members ?? Object.keys(names)).filter((c) => cells[c]).sort((a, b) => cells[b]!.v - cells[a]!.v);
   const rankOf = ranked.indexOf(iso3);
   const series = (id: string): M1Pt[] => sm?.series?.[id] ?? [];
@@ -281,84 +284,43 @@ export function M1Dashboard({
   );
 
   // ------------------------------------------------------------------ 3. map
-  const mapTitle = m ? fill(t("m1.map.title"), { measure: mName(m.id) + (isAcute(m.id) ? ` (${t(situation === "current" ? "m1.f.current" : "m1.f.projected").toLowerCase()})` : ""), period: yearShown ?? t("m1.f.latest").toLowerCase() }) : "";
-  const mapRows = Object.entries(cells)
-    .filter((e): e is [string, Cell] => e[1] !== null)
-    .sort((a, b) => b[1].v - a[1].v);
-  const mapCsv = () =>
-    toCsv([
-      ["iso3", "country", "measure", "value", "unit", "period", "flags", "in_group"],
-      ...mapRows.map(([c, v]) => [c, names[c], m?.id, v.v, m?.unit, v.p, v.flags.join(";"), grp?.members.includes(c) ? group : ""]),
-    ]);
+  // The rank belongs to the indicator chosen above; it is shown only when the map layer shows that same value.
+  const focus = (c: Cell | null, f: (c: Cell) => string, sameAsIndicator: boolean) => (
+    <div className="m1-map__focus">
+      <p className="m1-map__focus-name">{name}</p>
+      {c ? (
+        <>
+          <p className="m1-map__focus-value">{f(c)}</p>
+          <p className="small muted">{periodText(c)}</p>
+          {sameAsIndicator && rankOf >= 0 && m && cells[iso3] ? <p className="small">{fill(t("m1.map.rank"), { rank: rankOf + 1, n: ranked.length, group: groupName })} · {mName(m.id)}</p> : null}
+          {c.stale ? <p className="small m1-warn">{t("m1.k.stale")}</p> : null}
+          {c.partial ? <p className="small m1-warn">{t("m1.k.partial")}</p> : null}
+        </>
+      ) : (
+        <p className="small">{t("m1.k.noValue")}</p>
+      )}
+    </div>
+  );
   const map =
     ov && m ? (
       <Section id="map">
-        <p className="small">
-          {t("m1.map.hint")} {members ? fill(t("m1.map.dim"), { group: groupName }) : null} {fill(t("m1.map.withValue"), { n: withValue })}. {t("m1.map.yearNote")}
-        </p>
-        <M1Map
+        <M1MapSection
+          ov={ov}
           measure={m}
-          title={mapTitle}
-          cells={cells}
+          measures={measures}
+          iso3={iso3}
           names={names}
-          selected={iso3}
           members={members}
+          groupName={groupName}
           hrefFor={hrefFor}
-          fmt={fmtFor(m.id)}
-          periodText={periodText}
-          disclaimer={t("map.disclaimer")}
-          aside={
-            <div className="m1-map__focus">
-              <p className="m1-map__focus-name">{name}</p>
-              {cells[iso3] ? (
-                <>
-                  <p className="m1-map__focus-value">{fmtFor(m.id)(cells[iso3]!.v, cells[iso3]!.flags)}</p>
-                  <p className="small muted">{periodText(cells[iso3]!)}</p>
-                  {rankOf >= 0 ? <p className="small">{fill(t("m1.map.rank"), { rank: rankOf + 1, n: ranked.length, group: groupName })}</p> : null}
-                  {cells[iso3]!.stale ? <p className="small m1-warn">{t("m1.k.stale")}</p> : null}
-                  {cells[iso3]!.partial ? <p className="small m1-warn">{t("m1.k.partial")}</p> : null}
-                </>
-              ) : (
-                <p className="small">{t("m1.k.noValue")}</p>
-              )}
-            </div>
-          }
+          situation={situation}
+          setSituation={setSituation}
+          year={yearShown}
+          init={{ layer: init.layer, phase: init.phase, cmp: init.cmp }}
+          onState={onMapState}
+          fmtFor={fmtFor}
+          focus={focus}
         />
-        <TableTwin summary={t("m1.map.table")}>
-          <table className="data data--compact">
-            <caption className="visually-hidden">{mapTitle}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("m1.f.country")}</th>
-                <th scope="col">{mName(m.id)}</th>
-                <th scope="col">{t("fs.period")}</th>
-                <th scope="col">{t("m1.k.validity")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mapRows.map(([c, v]) => (
-                <tr key={c} className={c === iso3 ? "m1-row--sel" : undefined}>
-                  <th scope="row">
-                    <Link href={hrefFor(c)} scroll={false}>
-                      {names[c]}
-                    </Link>
-                    {members?.has(c) ? <span className="small muted"> · {groupName}</span> : null}
-                  </th>
-                  <td>{fmtFor(m.id)(v.v, v.flags)}</td>
-                  <td>{periodText(v)}</td>
-                  <td className="small">
-                    {v.stale ? t("m1.k.stale") : null}
-                    {v.partial ? t("m1.k.partial") : null}
-                    {isAcute(m.id) || !ov.freshness[m.id]?.[c] ? null : <StatusChip kind="freshness" value={ov.freshness[m.id][c]} locale={locale} />}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableTwin>
-        <p>
-          <CsvButton name={`m1_${m.id}_${yearShown ?? "latest"}.csv`} csv={mapCsv} label={t("m1.map.csv")} />
-        </p>
       </Section>
     ) : null;
 
@@ -392,6 +354,7 @@ export function M1Dashboard({
           </div>
           {ao.stale ? <p className="small m1-warn">{t("fs.stale")}</p> : null}
           <p className="small muted">{t("fs.acuteRule")}</p>
+          <AcuteBreakdown iso3={iso3} current={ao.current} projected={ao.projected} periods={periods} />
           <AcuteColumns periods={periods.slice(-TIMELINE_COLUMNS)} title={`${t("m1.a.chart")} · ${name}`} />
           <p className="small muted">
             {periods.length > TIMELINE_COLUMNS ? `${fill(t("m1.a.lastN"), { n: TIMELINE_COLUMNS })} ` : null}

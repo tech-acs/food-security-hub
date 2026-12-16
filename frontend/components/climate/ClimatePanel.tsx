@@ -12,14 +12,16 @@ const RAIN = [
   ["rainfall_3m_anomaly_pct", "climate.r3m"],
   ["rainfall_1m_anomaly_pct", "climate.r1m"],
 ] as const;
+// The current rainfall series; the CHIRPS v2 history (wfp-hdx-rainfall) was retired from this panel on 2026-12-16.
+const RAIN_DATASET = "chirps-v3-admin1";
 // Bars run 0–200 % of the series' long-term average; 100 = normal is marked.
 const BAR_MAX = 200;
 
 type ObsPage = { total: number; items: ObservationRow[] };
 
 /**
- * M5 climate panel: latest rainfall anomaly summaries (CHIRPS v3 processed by the Hub, or the v2 history from
- * WFP/HDX; one series per summary) and FAO ASIS agricultural stress.
+ * M5 climate panel: latest rainfall anomaly summaries (CHIRPS v3 processed by the Hub) and FAO ASIS agricultural
+ * stress. The CHIRPS v2 history stays stored but is no longer shown here.
  * Unavailable summaries show the coverage checks and gaps verbatim instead of a number.
  */
 export async function ClimatePanel({
@@ -45,7 +47,7 @@ export async function ClimatePanel({
   const hid = `climate-${iso3}`;
   const [res, rainObs, asiObs] = await Promise.all([
     apiGet<ClimateSummary>(`/api/v1/climate/${iso3}/summary`),
-    apiGet<ObsPage>("/api/v1/observations", { iso3, indicator: "rainfall_3m_anomaly_pct", page_size: 1 }),
+    apiGet<ObsPage>("/api/v1/observations", { iso3, indicator: "rainfall_3m_anomaly_pct", dataset_id: RAIN_DATASET, page_size: 1 }),
     apiGet<ObsPage>("/api/v1/observations", { iso3, indicator: "agricultural_stress_index", page_size: 1 }),
   ]);
   const rainRow = rainObs.ok ? rainObs.data.items[0] : undefined;

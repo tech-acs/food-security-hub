@@ -4,48 +4,75 @@ import Link from "next/link";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { AFRICA as G, UnBoundaryLines } from "@/components/map/UnBoundaries";
 import { useI18n } from "@/components/Providers";
-import { fmtInt } from "@/lib/format";
-import { bandLabels } from "@/lib/map-layers";
-import { classIndex, type Cell, type M1Measure } from "@/lib/m1";
+import { exportMap, type ExportLegendItem } from "./mapExport";
 
 const VB = G.viewBox.split(/\s+/).map(Number);
+/** Largest graduated symbol, in map units (the country with the most people in the phase). */
+export const SYMBOL_MAX_R = Math.round(VB[2] * 0.045);
+
+export interface MapLegendItem extends ExportLegendItem {
+  /** Graduated symbols: the radius drawn in the legend. */
+  r?: number;
+}
 
 /**
- * The selected measure for every member State on its published classes (or the Hub's fixed bands, said so in the
- * legend). Hatched: no accepted value. Countries outside the comparison group are dimmed, the selected country is
- * outlined. Hover and keyboard focus show a tooltip; every country is a link that loads its analysis. The UN
- * disclaimer sits on the map. The page keeps a table of the same values.
+ * One map layer for every member State: fills by class (`fillClass`; null = no accepted value, hatched), optional
+ * graduated symbols, countries outside the comparison group dimmed and the selected one outlined. Hover and
+ * keyboard focus show a tooltip; every country is a link that loads its analysis. The UN disclaimer sits on the
+ * map, and the PNG / PDF export carries it with the legend, source and validity notes. The page keeps a table of
+ * the same values.
  */
 export function M1Map({
-  measure,
   title,
-  cells,
+  subtitle,
+  fillClass,
+  symbols,
   names,
   selected,
   members,
   hrefFor,
-  fmt,
-  periodText,
+  label,
+  tipBody,
+  legendTitle,
+  legend,
+  legendNotes,
+  exportNotes,
+  exportName,
   disclaimer,
   aside,
+  compact = false,
 }: {
-  measure: M1Measure;
   title: string;
-  cells: Record<string, Cell | null>;
+  subtitle?: string;
+  fillClass: (iso3: string) => string | null;
+  /** Graduated symbols: radius per country in map units (none: no symbol). */
+  symbols?: Record<string, number>;
   names: Record<string, string>;
   selected: string;
   members: Set<string> | null;
   hrefFor: (iso3: string) => string;
-  fmt: (v: number, flags?: string[]) => string;
-  periodText: (c: Cell) => string;
+  /** Accessible name of a country's link: its value and period in words. */
+  label: (iso3: string) => string;
+  /** Tooltip content under the country name. */
+  tipBody: (iso3: string) => ReactNode;
+  legendTitle: string;
+  legend: MapLegendItem[];
+  legendNotes?: ReactNode;
+  /** Source, validity and method lines for the exported image. */
+  exportNotes: string[];
+  exportName: string;
   disclaimer: string;
-  /** Shown beside the map, above the legend (the selected country's value and rank). */
   aside?: ReactNode;
+  /** Side-by-side comparison: a narrower figure, legend under the map. */
+  compact?: boolean;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const uid = useId().replace(/:/g, "");
   const wrap = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const [tip, setTip] = useState<{ iso: string; x: number; y: number } | null>(null);
+  const [busy, setBusy] = useState<"png" | "pdf" | null>(null);
+  const [failed, setFailed] = useState(false);
   const hatch = `${uid}-hatch`;
 
   const place = (iso: string, cx?: number, cy?: number) => {
@@ -63,15 +90,32 @@ export function M1Map({
     }
     setTip({ iso, x, y });
   };
-  const label = (iso: string) => {
-    const c = cells[iso];
-    return `${names[iso] ?? iso}: ${c ? `${fmt(c.v, c.flags)} (${periodText(c)})` : t("m1.k.noValue")}`;
+
+  const doExport = async (format: "png" | "pdf") => {
+    if (!svgRef.current) return;
+    setBusy(format);
+    setFailed(false);
+    try {
+      await exportMap(
+        svgRef.current,
+        { title, subtitle, legendTitle, legend: [...legend, { cls: "map-other", label: t("map.other") }], notes: exportNotes, disclaimer, filename: exportName },
+        format,
+      );
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(null);
+    }
   };
 
+  const sym = symbols ?? {};
+  // larger symbols first, so small ones stay visible and clickable on top
+  const symOrder = Object.entries(sym).sort((a, b) => b[1] - a[1]);
+
   return (
-    <figure className="africa-map m1-map" aria-labelledby={`${uid}-cap`}>
+    <figure className={`africa-map m1-map${compact ? " m1-map--compact" : ""}`} aria-labelledby={`${uid}-cap`}>
       <div className="m1-map__wrap" ref={wrap} onMouseLeave={() => setTip(null)}>
-        <svg viewBox={G.viewBox} role="img" aria-labelledby={`${uid}-t ${uid}-d`} preserveAspectRatio="xMidYMid meet">
+        <svg ref={svgRef} viewBox={G.viewBox} role="img" aria-labelledby={`${uid}-t ${uid}-d`} preserveAspectRatio="xMidYMid meet">
           <title id={`${uid}-t`}>{title}</title>
           <desc id={`${uid}-d`}>{t("m1.map.desc")}</desc>
           <defs>
@@ -86,9 +130,9 @@ export function M1Map({
             </path>
           ))}
           {Object.entries(G.countries).map(([iso, s]) => {
-            const c = cells[iso];
-            const cls = c ? `map-s${classIndex(c.v, measure.breaks) + 1}` : "map-missing";
-            const fill = c ? undefined : `url(#${hatch})`;
+            const fc = fillClass(iso);
+            const cls = fc ?? "map-missing";
+            const fill = fc ? undefined : `url(#${hatch})`;
             const dim = members && !members.has(iso) ? " m1-map__dim" : "";
             return (
               <Link
@@ -103,14 +147,26 @@ export function M1Map({
                 onBlur={() => setTip(null)}
               >
                 <path d={s.d} className={`map-shape ${cls}`} fill={fill} />
-                {s.small ? <circle cx={s.cx} cy={s.cy} r={7} className={`map-shape ${cls}`} fill={fill} /> : null}
+                {s.small && !sym[iso] ? <circle cx={s.cx} cy={s.cy} r={7} className={`map-shape ${cls}`} fill={fill} /> : null}
               </Link>
             );
           })}
           <UnBoundaryLines />
-          {G.countries[selected] ? (
-            <path d={G.countries[selected].d} className="m1-map__sel" aria-hidden="true" />
-          ) : null}
+          {G.countries[selected] ? <path d={G.countries[selected].d} className="m1-map__sel" aria-hidden="true" /> : null}
+          {symOrder.map(([iso, r]) =>
+            G.countries[iso] ? (
+              <circle
+                key={`s-${iso}`}
+                cx={G.countries[iso].cx}
+                cy={G.countries[iso].cy}
+                r={r}
+                className={`m1-sym${members && !members.has(iso) ? " m1-map__dim" : ""}${iso === selected ? " m1-sym--sel" : ""}`}
+                aria-hidden="true"
+                onMouseEnter={(e) => place(iso, e.clientX, e.clientY)}
+                onMouseMove={(e) => place(iso, e.clientX, e.clientY)}
+              />
+            ) : null,
+          )}
         </svg>
         {tip ? tooltip(tip) : null}
         <p className="small muted m1-map__attrib">{disclaimer}</p>
@@ -118,23 +174,23 @@ export function M1Map({
       <figcaption id={`${uid}-cap`} className="m1-map__side">
         {aside}
         <p className="small m1-legend-title">
-          <strong>{title}</strong> · {measure.unit}
+          <strong>{legendTitle}</strong>
         </p>
         <ul className="map-legend">
-          {bandLabels(measure.breaks, locale).map((b, k) => (
-            <li key={b}>
-              <svg width="18" height="12" aria-hidden="true">
-                <rect width="18" height="12" rx="2" className={`map-shape map-s${k + 1}`} />
-              </svg>
-              {b}
+          {legend.map((b) => (
+            <li key={`${b.cls}-${b.label}`}>
+              {b.cls === "circle" ? (
+                <svg width={2 * (b.r ?? 8) + 2} height={2 * (b.r ?? 8) + 2} aria-hidden="true">
+                  <circle cx={(b.r ?? 8) + 1} cy={(b.r ?? 8) + 1} r={b.r ?? 8} className="m1-sym" />
+                </svg>
+              ) : (
+                <svg width="18" height="12" aria-hidden="true">
+                  <rect width="18" height="12" rx="2" className={`map-shape ${b.cls === "hatch" ? "" : b.cls}`} fill={b.cls === "hatch" ? `url(#${hatch})` : undefined} />
+                </svg>
+              )}
+              {b.label}
             </li>
           ))}
-          <li>
-            <svg width="18" height="12" aria-hidden="true">
-              <rect width="18" height="12" rx="2" className="map-shape" fill={`url(#${hatch})`} />
-            </svg>
-            {t("m1.k.noValue")}
-          </li>
           <li>
             <svg width="18" height="12" aria-hidden="true">
               <rect width="18" height="12" rx="2" className="map-shape map-other" />
@@ -142,40 +198,32 @@ export function M1Map({
             {t("map.other")}
           </li>
         </ul>
-        <p className="small muted">{t(`m1.basis.${measure.basis}` as "m1.basis.hub")}</p>
+        {legendNotes}
+        <p className="m1-map__export">
+          <button type="button" className="btn btn--secondary btn--small" onClick={() => doExport("png")} disabled={busy !== null}>
+            {busy === "png" ? t("m1.map.exporting") : t("m1.map.png")}
+          </button>{" "}
+          <button type="button" className="btn btn--secondary btn--small" onClick={() => doExport("pdf")} disabled={busy !== null}>
+            {busy === "pdf" ? t("m1.map.exporting") : t("m1.map.pdf")}
+          </button>
+          {failed ? (
+            <span role="alert" className="small m1-warn">
+              {" "}
+              {t("m1.map.exportFailed")}
+            </span>
+          ) : null}
+        </p>
       </figcaption>
     </figure>
   );
 
   function tooltip(p: { iso: string; x: number; y: number }) {
-    const c = cells[p.iso];
     const w = wrap.current?.clientWidth ?? 600;
     const above = wrap.current && p.y > wrap.current.clientHeight * 0.6;
     return (
-      <div className="chart__tooltip m1-map__tip" style={{ left: Math.max(4, Math.min(p.x + 12, w - 250)), top: above ? undefined : p.y + 14, bottom: above ? (wrap.current?.clientHeight ?? 0) - p.y + 14 : undefined }} aria-hidden="true">
+      <div className="chart__tooltip m1-map__tip" style={{ left: Math.max(4, Math.min(p.x + 12, w - 260)), top: above ? undefined : p.y + 14, bottom: above ? (wrap.current?.clientHeight ?? 0) - p.y + 14 : undefined }} aria-hidden="true">
         <div className="chart__tooltip-value">{names[p.iso] ?? p.iso}</div>
-        {c ? (
-          <>
-            <div>
-              <strong>{fmt(c.v, c.flags)}</strong> <span className="muted">· {periodText(c)}</span>
-            </div>
-            {c.persons !== undefined && measure.id !== "acute_fi_phase3plus" ? (
-              <div className="muted">
-                {fmtInt(c.persons, locale)} {t("m1.map.persons")}
-              </div>
-            ) : null}
-            {c.analysed !== undefined ? (
-              <div className="muted">
-                {fmtInt(c.analysed, locale)} {t("m1.map.analysed")}
-              </div>
-            ) : null}
-            {c.system ? <div className="muted">{c.system}</div> : null}
-            {c.stale ? <div className="m1-warn">{t("m1.k.stale")}</div> : null}
-            {c.partial ? <div className="m1-warn">{t("m1.k.partial")}</div> : null}
-          </>
-        ) : (
-          <div className="muted">{t("m1.k.noValue")}</div>
-        )}
+        {tipBody(p.iso)}
         <div className="small muted">{t("m1.map.select")}</div>
       </div>
     );

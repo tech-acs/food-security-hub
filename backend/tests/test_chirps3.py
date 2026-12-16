@@ -122,8 +122,9 @@ def test_chirps3_anomalies_prelim_revision_and_series_separation(db, fake_raster
 
 def test_rainfall_summary_and_watch_use_one_series(db, fake_rasters):
     assert ingest_rain(rain_file())["status"] == "succeeded"  # v2 history for ETH (WFP units ET01-ET03)
-    with session_scope() as s:
-        assert rain_series(s, "ETH", "rainfall_3m_anomaly_pct") == "wfp-hdx-rainfall"
+    with session_scope() as s:  # the v2 history is retired: never chosen automatically
+        assert rain_series(s, "ETH", "rainfall_3m_anomaly_pct") is None
+        assert rain_series(s, "ETH", "rainfall_3m_anomaly_pct", "wfp-hdx-rainfall") == "wfp-hdx-rainfall"
     assert ingest_v3()["status"] == "succeeded"
     with session_scope() as s:
         assert rain_series(s, "ETH", "rainfall_3m_anomaly_pct") == "chirps-v3-admin1"

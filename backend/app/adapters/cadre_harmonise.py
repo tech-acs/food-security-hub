@@ -13,8 +13,10 @@ cycle re-analyses a period the pipeline records a revision and keeps the earlier
 
 These are totals computed by the Hub over the areas analysed, not a national population: the population analysed
 is stored alongside, and an analysis covering much less population than the country's other analyses is flagged
-`partial_area_coverage`. Area-level rows are not stored yet: some areas carry neither a code nor a unique name, so
-they have no stable identity across releases.
+`partial_area_coverage`. Area-level rows are not stored as observations: some areas carry neither a code nor a
+unique name, so they have no stable identity across releases. Since method 1.1.0 each analysis keeps its areas as
+published (names, P-codes, official area phase, population by phase) in the Phase 3+ record's attributes, for an
+area table. The file publishes no area boundaries, so areas are never mapped.
 """
 import hashlib
 import io
@@ -39,6 +41,11 @@ REQUIRED = ["adm0_pcod3", "adm1_name", "adm1_5_name", "adm2_name", "adm2_5_name"
             "population", "phase_class", "phase1", "phase2", "phase3", "phase4", "phase5", "phase35",
             "usethisperiod"]
 PHASES = ("phase1", "phase2", "phase3", "phase4", "phase5")
+# Area identity, finest level first (the file's own names and P-codes; it publishes no boundaries).
+AREA_LEVELS = (("adm3", "adm3_name", "adm3_pcod2"), ("adm2_5", "adm2_5_name", "adm2_5_pcod2"),
+               ("adm2", "adm2_name", "adm2_pcod2"), ("adm1_5", "adm1_5_name", "adm1_5_pcod2"),
+               ("adm1", "adm1_name", "adm1_pcod2"))
+OPTIONAL = ["adm1_pcod2", "adm1_5_pcod2", "adm2_pcod2", "adm2_5_pcod2", "adm3_pcod2"]
 # Countries whose rows in this file are IPC analyses rather than Cadre Harmonisé (the file is named for them).
 IPC_COUNTRIES = {"CAF"}
 MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov",
@@ -67,7 +74,7 @@ def _num(v) -> float | None:
 @register
 class FsnwgCadreHarmonise:
     dataset_id = "fsnwg-cadre-harmonise"
-    method_version = "fsnwg-ch/1.0.0"
+    method_version = "fsnwg-ch/1.1.0"
     scope_kind = "AFRICA"
 
     def acquire(self, scope: str) -> Acquired:
@@ -103,7 +110,7 @@ class FsnwgCadreHarmonise:
         if missing:
             wb.close()
             return ParseResult([], [], structural_error=f"Schema change: missing {missing}")
-        col = {c: header.index(c) for c in REQUIRED}
+        col = {c: header.index(c) for c in REQUIRED + [c for c in OPTIONAL if c in header]}
         rows, issues, total = [], [], 0
         outside, phase35_fixed, phase_sum_off = set(), 0, 0
         shared: dict = {}  # one object per distinct label or period, so 40,000 rows do not each hold copies
@@ -145,6 +152,8 @@ class FsnwgCadreHarmonise:
             if pop is not None and all(v is not None for v in phases) and abs(sum(phases) - pop) > max(1.0, 0.01 * pop):
                 phase_sum_off += 1
             adm1 = str(r["adm1_name"]).strip() if _present(r["adm1_name"]) else None
+            level, name, pcode = next(((lv, str(r[n]).strip(), str(r.get(pc) or "").strip() or None)
+                                       for lv, n, pc in AREA_LEVELS if _present(r.get(n))), (None, None, None))
             rows.append({"iso3": one(iso3), "situation": one(situation), "ex_year": ex_year, "ex_code": ex_code,
                          "ex_label": one(str(r["exercise_label"]).strip()), "ref_year": ref_year,
                          "ref_label": one(str(r["reference_label"]).strip()), "start": one(start), "end": one(end),
@@ -152,7 +161,7 @@ class FsnwgCadreHarmonise:
                          # a whole-region row: admin 1 named and nothing below it
                          "whole_adm1": adm1 is not None and not any(
                              _present(r[c]) for c in ("adm1_5_name", "adm2_name", "adm2_5_name", "adm3_name")),
-                         "adm1": one(adm1)})
+                         "adm1": one(adm1), "area": name, "pcode": pcode, "level": one(level)})
         wb.close()
         if outside:
             issues.append(Issue("warning", "outside_scope", f"rows for {sorted(outside)} skipped (not ECA members "
@@ -243,8 +252,16 @@ class FsnwgCadreHarmonise:
                             availability="missing" if empty else "available",
                             missing_reason="No population reported for the areas analysed" if empty else None,
                             attrs=attrs | {"phases": phases,
-                                           "share_phase3plus_pct": round(100 * p35 / pop, 1) if pop else None}))
+                                           "share_phase3plus_pct": round(100 * p35 / pop, 1) if pop else None,
+                                           "areas": [_area(r) for r in rs]}))
         return out
+
+
+def _area(r: dict) -> dict:
+    """One analysed area as published: its official phase classification and population by phase."""
+    return {"adm1": r["adm1"], "area": r["area"], "pcode": r["pcode"], "level": r["level"],
+            "phase_class": int(r["phase_class"]) if r["phase_class"] is not None else None,
+            "population": r["population"], "phases": r["phases"]}
 
 
 def _present(v) -> bool:

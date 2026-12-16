@@ -1,9 +1,10 @@
 """M5 climate products over persisted observations: national rainfall anomaly summary and ASIS stress context.
 
-Rainfall comes in two series that are never mixed: CHIRPS v3 processed by the Hub (`chirps-v3-admin1`, 1991-2020
-baseline, OCHA COD-AB units) and the CHIRPS v2 history from WFP (`wfp-hdx-rainfall`, 1989-2018 baseline, WFP
-units). Every query below is restricted to one series: the current one where the country has it, else the v2
-history. A summary over a mix would average anomalies on different baselines and count units twice.
+Rainfall: the current series is CHIRPS v3 processed by the Hub (`chirps-v3-admin1`, 1991-2020 baseline, OCHA
+COD-AB units), which covers the 54 member States. The CHIRPS v2 history from WFP (`wfp-hdx-rainfall`, 1989-2018
+baseline, WFP units) is retired from summaries, the climate panel, early warning and watch rules (2026-12-16); its
+records stay stored and are used only when asked for by name. Every query below is restricted to one series: a
+summary over a mix would average anomalies on different baselines and count units twice.
 """
 from datetime import date, timedelta
 
@@ -15,21 +16,24 @@ from app.models import Observation, ProductRun
 from app.services.products import persist_run
 
 RAIN_INDICATORS = ("rainfall_1m_anomaly_pct", "rainfall_3m_anomaly_pct")
-# Current series first.
-RAIN_SERIES = {
+# Series chosen automatically (current first). Retired series answer only when asked for by name.
+CURRENT_SERIES = {
     "chirps-v3-admin1": {"label": "CHIRPS v3 (rasters processed by the Hub, OCHA COD-AB admin 1)",
                          "baseline": "1991-2020"},
-    "wfp-hdx-rainfall": {"label": "CHIRPS v2 via WFP (HDX)", "baseline": "1989-2018"},
 }
+RETIRED_SERIES = {
+    "wfp-hdx-rainfall": {"label": "CHIRPS v2 via WFP (HDX), retired history", "baseline": "1989-2018"},
+}
+RAIN_SERIES = CURRENT_SERIES | RETIRED_SERIES  # labels and baselines of every series, for lookups
 
 
 def rain_series(s: Session, iso3: str, indicator: str, dataset: str | None = None) -> str | None:
-    """The rainfall series to use for a country: `dataset` if given, else the first in RAIN_SERIES with data."""
+    """The rainfall series to use for a country: `dataset` if given, else the first current series with data."""
     if dataset is not None:
         if dataset not in RAIN_SERIES:
             raise ValueError(f"series must be one of {list(RAIN_SERIES)}")
         return dataset
-    for ds in RAIN_SERIES:
+    for ds in CURRENT_SERIES:
         if s.scalar(select(Observation.id).where(Observation.dataset_id == ds, Observation.iso3 == iso3,
                                                  Observation.indicator_id == indicator,
                                                  Observation.availability == "available").limit(1)):

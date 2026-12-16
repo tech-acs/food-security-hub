@@ -89,7 +89,13 @@ def run_ingestion(dataset_id: str, scope: str, trigger: str = "manual", actor_id
         existing = s.scalar(select(SourceRelease).where(
             SourceRelease.dataset_id == dataset_id, SourceRelease.scope == scope,
             SourceRelease.checksum_sha256 == checksum))
-        if existing is not None and existing.status == "accepted":
+        # An accepted snapshot is skipped, unless it was harmonized by an earlier method version: then the same
+        # content is processed again (values unchanged keep their keys; new attributes are refreshed).
+        method = getattr(adapter, "method_version", None)
+        outdated = existing is not None and existing.status == "accepted" and method is not None and s.scalar(
+            select(Observation.id).where(Observation.dataset_id == dataset_id, Observation.release_id == existing.id,
+                                         Observation.method_version != method).limit(1)) is not None
+        if existing is not None and existing.status == "accepted" and not outdated:
             ds = s.get(Dataset, dataset_id)
             ds.last_success_at = _now()
             s.commit()

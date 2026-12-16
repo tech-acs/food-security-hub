@@ -132,7 +132,7 @@ def test_rainfall_adapter_prelim_to_final_is_a_revision_and_marks_products_stale
                                                Observation.period_start == date(2026, 11, 21)))
         assert o.value == 60.0 and "prelim" in o.quality_flags and o.geography_level == "admin1"
         assert o.period_end == date(2026, 11, 30) and o.attrs["n_pixels"] == 100
-        run = run_rainfall_summary(s, iso3="ETH")
+        run = run_rainfall_summary(s, iso3="ETH", series="wfp-hdx-rainfall")  # retired: asked for by name
         assert run.status == "accepted" and run.outputs["area_share_deficit_pct"] == 40.0 and run.outputs["contains_prelim"]
         run_id = run.id
     r2 = ingest_rain(rain_file(prelim_value=65.0, prelim_version="final"))
@@ -213,22 +213,23 @@ def test_watch_rules_raise_idempotent_alerts_for_analyst_review(client):
         stale = watch.evaluate(s, ["W-PRICE-01"], ["ETH"], today=date(2027, 3, 1))
         assert stale["created"] == 0  # the September price is older than the 120-day window
         stats = watch.evaluate(s, ["W-PRICE-01", "W-RAIN-01"], ["ETH", "KEN"], today=date(2026, 12, 9))
-        assert stats["created"] == 2  # ETH price anomaly; ETH rainfall: 40% of area in deficit; KEN has no data
+        # ETH price anomaly only: the rainfall fixture is the retired CHIRPS v2 series, which no rule reads
+        assert stats["created"] == 1
         again = watch.evaluate(s, ["W-PRICE-01", "W-RAIN-01"], ["ETH"], today=date(2026, 12, 9))
-        assert again["created"] == 0 and again["updated"] == 2
+        assert again["created"] == 0 and again["updated"] == 1
         alerts = {a.rule_id: a for a in s.scalars(select(WatchAlert))}
         p = alerts["W-PRICE-01"]
         assert p.severity == "warning" and p.values["max_anomaly_pct"] == 72.0 and p.evidence["observation_ids"]
         assert p.values["country_median_anomaly_pct"] == 0.0 and p.values["markets_flagged"] == 1
         assert all(a.trigger_mode == "analyst_review" and not a.automated_trigger_allowed for a in alerts.values())
-        assert alerts["W-RAIN-01"].values["area_share_deficit_pct"] == 40.0
+        assert "W-RAIN-01" not in alerts
         aid = p.id
     assert client.get(f"{API}/watch/alerts").status_code == 401
     assert client.get(f"{API}/watch/rules").status_code == 200
     make_user("analyst")
     h = token(client, "analyst")
     listing = client.get(f"{API}/watch/alerts", headers=h).json()
-    assert len(listing["alerts"]) == 2 and listing["counts"]["open"] == 2
+    assert len(listing["alerts"]) == 1 and listing["counts"]["open"] == 1
     assert client.post(f"{API}/watch/alerts/{aid}/review", json={"status": "escalated", "note": ""}, headers=h).status_code == 422
     r = client.post(f"{API}/watch/alerts/{aid}/review", json={"status": "escalated", "note": "Check with the NSO."}, headers=h)
     assert r.json()["status"] == "escalated" and r.json()["history"][-1]["note"] == "Check with the NSO."
@@ -236,7 +237,7 @@ def test_watch_rules_raise_idempotent_alerts_for_analyst_review(client):
         watch.evaluate(s, ["W-PRICE-01"], ["ETH"], today=date(2026, 12, 9))
         assert s.get(WatchAlert, aid).status == "escalated"
     summary = client.get(f"{API}/climate/ETH/summary").json()
-    assert summary["rainfall"]["rainfall_3m_anomaly_pct"]["outputs"]["area_share_deficit_pct"] == 40.0
+    assert summary["rainfall"]["rainfall_3m_anomaly_pct"]["available"] is False  # v2 history is not summarized
 
 
 def test_asis_windows_1252_file_is_read():

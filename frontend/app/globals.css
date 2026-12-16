@@ -4148,3 +4148,45 @@ section[tabindex="-1"]:focus {
 @media (max-width: 959px) {
   .m1-section { scroll-margin-top: 4.5rem; }
 }
+
+/* M1 map layers (components/foodsec/m1/M1MapSection.tsx). IPC/CH phases use the official IPC phase colours
+   (a domain convention, always labelled); coverage is a state; graduated symbols sit over a neutral fill. */
+:root {
+  --ipc1: #cdfacd; --ipc2: #fae61e; --ipc3: #e67800; --ipc4: #c80000; --ipc5: #640000;
+}
+.m1-ipc1 { fill: var(--ipc1); background: var(--ipc1); } .m1-ipc2 { fill: var(--ipc2); background: var(--ipc2); }
+.m1-ipc3 { fill: var(--ipc3); background: var(--ipc3); } .m1-ipc4 { fill: var(--ipc4); background: var(--ipc4); }
+.m1-ipc5 { fill: var(--ipc5); background: var(--ipc5); }
+.m1-cov-recent { fill: var(--map-s4); } .m1-cov-partial { fill: var(--map-s2); }
+.m1-cov-old { fill: color-mix(in srgb, var(--status-warning) 60%, var(--chart-surface, #fff)); }
+.m1-cov-projected_only { fill: var(--map-mid); }
+.m1-has-analysis { fill: var(--map-mid); }
+.m1-sym { fill: color-mix(in srgb, var(--ipc4) 55%, transparent); stroke: var(--map-stroke); stroke-width: 1.5; }
+.m1-sym--sel { stroke: var(--map-hl); stroke-width: 2.5; }
+.m1-maptools { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: flex-end; margin: 0 0 0.5rem; }
+.m1-maptools .field { margin: 0; min-width: 11rem; }
+.m1-maptools select { max-width: 22rem; }
+.m1-slider { min-width: 16rem; flex: 1 1 16rem; max-width: 26rem; }
+.m1-slider input[type="range"] { width: 100%; }
+.m1-slider__ends { display: flex; justify-content: space-between; }
+.m1-check { display: inline-flex; gap: 0.4rem; align-items: center; padding-bottom: 0.45rem; }
+.m1-maps-side { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 1100px) { .m1-maps-side { grid-template-columns: 1fr 1fr; } }
+.m1-map--compact { display: block; }
+.m1-map--compact .m1-map__wrap, .m1-map--compact svg[role="img"] { max-width: 100%; }
+.m1-map--compact .map-legend { flex-direction: row; }
+.m1-map__export { margin: 0.6rem 0 0; }
+.m1-sv { border-left: 4px solid var(--border); padding: 0.25rem 0.75rem; margin: 0.5rem 0; }
+.m1-sv p { margin: 0; }
+.m1-breakdown { margin-top: 1rem; }
+.m1-breakdown__table td, .m1-breakdown__table th { white-space: nowrap; }
+.m1-breakdown__sum th, .m1-breakdown__sum td { font-weight: 700; border-top: 2px solid var(--border); }
+.m1-swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; margin-right: 0.4rem; vertical-align: -0.1rem; border: 1px solid var(--border); }
+.m1-phasebar { margin: 0.75rem 0; max-width: 760px; }
+.m1-phasebar__bar { display: flex; height: 1.1rem; border-radius: 4px; overflow: hidden; border: 1px solid var(--border); gap: 2px; background: var(--surface); }
+.m1-phasebar__seg { display: block; min-width: 2px; }
+.m1-areas { margin-top: 1rem; }
+.m1-areas__filters { margin-bottom: 0.5rem; }
+@media (forced-colors: active) {
+  .m1-phasebar__seg, .m1-swatch { forced-color-adjust: none; }
+}

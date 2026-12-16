@@ -1,5 +1,7 @@
 """M1 food security and nutrition: country summary and all-country overview (public), and persisted product runs
 (analysts)."""
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -42,6 +44,16 @@ def summary(iso3: str, group: str | None = Query(None, description="country grou
         except country_groups.GroupingError:
             raise HTTPException(404, f"no country group {group!r}")
     return fs.country_summary(db, iso3, group=group)
+
+
+@router.get("/food-security/{iso3}/areas")
+def areas(iso3: str, situation: str = Query(..., pattern="^(current|projected)$"),
+          period_start: date = Query(...), period_end: date = Query(...), db: Session = Depends(get_db)):
+    """The analysed areas of one CH/IPC analysis (official area phase and people by phase), for an area table."""
+    out = fs.analysis_areas(db, _iso3(iso3), situation, period_start, period_end)
+    if out is None:
+        raise HTTPException(404, "no analysis for this country, situation and reference period")
+    return out
 
 
 class M1RunIn(BaseModel):

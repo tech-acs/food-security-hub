@@ -1398,6 +1398,15 @@ export interface FsAnalysis {
   analysis_cycle: string;
   flags: string[];
   analysed_share_of_national_pct?: number;
+  /** People by household phase ("1".."5", "3+", "4+") and their share of the population analysed. */
+  phases?: Partial<Record<"1" | "2" | "3" | "4" | "5" | "3+" | "4+", number>>;
+  phase_share_pct?: Partial<Record<"1" | "2" | "3" | "4" | "5" | "3+" | "4+", number | null>>;
+  phase4plus?: number;
+  /** Official area classifications: areas analysed per phase ("5" = Famine). */
+  areas_by_phase?: Partial<Record<"1" | "2" | "3" | "4" | "5", number>>;
+  highest_area_phase?: number | null;
+  famine_areas?: number;
+  areas_analysed?: number;
 }
 export interface FsPoint {
   indicator: string;

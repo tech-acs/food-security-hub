@@ -29,6 +29,9 @@ class Analysis:
     cycle: str
     flags: list[str] = field(default_factory=list)
     observation_ids: list[str] = field(default_factory=list)
+    phases: dict[str, float] = field(default_factory=dict)  # "1".."5" -> people (household phases)
+    areas_by_phase: dict[str, int] = field(default_factory=dict)  # official area classifications, "1".."5"
+    areas_analysed: int | None = None
 
     @property
     def share_pct(self) -> float | None:
@@ -43,7 +46,37 @@ class Analysis:
              "classification_system": self.system, "analysis_cycle": self.cycle, "flags": list(self.flags)}
         if national_population and self.analysed:
             d["analysed_share_of_national_pct"] = round(100 * self.analysed / national_population, 1)
+        d.update(phase_breakdown(self.phases, self.analysed, self.areas_by_phase, self.areas_analysed))
         return d
+
+
+PHASE_NAMES = {"1": "Minimal", "2": "Stressed", "3": "Crisis", "4": "Emergency", "5": "Catastrophe"}
+AREA_PHASE5 = "Famine"  # an area classified Phase 5; a household in Phase 5 is in Catastrophe
+
+
+def phase_breakdown(phases: dict[str, float], analysed: float | None, areas_by_phase: dict[str, int],
+                    areas_analysed: int | None) -> dict:
+    """People and shares by household phase (1-5, 3+, 4+) and the count of areas by official area phase.
+
+    Household Phase 5 (Catastrophe) is a count of people; an area classified Phase 5 is Famine. The two are kept
+    apart: people in Catastrophe do not make an area a Famine area, and a Famine area count is not a population."""
+    if not phases:
+        return {}
+    people = {k: phases.get(k) for k in PHASE_NAMES}
+    known = all(v is not None for v in people.values())
+    p3 = sum(people[k] or 0 for k in ("3", "4", "5"))
+    p4 = sum(people[k] or 0 for k in ("4", "5"))
+    people |= {"3+": p3, "4+": p4}
+    share = {k: (round(100 * v / analysed, 1) if analysed and v is not None else None) for k, v in people.items()}
+    out = {"phases": people, "phase_share_pct": share, "phase4plus": p4, "phases_complete": known}
+    if areas_by_phase:
+        out["areas_by_phase"] = {k: int(areas_by_phase.get(k, 0)) for k in PHASE_NAMES}
+        classified = [int(k) for k, n in areas_by_phase.items() if n]
+        out["highest_area_phase"] = max(classified) if classified else None
+        out["famine_areas"] = int(areas_by_phase.get("5", 0))
+    if areas_analysed is not None:
+        out["areas_analysed"] = areas_analysed
+    return out
 
 
 @dataclass

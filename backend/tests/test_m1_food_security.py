@@ -166,6 +166,23 @@ def test_m1_products_over_observations_and_api(client, db):
     assert not res["nutrition_diet_profile"]["eligible"]  # no nutrition series loaded
     body = client.get(f"{API}/food-security/NGA/summary").json()
     assert body["acute_fi_situation"]["outputs"]["current"]["share_phase3plus_pct"] == 15.0
+    # the full classification: people by household phase, 3+ and 4+, and areas by official area phase
+    cur = body["acute_fi_situation"]["outputs"]["current"]
+    assert cur["phases"] == {"1": 1200, "2": 500, "3": 250, "4": 50, "5": 0, "3+": 300, "4+": 50}
+    assert cur["phase_share_pct"]["4+"] == 2.5 and cur["phase_share_pct"]["1"] == 60.0
+    assert cur["areas_by_phase"] == {"1": 0, "2": 0, "3": 2, "4": 0, "5": 0} and cur["famine_areas"] == 0
+    assert cur["highest_area_phase"] == 3 and cur["areas_analysed"] == 2
+    ov = client.get(f"{API}/food-security/overview").json()
+    nga = ov["acute"]["NGA"]["analyses"]
+    assert all("phases" in a and "areas_by_phase" in a for a in nga)
+    # area table: official area phase as published, never drawn (no boundaries in the source)
+    ar = client.get(f"{API}/food-security/NGA/areas", params={"situation": "current", "period_start": "2025-09-01",
+                                                             "period_end": "2025-12-31"}).json()
+    assert [a["area"] for a in ar["areas"]] == ["Maiduguri", "Damaturu"] and ar["boundaries"] is None
+    assert ar["areas"][0]["phase_class"] == 3 and ar["areas"][0]["phase3plus"] == 200
+    assert ar["areas"][0]["share_phase3plus_pct"] == 20.0 and ar["areas"][0]["pcode"] == "Maiduguri"
+    assert client.get(f"{API}/food-security/NGA/areas", params={"situation": "current", "period_start": "2020-01-01",
+                                                               "period_end": "2020-12-31"}).status_code == 404
     assert client.get(f"{API}/food-security/XXX/summary").status_code == 404
     assert client.post(f"{API}/products/acute_fi_situation/run", json={"iso3": "NGA"}).status_code == 401
     make_user("analyst")

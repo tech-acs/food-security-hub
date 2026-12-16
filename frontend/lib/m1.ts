@@ -45,7 +45,20 @@ export interface M1Analysis {
   classification_system?: string;
   flags?: string[];
   analysed_share_of_national_pct?: number;
+  analysis_cycle?: string;
+  /** People by household phase: "1".."5", "3+", "4+". */
+  phases?: Partial<Record<PhaseKey, number>>;
+  phase_share_pct?: Partial<Record<PhaseKey, number | null>>;
+  /** Official area classifications: number of areas analysed in each phase ("5" = Famine). */
+  areas_by_phase?: Partial<Record<"1" | "2" | "3" | "4" | "5", number>>;
+  highest_area_phase?: number | null;
+  famine_areas?: number;
+  areas_analysed?: number;
 }
+
+/** Household phases, plus the two cumulative groups. Phase 5 for people is Catastrophe; for an area, Famine. */
+export type PhaseKey = "1" | "2" | "3" | "4" | "5" | "3+" | "4+";
+export const PHASE_KEYS: PhaseKey[] = ["1", "2", "3", "4", "5", "3+", "4+"];
 
 export interface M1Overview {
   as_of: string;
@@ -93,6 +106,8 @@ export interface Cell {
   system?: string;
   stale?: boolean;
   partial?: boolean;
+  /** Acute layers: the analysis the value comes from (phases, area classifications). */
+  analysis?: M1Analysis;
 }
 
 const yearOf = (iso: string) => Number(iso.slice(0, 4));
@@ -190,6 +205,10 @@ export interface M1Query {
   measure: string;
   year: number | null;
   situation: Situation;
+  /** Map layer, phase and comparison year (defaults left out). */
+  layer?: string | null;
+  phase?: PhaseKey | null;
+  cmp?: number | null;
 }
 
 /** The page URL for a state: defaults are left out so shared links stay short. */
@@ -200,5 +219,118 @@ export function m1Href(q: M1Query): string {
   if (q.measure !== DEFAULT_MEASURE) sp.set("measure", q.measure);
   if (q.year !== null) sp.set("year", String(q.year));
   if (q.situation !== "current") sp.set("situation", q.situation);
+  if (q.layer && q.layer !== DEFAULT_LAYER) sp.set("layer", q.layer);
+  if (q.phase && q.phase !== "3+") sp.set("phase", q.phase);
+  if (q.cmp) sp.set("cmp", String(q.cmp));
   return `/modules/M1?${sp.toString()}`;
 }
+
+// ------------------------------------------------------------------ map layers
+/** How a map layer draws its values. */
+export type LayerKind = "choropleth" | "symbols" | "phase" | "change" | "coverage";
+export interface LayerDef {
+  id: string;
+  kind: LayerKind;
+  /** The measure the layer reads (choropleth and change; acute layers read the analyses). */
+  measure?: string;
+  /** Acute layers: which household phase (or group) the layer shows. */
+  phased?: boolean;
+  group: "acute" | "food_access" | "nutrition" | "diet_cost" | "context";
+}
+
+export const LAYERS: LayerDef[] = [
+  { id: "ch_area_phase", kind: "phase", group: "acute" },
+  { id: "acute_people", kind: "symbols", phased: true, group: "acute" },
+  { id: "acute_share", kind: "choropleth", phased: true, group: "acute" },
+  { id: "undernourishment_prevalence", kind: "choropleth", measure: "undernourishment_prevalence", group: "food_access" },
+  { id: "fies_moderate_severe_prevalence", kind: "choropleth", measure: "fies_moderate_severe_prevalence", group: "food_access" },
+  { id: "fies_severe_prevalence", kind: "choropleth", measure: "fies_severe_prevalence", group: "food_access" },
+  { id: "stunting_prevalence_modelled", kind: "choropleth", measure: "stunting_prevalence_modelled", group: "nutrition" },
+  { id: "wasting_prevalence", kind: "choropleth", measure: "wasting_prevalence", group: "nutrition" },
+  { id: "healthy_diet_unaffordable_pct", kind: "choropleth", measure: "healthy_diet_unaffordable_pct", group: "diet_cost" },
+  { id: "healthy_diet_cost_ppp", kind: "choropleth", measure: "healthy_diet_cost_ppp", group: "diet_cost" },
+  { id: "change", kind: "change", group: "context" },
+  { id: "coverage", kind: "coverage", group: "context" },
+];
+export const DEFAULT_LAYER = "acute_share";
+
+/** Map classes for the share of the population analysed in a phase (Hub bands; 3+ uses the measure's own). */
+export const PHASE_SHARE_BREAKS: Record<PhaseKey, number[]> = {
+  "1": [20, 40, 60, 80],
+  "2": [10, 20, 30, 40],
+  "3": [5, 10, 20, 30],
+  "4": [1, 2, 5, 10],
+  "5": [0.1, 0.5, 1, 2],
+  "3+": [5, 10, 20, 30],
+  "4+": [1, 2, 5, 10],
+};
+
+/** The acute value of one analysis for a phase: people, or the share of the population analysed. */
+export function phaseValue(a: M1Analysis, phase: PhaseKey, what: "people" | "share"): number | null {
+  if (what === "people") {
+    if (phase === "3+") return a.phase3plus ?? a.phases?.["3+"] ?? null;
+    return a.phases?.[phase] ?? null;
+  }
+  if (phase === "3+") return a.share_phase3plus_pct ?? a.phase_share_pct?.["3+"] ?? null;
+  return a.phase_share_pct?.[phase] ?? null;
+}
+
+/** The analysis-based cell of an acute layer (people or share in a phase; the most severe area phase). */
+export function acuteCell(ov: M1Overview, iso3: string, year: number | null, situation: Situation, value: (a: M1Analysis) => number | null | undefined): Cell | null {
+  const a = pickAnalysis(ov.acute[iso3]?.analyses ?? [], situation, year);
+  if (!a) return null;
+  const v = value(a);
+  if (v === undefined || v === null) return null;
+  const flags = a.flags ?? [];
+  return {
+    v,
+    y: yearOf(a.period_start),
+    p: `${a.period_start}/${a.period_end}`,
+    flags,
+    persons: a.phase3plus,
+    analysed: a.population_analysed,
+    analysedShareOfNational: a.analysed_share_of_national_pct,
+    system: a.classification_system,
+    stale: situation === "current" && days(ov.as_of, a.period_end) > ov.acute_max_age_days,
+    partial: flags.includes("partial_area_coverage"),
+    analysis: a,
+  };
+}
+
+/** Diverging class 0-4 of a change: clear fall, fall, little change, rise, clear rise (thresholds `[small, large]`). */
+export function divergingIndex(d: number, [small, large]: [number, number]): number {
+  if (d <= -large) return 0;
+  if (d <= -small) return 1;
+  if (d < small) return 2;
+  if (d < large) return 3;
+  return 4;
+}
+
+/** Thresholds of "little change" and "clear change" for a measure's unit. */
+export function changeThresholds(unit: string): [number, number] {
+  if (unit === "persons") return [10, 50]; // % change in people
+  if (unit.startsWith("PPP$")) return [0.1, 0.5];
+  return [1, 5]; // percentage points
+}
+
+/** Change of a value between two cells: points (or PPP$) for rates and costs, per cent for numbers of people. */
+export function changeOf(unit: string, now: Cell | null, then: Cell | null): number | null {
+  if (!now || !then) return null;
+  if (unit === "persons") return then.v ? (100 * (now.v - then.v)) / then.v : null;
+  return now.v - then.v;
+}
+
+export type CoverageClass = "recent" | "partial" | "old" | "projected_only";
+/** Assessment coverage of a country: does a recent CH/IPC analysis cover the usual population? */
+export function coverageOf(ov: M1Overview, iso3: string, year: number | null): { cls: CoverageClass; analysis: M1Analysis } | null {
+  const all = ov.acute[iso3]?.analyses ?? [];
+  const cur = pickAnalysis(all, "current", year);
+  if (!cur) {
+    const proj = pickAnalysis(all, "projected", year);
+    return proj ? { cls: "projected_only", analysis: proj } : null;
+  }
+  const partial = (cur.flags ?? []).includes("partial_area_coverage") || (cur.analysed_share_of_national_pct ?? 100) < 80;
+  const old = days(ov.as_of, cur.period_end) > ov.acute_max_age_days;
+  return { cls: old ? "old" : partial ? "partial" : "recent", analysis: cur };
+}
+export const COVERAGE_CLASSES: CoverageClass[] = ["recent", "partial", "old", "projected_only"];

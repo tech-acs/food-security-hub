@@ -58,9 +58,9 @@ export function Tip({ x, y, width, children }: { x: number; y: number; width: nu
 }
 
 /** A "show as table" twin under a chart. */
-export function TableTwin({ summary, children }: { summary: string; children: ReactNode }) {
+export function TableTwin({ summary, children, open = false }: { summary: string; children: ReactNode; open?: boolean }) {
   return (
-    <details className="m1-twin">
+    <details className="m1-twin" open={open}>
       <summary className="small">{summary}</summary>
       <div className="table-wrap" tabIndex={0} role="region" aria-label={summary}>
         {children}

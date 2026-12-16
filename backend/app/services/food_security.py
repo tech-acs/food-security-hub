@@ -47,7 +47,10 @@ def _analyses_from(p3: list[Observation], pop_rows: list[Observation]) -> tuple[
                               period_start=o.period_start, period_end=o.period_end, phase3plus=o.value,
                               analysed=analysed, system=a.get("classification_system") or o.dataset_id,
                               cycle=a.get("analysis_cycle") or "", flags=list(o.quality_flags or []),
-                              observation_ids=[o.id] + ([d.id] if d is not None else [])))
+                              observation_ids=[o.id] + ([d.id] if d is not None else []),
+                              phases={k[-1]: v for k, v in (a.get("phases") or {}).items()},
+                              areas_by_phase={str(k): v for k, v in (a.get("areas_by_phase") or {}).items()},
+                              areas_analysed=a.get("areas_analysed")))
         used += [o] + ([d] if d is not None else [])
     return out, used
 
@@ -143,6 +146,34 @@ def country_summary(s: Session, iso3: str, today: date | None = None, group: str
     out["findings"]["benchmark"] = {"group": group, "members": len(members), "medians": medians}
     out["series"] = {mid: [_compact(p) for p in ov["_points"].get(mid, {}).get(iso3, [])] for mid in _value_ids()}
     return out
+
+
+def analysis_areas(s: Session, iso3: str, situation: str, start: date, end: date) -> dict | None:
+    """The areas of one CH/IPC analysis as published (official area phase, people by phase), for a table. The
+    source publishes no area boundaries, so these are never drawn on a map."""
+    for o in _available(s, iso3, "acute_fi_phase3plus"):
+        a = o.attrs or {}
+        if o.period_start != start or o.period_end != end or a.get("situation") != situation:
+            continue
+        areas = []
+        for r in a.get("areas") or []:
+            ph = r.get("phases") or []
+            pop = r.get("population")
+            p3 = sum(v or 0 for v in ph[2:5]) if len(ph) == 5 else None
+            p4 = sum(v or 0 for v in ph[3:5]) if len(ph) == 5 else None
+            areas.append({**r, "phase3plus": p3, "phase4plus": p4,
+                          "share_phase3plus_pct": round(100 * p3 / pop, 1) if pop and p3 is not None else None})
+        areas.sort(key=lambda r: (-(r["phase_class"] or 0), -(r["phase3plus"] or 0), r.get("adm1") or "",
+                                  r.get("area") or ""))
+        return {"iso3": iso3, "situation": situation, "period_start": start.isoformat(),
+                "period_end": end.isoformat(), "classification_system": a.get("classification_system"),
+                "analysis_cycle": a.get("analysis_cycle"), "dataset_id": o.dataset_id, "observation_id": o.id,
+                "flags": list(o.quality_flags or []), "areas": areas,
+                "boundaries": None,
+                "note": "Official area classifications as published; the source publishes no area boundaries, so "
+                        "the Hub does not map them. Phase 5 for an area is Famine; Phase 5 for people is "
+                        "Catastrophe."}
+    return None
 
 
 # ------------------------------------------------------------------ all countries at once (map, comparison)
@@ -252,7 +283,8 @@ def overview(s: Session, today: date | None = None) -> dict:
 
 
 _ACUTE_KEEP = ("situation", "period_start", "period_end", "phase3plus", "population_analysed", "share_phase3plus_pct",
-               "classification_system", "flags", "analysed_share_of_national_pct")
+               "classification_system", "flags", "analysed_share_of_national_pct", "phases", "phase_share_pct",
+               "areas_by_phase", "highest_area_phase", "famine_areas", "areas_analysed", "analysis_cycle")
 
 
 def _acute_compact(a: dict) -> dict:

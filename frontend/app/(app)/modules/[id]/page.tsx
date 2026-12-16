@@ -107,7 +107,14 @@ async function M1Page({ module: mod, sp, locale, t }: { module: ModuleDetail; sp
         iso3={iso3}
         group={group}
         groups={groups}
-        init={{ measure: one(sp.measure) ?? DEFAULT_MEASURE, year: Number.isFinite(yr) && yr > 1900 ? yr : null, situation: one(sp.situation) === "projected" ? "projected" : "current" }}
+        init={{
+          measure: one(sp.measure) ?? DEFAULT_MEASURE,
+          year: Number.isFinite(yr) && yr > 1900 ? yr : null,
+          situation: one(sp.situation) === "projected" ? "projected" : "current",
+          layer: one(sp.layer) ?? null,
+          phase: one(sp.phase) ?? null,
+          cmp: Number(one(sp.cmp)) > 1900 ? Number(one(sp.cmp)) : null,
+        }}
         errors={
           <>
             {!ov.ok ? <ErrorState t={t} status={ov.status} message={ov.message} /> : null}
