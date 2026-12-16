@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     comtrade_api_key: str = Field(default="", repr=False)
     ipc_api_key: str = Field(default="", repr=False)
     faostat_token: str = Field(default="", repr=False)
+    ucdp_token: str = Field(default="", repr=False)  # UCDP API access token (x-ucdp-access-token header)
 
     # Review: default human review stages for a new brief, and whether an author may clear their own brief.
     review_stages_default: list[str] = ["technical"]

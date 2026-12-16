@@ -30,6 +30,10 @@ from app.pipeline import object_store
 log = logging.getLogger("fsh.pipeline")
 MAX_QUARANTINE_ITEMS = 500
 COMPARE_FIELDS = ("original_value", "original_unit", "value", "unit", "evidence_type", "price_type", "currency")
+# Metadata a provider can change without changing the value (preliminary -> final, candidate -> yearly release):
+# refreshed in place, without recording a revision or marking products stale.
+META_FIELDS = ("quality_flags", "attrs", "validation_status", "transformation", "method_version")
+REVISED_FLAG = "revised_by_provider"
 
 
 def _now():
@@ -173,7 +177,7 @@ def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: st
     for i in range(0, len(keys), 5000):
         existing.update({o.record_key: o for o in s.scalars(select(Observation).where(
             Observation.dataset_id == dataset_id, Observation.record_key.in_(keys[i:i + 5000])))})
-    inserts, revised_ids = [], []
+    inserts, revised_ids, refreshed_ids = [], [], []
     now = _now()
     incoming_keys = set()
     for r in rows:
@@ -192,8 +196,23 @@ def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: st
                       "quality_flags", "attrs", "availability", "missing_reason"):
                 setattr(cur, f, r.get(f))
             cur.release_id, cur.ingestion_run_id, cur.updated_at = release_id, run_id, now
-            cur.quality_flags = list(cur.quality_flags or []) + ["revised_by_provider"]
+            cur.quality_flags = list(cur.quality_flags or []) + [REVISED_FLAG]
             revised_ids.append(cur.id)
+            continue
+        meta = {}
+        for f in META_FIELDS:
+            if f not in r:
+                continue
+            new = r.get(f)
+            if f == "quality_flags":
+                new = list(new or []) + ([REVISED_FLAG] if REVISED_FLAG in (cur.quality_flags or []) else [])
+            if getattr(cur, f) != new:
+                meta[f] = new
+        if meta:
+            for f, v in meta.items():
+                setattr(cur, f, v)
+            cur.release_id, cur.ingestion_run_id, cur.updated_at = release_id, run_id, now
+            refreshed_ids.append(cur.id)
     if inserts:
         # executemany needs identical keys in every row of a batch; adapters may omit optional fields
         all_keys = set().union(*(r.keys() for r in inserts))
@@ -201,7 +220,8 @@ def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: st
         inserts = [{k: r.get(k, empty.get(k)) for k in all_keys} for r in inserts]
         for i in range(0, len(inserts), 5000):
             s.execute(Observation.__table__.insert(), inserts[i:i + 5000])
-    unchanged = [o.id for k, o in existing.items() if k in incoming_keys and o.id not in set(revised_ids)]
+    touched = set(revised_ids) | set(refreshed_ids)
+    unchanged = [o.id for k, o in existing.items() if k in incoming_keys and o.id not in touched]
     for i in range(0, len(unchanged), 5000):
         s.execute(update(Observation).where(Observation.id.in_(unchanged[i:i + 5000]))
                   .values(release_id=release_id))
@@ -210,6 +230,7 @@ def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: st
     absent = None if in_scope is None else max(in_scope - len(incoming_keys), 0)
     stale = _invalidate_dependents(s, revised_ids)
     return {"inserted": len(inserts), "revised": len(revised_ids), "unchanged": len(unchanged),
+            "metadata_refreshed": len(refreshed_ids),
             "absent_from_release": absent, "product_runs_marked_stale": stale}
 
 

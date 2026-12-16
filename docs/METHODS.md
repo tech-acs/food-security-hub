@@ -249,6 +249,38 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
 - **Encoding.** Some ASIS country files (CMR, CAF, CIV, MAR) are Windows-1252, so the adapter falls back to that
   encoding.
 
+### UCDP organized violence (`ucdp-ged`, method `ucdp-ged/1.0.0`, A07)
+- **Source.** UCDP API `gedevents` with the token in `FSH_UCDP_TOKEN` (header `x-ucdp-access-token`), filtered to
+  the 54 member States by Gleditsch-Ward code (`Country`). CC BY 4.0; the GED and Candidate citations travel in
+  each release's metadata.
+- **Releases.**
+  - The latest yearly GED (`<yy>.1`, to the end of the previous year) is read from 2010, four years per run.
+  - The months after it come from UCDP Candidate: the latest quarterly release (`<yy>.01.<yy>.<mm>`, cumulative
+    from January), then each later monthly release (`<yy>.0.<m>`), until one is missing.
+  - Monthly releases overlap: an event is kept once, from the latest release that has it.
+  - Candidate rows carry the `candidate` flag. They are preliminary: UCDP drops some events, adds others and
+    may change code status and deaths. When the yearly release covers those months, the record keys stay the
+    same, so changed values are recorded as revisions and unchanged ones simply lose the flag.
+  - A new yearly release reloads the whole history, four years at a time.
+- **Values.** Per member State and calendar month (by `date_end`, as UCDP's own date filters work):
+  - `conflict_events` is the number of events;
+  - `conflict_fatalities` is the sum of UCDP best estimates.
+  - Every covered month gets a row, and a month with no event is stored as 0. UCDP codes every lethal event of
+    organized violence it finds, so 0 is a value, not a gap. Months not yet released have no row.
+  - Attributes: low and high estimates, civilian deaths, events and deaths by type of violence, events not yet
+    "Clear", events dated only to the month or more widely, events located only to the country, and the ten
+    admin-1 units with most deaths.
+- **Boundaries (UN practice).**
+  - Events coded to Morocco south of 27°40′N are Western Sahara, and are excluded from every country's count.
+    So are precisely located events (where_prec ≤ 3) in a cell outside every member State's admin-1 units
+    inside the Western Sahara, Halaib triangle, Bir Tawil or Ilemi areas.
+  - Each exclusion is a warning in the run's quarantine log, with counts by coded country.
+  - Admin-1 attribution uses the CHIRPS v3 zone grid, which is COD-AB admin 1 clipped to the UN polygons. It
+    applies to events located to admin 1 or better whose cell is in the coded country. Points on a coast left
+    outside the simplified polygons count at country level only.
+- **Not a measure of** conflict intensity beyond lethal events: protests, non-lethal violence and displacement
+  are not in GED.
+
 ## M1 food security and nutrition products (`backend/app/analytics/food_security.py`)
 All four are computed from accepted observations and stored as product runs with their inputs. Endpoint:
 `GET /api/v1/food-security/{iso3}/summary`.

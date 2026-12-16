@@ -23,6 +23,8 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   asylum_seekers_hosted: "Demandeurs d'asile accueillis",
   idps_unhcr: "Personnes déplacées internes (HCR)",
   stateless_persons: "Personnes apatrides",
+  conflict_events: "Événements de violence organisée (UCDP)",
+  conflict_fatalities: "Décès dus à la violence organisée (estimation centrale UCDP)",
   rainfall_dekad_mm: "Pluviométrie décadaire (mm)",
   rainfall_1m_anomaly_pct: "Anomalie pluviométrique sur 1 mois (%)",
   rainfall_3m_anomaly_pct: "Anomalie pluviométrique sur 3 mois (%)",
@@ -85,6 +87,10 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
   idps_unhcr:
     "Personnes déplacées internes du fait d'un conflit, protégées ou assistées par le HCR ; ce n'est pas un décompte complet des déplacés internes (voir la DTM de l'OIM).",
   stateless_persons: "Personnes apatrides déclarées au HCR (effectif en fin d'année).",
+  conflict_events:
+    "Événements de violence organisée meurtrière (étatique, non étatique, unilatérale ; au moins un décès) dont la date de fin tombe dans le mois, codés par l'UCDP : GED annuel, ou UCDP Candidate (provisoire) pour les mois récents. Le Sahara occidental et les zones indéterminées ne sont comptés dans aucun pays.",
+  conflict_fatalities:
+    "Somme des estimations centrales de décès de l'UCDP sur les événements du mois (estimations basse et haute et décès de civils conservés en attributs). Provisoire pour les mois UCDP Candidate.",
   rainfall_dekad_mm:
     "Cumul des pluies sur la décade (8 à 11 jours), moyenné sur l'unité administrative : CHIRPS v3 traité par le Hub (série actuelle) ou CHIRPS v2 via le PAM (historique jusqu'à 2026). Les deux séries sont distinctes.",
   rainfall_1m_anomaly_pct:

@@ -120,7 +120,7 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       timeline chart, food access, nutrition and healthy-diet trend charts, ranked and then-and-now comparison,
       rule-based findings (EN/FR), data and methodology last with the technical outputs folded away;
       `GET /api/v1/food-security/overview`, `?group=` on the summary
-- [ ] Phase B: IPC API (key), sub-national CH/IPC areas, conflict context (UCDP token requested), CH/IPC
+- [ ] Phase B: IPC API (key), sub-national CH/IPC areas, conflict context (UCDP adapter `ucdp-ged` built 2026-12-16; first load waits for the UCDP API), CH/IPC
       Phase 1-5 distribution, JME disaggregations, consumption and coping (WFP agreement)
 
 ### M7 AI, operations and handoff: done (two follow-ups for the operator)

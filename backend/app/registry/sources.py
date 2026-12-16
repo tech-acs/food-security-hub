@@ -257,8 +257,27 @@ DATASETS: list[dict] = [
         access_mode="automated_api", auth_required=False, license="UNHCR terms (not verified)", redistribution="unknown",
         cadence="semi-annual", expected_cadence_days=200, adapter_status="sample-verified",
         verification_evidence="2026-12-09: API returned 52 of 54 countries (no STP, SYC) with cf_type=ISO.",
-        next_step="Run `python -m app.cli ingest unhcr-population --country AFRICA`; confirm reuse terms. IOM DTM and "
-                  "UCDP need API keys and remain planned.",
+        next_step="Run `python -m app.cli ingest unhcr-population --country AFRICA`; confirm reuse terms. IOM DTM "
+                  "needs its API key and IOM's data-sharing licence and remains planned; UCDP is `ucdp-ged`.",
+    ),
+    dict(
+        id="ucdp-ged", family_id="A07", name="UCDP organized violence events per country and month (GED + Candidate)",
+        description="Events of lethal organized violence and UCDP best-estimate deaths per member State and month: "
+                    "the yearly UCDP GED release, then UCDP Candidate for the months it does not cover yet.",
+        original_provider="Uppsala Conflict Data Program (UCDP), Uppsala University",
+        distributing_platform="UCDP API (gedevents)", docs_url="https://ucdp.uu.se/apidocs/",
+        modules=["M1", "M6", "M7"], access_mode="automated_api", auth_required=True,
+        license="Creative Commons Attribution 4.0 (CC BY 4.0); cite the publications listed on "
+                "https://ucdp.uu.se/downloads/", redistribution="attribution",
+        cadence="monthly (Candidate, about a month behind); yearly GED release", expected_cadence_days=30,
+        adapter_status="sample-verified",
+        verification_evidence="2026-12-16: the downloads page lists GED 26.1 (1989-2025) and Candidate 26.0.10 "
+                              "(October 2026) and 26.01.26.09 (January-September 2026), CC BY 4.0. The API "
+                              "(token in FSH_UCDP_TOKEN) was in maintenance since 2026-12-14, so no live call yet; "
+                              "the adapter is tested on recorded-format fixtures.",
+        next_step="Once the UCDP API answers again, run `python -m app.cli ingest ucdp-ged --country AFRICA` (first "
+                  "load: 2010-2025 in runs of four years, then the Candidate months; the scheduler repeats the run "
+                  "until done).",
     ),
     dict(
         id="wfp-hdx-rainfall", family_id="A02", name="WFP subnational rainfall indicators (CHIRPS v2, HDX)",

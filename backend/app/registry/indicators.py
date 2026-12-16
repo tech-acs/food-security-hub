@@ -171,6 +171,16 @@ INDICATORS: list[dict] = [
          evidence_type="modelled_estimate",
          definition="Number of people unable to afford a healthy diet (FAO/World Bank, SOFI).",
          standard_unit="persons", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="conflict_events", name="Organized violence events (UCDP)", module_id="M6", evidence_type="observation",
+         definition="Events of lethal organized violence (state-based, non-state, one-sided; at least one death) "
+                    "with date_end in the month, as coded by UCDP: yearly GED, or the preliminary UCDP Candidate "
+                    "for recent months. Western Sahara and undetermined areas are counted in no country.",
+         standard_unit="events", expected_cadence_days=30, stale_after_days=90, expire_after_days=730),
+    dict(id="conflict_fatalities", name="Deaths in organized violence (UCDP best estimate)", module_id="M6",
+         evidence_type="observation",
+         definition="Sum of UCDP's best estimates of deaths over the month's events (low and high estimates and "
+                    "civilian deaths kept as attributes). Preliminary for UCDP Candidate months.",
+         standard_unit="deaths", expected_cadence_days=30, stale_after_days=90, expire_after_days=730),
     dict(id="rainfall_dekad_mm", name="Dekadal rainfall (CHIRPS)", module_id="M5", evidence_type="modelled_estimate",
          definition="Rainfall total over the dekad (8-11 days) averaged over the admin unit: CHIRPS v3 processed by "
                     "the Hub (current series) or CHIRPS v2 via WFP (history to 2026). The two are separate series.",
@@ -216,6 +226,8 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "asylum_seekers_hosted": ["unhcr-population"],
     "idps_unhcr": ["unhcr-population"],
     "stateless_persons": ["unhcr-population"],
+    "conflict_events": ["ucdp-ged"],
+    "conflict_fatalities": ["ucdp-ged"],
     "rainfall_dekad_mm": ["chirps-v3-admin1", "wfp-hdx-rainfall"],
     "rainfall_1m_anomaly_pct": ["chirps-v3-admin1", "wfp-hdx-rainfall"],
     "rainfall_3m_anomaly_pct": ["chirps-v3-admin1", "wfp-hdx-rainfall"],

@@ -69,7 +69,7 @@ FAMILY_COMPONENTS: dict[str, list[tuple[str, str, str, list[str]]]] = {
              ["wb-aspire"])],
     "A07": [("unhcr", "UNHCR population statistics", "Statistiques de population du HCR", ["unhcr-population"]),
             ("dtm", "IOM Displacement Tracking Matrix", "Matrice de suivi des déplacements de l'OIM", []),
-            ("ucdp", "UCDP conflict events", "Événements de conflit UCDP", [])],
+            ("ucdp", "UCDP conflict events", "Événements de conflit UCDP", ["ucdp-ged"])],
     "A08": [("ilostat", "ILOSTAT minimum wages and average earnings", "Salaires minimums et gains moyens ILOSTAT",
              ["ilostat-wages"]),
             ("national", "National CPI, household resources and programme records (country agreements)",
