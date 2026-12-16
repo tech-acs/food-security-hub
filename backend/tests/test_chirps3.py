@@ -149,7 +149,9 @@ def test_history_loads_in_bounded_chunks(monkeypatch):
     todo = a.plan(chirps3.FIRST_DEKAD, TODAY, None, chirps3.MAX_NEW_DEKADS)
     assert len(todo) == chirps3.LOOKBACK + chirps3.MAX_NEW_DEKADS and todo[0][0] == date(2020, 10, 11)
     monkeypatch.setattr(a, "newest_stored", lambda: date(2026, 12, 1))
-    assert a.window() == (date(2026, 8, 11), chirps3.REFRESH_DEKADS + chirps3.MAX_NEW_DEKADS)
+    assert a.window() == (date(2026, 10, 1), chirps3.REFRESH_DEKADS + chirps3.MAX_NEW_DEKADS)
     assert not a.more_to_load()
     monkeypatch.setattr(a, "newest_stored", lambda: date(2023, 6, 21))
     assert a.more_to_load()  # still catching up: the scheduled refresh runs another chunk
+    # ... which carries on after the newest stored dekad and re-reads none (memory on the 512 MB host)
+    assert a.window() == (date(2023, 7, 1), chirps3.MAX_NEW_DEKADS) and chirps3.MAX_NEW_DEKADS <= 12

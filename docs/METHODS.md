@@ -167,10 +167,16 @@ WFP has not published admin-1 statistics for CHIRPS v3, so the Hub computes them
     percentage of a few millimetres means little.
   - `prelim` flags values from the preliminary rasters. The final raster replaces them under the same record
     key, so the pipeline records a revision and dependent runs go stale.
-- **Loading in chunks.** The first load starts at 2021-01-01 and adds at most 18 new dekads a run; each run also
-  re-reads the last 12 dekads stored, to pick up final rasters and corrections. While the newest stored dekad is
-  more than 45 days old, the refresh job runs again, up to 20 times. This keeps one run near 70,000 rows on the
-  512 MB API host.
+- **Loading in chunks.** The first load starts at 2021-01-01 and adds 12 dekads a run. While the newest stored
+  dekad is more than 45 days old (catching up), a run carries on after it and re-reads none; the refresh job
+  repeats, up to 20 runs. Once current, each run re-reads the last 7 dekads stored, to pick up the final rasters
+  (they replace the preliminary ones 4-5 dekads later) and corrections, plus any new dekads.
+- **Memory.** Two rasters are read at a time, GDAL's block cache is capped at 32 MB, and each 12 MB window is
+  masked in place. The runner holds each run's incoming and re-read rows as objects, about 10 MB per target
+  dekad, so the chunk sizes above are set by memory. On 2026-12-15 a run of 30 target dekads (12 re-read) with
+  four parallel reads ran the 512 MB API host out of memory and restarted the service. Measured locally on full-size
+  rasters (peak working set of the job process): that run 540 MB; the first chunk that succeeded in production
+  325 MB; a catch-up run now 273 MB; a refresh once current 303 MB.
 - **Checks.** The zone file's checksum is stored with every release and must match the baseline file's.
 
 ### Agricultural stress (FAO ASIS, attributed)

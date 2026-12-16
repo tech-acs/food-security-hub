@@ -48,8 +48,10 @@ PRELIM = SOURCE + "/chirps-dekad-prelim/v3.0/{y}/{m:02d}/{d:02d}/chirps-v3.0.{y}
 GRID = {"res": 0.05, "west": -26.0, "north": 38.0, "width": 1800, "height": 1700, "col_off": 3080, "row_off": 440,
         "global_width": 7200, "global_height": 2400}
 FIRST_DEKAD = date(2021, 1, 1)  # history from here: five years, as the v2 tables held
-REFRESH_DEKADS = 12  # each load re-reads the last 12 dekads stored (prelim -> final replacement, corrections)
-MAX_NEW_DEKADS = 18  # and adds at most 18 new ones, so one run holds ~70,000 rows (the history loads in chunks)
+REFRESH_DEKADS = 7  # once current, each load re-reads the last 7 dekads stored: final rasters replace the
+#                     preliminary ones 4-5 dekads later (2026-12-15: final to Oct d3, preliminary to Dec d1)
+MAX_NEW_DEKADS = 12  # a catch-up run adds 12 new dekads and re-reads none (~28,000 rows). On the 512 MB host a run
+#                     of 30 target dekads (70,000 rows, 28,000 of them re-read) ran out of memory
 BEHIND_DAYS = 45  # newest stored dekad older than this: another chunk is due
 LOOKBACK = 8  # a 3-month anomaly needs the 8 dekads before the first dekad stored
 LOW_BASELINE_MM = {"1m": 10.0, "3m": 30.0}
@@ -57,7 +59,10 @@ WINDOWS = {"rainfall_1m_anomaly_pct": ("1m", 3), "rainfall_3m_anomaly_pct": ("3m
 BASELINE = "1991-2020"
 GDAL_ENV = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
             "GDAL_HTTP_MAX_RETRY": "4", "GDAL_HTTP_RETRY_DELAY": "2", "GDAL_HTTP_TIMEOUT": "60",
-            "VSI_CACHE": "FALSE"}
+            "VSI_CACHE": "FALSE",
+            # GDAL's block cache defaults to 5% of the RAM it detects, which in a container can be the host's:
+            # cap it, since each window is read once (the API host has 512 MB in all).
+            "GDAL_CACHEMAX": 32 * 1024 * 1024}  # bytes (rasterio passes it to GDALSetCacheMax64)
 
 
 def _key(*p) -> str:
@@ -123,11 +128,13 @@ def load_lta() -> dict:
 def zonal_means(values, zones, n_units: int, nodata: float | None = None):
     """(mean, valid cells) per zone index 0..n_units; zone 0 is outside every unit and ignored."""
     import numpy as np
-    ok = np.isfinite(values) & (zones > 0) & (values >= 0)
+    ok = zones > 0
+    ok &= np.isfinite(values)
+    ok &= values >= 0
     if nodata is not None:
         ok &= values != nodata
-    z = zones[ok].astype("int64")
-    total = np.bincount(z, weights=values[ok].astype("float64"), minlength=n_units + 1)
+    z = zones[ok]  # bincount takes the zone dtype as is; no int64/float64 copies of the whole window
+    total = np.bincount(z, weights=values[ok], minlength=n_units + 1)
     cells = np.bincount(z, minlength=n_units + 1)
     with np.errstate(invalid="ignore", divide="ignore"):
         mean = np.where(cells > 0, total / np.maximum(cells, 1), np.nan)
@@ -145,10 +152,11 @@ def read_window(url: str):
         if (ds.width, ds.height) != (GRID["global_width"], GRID["global_height"]) or abs(t.a - GRID["res"]) > 1e-6 \
                 or abs(t.c + 180) > 1e-6 or abs(t.f - 60) > 1e-6:
             raise ValueError(f"unexpected CHIRPS grid in {url}: {ds.width}x{ds.height} {t}")
-        a = ds.read(1, window=Window(GRID["col_off"], GRID["row_off"], GRID["width"], GRID["height"]))
+        a = ds.read(1, window=Window(GRID["col_off"], GRID["row_off"], GRID["width"], GRID["height"]),
+                    out_dtype="float32")
         if ds.nodata is not None:
-            a = np.where(a == ds.nodata, np.nan, a)
-    return a.astype("float32")
+            a[a == ds.nodata] = np.nan  # in place: one 12 MB array per raster, no copies
+    return a
 
 
 def head_ok(client: httpx.Client, url: str) -> bool:
@@ -170,7 +178,7 @@ class Chirps3Admin1:
     dataset_id = "chirps-v3-admin1"
     method_version = "chirps-v3-admin1/1.0.0"
     scope_kind = "AFRICA"
-    workers = 4
+    workers = 2  # parallel raster reads; each holds about 25 MB at its peak (512 MB host, API included)
     max_catch_up_runs = 20  # the scheduled refresh repeats the run while more_to_load() (first load: ~12 chunks)
 
     def __init__(self, start: date | None = None, today: date | None = None):
@@ -199,7 +207,11 @@ class Chirps3Admin1:
         newest = self.newest_stored()
         if newest is None:
             return FIRST_DEKAD, MAX_NEW_DEKADS
-        d = newest
+        if newest < (self.today or date.today()) - timedelta(days=BEHIND_DAYS):
+            # catching up: carry on after the newest stored dekad. Its neighbours are final values stored a run
+            # ago, and re-reading them would double what one run holds in memory.
+            return next_dekad(newest), MAX_NEW_DEKADS
+        d = newest  # current: re-read the last dekads stored (preliminary -> final, corrections) plus new ones
         for _ in range(REFRESH_DEKADS - 1):
             d = prev_dekad(d)
         return max(d, FIRST_DEKAD), REFRESH_DEKADS + MAX_NEW_DEKADS

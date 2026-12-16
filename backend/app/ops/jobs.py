@@ -13,6 +13,7 @@ Every execution is recorded as a JobRun. The scheduler runs each job in a subpro
 """
 from __future__ import annotations
 
+import gc
 import logging
 import os
 import shutil
@@ -137,6 +138,7 @@ def _refresh(job: JobDef, record: dict) -> str:
         while res["status"] == "succeeded" and catch_up < getattr(adapter, "max_catch_up_runs", 0) \
                 and adapter.more_to_load():
             counts[res["status"]] = counts.get(res["status"], 0) + 1
+            gc.collect()  # release the previous chunk's rows and ORM objects before the next one
             res = run_ingestion(job.dataset_id, scope, trigger="schedule", refresh_coverage=False)
             catch_up += 1
         if catch_up:

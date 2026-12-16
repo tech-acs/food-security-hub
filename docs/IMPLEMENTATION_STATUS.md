@@ -102,7 +102,7 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
   ignore filters; climate units carry admin codes without names; matrix cells have no `missing_reason`
 - [x] CHIRPS v3 admin-1 rainfall computed by the Hub (2026-12-15): 777 OCHA COD-AB units clipped to the UN
       polygons, 1991-2020 baseline built from the 1,080 final rasters, anomalies as ratios of unit totals,
-      first load from 2021 in chunks of 18 dekads. The WFP v2 series stays as history (separate baseline)
+      first load from 2021 in chunks of 12 dekads. The WFP v2 series stays as history (separate baseline)
 - [ ] IPC API (key needed; CH and IPC national figures load from the FSNWG file), JRC ASAP warnings (HTTP 403),
       VHI and WorldPop rasters (no raster store)
 - [ ] Watch-rule evaluation against outcomes (needs a reference event set)

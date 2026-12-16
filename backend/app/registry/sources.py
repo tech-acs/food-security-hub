@@ -284,8 +284,8 @@ DATASETS: list[dict] = [
         verification_evidence="2026-12-15: final dekadal rasters 1981 to 2026-10 dekad 3 and preliminary rasters to "
                               "2026-12 dekad 1 answered range reads on data.source.coop; 0.05 degree global grid "
                               "(7200 x 2400, 60N-60S) as expected.",
-        next_step="Loads by itself on the scheduler (scope AFRICA): first load from January 2021 in runs of 18 "
-                  "dekads, repeated until current; each refresh re-reads the last 12 dekads stored. Admin units and the 1991-2020 baseline are built offline by "
+        next_step="Loads by itself on the scheduler (scope AFRICA): first load from January 2021 in runs of 12 "
+                  "dekads, repeated until current; once current, each refresh re-reads the last 7 dekads stored. Admin units and the 1991-2020 baseline are built offline by "
                   "scripts/build_chirps_admin1.py and scripts/build_chirps_lta.py.",
     ),
     dict(

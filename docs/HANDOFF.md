@@ -49,7 +49,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | UNICEF/WHO/WB nutrition (JME) | operational API | 54 countries; ETH spot-checked |
 | UNHCR displacement | operational API | 52 countries; ETH spot-checked; current-year rows are dated 31 December and shown as "dated after today" until UNHCR confirms their basis (B7) |
 | WFP/HDX rainfall (CHIRPS v2) | operational bulk download, kept as history (1989-2018 baseline) | 52 countries |
-| CHIRPS v3 admin-1 rainfall (`chirps-v3-admin1`, Hub-computed from the public rasters) | built 2026-12-15; first loads by the scheduler after the deploy (from 2021, 18 dekads a run) | 777 OCHA COD-AB units in 54 countries, 1991-2020 Hub baseline; checked locally on the Oct 2026 rasters |
+| CHIRPS v3 admin-1 rainfall (`chirps-v3-admin1`, Hub-computed from the public rasters) | built 2026-12-15; first chunk loaded 2026-12-15 (41,958 records from 2021); the rest loads 12 dekads a run | 777 OCHA COD-AB units in 54 countries, 1991-2020 Hub baseline; checked locally on the Oct 2026 rasters |
 | FAOSTAT food security and healthy-diet cost (bulk, no account) | built 2026-12-15; first loads by the scheduler after the deploy | Locally: 3,672 food security and 1,404 diet-cost records for the 54 countries |
 | FAO ASIS agricultural stress | operational bulk download, non-commercial licence | 51 countries |
 | UN Comtrade | public preview, quota-limited | 54 reporters queried, 2019–2024; 45 returned import values |
@@ -115,7 +115,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    check the checksums (OPERATING_GUIDE §6).
 3. CHIRPS v3: WFP confirmed it will not move the HDX rainfall files to v3, so the Hub computes v3 admin-1
    rainfall itself (`chirps-v3-admin1`, 2026-12-15). After the deploy, check that the scheduler's first loads
-   catch up to the latest dekad (about 215 dekads since 2021, so about 12 runs of 18 dekads within one refresh job; locally 13 rasters took 39 s), then retire the v2 series from the climate panel
+   catch up to the latest dekad (about 197 dekads left after the first chunk, so about 17 runs of 12 dekads within one refresh job). The first attempt at larger chunks ran the API out of memory twice (METHODS.md, *Memory*), then retire the v2 series from the climate panel
    once v3 covers every country. If COD-AB or UN boundaries change, rebuild the zones
    (`scripts/build_chirps_admin1.py`) and the baseline (`scripts/build_chirps_lta.py`, about 4 hours).
 4. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
@@ -140,7 +140,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   - **Series kept apart.** The v2 series (1989-2018 baseline) is kept as history. Each country shows one
     series, v3 when it has data; the climate panel, early-warning page and rule W-RAIN-01 (1.1.0) name the
     series and baseline.
-  - **Loading.** The first load runs in chunks of 18 dekads, to fit the 512 MB API host. The refresh job
+  - **Loading.** The first load runs in chunks of 12 dekads, to fit the 512 MB API host. The refresh job
     repeats until the series is current. rasterio and numpy are now API dependencies.
   - Method in METHODS.md, *CHIRPS v3 admin-1 rainfall*.
 - **Module 1 phase A.**
