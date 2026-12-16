@@ -127,7 +127,9 @@ missing.
 - **Input.** One rainfall series per country, never mixed:
   - **CHIRPS v3, Hub-computed** (`chirps-v3-admin1`): 1- or 3-month rainfall as % of the 1991-2020 average;
     used when the country has v3 data.
-  - **CHIRPS v2, WFP** (`wfp-hdx-rainfall`): % of the 1989-2018 average; kept as history and used otherwise.
+  - **CHIRPS v2, WFP** (`wfp-hdx-rainfall`): % of the 1989-2018 average; kept as stored history only (since
+    2026-12-16). It is used only when a caller asks for it by dataset id; the climate panel, the summary and
+    W-RAIN-01 read v3, so a country without v3 data has no rainfall summary rather than a v2 one.
   - The two baselines differ, so a v2 value and a v3 value are not comparable. The output names its series and
     baseline, and so do watch rule W-RAIN-01 (1.1.0) and the alert text.
 - **Calculation.**
@@ -369,6 +371,19 @@ All four are computed from accepted observations and stored as product runs with
 - **Shares.** Phase 3+ as a share of the population analysed, plus the population analysed as a share of the
   national population (WDI), so a reader sees how much of the country the analysis covers.
 - **Recency.** A current period that ended more than 548 days ago is reported, but marked stale.
+- **Phases (since CH adapter 1.1.0, 2026-12-16).** For each analysis, the people in Phases 1 to 5, Phase 3+ and
+  Phase 4+, each with its share of the population analysed (`phases`, `phase_share_pct`). Totals are the sums
+  over the areas analysed, kept as published: where the source's phase columns do not add up to its population
+  analysed, nothing is rescaled. `phases_complete` is false when a phase column is missing.
+- **Household Catastrophe and area Famine are kept apart.** Phase 5 for people is *Catastrophe*: households
+  facing it can be counted in an area of any phase. Phase 5 for an area is *Famine*, an official area
+  classification. The output carries both: `phases["5"]` (people in Catastrophe) and `areas_by_phase["5"]` /
+  `famine_areas` (areas classified Famine), plus `highest_area_phase` and `areas_analysed`. They are never added
+  together or used for each other.
+- **Areas.** `GET /api/v1/food-security/{iso3}/areas?situation=&period_start=&period_end=` lists each area of an
+  analysis with its admin-1 name, P-code, level, official phase, population analysed and people by phase (404
+  when there is no such analysis). The FSNWG file publishes no boundaries, so `boundaries` is null: areas are
+  tabled, never mapped. A Hub-drawn area map would need the analysis cell's own boundaries.
 
 ### Assessment timeline (`assessment_timeline`)
 Every analysis period on record, by system and cycle, with the years in the range that have no current
@@ -411,6 +426,24 @@ analysis.
     analyses; a survey more than five years old; values FAO reports only below a threshold; measures with no value.
   - The cost of a healthy diet is in current PPP dollars: its change (15% or more) is reported, never called a
     deterioration.
+- **Situation map layers.** Every layer is drawn per member State on the UN polygons, with the UN disclaimer on
+  the map and on its PNG and PDF exports, and a table of the same values under it.
+  - *IPC/CH area classification:* the country takes the most severe official phase of any area it analysed, in
+    the IPC colours; the tooltip gives the count of areas per phase. This is a summary of official area
+    classifications, never an area map (see *Areas*).
+  - *People in a phase:* graduated circles, area proportional to people, for Phases 1-5, 3+ or 4+.
+  - *Share in a phase:* choropleth of the same, on the Hub's fixed bands.
+  - *Measures:* undernourishment, FIES moderate-or-severe and severe, stunting, wasting, healthy-diet
+    unaffordability and cost, on the classes above.
+  - *Change over time:* the indicator chosen in the filters, between the year shown and a comparison year, each
+    country's own values, on a diverging scale with a grey "little change" class (percentage points: under 1 /
+    5 or more; people: under 10% / 50% or more; PPP dollars: under 0.1 / 0.5 or more). A country needs a value
+    in both periods.
+  - *Assessment coverage:* recent analysis covering the usual population, recent but under 80% of it, latest
+    analysis older than 18 months, projection only, or none loaded (most of eastern and southern Africa until
+    the IPC API key arrives: a gap in the Hub, not an absence of food insecurity).
+  - *Controls:* current or projected, a year slider (each country's latest at the right end), a comparison year
+    with the two periods side by side, and a source and validity note per layer.
 - **Cache and size.** The overview is built from one query and cached for ten minutes per process and data
   fingerprint (database, row count, last ingestion run), so a new load is never hidden. API responses over 1 KB
   are gzip-compressed (the overview is about 500 KB of JSON, 45 KB compressed).
@@ -431,6 +464,13 @@ analysis.
 - Unrecognized units keep the original value; the standardized value is `null` with a reason.
 - `Day` → wage per day (indicator `wage_rate`); `USD/LCU` → `exchange_rate`, interpreted as local
   currency per USD and flagged `direction_assumed` until confirmed with WFP documentation.
+
+## Re-processing an unchanged snapshot
+A snapshot with the same checksum as the last accepted one is normally skipped (`no_change`). It is processed
+again when any of its stored observations carries an older `method_version` than the adapter's: a new adapter
+method then reaches existing records without a new download. Values that did not change are not revisions; their
+flags and attributes are refreshed in place (`metadata_refreshed`). First use: CH adapter 1.1.0 (areas and phases)
+on 2026-12-16.
 
 ## Freshness
 Computed at read time from the indicator's `stale_after_days` / `expire_after_days` and the

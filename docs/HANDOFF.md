@@ -1,6 +1,6 @@
 # Handoff: ECA Food Security Hub
 
-Status on 2026-12-15. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12; on 2026-12-14 the landing page became interactive, every map moved to UN Geospatial boundaries and a fresh backup was copied off the server (see *Changes on 2026-12-14*); on 2026-12-15 an administration console went live (accounts, invitations, data requests, API keys, System Monitor), em dashes and underlines were removed from the visible text, the landing page was simplified (bold links, single border line, contacts), the ECA country groupings (ECAStats) were added and then made the only REC and regional membership everywhere (REC pages, Countries and Overview filters, supply briefing), map borders were made visible (white lines) and the landing page was shortened (headline figures in the hero, FAQ in one closed block) (see *Changes on 2026-12-15*). This page summarizes what works and what
+Status on 2026-12-16. All seven milestones are built and deployed; the landing page and overview were reworked on 2026-12-11 (see *Changes on 2026-12-11*); Cadre Harmonisé, ILOSTAT wages and World Bank ASPIRE were connected on 2026-12-12; on 2026-12-14 the landing page became interactive, every map moved to UN Geospatial boundaries and a fresh backup was copied off the server (see *Changes on 2026-12-14*); on 2026-12-15 an administration console went live (accounts, invitations, data requests, API keys, System Monitor), em dashes and underlines were removed from the visible text, the landing page was simplified (bold links, single border line, contacts), the ECA country groupings (ECAStats) were added and then made the only REC and regional membership everywhere (REC pages, Countries and Overview filters, supply briefing), map borders were made visible (white lines) and the landing page was shortened (headline figures in the hero, FAQ in one closed block) (see *Changes on 2026-12-15*); on 2026-12-16 the UCDP, IOM DTM and ERA5-Land adapters were built and the M1 situation map gained 12 layers and the full Phase 1-5 classification (see *Changes on 2026-12-16*). This page summarizes what works and what
 does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checklist and benchmarks),
 [OPERATING_GUIDE.md](OPERATING_GUIDE.md) (day-to-day running), [BACKLOG.md](BACKLOG.md) (what is left).
 
@@ -54,7 +54,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | FAOSTAT food security and healthy-diet cost (bulk, no account) | built 2026-12-15; first loads by the scheduler after the deploy | Locally: 3,672 food security and 1,404 diet-cost records for the 54 countries |
 | FAO ASIS agricultural stress | operational bulk download, non-commercial licence | 51 countries |
 | UN Comtrade | public preview, quota-limited | 54 reporters queried, 2019–2024; 45 returned import values |
-| Cadre Harmonisé (FSNWG file on HDX) | operational since 2026-12-12 (first load by the scheduler: 1,114 records, 18 s) | 19 West and Central African countries (CAR as IPC), 2014 to the Jan-May 2026 cycle; per country, situation (current or projected) and reference period, the latest cycle's population analysed and Phase 3+ totals over the areas analysed. Analyses covering under half the usual population are flagged `partial_area_coverage` (e.g. Nigeria Jan-May 2026: 23 areas) |
+| Cadre Harmonisé (FSNWG file on HDX) | operational since 2026-12-12 (first load by the scheduler: 1,114 records, 18 s) | 19 West and Central African countries (CAR as IPC), 2014 to the Jan-May 2026 cycle; per country, situation (current or projected) and reference period, the latest cycle's population analysed and Phase 3+ totals over the areas analysed; since adapter 1.1.0 (2026-12-16) also people in each of Phases 1-5 and each analysed area with its official phase, P-code and people by phase (tabled, not mapped: the file has no boundaries). Analyses covering under half the usual population are flagged `partial_area_coverage` (e.g. Nigeria Jan-May 2026: 23 areas) |
 | ILOSTAT wages (`ilostat-wages`, SDMX, no key) | operational since 2026-12-12 (first load by the scheduler: 1,247 records, 51 countries, 5 s) | Monthly minimum wage (47 countries) and average monthly earnings of employees, both sexes (46), nominal local currency per year, with ILO's USD and PPP conversions as attributes. Per-worker figures, never household income: they do not unblock affordability (B3). Partial geographic coverage and breaks in series are flagged. Licence not yet confirmed (ILOSTAT terms page refuses automated fetches) |
 | World Bank ASPIRE (`wb-aspire`, API source 29, no key) | operational since 2026-12-12 (scheduler: 541 records, 48 countries, 10 s) | Social protection and social assistance coverage (all, poorest quintile) and adequacy, 37 to 48 countries, survey years 2000-2022 only. Structural benchmarks, not programme records. The first scheduled load failed with HTTP 502 during a World Bank API outage (all Indicators API queries, WDI included); the automatic retry 6 hours later succeeded. A failed refresh job now shows its first run's error in the Operations issue list. Licence not yet confirmed |
 | UCDP organized violence (`ucdp-ged`, GED 26.1 + Candidate, token `FSH_UCDP_TOKEN`) | built 2026-12-16; not loaded: the UCDP API has been in maintenance since 2026-12-14. The scheduler starts the first load by itself once the API answers (2010-2025 in four runs, then the Candidate months) | Events and best-estimate deaths per member State and month; Western Sahara and the undetermined areas counted in no country; admin-1 units with most deaths as attributes |
@@ -62,10 +62,10 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | IPC (outside CH countries), JRC ASAP, VHI and WorldPop rasters | **blocked** | key, access or raster store needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
-- Backend: **203 passed, 1 skipped** on 2026-12-16 (after the UCDP adapter) (the skip is the local backup round trip, which needs
+- Backend: **223 passed, 1 skipped** on 2026-12-16 (after the M1 map, DTM and ERA5-Land) (the skip is the local backup round trip, which needs
   PostgreSQL client tools on the host; the same path runs as the production restore test). The full run takes
   5 to 12 minutes on the workstation; allow for that in any time limit.
-- Frontend: TypeScript and ESLint clean; 12 of 12 unit tests pass; production build passes.
+- Frontend: TypeScript and ESLint clean; 18 of 18 unit tests pass; production build passes.
 - Production after the 2026-12-11 update: evidence filtered to Comtrade 0.28 s (was 32.5 s); `/sources`
   0.2 s (was 1.5 s); `/modules/M4` 0.37 s; availability matrix 0.46 s.
 - Interactive queries (local, 3.12M rows, median of 20): profile 11 ms, matrix 22 ms, series 23 ms,
@@ -118,13 +118,17 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    check the checksums (OPERATING_GUIDE §6).
 3. CHIRPS v3: WFP confirmed it will not move the HDX rainfall files to v3, so the Hub computes v3 admin-1
    rainfall itself (`chirps-v3-admin1`, 2026-12-15). After the deploy, check that the scheduler's first loads
-   catch up to the latest dekad (about 197 dekads left after the first chunk, so about 17 runs of 12 dekads within one refresh job). The first attempt at larger chunks ran the API out of memory twice (METHODS.md, *Memory*), then retire the v2 series from the climate panel
-   once v3 covers every country. If COD-AB or UN boundaries change, rebuild the zones
+   catch up to the latest dekad (about 197 dekads left after the first chunk, so about 17 runs of 12 dekads within one refresh job). The first attempt at larger chunks ran the API out of memory twice (METHODS.md, *Memory*). The v2 series left the climate panel on
+   2026-12-16 and stays stored as history. If COD-AB or UN boundaries change, rebuild the zones
    (`scripts/build_chirps_admin1.py`) and the baseline (`scripts/build_chirps_lta.py`, about 4 hours).
 4. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
-5. Keys are in Render (Comtrade, CDS, UCDP). Still to build: ERA5-Land (`FSH_CDS_API_KEY`) and the DTM
-   Baseline adapter (`FSH_DTM_API_KEY`; public display waits for IOM's data-sharing licence, B9). Check the
-   first UCDP load once the UCDP API is back.
+5. Keys are in Render (Comtrade, CDS, UCDP, DTM). ERA5-Land and DTM are built but `planned`:
+   - ERA5-Land: accept the dataset licence in the CDS profile of the key's account, run
+     `scripts/build_era5_land_lta.py` with the key (30 CDS jobs), commit the baseline JSON, then the first
+     ingest; check the first real GRIB file (field count, grid, expver).
+   - DTM: a first load stores rows restricted; public display needs IOM's data-sharing licence recorded in
+     `FSH_DTM_PUBLIC_DISPLAY` and `FSH_DTM_LICENCE_REFERENCE` (B9).
+   - Check the first UCDP load once the UCDP API is back.
 6. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
 7. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
 8. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
@@ -134,6 +138,26 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 10. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
    briefs follows the same relay (the public Atom feeds cover it until then).
 11. Then P3: load test, accessibility audit, Arabic and Portuguese.
+
+## Changes on 2026-12-16, later (M1 situation map, phase breakdown, ERA5-Land, DTM)
+- **Situation map.** 12 layers: official IPC/CH area classification (most severe area phase per country),
+  people in a phase (graduated symbols), share in a phase, undernourishment, FIES moderate-or-severe and
+  severe, stunting, wasting, healthy-diet unaffordability and cost, change over time (diverging) and assessment
+  coverage. Current or projected, year slider, comparison year side by side, tooltips, a source and validity
+  note, PNG and PDF export with the legend, notes and UN disclaimer. Layer, phase and comparison year are in the
+  page address. Method in METHODS.md, *M1 dashboard*.
+- **Complete acute classification.** People and % for Phases 1-5, 3+ and 4+, current and projected, each with a
+  "show on the map" link; the areas by official phase, with Famine (an area classification) kept apart from
+  Catastrophe (people in Phase 5); a table of every analysed area (`GET /food-security/{iso3}/areas`).
+  Sub-national areas are **listed, not mapped**: the CH file publishes no boundaries.
+- **CH adapter 1.1.0.** Keeps each area and its phases. The pipeline now re-processes an unchanged snapshot whose
+  records carry an older method version, so the next scheduled CH refresh updates the 1,114 records in place
+  (`metadata_refreshed`, no revisions).
+- **Rainfall.** The climate panel reads CHIRPS v3 only; the v2 series (WFP, 1989-2018 baseline) stays stored as
+  history and is used only when asked for by dataset id.
+- **ERA5-Land (`era5-land-admin1`) and IOM DTM (`iom-dtm-baseline`)** built, both `planned` (see the source
+  table and *Next steps* 5). DTM rows are restricted until the licence is recorded; the evidence API no longer
+  leaks `shared_upstream` for restricted rows.
 
 ## Changes on 2026-12-16 (UCDP conflict adapter)
 - **`ucdp-ged` (A07).** Organized violence events and UCDP best-estimate deaths per member State and month, from
