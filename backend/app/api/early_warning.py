@@ -17,8 +17,8 @@ from app.models.common import Role
 from app.registry.countries import ISO3
 from app.security import Principal, require_role
 from app.services import watch
-from app.services.climate import (RAIN_INDICATORS, RAIN_SERIES, latest_period, rain_series, rainfall_summary_inputs,
-                                  run_rainfall_summary)
+from app.services.climate import (RAIN_INDICATORS, RAIN_SERIES, era5_summary, latest_period, rain_series,
+                                  rainfall_summary_inputs, run_rainfall_summary)
 from app.services.review import WorkflowError
 
 router = APIRouter(prefix="/api/v1", tags=["early-warning"])
@@ -116,9 +116,10 @@ def rainfall_run(body: RainfallIn, p: Principal = Depends(require_role(Role.anal
 
 @router.get("/climate/{iso3}/summary")
 def climate_summary(iso3: str, db: Session = Depends(get_db)):
-    """Latest national rainfall anomaly (not persisted) and latest ASIS readings, for profiles and module views."""
+    """Latest national rainfall anomaly (not persisted), ERA5-Land temperature and soil moisture, and latest ASIS
+    readings, for profiles and module views."""
     iso3 = _iso3(iso3)
-    out = {"iso3": iso3, "rainfall": {}, "agricultural_stress": None}
+    out = {"iso3": iso3, "rainfall": {}, "agricultural_stress": None, "temperature_soil": era5_summary(db, iso3)}
     for ind in RAIN_INDICATORS:
         series = rain_series(db, iso3, ind)
         dekad = latest_period(db, iso3, ind, dataset=series) if series else None

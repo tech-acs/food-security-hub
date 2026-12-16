@@ -99,3 +99,96 @@ def run_rainfall_summary(s: Session, *, iso3: str, dekad: date | None = None,
         res["outputs"]["dekad"] = dekad.isoformat()
         res["outputs"]["series"] = series
     return persist_run(s, "rainfall_anomaly_summary", params, res, [("unit_anomaly", o) for o in obs], actor_id)
+
+
+# ------------------------------------------------------------------ ERA5-Land temperature and soil moisture (M5)
+ERA5_DATASET = "era5-land-admin1"
+ERA5_INDICATORS = {"temperature_2m_monthly_c": "t2m", "temperature_2m_anomaly_c": "t2m_anom",
+                   "soil_moisture_l1_m3m3": "sm", "soil_moisture_l1_anomaly_pct": "sm_pct"}
+ERA5_SERIES_MONTHS = 24
+Z_BAND = 1.0  # a unit counts as drier / wetter (or cooler / warmer) than usual at 1 standard deviation or more
+
+
+def _add_months(d: date, n: int) -> date:
+    k = d.year * 12 + d.month - 1 + n
+    return date(k // 12, k % 12 + 1, 1)
+
+
+def _national(units: list[dict]) -> dict:
+    """Cell-weighted national means of one month. Soil moisture % of average as a ratio of weighted sums (100 x
+    sum w.v / sum w.normal) over the units whose normal is not near-dry (no `low_baseline` flag): a percentage of a
+    desert soil's trace of water means little, and a country made only of such units gets none."""
+    def wmean(key):
+        pts = [(u[key], u["w"]) for u in units if u.get(key) is not None and u["w"]]
+        tw = sum(w for _, w in pts)
+        return round(sum(v * w for v, w in pts) / tw, 3) if tw else None
+    sm_pts = [(u["sm"], u["sm_normal"], u["w"]) for u in units
+              if u.get("sm") is not None and u.get("sm_normal") and u["w"] and not u["low_baseline"]]
+    den = sum(n * w for _, n, w in sm_pts)
+    return {"t2m_c": wmean("t2m"), "t2m_anom_c": wmean("t2m_anom"), "sm_m3m3": wmean("sm"),
+            "sm_pct": round(100 * sum(v * w for v, _, w in sm_pts) / den, 1) if den else None,
+            "sm_pct_units": len(sm_pts)}
+
+
+def era5_summary(s: Session, iso3: str) -> dict:
+    """Latest month of ERA5-Land per admin-1 unit, its national cell-weighted means and the national series of the
+    last 24 months. Restricted rows are never read."""
+    newest = s.scalar(select(func.max(Observation.period_start)).where(
+        Observation.dataset_id == ERA5_DATASET, Observation.iso3 == iso3,
+        Observation.indicator_id == "temperature_2m_monthly_c", Observation.availability == "available"))
+    if newest is None:
+        return {"available": False, "reason": "No ERA5-Land observations acquired for this country"}
+    start = _add_months(newest, 1 - ERA5_SERIES_MONTHS)
+    rows = s.execute(select(Observation.indicator_id, Observation.geography_label, Observation.period_start,
+                            Observation.value, Observation.quality_flags, Observation.attrs).where(
+        Observation.dataset_id == ERA5_DATASET, Observation.iso3 == iso3,
+        Observation.indicator_id.in_(list(ERA5_INDICATORS)), Observation.period_start.between(start, newest),
+        Observation.restricted.is_(False))).all()
+    by: dict[date, dict[str, dict]] = {}
+    for ind, label, month, value, flags, attrs in rows:
+        attrs, flags = attrs or {}, flags or []
+        code = attrs.get("unit_code") or label
+        u = by.setdefault(month, {}).setdefault(code, {"unit": label, "code": code, "w": 0, "prelim": False,
+                                                       "low_baseline": False, "shared": False})
+        key = ERA5_INDICATORS[ind]
+        u[key] = value
+        u["prelim"] |= "prelim" in flags
+        u["shared"] |= "shared_cells" in flags
+        if ind in ("temperature_2m_monthly_c", "soil_moisture_l1_m3m3") and attrs.get("n_pixels"):
+            u["w"] = max(u["w"], attrs["n_pixels"])
+        if ind == "temperature_2m_anomaly_c":
+            u["t2m_z"] = attrs.get("standardized_anomaly")
+        if ind == "soil_moisture_l1_anomaly_pct":
+            u["sm_z"] = attrs.get("standardized_anomaly")
+            u["sm_normal"] = attrs.get("baseline_mean")
+            u["low_baseline"] |= "low_baseline" in flags
+    latest = sorted(by[newest].values(), key=lambda u: u["unit"] or "")
+    with_sm_z = [u for u in latest if u.get("sm_z") is not None and not u["low_baseline"]]
+    with_t_z = [u for u in latest if u.get("t2m_z") is not None]
+    nat = _national(latest) | {
+        "units": sum(1 for u in latest if u.get("t2m") is not None or u.get("sm") is not None),
+        "units_expected": len(latest),
+        "units_low_baseline": sum(1 for u in latest if u["low_baseline"]),
+        "units_drier": sorted(u["unit"] for u in with_sm_z if u["sm_z"] <= -Z_BAND),
+        "units_wetter": sorted(u["unit"] for u in with_sm_z if u["sm_z"] >= Z_BAND),
+        "units_warmer": sorted(u["unit"] for u in with_t_z if u["t2m_z"] >= Z_BAND),
+        "units_cooler": sorted(u["unit"] for u in with_t_z if u["t2m_z"] <= -Z_BAND),
+        "units_t_assessed": len(with_t_z), "units_sm_assessed": len(with_sm_z), "z_band": Z_BAND,
+    }
+    series = []
+    for month in sorted(by):
+        units = list(by[month].values())
+        n = _national(units)
+        series.append({"month": month, "t2m_anom_c": n["t2m_anom_c"], "sm_pct": n["sm_pct"],
+                       "prelim": any(u["prelim"] for u in units)})
+    keep = ("unit", "code", "t2m", "t2m_anom", "t2m_z", "sm", "sm_pct", "sm_z", "prelim", "low_baseline", "shared")
+    return {
+        "available": True, "month": newest, "prelim": any(u["prelim"] for u in latest),
+        "dataset": ERA5_DATASET, "baseline": "1991-2020",
+        "source": "ERA5-Land monthly means (Copernicus C3S / ECMWF, CDS), processed by the Hub per OCHA COD-AB admin 1",
+        "national": nat, "units": [{k: u.get(k) for k in keep} for u in latest], "series": series,
+        "method": "Unit values: mean of the unit's ERA5-Land 0.1 degree cells. National: means weighted by cell "
+                  "count; soil moisture % of average = 100 x weighted mean / weighted 1991-2020 mean, over the units whose normal is not near-dry. Drier, wetter, "
+                  "warmer, cooler: standardized anomaly of 1 or more against the unit's 30 yearly values for the "
+                  "calendar month; units with a near-dry soil normal (flag low_baseline) are not counted.",
+    }

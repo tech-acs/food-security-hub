@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { fmtDate, fmtNumber, na } from "@/lib/format";
+import { fmtDate, fmtMonth, fmtNumber, na } from "@/lib/format";
 import type { Locale, Translator } from "@/lib/i18n";
-import type { ClimateSummary, ObservationRow, ProfileIndicator, RainfallSummary } from "@/lib/types";
+import type { ClimateSummary, Era5Summary, ObservationRow, ProfileIndicator, RainfallSummary } from "@/lib/types";
 import { EvidencePanel } from "../EvidencePanel";
 import { ErrorState } from "../States";
 import { StatusChip, Tag } from "../StatusChip";
+import { Era5Chart } from "./Era5Chart";
 import { RainfallRunBox } from "./RainfallRunBox";
 
 const RAIN = [
@@ -14,14 +15,15 @@ const RAIN = [
 ] as const;
 // The current rainfall series; the CHIRPS v2 history (wfp-hdx-rainfall) was retired from this panel on 2026-12-16.
 const RAIN_DATASET = "chirps-v3-admin1";
+const ERA5_DATASET = "era5-land-admin1";
 // Bars run 0–200 % of the series' long-term average; 100 = normal is marked.
 const BAR_MAX = 200;
 
 type ObsPage = { total: number; items: ObservationRow[] };
 
 /**
- * M5 climate panel: latest rainfall anomaly summaries (CHIRPS v3 processed by the Hub) and FAO ASIS agricultural
- * stress. The CHIRPS v2 history stays stored but is no longer shown here.
+ * M5 climate panel: latest rainfall anomaly summaries (CHIRPS v3 processed by the Hub), ERA5-Land temperature and
+ * soil moisture (processed by the Hub) and FAO ASIS agricultural stress. The CHIRPS v2 history stays stored but is no longer shown here.
  * Unavailable summaries show the coverage checks and gaps verbatim instead of a number.
  */
 export async function ClimatePanel({
@@ -45,11 +47,13 @@ export async function ClimatePanel({
   const H = `h${headingLevel}` as "h2";
   const S = `h${headingLevel + 1}` as "h3";
   const hid = `climate-${iso3}`;
-  const [res, rainObs, asiObs] = await Promise.all([
+  const [res, rainObs, asiObs, era5Obs] = await Promise.all([
     apiGet<ClimateSummary>(`/api/v1/climate/${iso3}/summary`),
     apiGet<ObsPage>("/api/v1/observations", { iso3, indicator: "rainfall_3m_anomaly_pct", dataset_id: RAIN_DATASET, page_size: 1 }),
     apiGet<ObsPage>("/api/v1/observations", { iso3, indicator: "agricultural_stress_index", page_size: 1 }),
+    apiGet<ObsPage>("/api/v1/observations", { iso3, indicator: "temperature_2m_anomaly_c", dataset_id: ERA5_DATASET, page_size: 1 }),
   ]);
+  const era5Row = era5Obs.ok ? era5Obs.data.items[0] : undefined;
   const rainRow = rainObs.ok ? rainObs.data.items[0] : undefined;
   const asiRow = asiObs.ok ? asiObs.data.items[0] : undefined;
 
@@ -97,6 +101,23 @@ export async function ClimatePanel({
             status={<RowStatus row={rainRow} fresh={freshness.rainfall_3m_anomaly_pct} locale={locale} t={t} />}
           />
 
+          <Era5Section id={`${hid}-era5`} S={S} e={res.data.temperature_soil} locale={locale} t={t} />
+          {res.data.temperature_soil?.available ? (
+            <EvidencePanel
+              t={t}
+              title={`${t("evidence.panel")} · ${t("era5.title")}`}
+              unit={`°C · m³/m³ · ${t("era5.smPctCol")}`}
+              period={`${t("era5.month")} ${fmtMonth(res.data.temperature_soil.month, locale)}`}
+              source={
+                <>
+                  ERA5-Land (Copernicus C3S / ECMWF) · <code>{ERA5_DATASET}</code>
+                </>
+              }
+              method={t("era5.method")}
+              status={<RowStatus row={era5Row} fresh={freshness.temperature_2m_anomaly_c} locale={locale} t={t} />}
+            />
+          ) : null}
+
           <AsiTable id={`${hid}-asi`} S={S} data={res.data.agricultural_stress} locale={locale} t={t} />
           <EvidencePanel
             t={t}
@@ -118,6 +139,7 @@ export async function ClimatePanel({
             status={<RowStatus row={asiRow} fresh={freshness.agricultural_stress_index} locale={locale} t={t} />}
           />
           <p className="small muted">{t("climate.sourceLine")}</p>
+          {res.data.temperature_soil?.available ? <p className="small muted">{t("era5.attribution")}</p> : null}
         </>
       )}
       <details className="disclosure">
@@ -330,6 +352,183 @@ function UnitBars({ id, r, locale, t }: { id: string; r: RainfallSummary; locale
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+const signed = (v: number | null | undefined, locale: Locale, d = 1) =>
+  v === null || v === undefined ? na(locale) : `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmtNumber(Math.abs(v), locale, d)}`;
+
+function UnitList({ units, of, t }: { units: string[]; of: number; t: Translator }) {
+  if (!units.length) return <>{t("common.none")}</>;
+  if (units.length > 10) {
+    return (
+      <details className="era5-list">
+        <summary>
+          <strong>
+            {units.length} {t("era5.of")} {of}
+          </strong>
+        </summary>
+        {units.join(", ")}
+      </details>
+    );
+  }
+  return (
+    <>
+      <strong>
+        {units.length} {t("era5.of")} {of}
+      </strong>
+      : {units.join(", ")}
+    </>
+  );
+}
+
+function Era5Section({ id, S, e, locale, t }: { id: string; S: "h3"; e?: Era5Summary; locale: Locale; t: Translator }) {
+  if (!e?.available || !e.national) {
+    return (
+      <div className="era5">
+        <S id={id}>{t("era5.title")}</S>
+        <div className="state state--empty">
+          <span className="state__icon" aria-hidden="true">
+            ○
+          </span>
+          <p>{t("era5.none")}</p>
+        </div>
+      </div>
+    );
+  }
+  const n = e.national;
+  const meta = (
+    <p className="small muted">
+      {t("era5.month")} {fmtMonth(e.month, locale)} · {t("climate.baseline")} {(e.baseline ?? "1991-2020").replace("-", "–")} · {n.units} / {n.units_expected}{" "}
+      {t("climate.units")}
+      {e.prelim ? (
+        <>
+          {" "}
+          · <Tag flag>{t("era5.prelim")}</Tag>
+        </>
+      ) : null}
+    </p>
+  );
+  return (
+    <div className="era5">
+      <S id={id}>{t("era5.title")}</S>
+      {meta}
+      <div className="era5__tiles">
+        <article className="climate__card" aria-labelledby={`${id}-t`}>
+          <S id={`${id}-t`} style={{ marginTop: 0 }}>
+            {t("era5.tAnom")}
+          </S>
+          <p className="climate__headline">
+            <span className="climate__big">{signed(n.t2m_anom_c, locale)} °C</span> <span className="small">{t("era5.tAnomNote")}</span>
+          </p>
+          <dl className="kv kv--compact">
+            <div>
+              <dt>{t("era5.meanT")}</dt>
+              <dd>{n.t2m_c === null ? na(locale) : `${fmtNumber(n.t2m_c, locale, 1)} °C`}</dd>
+            </div>
+            <div>
+              <dt>{t("era5.warmer")}</dt>
+              <dd>
+                <UnitList units={n.units_warmer} of={n.units_t_assessed} t={t} />
+              </dd>
+            </div>
+            <div>
+              <dt>{t("era5.cooler")}</dt>
+              <dd>
+                <UnitList units={n.units_cooler} of={n.units_t_assessed} t={t} />
+              </dd>
+            </div>
+          </dl>
+        </article>
+        <article className="climate__card" aria-labelledby={`${id}-sm`}>
+          <S id={`${id}-sm`} style={{ marginTop: 0 }}>
+            {t("era5.sm")}
+          </S>
+          {n.sm_pct === null ? (
+            <p className="small">{t("era5.smNoNational")}</p>
+          ) : (
+            <p className="climate__headline">
+              <span className="climate__big">{fmtNumber(n.sm_pct, locale, 0)}%</span> <span className="small">{t("era5.smNote")}</span>
+            </p>
+          )}
+          <dl className="kv kv--compact">
+            <div>
+              <dt>{t("era5.meanSm")}</dt>
+              <dd>{n.sm_m3m3 === null ? na(locale) : `${fmtNumber(n.sm_m3m3, locale, 3)} m³/m³`}</dd>
+            </div>
+            <div>
+              <dt>{t("era5.drier")}</dt>
+              <dd>
+                <UnitList units={n.units_drier} of={n.units_sm_assessed} t={t} />
+              </dd>
+            </div>
+            <div>
+              <dt>{t("era5.wetter")}</dt>
+              <dd>
+                <UnitList units={n.units_wetter} of={n.units_sm_assessed} t={t} />
+              </dd>
+            </div>
+          </dl>
+          {n.units_low_baseline ? (
+            <p className="small muted">
+              {n.units_low_baseline} {t("era5.lowBase")}
+            </p>
+          ) : null}
+        </article>
+      </div>
+      <p className="small muted">{t("era5.usual")}</p>
+      {e.series?.length ? (
+        <div className="era5__charts">
+          <Era5Chart kind="t" points={e.series} />
+          <Era5Chart kind="sm" points={e.series} />
+        </div>
+      ) : null}
+      {e.units?.length ? (
+        <details className="disclosure">
+          <summary>{t("era5.perUnit")}</summary>
+          <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={`${id}-units`}>
+            <table className="data data--compact">
+              <caption id={`${id}-units`} className="small">
+                {t("era5.perUnit")} · {fmtMonth(e.month, locale)}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("era5.unit")}</th>
+                  <th scope="col" className="num">
+                    {t("era5.t")}
+                  </th>
+                  <th scope="col" className="num">
+                    {t("era5.tAnomCol")}
+                  </th>
+                  <th scope="col" className="num">
+                    {t("era5.smCol")}
+                  </th>
+                  <th scope="col" className="num">
+                    {t("era5.smPctCol")}
+                  </th>
+                  <th scope="col">{t("era5.flags")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {e.units.map((u) => (
+                  <tr key={u.code}>
+                    <th scope="row">{u.unit}</th>
+                    <td className="num">{fmtNumber(u.t2m, locale, 1)}</td>
+                    <td className="num">{signed(u.t2m_anom, locale)}</td>
+                    <td className="num">{fmtNumber(u.sm, locale, 3)}</td>
+                    <td className="num">{fmtNumber(u.sm_pct, locale, 0)}</td>
+                    <td>
+                      {u.prelim ? <Tag flag>{t("climate.prelimShort")}</Tag> : null} {u.low_baseline ? <Tag flag>{t("era5.flag.lowBase")}</Tag> : null}{" "}
+                      {u.shared ? <Tag flag>{t("era5.flag.shared")}</Tag> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }

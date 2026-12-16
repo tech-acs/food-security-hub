@@ -1134,6 +1134,59 @@ export interface ClimateSummary {
     regions: { region: string; asi_pct: number | null; observation_id: string }[];
     note: string;
   } | null;
+  /** ERA5-Land temperature and soil moisture (Hub-processed), latest month and the national 24-month series. */
+  temperature_soil?: Era5Summary;
+}
+
+export interface Era5Unit {
+  unit: string;
+  code: string;
+  t2m: number | null;
+  t2m_anom: number | null;
+  t2m_z: number | null;
+  sm: number | null;
+  sm_pct: number | null;
+  sm_z: number | null;
+  prelim: boolean;
+  low_baseline: boolean;
+  shared: boolean;
+}
+
+export interface Era5Point {
+  month: string;
+  t2m_anom_c: number | null;
+  sm_pct: number | null;
+  prelim: boolean;
+}
+
+export interface Era5Summary {
+  available: boolean;
+  reason?: string;
+  month?: string;
+  prelim?: boolean;
+  dataset?: string;
+  baseline?: string;
+  source?: string;
+  method?: string;
+  national?: {
+    t2m_c: number | null;
+    t2m_anom_c: number | null;
+    sm_m3m3: number | null;
+    sm_pct: number | null;
+    sm_pct_units: number;
+    units: number;
+    units_expected: number;
+    units_low_baseline: number;
+    units_drier: string[];
+    units_wetter: string[];
+    units_warmer: string[];
+    units_cooler: string[];
+    units_t_assessed: number;
+    units_sm_assessed: number;
+    z_band: number;
+  };
+  units?: Era5Unit[];
+  series?: Era5Point[];
 }
 
 export interface UncertaintyInterval {

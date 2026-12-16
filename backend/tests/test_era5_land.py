@@ -323,3 +323,27 @@ def test_real_zone_grid_derivation():
     assert len(held) + len(z["shared"]) == len(z["units"]) - 1  # all but Jwaneng, which holds no CHIRPS cell either
     assert not held & set(z["shared"])
     assert Path(era5_land.OUT_DIR).name == "era5_land"
+
+
+def test_climate_summary_shows_era5_land_per_unit_and_national(client, fake_cds):
+    assert ingest()["status"] == "succeeded"
+    eth = client.get("/api/v1/climate/ETH/summary").json()["temperature_soil"]
+    assert eth["available"] and eth["month"] == "2026-11-01" and eth["prelim"] and eth["baseline"] == "1991-2020"
+    n = eth["national"]
+    assert n["t2m_c"] == pytest.approx(28.0) and n["t2m_anom_c"] == pytest.approx(3.0)  # Afar has no temperature baseline: Tigray only
+    assert n["sm_pct"] == pytest.approx(88.9) and n["sm_pct_units"] == 2  # 100 x (0.2x2 + 0.2x2) / (0.25x2 + 0.2x2)
+    assert n["units"] == 2 and n["units_expected"] == 2
+    assert n["units_drier"] == ["Tigray"] and n["units_warmer"] == ["Tigray"] and not n["units_wetter"]
+    assert n["units_t_assessed"] == 1 and n["units_sm_assessed"] == 1  # Afar: no temperature baseline, soil sd 0
+    tig = next(u for u in eth["units"] if u["unit"] == "Tigray")
+    assert tig["t2m_anom"] == 3.0 and tig["sm_pct"] == 80.0 and tig["sm_z"] == -1.0 and tig["prelim"]
+    assert [p["month"] for p in eth["series"]] == ["2026-09-01", "2026-10-01", "2026-11-01"]
+    assert [p["prelim"] for p in eth["series"]] == [False, False, True]
+    assert [p["t2m_anom_c"] for p in eth["series"]] == [2.0, 2.0, 3.0]
+    ken = client.get("/api/v1/climate/KEN/summary").json()["temperature_soil"]
+    # Lamu's soil normal is near-dry (500 %): flagged, kept per unit, left out of the national % and the counts
+    assert ken["national"]["sm_pct"] is None and ken["national"]["units_low_baseline"] == 1
+    assert not ken["national"]["units_wetter"]
+    assert next(u for u in ken["units"] if u["unit"] == "Lamu")["sm_pct"] == 500.0
+    assert ken["national"]["units"] == 1  # Turkana: no valid ERA5-Land cell
+    assert client.get("/api/v1/climate/NGA/summary").json()["temperature_soil"]["available"] is False

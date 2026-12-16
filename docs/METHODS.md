@@ -219,6 +219,20 @@ Drought and heat context next to CHIRPS v3 rainfall. Rainfall stays with CHIRPS;
   (about 19,000 records), repeated by the refresh job while the newest stored month is over 100 days old. Once
   current, each run re-reads the last 4 months stored plus any new ones. Fields are read one at a time (3 MB
   each); GDAL's cache is capped at 32 MB.
+- **In the climate panel** (`GET /api/v1/climate/{iso3}/summary`, key `temperature_soil`; `era5_summary` in
+  `backend/app/services/climate.py`). Latest month per unit, national figures and the national series of the
+  last 24 months, from non-restricted rows only.
+  - National temperature and its anomaly: unit means weighted by the unit's valid cell count.
+  - National soil moisture % of average: 100 × Σ w·value ÷ Σ w·baseline, a ratio of weighted sums, over the
+    units without `low_baseline`. A country whose units with a value all have a near-dry normal gets no national
+    percentage, and the panel says so. Such units keep their percentage in the per-unit table, flagged.
+  - "Warmer / cooler / drier / wetter than usual": standardized anomaly of 1 or more (z ≥ 1 or ≤ −1) against
+    the unit's 30 yearly values for the calendar month. Each count is out of the units assessed: those with a
+    z-score, and for soil moisture without `low_baseline`.
+  - Charts: columns diverging from 0 °C and from 100 %, one axis each; warm/dry take the warm pole of the map
+    palette, cool/wet the cool pole; preliminary months are pale with a dashed outline and say "prelim." in the
+    tooltip and table. The CC BY attribution line ("Contains modified Copernicus Climate Change Service
+    information 2026") is shown under the panel whenever ERA5-Land values are.
 
 ### Agricultural stress (FAO ASIS, attributed)
 - **What it is.** The percentage of cropland with mean VHI below 35 (season 1, admin 1).

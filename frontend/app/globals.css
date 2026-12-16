@@ -4191,3 +4191,24 @@ section[tabindex="-1"]:focus {
 @media (forced-colors: active) {
   .m1-phasebar__seg, .m1-swatch { forced-color-adjust: none; }
 }
+
+/* ERA5-Land temperature and soil moisture (components/climate/Era5Chart.tsx, ClimatePanel.tsx). Diverging pair of
+   the maps: warm pole = warmer / drier than normal, cool pole = cooler / wetter; preliminary months pale with a
+   dashed outline in the same hue, so the state is never colour-alone (the tooltip and table say "prelim."). */
+.era5 { margin-top: 1.25rem; }
+.era5__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1rem; }
+.era5__charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 1rem; }
+.era5-legend { list-style: none; padding: 0; margin: 0.2rem 0 0.3rem; }
+.era5-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.era5-key { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+.era5-key--warm { background: var(--map-up2); }
+.era5-key--cool { background: var(--map-dn2); }
+.era5-key--prelim { background: transparent; border: 1.5px dashed var(--text-secondary); }
+.era5-bar { stroke-width: 1.5; }
+.era5-bar--warm { fill: var(--map-up2); stroke: var(--map-up2); }
+.era5-bar--cool { fill: var(--map-dn2); stroke: var(--map-dn2); }
+.era5-bar--mid { fill: var(--map-mid); stroke: var(--map-mid); }
+.era5-bar--prelim { fill-opacity: 0.3; stroke-dasharray: 3 2; }
+.era5-bar--active { stroke: var(--text); }
+.era5-flag { white-space: nowrap; }
+.era5-list summary { cursor: pointer; }
