@@ -50,7 +50,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | UNHCR displacement | operational API | 52 countries; ETH spot-checked; current-year rows are dated 31 December and shown as "dated after today" until UNHCR confirms their basis (B7) |
 | WFP/HDX rainfall (CHIRPS v2) | operational bulk download, kept as history (1989-2018 baseline) | 52 countries |
 | CHIRPS v3 admin-1 rainfall (`chirps-v3-admin1`, Hub-computed from the public rasters) | built 2026-12-15; first chunk loaded 2026-12-15 (41,958 records from 2021); the rest loads 12 dekads a run | 777 OCHA COD-AB units in 54 countries, 1991-2020 Hub baseline; checked locally on the Oct 2026 rasters |
-| ERA5-Land admin-1 temperature and soil moisture (`era5-land-admin1`, Hub-computed from the CDS monthly means, key `FSH_CDS_API_KEY`) | built 2026-12-16, **planned**: no keyed call yet (key only on Render). Before the first load: accept the dataset licence in the CDS profile, run `scripts/build_era5_land_lta.py` with the key and commit the baseline, then `python -m app.cli ingest era5-land-admin1 --country AFRICA` | Monthly 2 m temperature and 0-7 cm soil moisture with 1991-2020 anomalies, on the CHIRPS v3 units (0.1° cells by majority of 2 × 2 CHIRPS cells); ERA5-Land-T flagged `prelim` |
+| ERA5-Land admin-1 temperature and soil moisture (`era5-land-admin1`, Hub-computed from the CDS monthly means, key `FSH_CDS_API_KEY`) | built 2026-12-16, **planned**. CDS licence accepted and the 1991-2020 baseline built on the Render server on 2026-12-16 (30 CDS jobs, about 25 min; 777 units, 13 with no valid land cell: Jwaneng, small islands, Banjul) and committed. Next: the first load, `python -m app.cli ingest era5-land-admin1 --country AFRICA` | Monthly 2 m temperature and 0-7 cm soil moisture with 1991-2020 anomalies, on the CHIRPS v3 units (0.1° cells by majority of 2 × 2 CHIRPS cells); ERA5-Land-T flagged `prelim` |
 | FAOSTAT food security and healthy-diet cost (bulk, no account) | built 2026-12-15; first loads by the scheduler after the deploy | Locally: 3,672 food security and 1,404 diet-cost records for the 54 countries |
 | FAO ASIS agricultural stress | operational bulk download, non-commercial licence | 51 countries |
 | UN Comtrade | public preview, quota-limited | 54 reporters queried, 2019–2024; 45 returned import values |
@@ -123,9 +123,10 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    (`scripts/build_chirps_admin1.py`) and the baseline (`scripts/build_chirps_lta.py`, about 4 hours).
 4. Confirm licences in a browser before public reuse: ILOSTAT, ASPIRE, PIP, JME, UNHCR (B5).
 5. Keys are in Render (Comtrade, CDS, UCDP, DTM). ERA5-Land and DTM are built but `planned`:
-   - ERA5-Land: accept the dataset licence in the CDS profile of the key's account, run
-     `scripts/build_era5_land_lta.py` with the key (30 CDS jobs), commit the baseline JSON, then the first
-     ingest; check the first real GRIB file (field count, grid, expver).
+   - ERA5-Land: licence accepted and baseline committed (2026-12-16). Run the first ingest and check the first
+     real GRIB file (field count, grid, expver). On the server the script needs
+     `app/registry/data/era5_land/` writable by `fsh` (the app folder is root-owned); per-year means are cached
+     in `/data/cache/era5-land-lta`.
    - DTM: a first load stores rows restricted; public display needs IOM's data-sharing licence recorded in
      `FSH_DTM_PUBLIC_DISPLAY` and `FSH_DTM_LICENCE_REFERENCE` (B9).
    - Check the first UCDP load once the UCDP API is back.
