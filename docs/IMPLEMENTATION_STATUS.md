@@ -114,7 +114,14 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       only, projected next), assessment timeline, nutrition and diet profile, measures side by side (context
       only, never averaged or ranked)
 - [x] `GET /api/v1/food-security/{iso3}/summary`; panel on the M1 module page and the country profile (EN/FR)
-- [ ] Phase B: IPC API (key), sub-national CH/IPC areas, conflict context (UCDP token requested)
+- [x] M1 page redesigned as an interactive dashboard (2026-12-16): filters (country, comparison group,
+      administrative level, indicator, period, assessment type; shareable URL), executive summary tiles with
+      change and validity, situation map (hover, select, UN boundaries and disclaimer, table and CSV), acute
+      timeline chart, food access, nutrition and healthy-diet trend charts, ranked and then-and-now comparison,
+      rule-based findings (EN/FR), data and methodology last with the technical outputs folded away;
+      `GET /api/v1/food-security/overview`, `?group=` on the summary
+- [ ] Phase B: IPC API (key), sub-national CH/IPC areas, conflict context (UCDP token requested), CH/IPC
+      Phase 1-5 distribution, JME disaggregations, consumption and coping (WFP agreement)
 
 ### M7 AI, operations and handoff: done (two follow-ups for the operator)
 - [x] Interactive benchmark (`scripts/bench.py`, results below); ingestion throughput recorded

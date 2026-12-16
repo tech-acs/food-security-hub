@@ -1,0 +1,743 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useI18n } from "@/components/Providers";
+import { CountryGroupOptions } from "@/components/CountryGroupOptions";
+import { StatusChip, Tag } from "@/components/StatusChip";
+import { findGroup, type GroupCategoryOption } from "@/lib/country-groups";
+import { fmtDate, fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
+import type { MessageKey } from "@/lib/i18n";
+import { bandLabels } from "@/lib/map-layers";
+import {
+  cellFor,
+  DEFAULT_MEASURE,
+  earlierPoint,
+  fill,
+  isAcute,
+  m1Href,
+  median,
+  tone,
+  toCsv,
+  yearsOf,
+  type Cell,
+  type M1Finding,
+  type M1Overview,
+  type M1Pt,
+  type Situation,
+} from "@/lib/m1";
+import type { FoodSecuritySummary, FsAnalysis } from "@/lib/types";
+import { AcuteColumns, Dumbbell, RankedBars, type PairRow, type RankRow } from "./CompareCharts";
+import { CsvButton, TableTwin } from "./chartKit";
+import { M1Map } from "./M1Map";
+import { TrendChart } from "./TrendChart";
+
+const SECTIONS = ["summary", "map", "acute", "access", "nutrition", "diets", "compare", "interp", "methods"] as const;
+type SectionId = (typeof SECTIONS)[number];
+const TILES = ["undernourishment_prevalence", "fies_moderate_severe_prevalence", "stunting_prevalence_modelled", "wasting_prevalence", "healthy_diet_unaffordable_pct"];
+const TIMELINE_COLUMNS = 16;
+/** A change smaller than this (percentage points) reads "little change" in the tiles; the findings use 2 points. */
+const TILE_MIN_PP = 1;
+
+export function M1Dashboard({
+  overview: ov,
+  summary: sm,
+  iso3,
+  group,
+  groups,
+  init,
+  errors,
+  children,
+}: {
+  overview: M1Overview | null;
+  summary: FoodSecuritySummary | null;
+  iso3: string;
+  group: string;
+  groups: GroupCategoryOption[] | null;
+  init: { measure: string; year: number | null; situation: Situation };
+  errors: ReactNode;
+  /** Server-rendered technical detail for section 10 (product outputs, coverage, module documentation). */
+  children: ReactNode;
+}) {
+  const { locale, t } = useI18n();
+  const uid = useId().replace(/:/g, "");
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const measures = useMemo(() => ov?.measures ?? [], [ov]);
+  const [measure, setMeasure] = useState(measures.some((m) => m.id === init.measure) ? init.measure : DEFAULT_MEASURE);
+  const [situation, setSituation] = useState<Situation>(init.situation);
+  const [year, setYear] = useState<number | null>(init.year);
+  const m = measures.find((x) => x.id === measure) ?? measures[0];
+  const years = useMemo(() => (ov && m ? yearsOf(ov, m.id, situation) : []), [ov, m, situation]);
+  const yearShown = year !== null && years.includes(year) ? year : null;
+  const q = { country: iso3, group, measure, year: yearShown, situation };
+
+  useEffect(() => {
+    window.history.replaceState(null, "", m1Href({ country: iso3, group, measure, year: yearShown, situation }));
+  }, [iso3, group, measure, yearShown, situation]);
+
+  const names = useMemo(() => Object.fromEntries((ov?.countries ?? []).map((c) => [c.iso3, locale === "fr" ? c.name_fr : c.name_en])), [ov, locale]);
+  const countryList = useMemo(() => Object.entries(names).sort((a, b) => a[1].localeCompare(b[1], locale)), [names, locale]);
+  const grp = findGroup(groups, group);
+  const groupName = grp?.name ?? group;
+  const members = useMemo(() => (grp && group !== "africa" ? new Set(grp.members) : null), [grp, group]);
+  const memberList = grp?.members ?? Object.keys(names);
+  const name = names[iso3] ?? iso3;
+  const mName = (id: string) => t(`m1.m.${id}` as MessageKey);
+  const go = (next: Partial<typeof q>) => start(() => router.push(m1Href({ ...q, ...next }), { scroll: false }));
+  const hrefFor = (c: string) => m1Href({ ...q, country: c });
+
+  /** A value in its unit; FAO "<2.5" (flag below_threshold) reads "below 2.5". */
+  const fmtFor =
+    (id: string) =>
+    (v: number, flags?: string[]): string => {
+      const unit = measures.find((x) => x.id === id)?.unit ?? "%";
+      const below = flags?.includes("below_threshold") ? `${t("fs.below")} ` : "";
+      if (unit === "persons") return `${below}${fmtInt(v, locale)}`;
+      if (unit.startsWith("PPP$")) return `${below}${fmtNumber(v, locale, 2)} PPP$`;
+      return `${below}${fmtNumber(v, locale, 1)}%`;
+    };
+  const periodText = (c: Cell) => {
+    if (!c.p.includes("/")) return c.p;
+    const [s, e] = c.p.split("/");
+    return `${fmtMonth(s, locale)} – ${fmtMonth(e, locale)}`;
+  };
+  const cells = useMemo(() => {
+    const out: Record<string, Cell | null> = {};
+    if (ov && m) for (const c of Object.keys(names)) out[c] = cellFor(ov, m.id, c, yearShown, situation);
+    return out;
+  }, [ov, m, names, yearShown, situation]);
+  const withValue = Object.values(cells).filter(Boolean).length;
+  const ranked = (grp?.members ?? Object.keys(names)).filter((c) => cells[c]).sort((a, b) => cells[b]!.v - cells[a]!.v);
+  const rankOf = ranked.indexOf(iso3);
+  const series = (id: string): M1Pt[] => sm?.series?.[id] ?? [];
+
+  // ------------------------------------------------------------------ 1. filters
+  const filters = (
+    <div className="filters m1-filters" role="search" aria-label={t("m1.f.label")} aria-busy={pending}>
+      <div className="field">
+        <label htmlFor={`${uid}-c`}>{t("m1.f.country")}</label>
+        <select id={`${uid}-c`} value={iso3} onChange={(e) => go({ country: e.target.value })}>
+          {countryList.map(([c, n]) => (
+            <option key={c} value={c}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor={`${uid}-g`}>{t("m1.f.group")}</label>
+        <select id={`${uid}-g`} value={group} onChange={(e) => go({ group: e.target.value })} disabled={!groups} aria-describedby={`${uid}-gn`}>
+          {groups ? <CountryGroupOptions cats={groups} /> : <option value="africa">{t("grp.unavailable")}</option>}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor={`${uid}-l`}>{t("m1.f.level")}</label>
+        <select id={`${uid}-l`} defaultValue="national" aria-describedby={`${uid}-ln`}>
+          <option value="national">{t("m1.f.national")}</option>
+          <option value="admin1" disabled>
+            {t("m1.f.admin1")}
+          </option>
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor={`${uid}-m`}>{t("m1.f.indicator")}</label>
+        <select id={`${uid}-m`} value={measure} onChange={(e) => setMeasure(e.target.value)}>
+          {(["acute", "food_access", "nutrition", "diet_cost"] as const).map((d) => (
+            <optgroup key={d} label={t(`m1.domain.${d}` as MessageKey)}>
+              {measures
+                .filter((x) => x.domain === d)
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {mName(x.id)}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor={`${uid}-y`}>{t("m1.f.period")}</label>
+        <select id={`${uid}-y`} value={yearShown ?? ""} onChange={(e) => setYear(e.target.value ? Number(e.target.value) : null)}>
+          <option value="">{t("m1.f.latest")}</option>
+          {years.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </select>
+      </div>
+      <fieldset className="field m1-seg-field" disabled={!isAcute(measure)}>
+        <legend>{t("m1.f.type")}</legend>
+        <div className="seg" role="group">
+          {(["current", "projected"] as const).map((s) => (
+            <button key={s} type="button" className="seg__btn" aria-pressed={situation === s} onClick={() => setSituation(s)} disabled={!isAcute(measure)}>
+              {t(s === "current" ? "m1.f.current" : "m1.f.projected")}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  );
+  const filterNotes = (
+      <p className="small muted m1-filters__notes">
+        <span id={`${uid}-gn`}>
+          {grp ? (
+            <>
+              <strong>{grp.name}</strong> ({fmtInt(grp.count, locale)}) · {t("m1.f.groupNote")}
+              {grp.note ? <span className="m1-warn"> {grp.note}</span> : null}
+            </>
+          ) : null}
+        </span>{" "}
+        <span id={`${uid}-ln`}>{t("m1.f.levelNote")}</span> {!isAcute(measure) ? t("m1.f.typeNote") : null}
+        {pending ? (
+          <span role="status" className="m1-pending">
+            {" "}
+            {t("m1.f.loading")}
+          </span>
+        ) : null}
+      </p>
+  );
+
+  // ------------------------------------------------------------------ 2. executive summary
+  const acute = sm?.acute_fi_situation;
+  const ao = acute?.eligible ? acute.outputs : null;
+  const freshness = (id: string) => ov?.freshness?.[id]?.[iso3];
+  const findings = sm?.findings;
+  const missing = (findings?.items.find((i) => i.code === "missing")?.params.measures as string[] | undefined) ?? [];
+  const summary = (
+    <Section id="summary">
+      <div className="stat-grid m1-tiles">
+        <div className="stat m1-tile">
+          <p className="stat__label">{t("fs.phase3")}</p>
+          {ao ? (
+            <>
+              <p className="stat__value">{fmtInt(ao.current.phase3plus, locale)}</p>
+              <p className="stat__meta">
+                {fill(t("m1.k.ofAnalysed"), { v: ao.current.share_phase3plus_pct === null ? "–" : `${fmtNumber(ao.current.share_phase3plus_pct, locale, 1)}%` })} · {fmtMonth(ao.current.period_start, locale)} – {fmtMonth(ao.current.period_end, locale)}
+              </p>
+              {ao.projected && ao.change_phase3plus !== null ? (
+                <Delta d={ao.change_phase3plus} text={`${ao.change_phase3plus > 0 ? "+" : ""}${fmtInt(ao.change_phase3plus, locale)}`} sub={fill(t("m1.k.projectedTo"), { p: `${fmtMonth(ao.projected.period_start, locale)} – ${fmtMonth(ao.projected.period_end, locale)}` })} tn={tone("up", ao.change_phase3plus, 0.05 * (ao.current.phase3plus ?? 0))} />
+              ) : null}
+              <p className="stat__meta">
+                {ao.stale ? <StatusChip kind="freshness" value="stale" locale={locale} label={t("m1.k.stale")} /> : <StatusChip kind="freshness" value="current" locale={locale} />}{" "}
+                {(ao.current.analysed_share_of_national_pct ?? 100) < 80 ? <Tag flag>{t("m1.k.partial")}</Tag> : null}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="stat__meta">{t("m1.k.noValue")}</p>
+              <p className="stat__meta">{t("fs.noAcute")}</p>
+            </>
+          )}
+        </div>
+        {TILES.map((id) => {
+          const pts = series(id);
+          const last = pts.at(-1);
+          const prev = earlierPoint(pts);
+          const f = fmtFor(id);
+          const meas = measures.find((x) => x.id === id);
+          const d = last && prev ? last.v - prev.v : null;
+          return (
+            <div key={id} className="stat m1-tile">
+              <p className="stat__label">{mName(id)}</p>
+              {last ? (
+                <>
+                  <p className="stat__value">{f(last.v, last.f)}</p>
+                  <p className="stat__meta">{last.p}</p>
+                  {d !== null && prev ? <Delta d={d} text={`${d > 0 ? "+" : ""}${fmtNumber(d, locale, 1)} pp`} sub={fill(t("m1.k.since"), { p: prev.p })} tn={tone(meas?.worse ?? null, d, TILE_MIN_PP)} /> : null}
+                  <p className="stat__meta">{freshness(id) ? <StatusChip kind="freshness" value={freshness(id)!} locale={locale} /> : null}</p>
+                </>
+              ) : (
+                <p className="stat__meta">{t("m1.k.noValue")}</p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {findings ? (
+        <div className="m1-counts">
+          {(["concern", "finding", "limitation"] as const).map((k) => (
+            <a key={k} href="#m1-interp" className={`m1-count m1-count--${k}`}>
+              <span className="m1-count__n">{fmtInt(findings.counts[k], locale)}</span> {t(k === "concern" ? "m1.k.concerns" : k === "finding" ? "m1.k.findings" : "m1.k.limitations")}
+            </a>
+          ))}
+        </div>
+      ) : null}
+      <div className="m1-gaps small">
+        <p className="m1-gaps__line">
+          <strong>{t("m1.k.gaps")}:</strong> {missing.length ? `${t("m1.k.noValue")}: ${missing.map(mName).join(" · ")}.` : t("m1.k.gapsNone")}
+        </p>
+        <p className="m1-gaps__line">{t("m1.k.notLoaded")}</p>
+        <ul>
+          <li>{t("m1.a.phaseNote")}</li>
+          <li>{t("m1.x.gap")}</li>
+          <li>{t("m1.n.gap")}</li>
+          <li>{t("m1.f.levelNote")}</li>
+        </ul>
+      </div>
+    </Section>
+  );
+
+  // ------------------------------------------------------------------ 3. map
+  const mapTitle = m ? fill(t("m1.map.title"), { measure: mName(m.id) + (isAcute(m.id) ? ` (${t(situation === "current" ? "m1.f.current" : "m1.f.projected").toLowerCase()})` : ""), period: yearShown ?? t("m1.f.latest").toLowerCase() }) : "";
+  const mapRows = Object.entries(cells)
+    .filter((e): e is [string, Cell] => e[1] !== null)
+    .sort((a, b) => b[1].v - a[1].v);
+  const mapCsv = () =>
+    toCsv([
+      ["iso3", "country", "measure", "value", "unit", "period", "flags", "in_group"],
+      ...mapRows.map(([c, v]) => [c, names[c], m?.id, v.v, m?.unit, v.p, v.flags.join(";"), grp?.members.includes(c) ? group : ""]),
+    ]);
+  const map =
+    ov && m ? (
+      <Section id="map">
+        <p className="small">
+          {t("m1.map.hint")} {members ? fill(t("m1.map.dim"), { group: groupName }) : null} {fill(t("m1.map.withValue"), { n: withValue })}. {t("m1.map.yearNote")}
+        </p>
+        <M1Map
+          measure={m}
+          title={mapTitle}
+          cells={cells}
+          names={names}
+          selected={iso3}
+          members={members}
+          hrefFor={hrefFor}
+          fmt={fmtFor(m.id)}
+          periodText={periodText}
+          disclaimer={t("map.disclaimer")}
+          aside={
+            <div className="m1-map__focus">
+              <p className="m1-map__focus-name">{name}</p>
+              {cells[iso3] ? (
+                <>
+                  <p className="m1-map__focus-value">{fmtFor(m.id)(cells[iso3]!.v, cells[iso3]!.flags)}</p>
+                  <p className="small muted">{periodText(cells[iso3]!)}</p>
+                  {rankOf >= 0 ? <p className="small">{fill(t("m1.map.rank"), { rank: rankOf + 1, n: ranked.length, group: groupName })}</p> : null}
+                  {cells[iso3]!.stale ? <p className="small m1-warn">{t("m1.k.stale")}</p> : null}
+                  {cells[iso3]!.partial ? <p className="small m1-warn">{t("m1.k.partial")}</p> : null}
+                </>
+              ) : (
+                <p className="small">{t("m1.k.noValue")}</p>
+              )}
+            </div>
+          }
+        />
+        <TableTwin summary={t("m1.map.table")}>
+          <table className="data data--compact">
+            <caption className="visually-hidden">{mapTitle}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t("m1.f.country")}</th>
+                <th scope="col">{mName(m.id)}</th>
+                <th scope="col">{t("fs.period")}</th>
+                <th scope="col">{t("m1.k.validity")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mapRows.map(([c, v]) => (
+                <tr key={c} className={c === iso3 ? "m1-row--sel" : undefined}>
+                  <th scope="row">
+                    <Link href={hrefFor(c)} scroll={false}>
+                      {names[c]}
+                    </Link>
+                    {members?.has(c) ? <span className="small muted"> · {groupName}</span> : null}
+                  </th>
+                  <td>{fmtFor(m.id)(v.v, v.flags)}</td>
+                  <td>{periodText(v)}</td>
+                  <td className="small">
+                    {v.stale ? t("m1.k.stale") : null}
+                    {v.partial ? t("m1.k.partial") : null}
+                    {isAcute(m.id) || !ov.freshness[m.id]?.[c] ? null : <StatusChip kind="freshness" value={ov.freshness[m.id][c]} locale={locale} />}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableTwin>
+        <p>
+          <CsvButton name={`m1_${m.id}_${yearShown ?? "latest"}.csv`} csv={mapCsv} label={t("m1.map.csv")} />
+        </p>
+      </Section>
+    ) : null;
+
+  // ------------------------------------------------------------------ 4. acute
+  const periods: FsAnalysis[] = sm?.assessment_timeline.outputs?.periods ?? [];
+  const acuteSection = (
+    <Section id="acute">
+      {ao ? (
+        <>
+          <div className="climate__grid">
+            {[ao.current, ao.projected].map((a, i) =>
+              a ? (
+                <div key={i} className="climate__card">
+                  <p className="small muted">
+                    {i === 0 ? t("fs.current") : <Tag flag>{t("fs.projected")}</Tag>} · {fmtMonth(a.period_start, locale)} – {fmtMonth(a.period_end, locale)} · {a.classification_system}
+                  </p>
+                  <p className="climate__headline">
+                    <span className="climate__big">{fmtInt(a.phase3plus, locale)}</span> <span className="small">{t("fs.phase3")}</span>
+                  </p>
+                  <p className="small">
+                    {a.share_phase3plus_pct !== null ? `${fmtNumber(a.share_phase3plus_pct, locale, 1)}% ${t("fs.shareAnalysed")}` : null} · {t("fs.analysed")} {fmtInt(a.population_analysed, locale)}
+                    {a.analysed_share_of_national_pct !== undefined ? ` (${fmtNumber(a.analysed_share_of_national_pct, locale, 0)}% ${t("fs.ofNational")})` : ""}
+                  </p>
+                </div>
+              ) : (
+                <div key={i} className="climate__card">
+                  <p className="small">{t("fs.noProjection")}</p>
+                </div>
+              ),
+            )}
+          </div>
+          {ao.stale ? <p className="small m1-warn">{t("fs.stale")}</p> : null}
+          <p className="small muted">{t("fs.acuteRule")}</p>
+          <AcuteColumns periods={periods.slice(-TIMELINE_COLUMNS)} title={`${t("m1.a.chart")} · ${name}`} />
+          <p className="small muted">
+            {periods.length > TIMELINE_COLUMNS ? `${fill(t("m1.a.lastN"), { n: TIMELINE_COLUMNS })} ` : null}
+            {t("m1.a.phaseNote")}
+          </p>
+          <TableTwin summary={t("fs.allPeriods")}>
+            <table className="data data--compact">
+              <caption className="visually-hidden">{t("fs.allPeriods")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("fs.period")}</th>
+                  <th scope="col">{t("fs.situation")}</th>
+                  <th scope="col">{t("fs.phase3")}</th>
+                  <th scope="col">{t("fs.shareAnalysed")}</th>
+                  <th scope="col">{t("fs.analysed")}</th>
+                  <th scope="col">{t("fs.cycle")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...periods].reverse().map((a, i) => (
+                  <tr key={i}>
+                    <th scope="row">
+                      {fmtDate(a.period_start, locale)} – {fmtDate(a.period_end, locale)}
+                    </th>
+                    <td>
+                      {a.situation === "current" ? t("fs.current") : t("fs.projected")}
+                      {a.flags.includes("partial_area_coverage") ? <span className="small m1-warn"> · {t("m1.a.partial")}</span> : null}
+                    </td>
+                    <td>{fmtInt(a.phase3plus, locale)}</td>
+                    <td>{a.share_phase3plus_pct === null ? "–" : `${fmtNumber(a.share_phase3plus_pct, locale, 1)}%`}</td>
+                    <td>{fmtInt(a.population_analysed, locale)}</td>
+                    <td className="small">{a.analysis_cycle}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableTwin>
+        </>
+      ) : (
+        <p className="small">{t("fs.noAcute")}</p>
+      )}
+    </Section>
+  );
+
+  // ------------------------------------------------------------------ 5-7. country trends
+  const pct = (v: number, p?: M1Pt) => `${p?.f?.includes("below_threshold") ? `${t("fs.below")} ` : ""}${fmtNumber(v, locale, 1)}%`;
+  const access = (
+    <Section id="access">
+      <div className="small-multiples">
+        <TrendChart
+          title={`${t("m1.x.fies")} · ${name}`}
+          fmt={pct}
+          series={[
+            { key: "ms", label: mName("fies_moderate_severe_prevalence"), kind: "line", slot: 1, pts: series("fies_moderate_severe_prevalence") },
+            { key: "s", label: mName("fies_severe_prevalence"), kind: "line", slot: 2, pts: series("fies_severe_prevalence") },
+          ]}
+          note={t("m1.x.window")}
+        />
+        <TrendChart title={`${t("m1.x.pou")} · ${name}`} fmt={pct} series={[{ key: "pou", label: mName("undernourishment_prevalence"), kind: "line", slot: 1, pts: series("undernourishment_prevalence") }]} note={t("m1.x.window")} />
+      </div>
+      <p className="small m1-gap-note">{t("m1.x.gap")}</p>
+    </Section>
+  );
+  const who = (high: number, vhigh: number) => [
+    { v: high, label: `${t("m1.n.high")} ${high}%` },
+    { v: vhigh, label: `${t("m1.n.veryHigh")} ${vhigh}%` },
+  ];
+  const whoNote = t("m1.n.thresholds");
+  const nutrition = (
+    <Section id="nutrition">
+      <p className="small muted">{t("m1.n.rule")}</p>
+      <div className="small-multiples">
+        <TrendChart
+          title={`${t("m1.n.stunting")} · ${name}`}
+          fmt={pct}
+          thresholds={who(20, 30)}
+          note={whoNote}
+          series={[
+            { key: "mod", label: t("m1.n.modelled"), kind: "line", slot: 1, pts: series("stunting_prevalence_modelled") },
+            { key: "srv", label: t("m1.n.survey"), kind: "points", slot: 3, pts: series("stunting_prevalence") },
+          ]}
+        />
+        <TrendChart title={`${t("m1.n.wasting")} · ${name}`} fmt={pct} thresholds={who(10, 15)} note={whoNote} series={[{ key: "srv", label: t("m1.n.survey"), kind: "points", slot: 3, pts: series("wasting_prevalence") }]} />
+        <TrendChart
+          title={`${t("m1.n.overweight")} · ${name}`}
+          fmt={pct}
+          thresholds={who(10, 15)}
+          note={whoNote}
+          series={[
+            { key: "mod", label: t("m1.n.modelled"), kind: "line", slot: 1, pts: series("overweight_prevalence_modelled") },
+            { key: "srv", label: t("m1.n.survey"), kind: "points", slot: 3, pts: series("overweight_prevalence") },
+          ]}
+        />
+      </div>
+      <p className="small m1-gap-note">{t("m1.n.gap")}</p>
+    </Section>
+  );
+  const diets = (
+    <Section id="diets">
+      <div className="small-multiples">
+        <TrendChart title={`${t("m1.d.cost")} · ${name}`} fmt={(v) => `${fmtNumber(v, locale, 2)}`} series={[{ key: "c", label: mName("healthy_diet_cost_ppp"), kind: "line", slot: 1, pts: series("healthy_diet_cost_ppp") }]} note={t("m1.d.costNote")} />
+        <TrendChart title={`${t("m1.d.unaff")} · ${name}`} fmt={pct} series={[{ key: "u", label: mName("healthy_diet_unaffordable_pct"), kind: "line", slot: 1, pts: series("healthy_diet_unaffordable_pct") }]} />
+      </div>
+    </Section>
+  );
+
+  // ------------------------------------------------------------------ 8. comparison
+  const rank: RankRow[] = memberList.filter((c) => cells[c]).map((c) => ({ iso3: c, name: names[c] ?? c, v: cells[c]!.v, period: periodText(cells[c]!), flags: cells[c]!.flags, href: hrefFor(c) }));
+  const newest = Math.max(...memberList.map((c) => cells[c]?.y ?? -Infinity));
+  const medVals = memberList.map((c) => cells[c]).filter((c): c is Cell => !!c && (yearShown !== null || c.y >= newest - 5)).map((c) => c.v);
+  const med = medVals.length >= 3 ? median(medVals) : null;
+  const pairs: PairRow[] =
+    ov && m && !isAcute(m.id)
+      ? memberList.flatMap((c) => {
+          const pts = ov.series[m.id]?.[c] ?? [];
+          const b = pts.at(-1);
+          const a = earlierPoint(pts);
+          return a && b ? [{ iso3: c, name: names[c] ?? c, a, b, href: hrefFor(c) }] : [];
+        })
+      : [];
+  const compare =
+    ov && m ? (
+      <Section id="compare">
+        <p className="small muted">
+          {isAcute(m.id) ? t("m1.c.acuteNote") : t("m1.c.note")} {med !== null ? fill(t("m1.c.medianNote"), { n: medVals.length }) : null}
+        </p>
+        <div className="small-multiples">
+          <RankedBars rows={rank} selected={iso3} median={med} fmt={fmtFor(m.id)} title={fill(t("m1.c.ranked"), { measure: mName(m.id), group: groupName })} />
+          {isAcute(m.id) ? null : <Dumbbell rows={pairs} selected={iso3} fmt={(v) => fmtFor(m.id)(v)} title={`${t("m1.c.dumbbell")} · ${groupName}`} worse={m.worse} />}
+        </div>
+      </Section>
+    ) : null;
+
+  // ------------------------------------------------------------------ 9. interpretation
+  const say = (it: M1Finding): string => {
+    const p = it.params as Record<string, unknown>;
+    const num = (v: unknown, d = 1) => (typeof v === "number" ? fmtNumber(v, locale, d) : String(v ?? ""));
+    const f = it.measure ? fmtFor(it.measure) : (v: number) => num(v);
+    const per = (s: unknown, e: unknown) => `${fmtMonth(String(s), locale)} – ${fmtMonth(String(e), locale)}`;
+    const base: Record<string, string | number> = { measure: it.measure ? mName(it.measure) : "", group: groupName };
+    switch (it.code) {
+      case "acute_current":
+        Object.assign(base, { people: fmtInt(p.people as number, locale), share: p.share === null ? "–" : `${num(p.share)}%`, period: per(p.period_start, p.period_end), system: String(p.system) });
+        break;
+      case "acute_projected_rise":
+      case "acute_projected_fall":
+        Object.assign(base, { projected: fmtInt(p.projected as number, locale), pct: `${num(Math.abs(p.pct as number))}%`, period: per(p.period_start, p.period_end) });
+        break;
+      case "acute_stale":
+        base.date = fmtDate(String(p.period_end), locale);
+        break;
+      case "acute_partial_coverage":
+        base.pct = `${num(p.analysed_share_of_national_pct, 0)}%`;
+        break;
+      case "acute_partial_later":
+        base.n = num(p.n, 0);
+        break;
+      case "worsening":
+      case "improving":
+      case "change":
+        Object.assign(base, {
+          earlier: f(p.earlier as number),
+          latest: f(p.latest as number),
+          earlier_period: String(p.earlier_period),
+          latest_period: String(p.latest_period),
+          change: it.code === "change" ? `${(p.change_pct as number) > 0 ? "+" : ""}${num(p.change_pct)}%` : num(p.change_pp),
+        });
+        break;
+      case "who_class":
+        Object.assign(base, { value: f(p.value as number), period: String(p.period), level: t(`m1.level.${p.level}` as MessageKey), threshold: num(p.threshold, 0) });
+        break;
+      case "above_median":
+      case "below_median":
+        Object.assign(base, { value: f(p.value as number), period: String(p.period), diff: num(Math.abs(p.diff_pp as number)), median: f(p.median as number), n: num(p.n, 0) });
+        break;
+      case "survey_old":
+        base.year = String(p.year);
+        break;
+      case "below_threshold":
+      case "missing":
+        base.measures = ((p.measures as string[]) ?? []).map(mName).join(", ");
+        break;
+    }
+    return fill(t(`m1.t.${it.code}` as MessageKey), base);
+  };
+  const interp = (
+    <Section id="interp">
+      {findings ? (
+        <>
+          <div className="m1-findings">
+            {(["concern", "finding", "limitation"] as const).map((k) => {
+              const items = findings.items.filter((i) => i.kind === k);
+              return (
+                <div key={k} className={`m1-findings__col m1-findings__col--${k}`}>
+                  <h3>{t(k === "concern" ? "m1.i.concerns" : k === "finding" ? "m1.i.findings" : "m1.i.limits")}</h3>
+                  {items.length ? (
+                    <ul>
+                      {items.map((it, i) => (
+                        <li key={i}>
+                          {say(it)}
+                          {it.observation_ids.length ? (
+                            <span className="small">
+                              {" "}
+                              ({t("m1.i.evidence")}:{" "}
+                              {it.observation_ids.slice(0, 2).map((id, j) => (
+                                <span key={id}>
+                                  {j ? ", " : null}
+                                  <Link href={`/evidence/${id}`} aria-label={`${t("m1.i.evidence")} ${j + 1}`}>
+                                    {j + 1}
+                                  </Link>
+                                </span>
+                              ))}
+                              )
+                            </span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="small muted">{t("m1.i.none")}</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <details className="m1-twin">
+            <summary className="small">{t("m1.i.rules")}</summary>
+            <p className="small">{locale === "en" ? findings.rules : t("m1.i.rulesText")}</p>
+          </details>
+        </>
+      ) : null}
+    </Section>
+  );
+
+  // ------------------------------------------------------------------ 10. data and methodology
+  const countryCsv = () =>
+    toCsv([
+      ["iso3", "measure", "year_shown", "period", "period_start", "period_end", "value", "lower_bound", "upper_bound", "flags", "dataset", "evidence_type", "observation_id"],
+      ...Object.entries(sm?.series ?? {}).flatMap(([mid, pts]) => pts.map((p) => [iso3, mid, p.y, p.p, p.s, p.e, p.v, p.lo, p.hi, (p.f ?? []).join(";"), p.d, p.t, p.id])),
+      ...periods.map((a) => [iso3, `acute_fi_phase3plus (${a.situation})`, a.period_start.slice(0, 4), `${a.period_start}/${a.period_end}`, a.period_start, a.period_end, a.phase3plus, null, null, a.flags.join(";"), a.classification_system, a.situation === "current" ? "consensus_classification" : "projection", null]),
+    ]);
+  const methods = (
+    <Section id="methods">
+      <h3>{t("m1.mt.definitions")}</h3>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m1.mt.definitions")}>
+        <table className="data data--compact">
+          <thead>
+            <tr>
+              <th scope="col">{t("fs.measure")}</th>
+              <th scope="col">{t("m1.mt.unit")}</th>
+              <th scope="col">{t("m1.mt.sources")}</th>
+              <th scope="col">{t("m1.mt.classes")}</th>
+              <th scope="col">{t("m1.mt.validity")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {measures.map((x) => (
+              <tr key={x.id}>
+                <th scope="row">
+                  {mName(x.id)}
+                  <div className="small muted">
+                    <code>{x.id}</code>
+                  </div>
+                </th>
+                <td className="small">{x.unit}</td>
+                <td className="small">
+                  {x.datasets.map((d) => (
+                    <code key={d} className="m1-code">
+                      {d}
+                    </code>
+                  ))}
+                </td>
+                <td className="small">
+                  {bandLabels(x.breaks, locale).join(" · ")}
+                  <div className="muted">{t(`m1.basis.${x.basis}` as MessageKey)}</div>
+                </td>
+                <td className="small">
+                  {x.stale_after_days ? fill(t("m1.mt.staleAfter"), { n: x.stale_after_days }) : "–"}
+                  {x.expire_after_days ? `; ${fill(t("m1.mt.expireAfter"), { n: x.expire_after_days })}` : ""}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="small muted">{t("fs.comparisonRule")}</p>
+      <h3>{t("m1.mt.downloads")}</h3>
+      <p className="small">{t("m1.mt.provenance")}</p>
+      <p className="m1-actions">
+        <CsvButton name={`m1_${iso3}_series.csv`} csv={countryCsv} label={t("m1.mt.csvCountry")} />
+        <Link className="btn btn--secondary btn--small" href="/sources">
+          {t("m1.mt.sourcesLink")}
+        </Link>
+      </p>
+      <p className="small muted">{t("fs.sourceLine")}</p>
+      {children}
+    </Section>
+  );
+
+  return (
+    <div className="m1-dash">
+      <nav aria-label={t("m1.onThisPage")} className="jump-links small m1-jump">
+        {SECTIONS.map((s, i) => (
+          <a key={s} href={`#m1-${s}`}>
+            {i + 2}. {t(`m1.s.${s}` as MessageKey)}
+          </a>
+        ))}
+      </nav>
+      {filters}
+      {filterNotes}
+      {errors}
+      {summary}
+      {map}
+      {acuteSection}
+      {access}
+      {nutrition}
+      {diets}
+      {compare}
+      {interp}
+      {methods}
+    </div>
+  );
+}
+
+/** One numbered section with its decision-maker question under the heading. */
+function Section({ id, children }: { id: SectionId; children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <section className="m1-section" id={`m1-${id}`} aria-labelledby={`m1-${id}-h`}>
+      <h2 id={`m1-${id}-h`}>
+        <span className="m1-section__n">{SECTIONS.indexOf(id) + 2}</span> {t(`m1.s.${id}` as MessageKey)}
+      </h2>
+      <p className="m1-q">{t(`m1.q.${id}` as MessageKey)}</p>
+      {children}
+    </section>
+  );
+}
+
+/** A change with its direction in words and a glyph, never colour alone. */
+function Delta({ d, text, sub, tn }: { d: number; text: string; sub: string; tn: "worse" | "better" | "neutral" }) {
+  const { t } = useI18n();
+  const word = tn === "worse" ? t("m1.k.worse") : tn === "better" ? t("m1.k.better") : d !== 0 ? t("m1.k.little") : null;
+  return (
+    <p className={`stat__meta m1-delta m1-delta--${tn}`}>
+      <span aria-hidden="true">{d > 0 ? "▲" : d < 0 ? "▼" : "■"}</span> <strong>{text}</strong> {sub}
+      {word ? <span className="m1-delta__word"> · {word}</span> : null}
+    </p>
+  );
+}

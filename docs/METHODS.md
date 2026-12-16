@@ -283,6 +283,32 @@ analysis.
   together for context only: never averaged, reconciled or ranked. Partial-coverage CH/IPC analyses are left out.
 - **Eligibility.** Needs at least two measures with values.
 
+### M1 dashboard: cross-country view and key findings
+- **Endpoints.** `GET /api/v1/food-security/overview` returns every member State's series for the 12 M1 measures
+  (compact points) and its CH/IPC analyses, with each measure's map classes and their basis. `GET
+  /api/v1/food-security/{iso3}/summary?group=<id>` adds the country's full series and its findings against a
+  comparison group (default `africa`, the 54); an unknown group id is a 404.
+- **Map classes.** Child nutrition uses the WHO-UNICEF prevalence thresholds (de Onis et al. 2019);
+  undernourishment uses the FAO Hunger Map classes, its two lowest merged. Every other measure uses the Hub's
+  fixed bands, and the legend says so. Hatched means no accepted value.
+- **Which value a country shows.** "Latest available" is each country's own latest point; a chosen year shows
+  only points of that year. For CH/IPC the latest analysis of the chosen type, preferring one that covers the usual
+  area over a later partial re-analysis (as `acute_fi_situation` does).
+- **Medians.** Over the group's latest values that sit within five years of the newest; at least three values.
+- **Findings** (`key_findings`, deterministic rules, no model, no generated text: the page words each coded item
+  in EN or FR).
+  - *Findings:* the current CH/IPC situation; a benchmark measure 5 points or more above or below the group
+    median; a prevalence 2 points or more lower than about five years earlier in the same series.
+  - *Concerns:* a projection at least 10% above the current Phase 3+ population; a prevalence 2 points or more
+    higher in the same series; child nutrition in the WHO-UNICEF high or very high class.
+  - *Limitations:* a stale CH/IPC analysis, one covering under 80% of the national population, or later partial
+    analyses; a survey more than five years old; values FAO reports only below a threshold; measures with no value.
+  - The cost of a healthy diet is in current PPP dollars: its change (15% or more) is reported, never called a
+    deterioration.
+- **Cache and size.** The overview is built from one query and cached for ten minutes per process and data
+  fingerprint (database, row count, last ingestion run), so a new load is never hidden. API responses over 1 KB
+  are gzip-compressed (the overview is about 500 KB of JSON, 45 KB compressed).
+
 ### FAOSTAT food security and diet cost (`faostat-bulk-fs`, `faostat-bulk-cahd`)
 - **Files.** FAOSTAT bulk downloads (no account): Food Security indicators (Africa) and Cost and Affordability
   of a Healthy Diet (latest release only).

@@ -59,10 +59,10 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | IPC (outside CH countries), JRC ASAP, VHI and WorldPop rasters, UCDP conflict | **blocked** | key, access or raster store needed (BACKLOG B1, B2, P2-11); UCDP token requested by email |
 
 ## Test and benchmark results
-- Backend: **194 passed, 1 skipped** on 2026-12-15 (after CHIRPS v3 and Module 1 phase A) (the skip is the local backup round trip, which needs
+- Backend: **198 passed, 1 skipped** on 2026-12-16 (after the M1 dashboard) (the skip is the local backup round trip, which needs
   PostgreSQL client tools on the host; the same path runs as the production restore test). The full run takes
   5 to 12 minutes on the workstation; allow for that in any time limit.
-- Frontend: TypeScript and ESLint clean; 7 of 7 unit tests pass; production build passes.
+- Frontend: TypeScript and ESLint clean; 12 of 12 unit tests pass; production build passes.
 - Production after the 2026-12-11 update: evidence filtered to Comtrade 0.28 s (was 32.5 s); `/sources`
   0.2 s (was 1.5 s); `/modules/M4` 0.37 s; availability matrix 0.46 s.
 - Interactive queries (local, 3.12M rows, median of 20): profile 11 ms, matrix 22 ms, series 23 ms,
@@ -151,6 +151,14 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   - **Where to see it.** A new panel on the M1 module page and every country profile, in EN and FR;
     `GET /api/v1/food-security/{iso3}/summary`.
   - **Not yet:** IPC API (key), sub-national CH/IPC areas, conflict context (UCDP token requested).
+- **M1 dashboard (2026-12-16).** `/modules/M1` now opens on the country analysis, ordered by the questions a
+  decision-maker asks: filters, executive summary, situation map, acute food insecurity, food access, nutrition,
+  healthy diets, comparison, interpretation, then data and methodology (module documentation, product outputs
+  and indicator coverage folded away at the end). Every chart has a table; the map keeps the UN disclaimer.
+  Method in METHODS.md, *M1 dashboard*. Code: `frontend/components/foodsec/m1/`, `frontend/lib/m1.ts`.
+- **CHIRPS v3 first production load done (2026-12-16).** One run of 556 s over SSH: 498,834 records, 54
+  countries, 2021-01-01 to 2026-12-10; the API stayed up. The climate summary now serves v3 against the
+  1991-2020 baseline.
 
 ## Changes on 2026-12-15 (administration console, text clean-up, landing page, country groupings)
 - **Accounts:** public *Request access* (`/register`) creates a pending account; its owner confirms the

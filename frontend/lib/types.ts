@@ -1,6 +1,7 @@
 // Response shapes of the FSH API (v1), derived from docs/openapi.json and live responses.
 // The OpenAPI contract does not declare response schemas, so these mirror observed payloads.
 
+import type { M1Findings, M1Pt } from "./m1";
 export type Availability = "available" | "missing" | "restricted" | "not_applicable";
 /** future_dated: the reference period ends after today, so its basis is unconfirmed (never shown as current). */
 export type Freshness = "current" | "stale" | "expired" | "unknown" | "future_dated";
@@ -1445,4 +1446,8 @@ export interface FoodSecuritySummary {
     years: number[];
     table: { measure: string; label: string; construct: string; cells: Record<string, FsPoint> }[];
   }>;
+  /** Deterministic findings, concerns and limitations against a comparison group (M1 dashboard). */
+  findings: M1Findings;
+  /** The country's full series per non-acute measure (compact points with ids and bounds). */
+  series: Record<string, M1Pt[]>;
 }

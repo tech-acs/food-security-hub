@@ -29,21 +29,23 @@ const WORKSPACE_ACTIONS: Record<string, { href: string; key: string; signIn?: bo
 };
 
 /** Reusable page body for every module / workspace (M1–M9). */
-export function ModuleView({ module: m, locale, t }: { module: ModuleDetail; locale: Locale; t: Translator }) {
+export function ModuleView({ module: m, locale, t, hideHeader = false }: { module: ModuleDetail; locale: Locale; t: Translator; /** The page draws its own title (M1 dashboard). */ hideHeader?: boolean }) {
   const txt = moduleText(locale, m);
   const k = (key: string) => t(key as MessageKey);
   const actions = WORKSPACE_ACTIONS[m.id];
   return (
     <>
-      <div className="page-header">
-        <p className="eyebrow">
-          {m.id} · {txt.kind}
-        </p>
-        <h1>{txt.name}</h1>
-        <p className="lede">
-          <strong>{t("module.question")}:</strong> {txt.question}
-        </p>
-      </div>
+      {hideHeader ? null : (
+        <div className="page-header">
+          <p className="eyebrow">
+            {m.id} · {txt.kind}
+          </p>
+          <h1>{txt.name}</h1>
+          <p className="lede">
+            <strong>{t("module.question")}:</strong> {txt.question}
+          </p>
+        </div>
+      )}
 
       {actions ? (
         <section className="card" aria-labelledby="mod-ws">

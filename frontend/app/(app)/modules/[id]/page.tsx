@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ModuleView } from "@/components/ModuleView";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
-import type { CountryProfile, CountrySummary, ModuleDetail, WatchRule } from "@/lib/types";
+import type { CountryGroups, CountryProfile, CountrySummary, FoodSecuritySummary, ModuleDetail, WatchRule } from "@/lib/types";
 import type { Locale, Translator } from "@/lib/i18n";
 import Link from "next/link";
 import { ClimatePanel } from "@/components/climate/ClimatePanel";
@@ -14,6 +14,10 @@ import { StatusChip } from "@/components/StatusChip";
 import { ErrorState, LoadingState } from "@/components/States";
 import { TradeCoverageGrid } from "@/components/TradeCoverageGrid";
 import { Suspense } from "react";
+import { M1Dashboard } from "@/components/foodsec/m1/M1Dashboard";
+import { findGroup, groupOptions } from "@/lib/country-groups";
+import { DEFAULT_MEASURE, type M1Overview } from "@/lib/m1";
+import { moduleText } from "@/lib/modules-fr";
 
 const IDS = new Set(["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"]);
 
@@ -44,6 +48,7 @@ export default async function ModulePage({
       </>
     );
   }
+  if (id === "M1") return <M1Page module={res.data} sp={sp} locale={locale} t={t} />;
   return (
     <>
       <ModuleView module={res.data} locale={locale} t={t} />
@@ -60,6 +65,79 @@ export default async function ModulePage({
         <CountryModuleSection id={id} country={typeof sp.country === "string" ? sp.country.toUpperCase() : "ETH"} locale={locale} t={t} />
       ) : null}
       {id === "M7" ? <WatchRuleSummary locale={locale} t={t} /> : null}
+    </>
+  );
+}
+
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+
+/**
+ * M1 as a decision-maker's dashboard: filters, executive summary, situation map, acute food insecurity, food
+ * access, nutrition, healthy diets, comparison, interpretation, then data and methodology (with the module's
+ * technical documentation and product outputs folded away at the end).
+ */
+async function M1Page({ module: mod, sp, locale, t }: { module: ModuleDetail; sp: Record<string, string | string[] | undefined>; locale: Locale; t: Translator }) {
+  const txt = moduleText(locale, mod);
+  const [ov, grp] = await Promise.all([apiGet<M1Overview>("/api/v1/food-security/overview"), apiGet<CountryGroups>("/api/v1/country-groups")]);
+  const groups = grp.ok ? groupOptions(grp.data, locale) : null;
+  const wanted = one(sp.group) ?? "africa";
+  const group = groups && findGroup(groups, wanted) ? wanted : "africa";
+  const asked = (one(sp.country) ?? "ETH").toUpperCase();
+  const iso3 = ov.ok && !ov.data.countries.some((c) => c.iso3 === asked) ? "ETH" : asked;
+  const [sm, profile] = await Promise.all([
+    apiGet<FoodSecuritySummary>(`/api/v1/food-security/${iso3}/summary`, group === "africa" ? undefined : { group }),
+    apiGet<CountryProfile>(`/api/v1/countries/${iso3}/profile`),
+  ]);
+  const yr = Number(one(sp.year));
+  const name = ov.ok ? (ov.data.countries.find((c) => c.iso3 === iso3)?.[locale === "fr" ? "name_fr" : "name_en"] ?? iso3) : iso3;
+  return (
+    <>
+      <div className="page-header">
+        <p className="eyebrow">
+          M1 · {txt.kind}
+        </p>
+        <h1>
+          {txt.name} · {name}
+        </h1>
+        <p className="lede">{t("m1.lead")}</p>
+      </div>
+      <M1Dashboard
+        overview={ov.ok ? ov.data : null}
+        summary={sm.ok ? sm.data : null}
+        iso3={iso3}
+        group={group}
+        groups={groups}
+        init={{ measure: one(sp.measure) ?? DEFAULT_MEASURE, year: Number.isFinite(yr) && yr > 1900 ? yr : null, situation: one(sp.situation) === "projected" ? "projected" : "current" }}
+        errors={
+          <>
+            {!ov.ok ? <ErrorState t={t} status={ov.status} message={ov.message} /> : null}
+            {!sm.ok ? <ErrorState t={t} status={sm.status} message={sm.message} /> : null}
+          </>
+        }
+      >
+        <details className="m1-twin m1-tech">
+          <summary>{t("m1.mt.products")}</summary>
+          <FoodSecurityPanel iso3={iso3} countryName={name} locale={locale} t={t} headingLevel={3} />
+        </details>
+        <details className="m1-twin m1-tech">
+          <summary>{t("m1.mt.coverage")}</summary>
+          {profile.ok ? (
+            <BaselineIndicators iso3={iso3} module="M1" profile={profile.data.indicators} locale={locale} t={t} headingLevel={3} />
+          ) : (
+            <ErrorState t={t} status={profile.status} message={profile.message} />
+          )}
+          <p className="small">
+            <Link href={`/countries/${iso3}`}>
+              {t("module.fullProfile")}: {name}
+            </Link>{" "}
+            · <Link href="/baseline?module=M1">{t("cov.allCountriesLink")}</Link>
+          </p>
+        </details>
+        <details className="m1-twin m1-tech">
+          <summary>{t("m1.mt.module")}</summary>
+          <ModuleView module={mod} locale={locale} t={t} hideHeader />
+        </details>
+      </M1Dashboard>
     </>
   );
 }
