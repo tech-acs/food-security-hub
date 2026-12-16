@@ -151,8 +151,9 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   Catastrophe (people in Phase 5); a table of every analysed area (`GET /food-security/{iso3}/areas`).
   Sub-national areas are **listed, not mapped**: the CH file publishes no boundaries.
 - **CH adapter 1.1.0.** Keeps each area and its phases. The pipeline now re-processes an unchanged snapshot whose
-  records carry an older method version, so the next scheduled CH refresh updates the 1,114 records in place
-  (`metadata_refreshed`, no revisions).
+  records carry an older method version. Production was reloaded over SSH on 2026-12-16 (`ingest
+  fsnwg-cadre-harmonise`, 114 s): 1,114 records refreshed in place, no revisions; Nigeria's Sep-Dec 2025
+  analysis now lists its 575 areas.
 - **Rainfall.** The climate panel reads CHIRPS v3 only; the v2 series (WFP, 1989-2018 baseline) stays stored as
   history and is used only when asked for by dataset id.
 - **ERA5-Land (`era5-land-admin1`) and IOM DTM (`iom-dtm-baseline`)** built, both `planned` (see the source

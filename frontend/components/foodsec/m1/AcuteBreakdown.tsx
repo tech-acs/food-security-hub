@@ -224,7 +224,7 @@ function Areas({ uid, iso3, periods, initial }: { uid: string; iso3: string; per
                 <tr key={`${a.pcode ?? a.area}-${i}`}>
                   <th scope="row">{a.area ?? "–"}</th>
                   <td>{a.adm1 ?? "–"}</td>
-                  <td>
+                  <td className="m1-areas__phase">
                     {a.phase_class ? (
                       <>
                         <span className={`m1-swatch m1-ipc${a.phase_class}`} aria-hidden="true" /> {a.phase_class === 5 ? t("m1.ph.area5") : t(`m1.ph.${a.phase_class}` as MessageKey)}

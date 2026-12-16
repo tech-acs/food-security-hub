@@ -4187,6 +4187,7 @@ section[tabindex="-1"]:focus {
 .m1-phasebar__seg { display: block; min-width: 2px; }
 .m1-areas { margin-top: 1rem; }
 .m1-areas__filters { margin-bottom: 0.5rem; }
+.m1-areas__phase { white-space: nowrap; }
 @media (forced-colors: active) {
   .m1-phasebar__seg, .m1-swatch { forced-color-adjust: none; }
 }
