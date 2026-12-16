@@ -120,6 +120,13 @@ INDICATORS: list[dict] = [
          evidence_type="official_statistic",
          definition="Conflict-related IDPs protected/assisted by UNHCR; not a complete IDP count (see IOM DTM).",
          standard_unit="persons", expected_cadence_days=200, stale_after_days=400, expire_after_days=1095),
+    dict(id="idps_dtm", name="Internally displaced persons (IOM DTM baseline)", module_id="M6",
+         evidence_type="survey_estimate",
+         definition="IDPs present (numPresentIdpInd) in DTM baseline assessments, per member State or admin-1 unit "
+                    "as published by DTM, for the latest round of one DTM operation, at its reporting date. One "
+                    "value per operation: operations may overlap and are never summed. Restricted until IOM's "
+                    "data-sharing licence is recorded.",
+         standard_unit="persons", expected_cadence_days=90, stale_after_days=365, expire_after_days=1095),
     dict(id="stateless_persons", name="Stateless persons", module_id="M6", evidence_type="official_statistic",
          definition="Stateless persons reported to UNHCR (stock, end of year).",
          standard_unit="persons", expected_cadence_days=200, stale_after_days=400, expire_after_days=1095),
@@ -225,6 +232,7 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "refugees_hosted": ["unhcr-population"],
     "asylum_seekers_hosted": ["unhcr-population"],
     "idps_unhcr": ["unhcr-population"],
+    "idps_dtm": ["iom-dtm-baseline"],
     "stateless_persons": ["unhcr-population"],
     "conflict_events": ["ucdp-ged"],
     "conflict_fatalities": ["ucdp-ged"],

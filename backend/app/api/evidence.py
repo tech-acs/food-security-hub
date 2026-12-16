@@ -122,8 +122,8 @@ def get_observation(obs_id: str, db: Session = Depends(get_db), p: Principal = D
     if o.upstream_key:
         panel["shared_upstream"] = [
             {"id": x.id, "dataset_id": x.dataset_id, "value": x.value, "unit": x.unit}
-            for x in db.scalars(select(Observation).where(Observation.upstream_key == o.upstream_key,
-                                                          Observation.id != o.id).limit(20))]
+            for x in db.scalars(_visible(select(Observation).where(Observation.upstream_key == o.upstream_key,
+                                                                   Observation.id != o.id), p).limit(20))]
     return panel
 
 

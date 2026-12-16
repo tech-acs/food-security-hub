@@ -281,6 +281,41 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
 - **Not a measure of** conflict intensity beyond lethal events: protests, non-lethal violence and displacement
   are not in GED.
 
+### IOM DTM baseline (`iom-dtm-baseline`, method `iom-dtm-baseline/1.0.0`, A07)
+- **Source.** DTM API v3 displacement endpoints (`https://dtmapi.iom.int/v3/displacement/admin0`, `admin1`,
+  `country-list`, `operation-list`), key in `FSH_DTM_API_KEY` (header `Ocp-Apim-Subscription-Key`), as IOM's
+  `dtmapi` client documents them. One run (scope AFRICA) asks for each member State on DTM's country list, by
+  ISO3 (`Admin0Pcode`), reporting dates from 2015. The API gives IDPs present (`numPresentIdpInd`) only: there is
+  no returnee figure, so none is stored.
+- **Restricted display.** DTM terms forbid redistribution without IOM's written permission. Every value is stored
+  `restricted` (flag `restricted_licence_pending`) until the data-sharing licence is recorded:
+  `FSH_DTM_PUBLIC_DISPLAY=true` and `FSH_DTM_LICENCE_REFERENCE` set (the flag alone is not enough).
+  - Restricted rows are invisible to anonymous users, public API keys and accounts without restricted access in
+    the evidence API, profiles, coverage, the availability matrix, the landing page, exports, data requests and
+    AI evidence packs.
+  - The decision is part of the stored bundle, so the next run after a change is a new release. Existing rows
+    follow it in place (`restricted` is refreshed like the other metadata, without a revision).
+  - Once public, rows carry the licence reference and IOM's citation ("International Organization for Migration
+    (IOM), [month, year], Displacement Tracking Matrix (DTM)") with the endpoint URL.
+- **Values.**
+  - Only baseline assessments (`assessmentType` BA, or none given) are kept; other types are dropped and
+    counted in a warning.
+  - v3 rows split one figure by displacement reason and origin. Rows of one operation, unit, round and
+    reporting date are summed, with the split kept as attributes. Rows without a figure are flagged
+    `incomplete_breakdown`; if none has a figure the record is missing with a reason, never 0.
+  - Per member State and per DTM admin-1 unit, only the latest round of each operation is kept (latest
+    reporting date, then highest round). Period = the reporting date.
+  - Keys are country / unit / operation / reporting date: a later round with the same reporting date revises
+    the stored value. Each operation is its own record. Operations in one country may overlap and are never
+    summed.
+- **Boundaries (UN practice).** Rows coded to Western Sahara are never Morocco's, and they are dropped, as are
+  rows for non-members and Moroccan admin-1 rows for Laayoune-Sakia El Hamra or Dakhla-Oued Ed-Dahab. Admin-1 rows for areas of undetermined status (Abyei, Halaib, Bir Tawil, Ilemi) are
+  dropped. The admin-0 total, as DTM publishes it, is then marked `includes_undetermined_area`. Each drop is a
+  warning in the quarantine log. Admin-1 names and pcodes are DTM's, not matched to other boundary sets.
+- **Not comparable with** UNHCR's `idps_unhcr` (IDPs of concern to UNHCR). Field names and the summing of
+  breakdown rows are taken from IOM's client and its example output. Check the first live run against DTM's
+  published country totals.
+
 ## M1 food security and nutrition products (`backend/app/analytics/food_security.py`)
 All four are computed from accepted observations and stored as product runs with their inputs. Endpoint:
 `GET /api/v1/food-security/{iso3}/summary`.

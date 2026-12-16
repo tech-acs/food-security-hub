@@ -32,7 +32,9 @@ MAX_QUARANTINE_ITEMS = 500
 COMPARE_FIELDS = ("original_value", "original_unit", "value", "unit", "evidence_type", "price_type", "currency")
 # Metadata a provider can change without changing the value (preliminary -> final, candidate -> yearly release):
 # refreshed in place, without recording a revision or marking products stale.
-META_FIELDS = ("quality_flags", "attrs", "validation_status", "transformation", "method_version")
+# `restricted` is refreshed only when an adapter sets it (IOM DTM: it follows the recorded licence); adapters that
+# leave it out never change it.
+META_FIELDS = ("quality_flags", "attrs", "validation_status", "transformation", "method_version", "restricted")
 REVISED_FLAG = "revised_by_provider"
 
 
@@ -201,6 +203,8 @@ def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: st
             for f in ("original_value", "original_unit", "value", "unit", "evidence_type", "transformation",
                       "quality_flags", "attrs", "availability", "missing_reason"):
                 setattr(cur, f, r.get(f))
+            if "restricted" in r:
+                cur.restricted = bool(r["restricted"])
             cur.release_id, cur.ingestion_run_id, cur.updated_at = release_id, run_id, now
             cur.quality_flags = list(cur.quality_flags or []) + [REVISED_FLAG]
             revised_ids.append(cur.id)
