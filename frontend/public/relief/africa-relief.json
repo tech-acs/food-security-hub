@@ -1,0 +1,19 @@
+{
+ "source": "Natural Earth GRAY_50M_SR (grey shaded relief, 1:50m), public domain",
+ "frame": {
+  "lon0": -26.0,
+  "lat1": 38.5,
+  "lon1": 64.5,
+  "lat0": -35.5
+ },
+ "px_per_deg": 20,
+ "size": [
+  1810,
+  1480
+ ],
+ "masked_to": "UN BNDA_simplified country polygons",
+ "stretch": {
+  "low": 142.88888549804688,
+  "flat": 171.77777099609375
+ }
+}

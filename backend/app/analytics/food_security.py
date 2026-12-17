@@ -3,16 +3,25 @@
 Four products, each keeping apart what measures different things:
 - acute_fi_situation: the latest current and projected Cadre Harmonisé / IPC figures for a country, as people in
   Phase 3+ among the population of the areas analysed (never a national prevalence when coverage is partial).
-- assessment_timeline: every analysis period on record, current and projected, in order, with gaps in years.
+- assessment_timeline: every analysis period on record, current and projected, in order, with gaps in years and,
+  per period, whether it is comparable with the previous period of the same situation (same areas and coverage).
 - nutrition_diet_profile: the latest value of each nutrition, food-access and diet-cost indicator, each with its
   own year, source and evidence type; survey and modelled series stay on separate lines.
 - source_comparison: acute (CH/IPC), experience-based (FIES), chronic (undernourishment) and economic access
   (healthy-diet affordability) measures side by side by year. Different constructs: shown, never reconciled.
 """
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
 
 from app.analytics import validity as V
+
+def norm_name(s) -> str:
+    """A name for identity checks: casefolded, accents and everything but letters and digits removed."""
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode()
+                  .casefold())
+
 
 SHARE_DECIMALS = 4  # shares are kept precise; pages round them for display (a Phase 5 share of 0.0047% is not 0%)
 
@@ -36,6 +45,7 @@ class Analysis:
     phases: dict[str, float] = field(default_factory=dict)  # "1".."5" -> people (household phases)
     areas_by_phase: dict[str, int] = field(default_factory=dict)  # official area classifications, "1".."5"
     areas_analysed: int | None = None
+    area_keys: frozenset[str] | None = None  # identity of each area analysed (P-code, else admin 1 / name)
 
     @property
     def share_pct(self) -> float | None:
@@ -186,13 +196,70 @@ def assessment_timeline(analyses: list[Analysis], today: date | None = None,
                 "outputs": None}
     years = sorted({a.period_start.year for a in rows if a.situation == "current"})
     missing_years = [y for y in range(years[0], years[-1] + 1) if y not in years] if years else []
+    periods = [a.out(national_population, today) for a in rows]
+    last: dict[str, tuple[Analysis, dict]] = {}
+    for a, d in zip(rows, periods):
+        prev = last.get(a.situation)
+        d["comparability"] = comparability(a, d, *(prev or (None, None)))
+        last[a.situation] = (a, d)
     return {"eligible": True, "checks": checks, "gaps": [], "outputs": {
-        "periods": [a.out(national_population, today) for a in rows], "first": rows[0].period_start.isoformat(),
+        "periods": periods, "first": rows[0].period_start.isoformat(),
         "last": rows[-1].period_end.isoformat(), "systems": sorted({a.system for a in rows}),
         "years_with_current_analysis": years, "years_without_current_analysis": missing_years,
         "interpretation": "Each period is the most recent cycle's figure for it; earlier cycles' figures are kept "
                           "as revisions in the evidence history.",
+        "comparability_rule": COMPARABILITY_RULE,
     }}
+
+
+# Two assessments are compared (a change in Phase 3+ read as a change in the situation) only when they cover the
+# same areas: the same set of area P-codes (names where an area has none), a population analysed that changed by
+# no more than this share (population growth and revised estimates move it a little every year; a larger change
+# means a different area or a different population base), and the same coverage class.
+COMPARABLE_POPULATION_CHANGE_PCT = 10.0
+# CH analyses of a large country add or drop a few of their hundreds of areas each cycle (Nigeria: about 550 areas,
+# a few changing each time), so identical sets would make almost no period comparable; at least this share of the
+# areas of both periods together must be common to both
+COMPARABLE_AREA_OVERLAP_PCT = 95.0
+COMPARABILITY_RULE = (f"comparable with the previous period of the same situation when at least "
+                      f"{COMPARABLE_AREA_OVERLAP_PCT:g}% of the areas of the two periods together are common to both, "
+                      f"the population analysed changed by at most {COMPARABLE_POPULATION_CHANGE_PCT:g}% and the "
+                      f"coverage class (M1 validity policy) is the same")
+
+
+def _coverage(d: dict) -> str:
+    return d.get("coverage") or V.acute_coverage(d.get("flags"), d.get("analysed_share_of_national_pct"))
+
+
+def comparability(a: Analysis, d: dict, prev: Analysis | None, prev_d: dict | None) -> dict:
+    """Whether a period can be compared with the previous period of the same situation, and why not."""
+    if prev is None:
+        return {"previous": None, "areas_common": None, "areas_added": None, "areas_dropped": None,
+                "areas_overlap_pct": None, "same_areas": None, "population_change_pct": None, "comparable": False,
+                "reasons": ["first_period"]}
+    reasons = []
+    if a.area_keys is None or prev.area_keys is None:
+        common = added = dropped = same = overlap = None
+        reasons.append("areas_unknown")
+    else:
+        common = len(a.area_keys & prev.area_keys)
+        added, dropped = len(a.area_keys - prev.area_keys), len(prev.area_keys - a.area_keys)
+        union = common + added + dropped
+        overlap = round(100 * common / union, 1) if union else 100.0
+        same = overlap >= COMPARABLE_AREA_OVERLAP_PCT
+        if not same and added:
+            reasons.append("areas_added")
+        if not same and dropped:
+            reasons.append("areas_dropped")
+    change = round(100 * (a.analysed - prev.analysed) / prev.analysed, 1) if a.analysed and prev.analysed else None
+    if change is None or abs(change) > COMPARABLE_POPULATION_CHANGE_PCT:
+        reasons.append("population_changed")
+    if _coverage(d) != _coverage(prev_d):
+        reasons.append("coverage_changed")
+    return {"previous": f"{prev.period_start.isoformat()}/{prev.period_end.isoformat()}", "areas_common": common,
+            "areas_added": added, "areas_dropped": dropped, "areas_overlap_pct": overlap, "same_areas": same,
+            "population_change_pct": change,
+            "comparable": not reasons, "reasons": reasons}
 
 
 PROFILE = [  # (domain, indicator, label): survey and modelled series are separate lines, never merged

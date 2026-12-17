@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useI18n } from "@/components/Providers";
 import { StatusChip } from "@/components/StatusChip";
 import { fmtCoverage, fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
@@ -36,10 +36,13 @@ import { CsvButton, TableTwin } from "./chartKit";
 import { M1Map, SYMBOL_MAX_R, type MapLegendItem } from "./M1Map";
 
 const DIVERGING = ["map-dn2", "map-dn1", "map-mid", "map-up1", "map-up2"];
+/** Layers that can be the second indicator of a comparison (a change layer needs its own comparison year). */
+const SECOND_KINDS: LayerDef["kind"][] = ["choropleth", "symbols", "phase", "coverage"];
 const ACUTE_DATASETS = ["fsnwg-cadre-harmonise"];
 
 /** What one layer shows for one period: a value per country, how it is drawn, and how it is explained. */
 interface View {
+  layer: LayerDef;
   title: string;
   cells: Record<string, Cell | null>;
   cls: (iso3: string) => string | null;
@@ -83,9 +86,9 @@ export function M1MapSection({
   situation: Situation;
   setSituation: (s: Situation) => void;
   year: number | null;
-  init: { layer: string | null; phase: string | null; cmp: number | null };
-  /** Layer, phase and comparison year, for the page URL. */
-  onState: (s: { layer: string; phase: PhaseKey; cmp: number | null }) => void;
+  init: { layer: string | null; phase: string | null; cmp: number | null; layer2?: string | null };
+  /** Layer, phase, comparison year and second layer, for the page URL. */
+  onState: (s: { layer: string; phase: PhaseKey; cmp: number | null; layer2: string | null }) => void;
   /** Include partial-coverage CH/IPC analyses (the page's switch; off by default). */
   withPartial: boolean;
   fmtFor: (id: string) => (v: number, flags?: string[]) => string;
@@ -99,30 +102,32 @@ export function M1MapSection({
   const [cmp, setCmp] = useState<number | null>(init.cmp);
   const [year, setYear] = useState<number | null>(pageYear);
   const [side, setSide] = useState(false);
+  // a second indicator beside the first (two indicators compared on two maps, same period)
+  const [layer2Id, setLayer2Id] = useState<string | null>(LAYERS.some((l) => l.id === init.layer2 && SECOND_KINDS.includes(l.kind)) ? init.layer2! : null);
   // the filter bar's period moves the map too (the slider moves only the map)
   const [prevPageYear, setPrevPageYear] = useState(pageYear);
   if (prevPageYear !== pageYear) {
     setPrevPageYear(pageYear);
     setYear(pageYear);
   }
-  useEffect(() => onState({ layer: layerId, phase, cmp }), [layerId, phase, cmp, onState]);
+  useEffect(() => onState({ layer: layerId, phase, cmp, layer2: layer2Id }), [layerId, phase, cmp, layer2Id, onState]);
   // a request from elsewhere on the page ("show this phase on the map")
   useEffect(() => {
     const on = (e: Event) => {
-      const d = (e as CustomEvent<{ layer: string; phase?: PhaseKey }>).detail;
+      const d = (e as CustomEvent<{ layer: string; phase?: PhaseKey; scroll?: boolean }>).detail;
       if (!d) return;
-      setLayerId(d.layer);
+      if (LAYERS.some((l) => l.id === d.layer)) setLayerId(d.layer);
       if (d.phase) setPhase(d.phase);
-      document.getElementById("m1-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (d.scroll !== false) document.getElementById("m1-map")?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
     window.addEventListener("m1:layer", on);
     return () => window.removeEventListener("m1:layer", on);
   }, []);
 
   const layer: LayerDef = LAYERS.find((l) => l.id === layerId) ?? LAYERS[0];
-  const acuteLayer = layer.group === "acute" || layer.kind === "coverage" || (layer.kind === "change" && isAcute(pageMeasure.id));
-  const yearMeasure = layer.measure ?? (layer.kind === "change" ? pageMeasure.id : "acute_fi_phase3plus_share");
-  const years = useMemo(() => [...yearsOf(ov, yearMeasure, layer.kind === "coverage" ? "current" : situation)].sort((a, b) => a - b), [ov, yearMeasure, situation, layer.kind]);
+  const acuteLayer = isAcuteLayer(layer, pageMeasure.id);
+  const yearMeasure = yearMeasureOf(layer, pageMeasure.id);
+  const years = [...yearsOf(ov, yearMeasure, layer.kind === "coverage" ? "current" : situation)].sort((a, b) => a - b);
   const yearShown = year !== null && years.includes(year) ? year : null;
   const cmpYears = years.filter((y) => y !== yearShown);
   // the focus panel's rank is the indicator's, for the page's period: shown only when the map shows that same value
@@ -143,18 +148,21 @@ export function M1MapSection({
   };
   const sitText = t(situation === "current" ? "m1.f.current" : "m1.f.projected").toLowerCase();
 
-  const view = (y: number | null): View => {
+  const view = (y: number | null, L: LayerDef = layer): View => {
+    const acuteL = isAcuteLayer(L, pageMeasure.id);
+    const ym = yearMeasureOf(L, pageMeasure.id);
     const all = Object.keys(names);
     const cells: Record<string, Cell | null> = {};
-    const m = measures.find((x) => x.id === yearMeasure);
+    const m = measures.find((x) => x.id === ym);
     const svNotes = {
-      datasets: acuteLayer ? ACUTE_DATASETS : (m?.datasets ?? []),
-      periodNote: acuteLayer ? t("m1.sv.acutePeriod") : t("m1.sv.measurePeriod"),
-      validityNote: acuteLayer ? t("m1.sv.acuteValidity") : fill(t("m1.sv.measureValidity"), { stale: m?.stale_after_days ?? "–", expire: m?.expire_after_days ?? "–" }),
+      datasets: acuteL ? ACUTE_DATASETS : (m?.datasets ?? []),
+      periodNote: acuteL ? t("m1.sv.acutePeriod") : t("m1.sv.measurePeriod"),
+      validityNote: acuteL ? t("m1.sv.acuteValidity") : fill(t("m1.sv.measureValidity"), { stale: m?.stale_after_days ?? "–", expire: m?.expire_after_days ?? "–" }),
     };
-    if (layer.kind === "phase") {
+    if (L.kind === "phase") {
       for (const c of all) cells[c] = acuteCell(ov, c, y, situation, (a) => a.highest_area_phase, withPartial);
       return {
+        layer: L,
         title: `${lName("ch_area_phase")} (${sitText}), ${yLabel(y)} · ${t("m1.ly.contextOnly")}`,
         cells,
         cls: (c) => (cells[c] ? `m1-ipc${cells[c]!.v}` : null),
@@ -169,7 +177,7 @@ export function M1MapSection({
         ...svNotes,
       };
     }
-    if (layer.kind === "symbols") {
+    if (L.kind === "symbols") {
       for (const c of all) cells[c] = acuteCell(ov, c, y, situation, (a) => phaseValue(a, phase, "people"), withPartial);
       const max = Math.max(0, ...all.map((c) => cells[c]?.v ?? 0));
       const r = (v: number) => (max > 0 && v > 0 ? Math.max(2.5, SYMBOL_MAX_R * Math.sqrt(v / max)) : 0);
@@ -177,6 +185,7 @@ export function M1MapSection({
       const refs = max > 0 ? [max, max / 4, max / 16].map(nice) : [];
       const legendScale = 22 / SYMBOL_MAX_R;
       return {
+        layer: L,
         title: `${phName(phase)}: ${t("m1.br.people").toLowerCase()} (${sitText}), ${yLabel(y)}`,
         cells,
         cls: (c) => (cells[c] ? "m1-has-analysis" : null),
@@ -192,7 +201,7 @@ export function M1MapSection({
         ...svNotes,
       };
     }
-    if (layer.kind === "coverage") {
+    if (L.kind === "coverage") {
       const cls: Record<string, string> = {};
       for (const c of all) {
         const cv = coverageOf(ov, c, y);
@@ -201,6 +210,7 @@ export function M1MapSection({
         if (cv) cls[c] = `m1-cov-${cv.cls}`;
       }
       return {
+        layer: L,
         title: `${lName("coverage")}, ${yLabel(y)}`,
         cells,
         cls: (c) => cls[c] ?? null,
@@ -211,7 +221,7 @@ export function M1MapSection({
         ...svNotes,
       };
     }
-    if (layer.kind === "change") {
+    if (L.kind === "change") {
       const unit = pageMeasure.unit;
       const [small, large] = changeThresholds(unit);
       const base = cmpShown;
@@ -228,6 +238,7 @@ export function M1MapSection({
         ? ["m1.cg.legendBetter", "m1.cg.legendBetterSmall", "m1.cg.legendLittle", "m1.cg.legendWorseSmall", "m1.cg.legendWorse"]
         : ["m1.cg.legendFall", "m1.cg.legendFallSmall", "m1.cg.legendLittle", "m1.cg.legendRiseSmall", "m1.cg.legendRise"];
       return {
+        layer: L,
         title: base === null ? `${lName("change")}` : fill(t("m1.cg.title"), { measure: mName(pageMeasure.id), from: String(base), to: yLabel(y) }),
         cells,
         cls: (c) => (cells[c] ? DIVERGING[divergingIndex(cells[c]!.v, [small, large])] : null),
@@ -239,10 +250,11 @@ export function M1MapSection({
       };
     }
     // choropleths: a measure, or the share of the population analysed in a phase
-    if (layer.id === "acute_share") {
+    if (L.id === "acute_share") {
       const breaks = phase === "3+" ? (measures.find((x) => x.id === "acute_fi_phase3plus_share")?.breaks ?? PHASE_SHARE_BREAKS["3+"]) : PHASE_SHARE_BREAKS[phase];
       for (const c of all) cells[c] = acuteCell(ov, c, y, situation, (a) => phaseValue(a, phase, "share"), withPartial);
       return {
+        layer: L,
         title: `${phName(phase)}: ${t("m1.br.share")} (${sitText}), ${yLabel(y)}`,
         cells,
         cls: (c) => (cells[c] ? `map-s${classIndex(cells[c]!.v, breaks) + 1}` : null),
@@ -257,7 +269,8 @@ export function M1MapSection({
     for (const c of all) cells[c] = cellFor(ov, mm.id, c, y, situation, withPartial);
     const f = fmtFor(mm.id);
     return {
-      title: `${lName(layer.id)}, ${yLabel(y)}`,
+      layer: L,
+      title: `${lName(L.id)}, ${yLabel(y)}`,
       cells,
       cls: (c) => (cells[c] ? `map-s${classIndex(cells[c]!.v, mm.breaks) + 1}` : null),
       legendTitle: `${mName(mm.id)} · ${mm.unit}`,
@@ -273,20 +286,31 @@ export function M1MapSection({
   const partialOnly = (c: string) =>
     acuteLayer && layer.kind !== "coverage" && !withPartial && !A.cells[c] && !!acuteCell(ov, c, yearShown, situation, () => 1, true);
   const hiddenN = Object.keys(names).filter(partialOnly).length;
-  const B = side && cmpShown !== null && layer.kind !== "change" ? view(cmpShown) : null;
+  const layer2 = layer2Id && layer2Id !== layer.id ? (LAYERS.find((l) => l.id === layer2Id) ?? null) : null;
+  // the second indicator at the same year where it has one, else at its latest
+  const year2 = layer2 && yearShown !== null && yearsOf(ov, yearMeasureOf(layer2, pageMeasure.id), situation).includes(yearShown) ? yearShown : null;
+  const B2 = layer2 ? view(year2, layer2) : null;
+  const B = B2 ?? (side && cmpShown !== null && layer.kind !== "change" ? view(cmpShown) : null);
   const withValue = Object.values(A.cells).filter(Boolean).length;
+  // geographic coverage of the layer in the countries in view (the group, or all member States)
+  const scope = members ? Object.keys(names).filter((c) => members.has(c)) : Object.keys(names);
+  const scopeWith = scope.filter((c) => A.cells[c]).length;
+  const scopeHidden = scope.filter(partialOnly).length;
+  const scopePartial = scope.filter((c) => A.cells[c]?.partial).length;
   const label = (v: View) => (c: string) => `${names[c] ?? c}: ${v.cells[c] ? `${v.fmt(v.cells[c]!)} (${per(v.cells[c]!)})` : v === A && partialOnly(c) ? t("m1.k.partialOnly") : t("m1.k.noValue")}`;
   function tipFor(v: View, c: string) {
+    const L = v.layer;
+    const acuteL = isAcuteLayer(L, pageMeasure.id);
     const cell = v.cells[c];
-    if (!cell) return <div className="muted">{layer.kind === "coverage" ? t("m1.cv.none") : partialOnly(c) ? t("m1.k.partialOnly") : t("m1.k.noValue")}</div>;
+    if (!cell) return <div className="muted">{L.kind === "coverage" ? t("m1.cv.none") : partialOnly(c) ? t("m1.k.partialOnly") : t("m1.k.noValue")}</div>;
     const a = cell.analysis;
-    const fresh = !acuteLayer ? ov.freshness[yearMeasure]?.[c] : undefined;
+    const fresh = !acuteL ? ov.freshness[yearMeasureOf(L, pageMeasure.id)]?.[c] : undefined;
     return (
       <>
         <div>
           <strong>{v.fmt(cell)}</strong> <span className="muted">· {per(cell)}</span>
         </div>
-        {a && layer.kind !== "symbols" && a.phase3plus !== undefined ? (
+        {a && L.kind !== "symbols" && a.phase3plus !== undefined ? (
           <div className="muted">
             {fmtInt(a.phase3plus, locale)} {t("m1.map.persons")}
             {a.share_phase3plus_pct !== undefined ? ` (${fmtShare(a.share_phase3plus_pct, locale)})` : ""}
@@ -298,13 +322,13 @@ export function M1MapSection({
             {a.analysed_share_of_national_pct !== undefined ? ` · ${fmtCoverage(a.analysed_share_of_national_pct, locale)} ${t("fs.ofNational")}` : ""}
           </div>
         ) : null}
-        {a?.areas_by_phase && (layer.kind === "phase" || layer.kind === "coverage") ? (
+        {a?.areas_by_phase && (L.kind === "phase" || L.kind === "coverage") ? (
           <div className="muted">
             {t("m1.ph.areas")}: {(["1", "2", "3", "4", "5"] as const).map((p) => `${p}: ${a.areas_by_phase?.[p] ?? 0}`).join(" · ")}
             <div>{a.famine_areas ? fill(t("m1.ph.famineAreas"), { n: a.famine_areas }) : t("m1.ph.noFamine")}</div>
           </div>
         ) : null}
-        {a?.phases?.["5"] && layer.kind !== "coverage" ? <div className="muted">{fill(t("m1.ph.catastrophe"), { n: fmtInt(a.phases["5"], locale) })}</div> : null}
+        {a?.phases?.["5"] && L.kind !== "coverage" ? <div className="muted">{fill(t("m1.ph.catastrophe"), { n: fmtInt(a.phases["5"], locale) })}</div> : null}
         {cell.system ? (
           <div className="muted">
             {cell.system}
@@ -317,19 +341,19 @@ export function M1MapSection({
         {fresh ? <div className="small muted">{t("m1.k.validity")}: {fresh}</div> : null}
         {cell.validity ? <div className={inForce(cell.validity) ? "small" : "small m1-warn"}>{t(`m1.va.${cell.validity}` as MessageKey)}</div> : null}
         {cell.coverage && cell.coverage !== "full" ? <div className="m1-warn">{t(`m1.co.${cell.coverage}` as MessageKey)}</div> : null}
-        {layer.kind === "phase" ? <div className="small m1-warn">{t("m1.ly.contextOnly")}</div> : null}
+        {L.kind === "phase" ? <div className="small m1-warn">{t("m1.ly.contextOnly")}</div> : null}
         {cell.flags.includes("below_threshold") ? <div className="m1-warn">{t("fs.below")}</div> : null}
       </>
     );
   }
   const exportNotes = (v: View) => [
     // a context layer's warning is printed into every export, first
-    ...(layer.kind === "phase" ? [`${t("m1.ly.contextOnly")}. ${t("m1.ly.areaWarn")}`] : []),
+    ...(v.layer.kind === "phase" ? [`${t("m1.ly.contextOnly")}. ${t("m1.ly.areaWarn")}`] : []),
     ...v.notes,
     fill(t("m1.map.exportSource"), { source: v.datasets.join(", ") || "–", date: fmtDate(ov.as_of, locale) }),
     `${t("m1.sv.period")}: ${v.periodNote} ${t("m1.sv.validity")}: ${v.validityNote}`,
   ];
-  const mapFor = (v: View, y: number | null, compact: boolean) => (
+  const mapFor = (v: View, y: number | null, compact: boolean, heading?: string) => (
     <M1Map
       title={v.title}
       subtitle={members ? fill(t("m1.map.dim"), { group: groupName }) : undefined}
@@ -349,9 +373,10 @@ export function M1MapSection({
         </p>
       ))}
       exportNotes={exportNotes(v)}
-      exportName={`m1_${layer.id}${layer.phased ? `_phase${phase.replace("+", "plus")}` : ""}_${y ?? "latest"}`}
+      exportName={`m1_${v.layer.id}${v.layer.phased ? `_phase${phase.replace("+", "plus")}` : ""}_${y ?? "latest"}`}
       disclaimer={t("map.disclaimer")}
       compact={compact}
+      heading={heading}
       aside={compact ? undefined : focus(v.cells[iso3] ?? null, v.fmt, sameAsIndicator, v === A && partialOnly(iso3) ? t("m1.k.partialOnly") : undefined)}
     />
   );
@@ -442,8 +467,23 @@ export function M1MapSection({
           </select>
         </div>
         <label className="m1-check small">
-          <input type="checkbox" checked={side} onChange={(e) => setSide(e.target.checked)} disabled={cmpShown === null || layer.kind === "change"} /> {t("m1.ly.side")}
+          <input type="checkbox" checked={side && !layer2} onChange={(e) => setSide(e.target.checked)} disabled={cmpShown === null || layer.kind === "change" || !!layer2} /> {t("m1.ly.side")}
         </label>
+        <div className="field">
+          <label htmlFor={`${uid}-l2`}>{t("m1.ly.second")}</label>
+          <select id={`${uid}-l2`} value={layer2?.id ?? ""} onChange={(e) => setLayer2Id(e.target.value || null)}>
+            <option value="">{t("m1.ly.secondNone")}</option>
+            {(["acute", "food_access", "nutrition", "diet_cost", "context"] as const).map((g) => (
+              <optgroup key={g} label={t(`m1.ly.group.${g}` as MessageKey)}>
+                {LAYERS.filter((l) => l.group === g && SECOND_KINDS.includes(l.kind) && l.id !== layer.id).map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {lName(l.id)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
       </div>
       {acuteLayer ? <p className="small muted m1-layer-order">{t("m1.ly.order")}</p> : null}
       {layer.kind === "phase" ? (
@@ -455,11 +495,22 @@ export function M1MapSection({
         {t("m1.ly.sliderHint")} {t("m1.map.hint")} {members ? fill(t("m1.map.dim"), { group: groupName }) : null} {fill(t("m1.map.withValue"), { n: withValue })}.{hiddenN ? ` ${fill(t("m1.map.partialHidden"), { n: hiddenN })}` : ""}
         {side && (cmpShown === null || layer.kind === "change") ? ` ${t("m1.ly.sideOff")}` : ""}
       </p>
+      {scopeWith < scope.length ? (
+        <p className="small m1-cov-warn" role="note">
+          <strong>{t("m1.map.covWarnTitle")}.</strong>{" "}
+          {fill(t(members ? "m1.map.covWarnGroup" : "m1.map.covWarnAll"), { n: scopeWith, of: scope.length, missing: scope.length - scopeWith, group: groupName })}
+          {scopeHidden ? ` ${fill(t("m1.map.covWarnHidden"), { n: scopeHidden })}` : ""}
+          {scopePartial ? ` ${fill(t("m1.map.covWarnPartial"), { n: scopePartial })}` : ""} {t("m1.map.covWarnRead")}
+        </p>
+      ) : null}
       {B ? (
-        <div className="m1-maps-side">
-          {mapFor(A, yearShown, true)}
-          {mapFor(B, cmpShown, true)}
-        </div>
+        <>
+          {B2 ? <p className="small muted">{fill(t("m1.ly.secondNote"), { a: lName(layer.id), b: lName(layer2!.id), y: yLabel(year2) })}</p> : null}
+          <div className="m1-maps-side">
+            {mapFor(A, yearShown, true, B2 ? `${lName(layer.id)} · ${yearShown ?? t("m1.ly.latest")}` : `${yearShown ?? t("m1.ly.latest")}`)}
+            {B2 ? mapFor(B2, year2, true, `${lName(layer2!.id)} · ${year2 ?? t("m1.ly.latest")}`) : mapFor(B, cmpShown, true, `${cmpShown}`)}
+          </div>
+        </>
       ) : (
         mapFor(A, yearShown, false)
       )}
@@ -514,6 +565,15 @@ export function M1MapSection({
       </p>
     </>
   );
+}
+
+/** Whether a layer reads the CH/IPC analyses (acute layers, coverage, and the change of an acute indicator). */
+function isAcuteLayer(L: LayerDef, pageMeasure: string): boolean {
+  return L.group === "acute" || L.kind === "coverage" || (L.kind === "change" && isAcute(pageMeasure));
+}
+/** The measure whose years a layer offers. */
+function yearMeasureOf(L: LayerDef, pageMeasure: string): string {
+  return L.measure ?? (L.kind === "change" ? pageMeasure : "acute_fi_phase3plus_share");
 }
 
 /** A round reference value for the symbol legend (1, 2 or 5 times a power of ten, at or below v). */

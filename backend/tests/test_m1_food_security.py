@@ -1,5 +1,6 @@
 """M1: FAOSTAT food security and healthy-diet adapters, and the four M1 products over persisted observations."""
 import io
+import json
 import zipfile
 from datetime import date
 
@@ -7,6 +8,7 @@ import pandas as pd
 from sqlalchemy import select
 
 from app.adapters.faostat_fs import FaostatFoodSecurity, FaostatHealthyDiet
+from app.adapters.worldbank import WdiPopulation
 from app.analytics import food_security as F
 from app.db import session_scope
 from app.models import Observation, ProductRun
@@ -339,6 +341,12 @@ def test_overview_and_summary_findings_over_the_api(client, db):
     assert client.get(f"{API}/food-security/NGA/summary?group=nope").status_code == 404
     default = client.get(f"{API}/food-security/NGA/summary").json()
     assert default["findings"]["benchmark"]["group"] == "africa"
+    # national population for every country that has one, CH or not (population-weighted group estimates)
+    doc = json.dumps([{"page": 1, "pages": 1, "lastupdated": "2026-11-11"},
+                      [{"countryiso3code": "ETH", "date": "2025", "value": 135472051, "obs_status": ""}]]).encode()
+    assert run_ingestion("wb-wdi-population", "AFRICA", adapter=fixture(WdiPopulation, doc, ".json"))["status"] == "succeeded"
+    body = client.get(f"{API}/food-security/overview").json()
+    assert body["population"]["ETH"] == {"v": 135472051, "y": 2025} and "ETH" not in body["acute"]
 
 
 def test_readiness_counts_results_computed_on_request_with_reasons(client, db):

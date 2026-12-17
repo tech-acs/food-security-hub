@@ -12,6 +12,7 @@ import type { MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import {
   cellFor,
+  changeSignificance,
   comparable,
   DEFAULT_MEASURE,
   earlierPoint,
@@ -20,6 +21,7 @@ import {
   isAcute,
   m1Href,
   median,
+  periodDays,
   tone,
   toCsv,
   yearsOf,
@@ -36,9 +38,15 @@ import { CsvButton, TableTwin } from "./chartKit";
 import { AcuteBreakdown } from "./AcuteBreakdown";
 import { ConflictChart } from "./ConflictChart";
 import { M1MapSection } from "./M1MapSection";
+import { GroupEstimateNote, Heatmap, RegionalTrends, Scatter, SmallMaps, type PatternProps } from "./Patterns";
+import { PhaseChanges, PhaseHistory } from "./PhaseHistory";
+import { SdgProgress } from "./SdgProgress";
+import { SubnationalMap } from "./SubnationalMap";
+import { InfoTip, Sparkline } from "./Sparkline";
 import { TrendChart } from "./TrendChart";
 
-const SECTIONS = ["summary", "map", "acute", "conflict", "access", "nutrition", "diets", "compare", "interp", "methods"] as const;
+const SECTIONS = ["summary", "map", "acute", "conflict", "access", "nutrition", "diets", "compare", "patterns", "sdg", "interp", "methods"] as const;
+const SIG_ICON = { significant: "◆", within_uncertainty: "≈", not_tested: "–" } as const;
 const VIOLENCE_TYPES: ConflictViolenceType[] = ["state_based", "non_state", "one_sided"];
 type SectionId = (typeof SECTIONS)[number];
 const TILES = ["undernourishment_prevalence", "fies_moderate_severe_prevalence", "stunting_prevalence_modelled", "wasting_prevalence", "healthy_diet_unaffordable_pct"];
@@ -61,7 +69,7 @@ export function M1Dashboard({
   iso3: string;
   group: string;
   groups: GroupCategoryOption[] | null;
-  init: { measure: string; year: number | null; situation: Situation; partial: boolean; layer: string | null; phase: string | null; cmp: number | null };
+  init: { measure: string; year: number | null; situation: Situation; partial: boolean; layer: string | null; phase: string | null; cmp: number | null; layer2?: string | null };
   errors: ReactNode;
   /** Server-rendered technical detail for section 10 (product outputs, coverage, module documentation). */
   children: ReactNode;
@@ -79,8 +87,16 @@ export function M1Dashboard({
   const m = measures.find((x) => x.id === measure) ?? measures[0];
   const years = useMemo(() => (ov && m ? yearsOf(ov, m.id, situation) : []), [ov, m, situation]);
   const yearShown = year !== null && years.includes(year) ? year : null;
-  const [mapState, setMapState] = useState<{ layer: string; phase: PhaseKey; cmp: number | null }>({ layer: init.layer ?? "acute_share", phase: (init.phase as PhaseKey) ?? "3+", cmp: init.cmp });
-  const onMapState = useCallback((s: { layer: string; phase: PhaseKey; cmp: number | null }) => setMapState(s), []);
+  type MapState = { layer: string; phase: PhaseKey; cmp: number | null; layer2: string | null };
+  const [mapState, setMapState] = useState<MapState>({ layer: init.layer ?? "acute_share", phase: (init.phase as PhaseKey) ?? "3+", cmp: init.cmp, layer2: init.layer2 ?? null });
+  const onMapState = useCallback((s: MapState) => setMapState(s), []);
+  // a summary card selects its indicator: the filter bar, the map layer and the comparison follow
+  const [picked, setPicked] = useState<string | null>(null);
+  const pick = (id: string) => {
+    setMeasure(id);
+    setPicked(id);
+    window.dispatchEvent(new CustomEvent("m1:layer", { detail: id === "acute_fi_phase3plus_share" ? { layer: "acute_share", phase: "3+", scroll: false } : { layer: id, scroll: false } }));
+  };
   const q = { country: iso3, group, measure, year: yearShown, situation, partial: withPartial, ...mapState };
 
   useEffect(() => {
@@ -144,11 +160,17 @@ export function M1Dashboard({
       </div>
       <div className="field">
         <label htmlFor={`${uid}-l`}>{t("m1.f.level")}</label>
-        <select id={`${uid}-l`} defaultValue="national" aria-describedby={`${uid}-ln`}>
+        <select
+          id={`${uid}-l`}
+          value="national"
+          aria-describedby={`${uid}-ln`}
+          onChange={(e) => {
+            // the admin-1 view is the subnational map in section 4: the filter takes the reader there
+            if (e.target.value === "admin1") document.getElementById("m1-subnational")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        >
           <option value="national">{t("m1.f.national")}</option>
-          <option value="admin1" disabled>
-            {t("m1.f.admin1")}
-          </option>
+          <option value="admin1">{t("m1.f.admin1")}</option>
         </select>
       </div>
       <div className="field">
@@ -250,18 +272,46 @@ export function M1Dashboard({
     } else parts.push(t("m1.k.oneEnded"));
     return parts.join(" ");
   })();
+  // the reference period's status in words: running until, starting on, or ended (how long ago)
+  const asOf = (ov?.as_of ?? new Date().toISOString()).slice(0, 10);
+  const expiry = (a: FsAnalysis) => {
+    const d = periodDays(a, asOf);
+    const proj = (a.assessment_type ?? (a.situation === "current" ? "current_analysis" : "projection")) === "projection";
+    if (d.toStart > 0) return { cls: "m1-exp--ahead", text: fill(t("m1.ex.starts"), { date: fmtDate(a.period_start, locale), n: fmtInt(d.toStart, locale) }) };
+    if (d.toEnd >= 0) return { cls: "m1-exp--live", text: fill(t("m1.ex.until"), { date: fmtDate(a.period_end, locale), n: fmtInt(d.toEnd, locale) }) };
+    return { cls: "m1-exp--ended", text: fill(t(proj ? "m1.ex.expired" : "m1.ex.ended"), { date: fmtDate(a.period_end, locale), n: fmtInt(-d.toEnd, locale) }) };
+  };
+  const expiryEl = (a: FsAnalysis) => {
+    const e = expiry(a);
+    return <span className={`m1-exp ${e.cls}`}>{e.text}</span>;
+  };
+  const acutePts = (sm?.assessment_timeline.outputs?.periods ?? []).filter((a) => a.situation === "current" && a.phase3plus !== null && a.coverage !== "partial").map((a) => ({ y: Number(a.period_start.slice(0, 4)) + Number(a.period_start.slice(5, 7)) / 12, v: a.phase3plus! }));
+  const pickButton = (id: string, label: string) => (
+    <button type="button" className="m1-tile__pick" aria-pressed={measure === id} onClick={() => pick(id)} title={t("m1.k.pickHint")}>
+      {label}
+    </button>
+  );
   const summary = (
     <Section id="summary">
+      <p className="small muted">{t("m1.k.pickNote")}</p>
+      <p className="visually-hidden" aria-live="polite">
+        {picked ? fill(t("m1.k.picked"), { measure: mName(picked) }) : ""}
+      </p>
       <div className="stat-grid m1-tiles">
-        <div className="stat m1-tile">
-          <p className="stat__label">{t("fs.phase3")}</p>
+        <div className={`stat m1-tile${measure === "acute_fi_phase3plus_share" ? " m1-tile--sel" : ""}`}>
+          <p className="stat__label">{pickButton("acute_fi_phase3plus_share", t("fs.phase3"))}</p>
           {ao ? (
             <>
-              <p className="stat__value">{fmtInt(ao.current.phase3plus, locale)}</p>
-              <p className="stat__meta">
-                {fill(t("m1.k.ofAnalysed"), { v: fmtShare(ao.current.share_phase3plus_pct, locale) })} · {span2(ao.current)}
+              <p className="m1-ref">
+                <span className="m1-ref__k">{t("m1.k.refPeriod")}</span> {span2(ao.current)}
               </p>
+              <p className="stat__value">
+                {fmtInt(ao.current.phase3plus, locale)} <InfoTip label={t("m1.k.ciLabel")}>{t("m1.k.ciAcute")}</InfoTip>
+              </p>
+              <p className="stat__meta">{fill(t("m1.k.ofAnalysed"), { v: fmtShare(ao.current.share_phase3plus_pct, locale) })}</p>
+              <Sparkline pts={acutePts} label={acutePts.length > 1 ? fill(t("m1.k.sparkAcute"), { n: acutePts.length }) : ""} />
               <p className="stat__meta">{attrs(ao.current)}</p>
+              <p className="stat__meta small">{expiryEl(ao.current)}</p>
               {ao.projected && ao.change_phase3plus !== null && inForce(ao.projected.validity) ? (
                 <Delta d={ao.change_phase3plus} text={`${ao.change_phase3plus > 0 ? "+" : ""}${fmtInt(ao.change_phase3plus, locale)}`} sub={fill(t("m1.k.projectedTo"), { p: span2(ao.projected) })} tn={tone("up", ao.change_phase3plus, 0.05 * (ao.current.phase3plus ?? 0))} />
               ) : ao.projected ? (
@@ -284,14 +334,31 @@ export function M1Dashboard({
           const f = fmtFor(id);
           const meas = measures.find((x) => x.id === id);
           const d = last && prev ? last.v - prev.v : null;
+          const sig = changeSignificance(prev, last);
+          const hasCi = last?.lo !== undefined && last?.hi !== undefined;
           return (
-            <div key={id} className="stat m1-tile">
-              <p className="stat__label">{mName(id)}</p>
+            <div key={id} className={`stat m1-tile${measure === id ? " m1-tile--sel" : ""}`}>
+              <p className="stat__label">{pickButton(id, mName(id))}</p>
               {last ? (
                 <>
-                  <p className="stat__value">{f(last.v, last.f)}</p>
-                  <p className="stat__meta">{last.p}</p>
-                  {d !== null && prev ? <Delta d={d} text={`${d > 0 ? "+" : ""}${fmtNumber(d, locale, 1)} pp`} sub={fill(t("m1.k.since"), { p: prev.p })} tn={tone(meas?.worse ?? null, d, TILE_MIN_PP)} /> : null}
+                  <p className="m1-ref">
+                    <span className="m1-ref__k">{t("m1.k.refPeriod")}</span> {last.p}
+                  </p>
+                  <p className="stat__value">
+                    {f(last.v, last.f)}{" "}
+                    <InfoTip label={t("m1.k.ciLabel")}>
+                      {hasCi ? fill(t("m1.k.ci"), { lo: f(last.lo!), hi: f(last.hi!), p: last.p }) : t("m1.k.noCi")}
+                    </InfoTip>
+                  </p>
+                  <Sparkline pts={pts} label={pts.length > 1 ? fill(t("m1.k.spark"), { from: f(pts[0].v, pts[0].f), fp: pts[0].p, to: f(last.v, last.f), tp: last.p }) : ""} />
+                  {d !== null && prev ? (
+                    <>
+                      <Delta d={d} text={`${d > 0 ? "+" : ""}${fmtNumber(d, locale, 1)} pp`} sub={fill(t("m1.k.since"), { p: prev.p })} tn={tone(meas?.worse ?? null, d, TILE_MIN_PP)} />
+                      <p className={`stat__meta small m1-sig m1-sig--${sig}`}>
+                        <span aria-hidden="true">{SIG_ICON[sig]}</span> {t(`m1.sig.${sig}` as MessageKey)}
+                      </p>
+                    </>
+                  ) : null}
                   <p className="stat__meta">{freshness(id) ? <StatusChip kind="freshness" value={freshness(id)!} locale={locale} /> : null}</p>
                 </>
               ) : (
@@ -363,7 +430,7 @@ export function M1Dashboard({
           situation={situation}
           setSituation={setSituation}
           year={yearShown}
-          init={{ layer: init.layer, phase: init.phase, cmp: init.cmp }}
+          init={{ layer: init.layer, phase: init.phase, cmp: init.cmp, layer2: init.layer2 ?? null }}
           onState={onMapState}
           withPartial={withPartial}
           fmtFor={fmtFor}
@@ -386,6 +453,7 @@ export function M1Dashboard({
                     {span2(a)} · {a.classification_system}
                   </p>
                   <p className="small">{attrs(a)}</p>
+                  <p className="small">{expiryEl(a)}</p>
                   <p className="climate__headline">
                     <span className="climate__big">{fmtInt(a.phase3plus, locale)}</span> <span className="small">{t("fs.phase3")}</span>
                   </p>
@@ -406,6 +474,10 @@ export function M1Dashboard({
             {t("fs.acuteRule")} {t("m1.k.latestEvidence")}
           </p>
           <AcuteBreakdown iso3={iso3} current={ao.current} projected={ao.projected} periods={periods} />
+          <h3 id="m1-subnational" className="m1-anchor">{t("m1.sn.title")}</h3>
+          <SubnationalMap iso3={iso3} name={name} preferred={ao.current} />
+          <PhaseHistory periods={periods} name={name} />
+          <PhaseChanges periods={periods} />
           <AcuteColumns periods={periods.slice(-TIMELINE_COLUMNS)} title={`${t("m1.a.chart")} · ${name}`} />
           <p className="small muted">
             {periods.length > TIMELINE_COLUMNS ? `${fill(t("m1.a.lastN"), { n: TIMELINE_COLUMNS })} ` : null}
@@ -419,6 +491,8 @@ export function M1Dashboard({
                   <th scope="col">{t("fs.period")}</th>
                   <th scope="col">{t("fs.situation")}</th>
                   <th scope="col">{t("m1.a.status")}</th>
+                  <th scope="col">{t("m1.ex.col")}</th>
+                  <th scope="col">{t("m1.pc.check")}</th>
                   <th scope="col">{t("fs.phase3")}</th>
                   <th scope="col">{t("fs.shareAnalysed")}</th>
                   <th scope="col">{t("fs.analysed")}</th>
@@ -441,6 +515,10 @@ export function M1Dashboard({
                           {a.analysed_share_of_national_pct !== undefined ? ` (${fmtCoverage(a.analysed_share_of_national_pct, locale)})` : ""}
                         </span>
                       ) : null}
+                    </td>
+                    <td className="small">{expiryEl(a)}</td>
+                    <td className="small">
+                      {a.comparability ? (a.comparability.reasons.includes("first_period") ? "–" : a.comparability.comparable ? t("m1.pc.comparable") : <span className="m1-warn">{t("m1.pc.notComparable")}</span>) : "–"}
                     </td>
                     <td>{fmtInt(a.phase3plus, locale)}</td>
                     <td>{fmtShare(a.share_phase3plus_pct, locale)}</td>
@@ -701,7 +779,26 @@ export function M1Dashboard({
       </Section>
     ) : null;
 
-  // ------------------------------------------------------------------ 9. interpretation
+  // ------------------------------------------------------------------ 10-11. regional patterns, SDG progress
+  const pp: PatternProps | null = ov && m ? { ov, measure: m, measures, members: memberList, names, selected: iso3, groupName, hrefFor, situation, withPartial, fmtFor } : null;
+  const patterns = pp ? (
+    <Section id="patterns">
+      <p className="small muted">{fill(t("m1.pt.intro"), { measure: mName(pp.measure.id), group: groupName })}</p>
+      <GroupEstimateNote {...pp} />
+      <RegionalTrends {...pp} />
+      <Heatmap {...pp} />
+      <Scatter {...pp} />
+      <h3>{t("m1.pt.miniTitle")}</h3>
+      <SmallMaps {...pp} />
+    </Section>
+  ) : null;
+  const sdg = ov ? (
+    <Section id="sdg">
+      <SdgProgress ov={ov} series={series} members={memberList} names={names} selected={iso3} hrefFor={hrefFor} groupName={groupName} />
+    </Section>
+  ) : null;
+
+  // ------------------------------------------------------------------ 12. interpretation
   const say = (it: M1Finding): string => {
     const p = it.params as Record<string, unknown>;
     const num = (v: unknown, d = 1) => (typeof v === "number" ? fmtNumber(v, locale, d) : String(v ?? ""));
@@ -913,6 +1010,8 @@ export function M1Dashboard({
       {nutrition}
       {diets}
       {compare}
+      {patterns}
+      {sdg}
       {interp}
       {methods}
     </div>

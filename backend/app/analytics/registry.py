@@ -19,11 +19,17 @@ PRODUCTS: dict[str, dict] = {
                           "analysis is shown as historical; an expired projection is never read as a forecast.",
     ),
     "assessment_timeline": dict(
-        module_id="M1", version="1.1.0", implemented=True,
-        question="Which periods have been analysed for a country, and where are the gaps?",
-        required_inputs=["acute_fi_phase3plus and acute_fi_population_analysed per reference period"],
+        module_id="M1", version="1.2.0", implemented=True,
+        question="Which periods have been analysed for a country, where are the gaps, and which periods can be "
+                 "compared?",
+        required_inputs=["acute_fi_phase3plus and acute_fi_population_analysed per reference period",
+                         "the areas of each analysis (P-codes, else names)"],
         method="every current and projected period on record, in order, with the cycle that produced it, its "
-               "validity and its coverage (M1 validity policy); years without a current analysis listed.",
+               "validity and its coverage (M1 validity policy); years without a current analysis listed. Each "
+               "period is compared with the previous period of the same situation: areas in common, added and "
+               "dropped (P-codes, else admin 1 and name), change in population analysed and coverage class; it is "
+               "comparable only when at least 95% of the areas of both periods are common to both, the population analysed changed by at most 10% "
+               "and the coverage class is the same (reasons listed otherwise).",
         units="persons; % of population analysed", geography="country (areas analysed)", period="analysis period",
         uncertainty="Each period shows the most recent cycle's figure; earlier figures stay as revisions.",
         failure_behaviour="Ineligible when no analysis is on record.",

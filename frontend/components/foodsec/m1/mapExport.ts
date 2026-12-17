@@ -21,7 +21,7 @@ export interface ExportMeta {
   filename: string;
 }
 
-const STYLE_PROPS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "opacity", "stroke-linejoin", "stroke-linecap"] as const;
+const STYLE_PROPS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "opacity", "stroke-linejoin", "stroke-linecap", "mix-blend-mode", "vector-effect"] as const;
 
 function inlineStyles(src: Element, dst: Element) {
   const cs = getComputedStyle(src);
@@ -60,7 +60,10 @@ async function svgImage(svg: SVGSVGElement): Promise<HTMLImageElement> {
   inlineStyles(svg, clone);
   clone.querySelectorAll("title, desc").forEach((n) => n.remove());
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  const [, , vw, vh] = (svg.getAttribute("viewBox") ?? "0 0 1000 1000").split(/\s+/).map(Number);
+  const [, , bw, bh] = (svg.getAttribute("viewBox") ?? "0 0 1000 1000").split(/\s+/).map(Number);
+  // a zoomed-in map is exported at the full map's width, not at its (small) view box size
+  const sc = Math.max(1, 905 / bw);
+  const vw = Math.round(bw * sc), vh = Math.round(bh * sc);
   clone.setAttribute("width", String(vw));
   clone.setAttribute("height", String(vh));
   const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));

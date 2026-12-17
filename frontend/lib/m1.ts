@@ -87,6 +87,8 @@ export interface M1Overview {
   validity_policy: ValidityPolicy;
   freshness: Record<string, Record<string, string>>;
   findings_rules: string;
+  /** Latest national population of every member State (World Bank WDI), for population-weighted group estimates. */
+  population?: Record<string, { v: number; y: number }>;
 }
 
 export interface M1Finding {
@@ -247,6 +249,8 @@ export interface M1Query {
   layer?: string | null;
   phase?: PhaseKey | null;
   cmp?: number | null;
+  /** A second map layer shown beside the first (two indicators compared). */
+  layer2?: string | null;
 }
 
 /** The page URL for a state: defaults are left out so shared links stay short. */
@@ -261,6 +265,7 @@ export function m1Href(q: M1Query): string {
   if (q.layer && q.layer !== DEFAULT_LAYER) sp.set("layer", q.layer);
   if (q.phase && q.phase !== "3+") sp.set("phase", q.phase);
   if (q.cmp) sp.set("cmp", String(q.cmp));
+  if (q.layer2) sp.set("layer2", q.layer2);
   return `/modules/M1?${sp.toString()}`;
 }
 
@@ -366,3 +371,105 @@ export function coverageOf(ov: M1Overview, iso3: string, year: number | null): {
   return { cls: "historical", analysis: pickAnalysis(usual, "current", null) ?? cur };
 }
 export const COVERAGE_CLASSES: CoverageClass[] = ["in_force", "historical", "partial", "projected_only"];
+
+// ------------------------------------------------------------------ change: direction and significance
+/** Whether a change between two estimates is beyond their published uncertainty. Kept apart from the direction:
+ * "significant" when the two intervals do not overlap (a conservative test), "within_uncertainty" when they do,
+ * "not_tested" when either estimate has no interval (most FAO and survey figures). */
+export type Significance = "significant" | "within_uncertainty" | "not_tested";
+export function changeSignificance(then: M1Pt | null | undefined, now: M1Pt | null | undefined): Significance {
+  if (!then || !now) return "not_tested";
+  const ok = (p: M1Pt) => typeof p.lo === "number" && typeof p.hi === "number";
+  if (!ok(then) || !ok(now)) return "not_tested";
+  return now.lo! > then.hi! || now.hi! < then.lo! ? "significant" : "within_uncertainty";
+}
+
+// ------------------------------------------------------------------ population-weighted group estimates
+/** Measures whose value is a share of the whole population, so a group estimate weighted by total population is
+ * valid. Child nutrition needs the under-five population (not held); CH/IPC periods and areas differ by country;
+ * a cost in PPP dollars is not a share. */
+export const WEIGHTABLE = ["undernourishment_prevalence", "fies_moderate_severe_prevalence", "fies_severe_prevalence", "healthy_diet_unaffordable_pct"];
+/** A group estimate is computed only when the countries with a value hold at least this share of its population. */
+export const GROUP_COVERAGE_MIN_PCT = 80;
+
+export interface GroupEstimate {
+  y: number;
+  v: number;
+  /** Share of the group's population held by the countries with a value that year. */
+  coveragePct: number;
+  n: number;
+  of: number;
+}
+/** Population-weighted estimate of a measure for a group, per year shown, where the countries with a value hold at
+ * least GROUP_COVERAGE_MIN_PCT of the group's population; other years are left out (returned with `v` NaN in
+ * `skipped`). Weights are the latest national populations (WDI). */
+export function groupEstimates(ov: M1Overview, measure: string, members: string[]): { points: GroupEstimate[]; skipped: GroupEstimate[] } {
+  const pop = ov.population ?? {};
+  const total = members.reduce((s, c) => s + (pop[c]?.v ?? 0), 0);
+  if (!WEIGHTABLE.includes(measure) || total <= 0) return { points: [], skipped: [] };
+  const byYear = new Map<number, { c: string; v: number }[]>();
+  for (const c of members) for (const p of ov.series[measure]?.[c] ?? []) {
+    if (!pop[c]) continue;
+    const row = byYear.get(p.y) ?? [];
+    row.push({ c, v: p.v });
+    byYear.set(p.y, row);
+  }
+  const points: GroupEstimate[] = [], skipped: GroupEstimate[] = [];
+  for (const [y, rows] of [...byYear.entries()].sort((a, b) => a[0] - b[0])) {
+    const w = rows.reduce((s, r) => s + pop[r.c].v, 0);
+    const est = { y, v: rows.reduce((s, r) => s + r.v * pop[r.c].v, 0) / w, coveragePct: (100 * w) / total, n: rows.length, of: members.length };
+    (est.coveragePct >= GROUP_COVERAGE_MIN_PCT ? points : skipped).push(est);
+  }
+  return { points, skipped };
+}
+
+// ------------------------------------------------------------------ SDG progress
+/** Targets for 2030 that a prevalence can be read against. Stunting's target is in numbers of children (WHA,
+ * extended to 2030: half the 2012 number); with no under-five population held, the chart uses half the 2012
+ * prevalence as a proxy and says so. */
+export interface SdgTarget {
+  measure: string;
+  sdg: string;
+  /** "absolute": reach `value` by 2030; "relative": reach `value` x the baseline-year value. */
+  kind: "absolute" | "relative";
+  value: number;
+  baselineYear: number;
+}
+export const SDG_TARGETS: SdgTarget[] = [
+  { measure: "undernourishment_prevalence", sdg: "2.1.1", kind: "absolute", value: 2.5, baselineYear: 2015 },
+  { measure: "stunting_prevalence_modelled", sdg: "2.2.1", kind: "relative", value: 0.5, baselineYear: 2012 },
+  { measure: "wasting_prevalence", sdg: "2.2.2", kind: "absolute", value: 3, baselineYear: 2012 },
+  { measure: "overweight_prevalence_modelled", sdg: "2.2.2", kind: "absolute", value: 3, baselineYear: 2012 },
+];
+export const SDG_YEAR = 2030;
+export type SdgStatus = "achieved" | "on_track" | "off_track" | "insufficient";
+export interface SdgReading {
+  status: SdgStatus;
+  baseline: M1Pt | null;
+  latest: M1Pt | null;
+  target: number | null;
+  /** The value the straight-line path from the baseline to the target gives for the latest year. */
+  pathAtLatest: number | null;
+}
+/** Reads a series against its 2030 target: the baseline is the first point at or after the target's baseline year;
+ * the required path is a straight line from it to the target in 2030; "on track" when the latest value is at or
+ * below the path for its year; "achieved" when it is at or below the target; "insufficient" without a baseline and a
+ * later point. */
+export function sdgReading(pts: M1Pt[], tg: SdgTarget): SdgReading {
+  const baseline = pts.find((p) => p.y >= tg.baselineYear) ?? null;
+  const latest = pts.at(-1) ?? null;
+  if (!baseline || !latest || latest.y <= baseline.y) return { status: "insufficient", baseline, latest, target: null, pathAtLatest: null };
+  const target = tg.kind === "absolute" ? tg.value : baseline.v * tg.value;
+  const pathAtLatest = baseline.v + ((target - baseline.v) * (latest.y - baseline.y)) / (SDG_YEAR - baseline.y);
+  const below = latest.f?.includes("below_threshold");
+  const status: SdgStatus = below || latest.v <= target ? "achieved" : latest.v <= pathAtLatest ? "on_track" : "off_track";
+  return { status, baseline, latest, target, pathAtLatest };
+}
+
+// ------------------------------------------------------------------ acute: reference period status
+/** Days from `asOf` to the end of an analysis's reference period (negative once it has ended), and to its start. */
+export function periodDays(a: { period_start: string; period_end: string }, asOf: string): { toEnd: number; toStart: number } {
+  const d = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
+  const day = 86_400_000;
+  return { toEnd: Math.round((d(a.period_end) - d(asOf)) / day), toStart: Math.round((d(a.period_start) - d(asOf)) / day) };
+}

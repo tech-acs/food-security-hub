@@ -482,11 +482,100 @@ conflicting rules:
 - **Areas.** `GET /api/v1/food-security/{iso3}/areas?situation=&period_start=&period_end=` lists each area of an
   analysis with its admin-1 name, P-code, level, official phase, population analysed and people by phase (404
   when there is no such analysis). The FSNWG file publishes no boundaries, so `boundaries` is null: areas are
-  tabled, never mapped. A Hub-drawn area map would need the analysis cell's own boundaries.
+  tabled, never mapped. A Hub-drawn area map would need the analysis cell's own boundaries. Admin-1 sums are
+  drawn instead (see "M1 subnational (admin-1) view").
 
 ### Assessment timeline (`assessment_timeline`)
 Every analysis period on record, by system and cycle, with the years in the range that have no current
 analysis. Since 1.1.0, each period carries its validity and coverage by the policy above.
+
+**Comparability between assessments (method 1.2.0, 2026-12-17).** A change in Phase 3+ between two analyses
+says something about the situation only if both analyses looked at the same areas and the same population.
+Each period therefore carries `comparability` against the previous period of the same situation (a current
+analysis against the previous current analysis, a projection against the previous projection):
+`previous` (its start/end), `areas_common`, `areas_added`, `areas_dropped`, `areas_overlap_pct`, `same_areas`,
+`population_change_pct`, `comparable` and `reasons`. An area is identified by its P-code, or by its admin-1 name
+and area name where it has none. A period is comparable only when at least 95% of the areas of the two periods
+together are common to both (`COMPARABLE_AREA_OVERLAP_PCT`), the population analysed changed by no more than 10%
+(`COMPARABLE_POPULATION_CHANGE_PCT`: population growth and revised estimates move it a little every year; a larger
+change means a different area or population base) and the coverage class (full, partial, unknown) is the same.
+Otherwise `reasons` lists `areas_added`, `areas_dropped`, `population_changed` or `coverage_changed`; the first
+period of each situation has `first_period`, and an analysis loaded before its areas were kept has
+`areas_unknown`. The counts of added and dropped areas are always reported, also when the overlap is enough. Why
+not identical sets: a large analysis adds or drops a few of its hundreds of areas almost every cycle (Nigeria has
+about 550), so with identical sets only 1 of Nigeria's 34 periods was comparable; with the 95% overlap, in the
+local data on 2026-12-17, Nigeria has 13 comparable periods of 32, Senegal 32 of 36, Cameroon 17 of 19, Burkina
+Faso 21 of 32 and Chad 18 of 37. The page shows the reasons rather than hiding a change; a change between periods
+that are not comparable is never read as a trend. The other outputs of the timeline are unchanged.
+
+### M1 subnational (admin-1) view (`GET /api/v1/food-security/{iso3}/subnational`, `m1-subnational/1.0.0`)
+The CH file publishes analysed areas with their own names and P-codes, and no boundaries. The Hub draws an
+analysis at admin 1 only, as the sum of the areas it can place, and says what it cannot place
+(`backend/app/analytics/subnational.py`, `backend/app/services/subnational.py`).
+- **Boundaries.** OCHA COD-AB global admin 1 (HDX `cod-ab-global`, CC BY-IGO), for the 19 countries with CH or
+  IPC areas. Each unit is clipped to its country's UN BNDA_simplified polygon, so no unit crosses a UN border,
+  Western Sahara and the undetermined areas are in no unit, and the country outline stays the UN one. The units of
+  a country are simplified together (coverage simplification, 0.02 degree, as the country fills), so neighbours
+  keep one shared edge. Paths use the projection of `frontend/lib/geo/africa.json` exactly (equirectangular, 10
+  px per degree, origin 26W 38.5N, 0.1 px), so they overlay the country map; country borders are still drawn
+  from the UN lines on top, never from these polygons. Built by `scripts/build_admin1_map.py` into
+  `backend/app/registry/data/admin1/admin1_ch.json` (281 KB, 297 units), which records source, licence, the
+  COD-AB version and date of validity per country and the projection. The response carries the UN map
+  disclaimer.
+- **Crosswalk (CH admin 1 to COD-AB admin 1).** By verified identifiers, never by similarity: (1) a unit whose
+  extent changed after the CH areas were defined is refused (`BOUNDARY_CHANGES`); (2) an explicit override,
+  each with its reason (`NAME_OVERRIDES`); (3) the P-code candidate: CH codes are country 2 letters and a 2-digit
+  admin 1 (`NG08...` gives `NGA.008`), kept only when the normalized names agree; (4) where the two numberings
+  differ, the exact normalized name, when it designates one COD-AB unit of the country (COD-AB's own names in
+  its other languages count: Tombouctou for Timbuktu); (5) otherwise unmatched, with the reason
+  (`pcode_name_mismatch`, `no_boundary_unit`, `ambiguous_name`, `boundary_changed`, `no_admin1_name`).
+  Normalized names are casefolded, without accents, without the words state, region, province, prefecture and
+  district, and without hyphens, apostrophes and spaces. An admin 1 that stays unmatched can still be placed
+  through its first subdivisions (level `adm1_5`) when they are themselves COD-AB units by the same rule
+  (Nouakchott Nord, Ouest and Sud, analysed under one CH "Nouakchott").
+- **Overrides (2026-12-17).** Mauritania: Guidimakha = Guidimagha (MRT.010), Hodh Ech Chargi = Hodh Chargui
+  (MRT.001), spellings. Sierra Leone: Western = Western Area (SLE.005). The Gambia: the CH names the eight LGAs
+  (Banjul, Basse, Brikama, Janjanbureh, Kanifing, Kerewan, Kuntaur, Mansa Konko), COD-AB the same units by their
+  region names (GMB.001 to GMB.008, the P-code numbers agree).
+- **Boundary changes refused.** Burkina Faso (COD-AB holds the 17 regions of the 2025 reform; the CH uses the 13
+  former regions: nothing is placed). Mali (COD-AB holds the 2025 regions; the former Kayes, Koulikoro, Sikasso,
+  Segou, Mopti, Tombouctou and Gao lost Nioro, Kita, Dioila, Nara, Bougouni, Koutiala, San, Douentza, Bandiagara,
+  Taoudenni and Menaka; only Kidal and Bamako are placed). Central African Republic (the CH's Mambere-Kadei,
+  Ouham Pende and Ouham predate Mambere, Lim-Pende and Ouham-Fafa). Ghana (an analysis that still lists Brong
+  Ahafo uses the regions before 2019, so Northern, Volta and Western are not placed for it).
+- **Result (local data, 2026-12-17).** All CH admin-1 names matched in Benin, Cameroon, Cabo Verde, Cote
+  d'Ivoire, Guinea, Guinea-Bissau, Liberia, Niger, Nigeria, Senegal, Togo, Chad, Sierra Leone, The Gambia and
+  Ghana (Brong Ahafo excepted); Mauritania 12 of 13 (Nouakchott through its wilayas); CAR 14 of 17; Mali 2 of 9;
+  Burkina Faso 0 of 13.
+- **Aggregation.** Per analysis and unit: the people in each phase and the population, summed over the areas
+  placed in the unit; areas without a population are left out and counted (`areas_without_population`); shares
+  are 100 x people / population, to 4 decimals (`share_phase3plus_pct`, `phase_share_pct` for 1 to 5, 3+ and 4+).
+  This is computed by the Hub from the areas' figures and labelled so: CH classifies areas, not admin-1 units,
+  and `highest_area_phase` (the highest official area phase in the unit) is context only. `whole_admin1_row`
+  says the CH analysed the unit as one area; `possible_overlap` flags a whole-unit row next to rows inside it.
+  `partial_admin1` is true when the unit has no whole-unit row and its population analysed is under half
+  (`PARTIAL_ADMIN1_SHARE`) of its median over the country's analyses. Each analysis carries the same validity,
+  coverage and `in_force` annotation as the summary (M1 validity policy), its unplaced areas and population
+  (`unmatched_areas`, `unmatched_population`) and the admin-1 names refused for a boundary change.
+- **Special population groups.** Internally displaced people, refugees, returnees, camps and sites are analysed
+  by the CH beside the areas that host them, so adding them to an admin-1 sum would count people twice and draw
+  a group as a territory. An area is a special group when its accent-folded name or code contains IDP(s), PDI,
+  deplace(s), refug..., returnee(s), retourne(s), rapatrie(s), camp(s), site(s), host communit... or communaute(s)
+  hote(s) as a word, or when it is listed in `SPECIAL_NAMES` (Sayam Forage, a refugee camp in Diffa). Found on
+  2026-12-17: Nigeria (IDP sites by LGA and state, codes `_IDP`/`_IDPs`; refugees in Benue, Cross River, Taraba),
+  Burkina Faso (provincial IDP groups, `_IDP`), Chad (old and new refugees, returnees and IDPs per region),
+  Mauritania (Mbera camp refugees and refugees out of camp, one of them with a geographic-looking code, MR0709),
+  Niger (Abala, Mangaize, Taberey Berey and Sayam Forage camps), CAR (Birao camp). Urban/rural and
+  accessible/limited-access splits are places and stay in the sums. Special groups are returned apart
+  (`special_groups`: name, admin 1, code, group, population, people by phase, official phase) and are never
+  combined with IOM DTM displacement figures.
+- **Empty answers.** A country without areas or without boundaries returns 200 with no units, no analyses and a
+  `reason`. The response is cached ten minutes per data fingerprint; the geometry once per process.
+- **Limitations.** Areas below admin 1 (CH admin 2 and 3) are not drawn: the Hub holds no boundary set carrying
+  the CH area codes, and COD-AB admin-2 codes are not the CH ones. Countries whose admin-1 set changed after the
+  CH areas were defined (Burkina Faso, most of Mali, three CAR prefectures) cannot be drawn until the CH adopts
+  the new units or a verified admin-2 crosswalk exists. Areas without an admin-1 name (17 CAR rows) are counted,
+  not placed.
 
 ### Readiness of the M1 products (`GET /api/v1/modules/M1`)
 M1 results are computed on request and never persisted, so counting persisted runs always showed "no eligible
@@ -584,6 +673,43 @@ revision recalculates it. Products whose runs are persisted report the same fiel
 - **Cache and size.** The overview is built from one query and cached for ten minutes per process and data
   fingerprint (database, row count, last ingestion run), so a new load is never hidden. API responses over 1 KB
   are gzip-compressed (the overview is about 500 KB of JSON, 45 KB compressed).
+
+### M1 dashboard: views added on 2026-12-17 (frontend, `frontend/lib/m1.ts`)
+- **Change and significance are two lines.** Each summary card shows the direction of change (worse, better,
+  little change) and, on its own line, whether it is beyond the published uncertainty:
+  - *beyond the uncertainty* only when both values carry an interval and the two intervals do not overlap;
+  - *within the uncertainty* when they overlap;
+  - *not tested* when either value has no interval. Non-overlap is a conservative reading, not a formal test.
+- **Reference period and expiry.** Every card and acute value names its reference period; acute assessments add
+  the days since the period ended (or until it ends), counted from the overview's `as_of` date.
+- **Population-weighted group estimates.** Only for PoU, FIES moderate or severe, FIES severe and healthy diet
+  unaffordable (shares of the whole population), weighted by each country's latest total population (World Bank
+  WDI `population_total`, served in the overview as `population`), and only
+  in a year where the countries with a value hold at least 80% of the group's population. Not computed for child
+  nutrition (needs the under-five population), CH/IPC (analyses cover different areas and periods) or the diet
+  cost (a price, not a share). Elsewhere the group line is the median, labelled as such.
+- **Country × year heatmap, regional trends, scatter, small multiple maps.** Each uses the map's classes; the
+  scatter pairs each country's latest value of a food-access and a nutrition measure (the two periods can differ)
+  and states it shows an association, not a cause. Every map keeps the UN disclaimer; every chart has a table.
+- **SDG 2 progress.** Targets for 2030:
+  - 2.1.1 undernourishment below 2.5% (FAO reports lower values as "<2.5"), baseline 2015;
+  - 2.2.1 stunting: half the 2012 prevalence, a proxy for the WHA target on the *number* of stunted children
+    that assumes a constant child population;
+  - 2.2.2 wasting and overweight below 3%, baseline 2012.
+  - Status: *target met* (latest at or below the target), *on track* (at or below the straight line from the
+    baseline to the target, at the latest year), *off track*, or *insufficient data* (no baseline and later
+    point). A reading of the series, not an official SDG assessment.
+- **Map tools.** Zoom (buttons, Ctrl or Cmd and the wheel), drag to pan, reset, zoom to the selected country, and
+  a second indicator beside the first, each map on its own classes. A coverage warning names how many member
+  States have no value for the layer and period.
+- **Relief basemap (optional, off by default).** Natural Earth GRAY_50M_SR grey shaded relief (1:50m, public
+  domain), cropped to the map frame at 20 px per degree, masked to land with the UN polygons and stretched so flat
+  land is white; drawn with a multiply blend over the fills, so a fill keeps its class colour on flat ground. It
+  carries no borders or names: the UN lines stay the only borders. Built by `backend/scripts/build_relief.py`
+  into `frontend/public/relief/`; credited on the map and in exports.
+- **Phase history and phase changes.** 100% stacked columns of the population analysed by phase (last 16
+  assessments drawn, the table lists all), and the percentage-point change per phase between consecutive
+  assessments of the same type, each with the comparability check (above).
 
 ### FAOSTAT food security and diet cost (`faostat-bulk-fs`, `faostat-bulk-cahd`)
 - **Files.** FAOSTAT bulk downloads (no account): Food Security indicators (Africa) and Cost and Affordability

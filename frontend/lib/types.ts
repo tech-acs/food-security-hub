@@ -1488,6 +1488,20 @@ export interface FsAnalysis {
   validity?: "active" | "upcoming" | "historical" | "expired_projection";
   coverage?: "full" | "partial" | "unknown";
   evidence_age_days?: number;
+  /** Geographic comparability with the previous assessment of the same type (assessment timeline 1.2.0). */
+  comparability?: FsComparability;
+}
+export interface FsComparability {
+  previous: string | null;
+  areas_common: number;
+  areas_added: number;
+  areas_dropped: number;
+  same_areas: boolean;
+  /** Areas common to both periods as a share of all areas in either (percent); null for the first period. */
+  areas_overlap_pct?: number | null;
+  population_change_pct: number | null;
+  comparable: boolean;
+  reasons: string[];
 }
 export interface FsPoint {
   indicator: string;

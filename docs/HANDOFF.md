@@ -146,6 +146,40 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    briefs follows the same relay (the public Atom feeds cover it until then).
 11. Then P3: load test, accessibility audit, Arabic and Portuguese.
 
+## Changes on 2026-12-17, later (M1 features: admin-1 view, map tools, new charts)
+From a second review of the M1 dashboard. Method in METHODS.md, *M1 subnational (admin-1) view* and *M1
+dashboard: views added on 2026-12-17*.
+- **Executive summary.** Each card shows a mini trend, a reference-period label and a CI tooltip. The direction
+  of change sits on its own line, apart from whether it is beyond the published uncertainty. Selecting a card's
+  title sets the indicator in the filters, the map and the comparison.
+- **Map.**
+  - Zoom, pan, reset and zoom-to-country.
+  - An optional relief basemap (Natural Earth, public domain, no borders).
+  - Year or indicator titles above compared maps.
+  - A second indicator beside the first (`layer2=` in the URL).
+  - A visible warning when the layer has no value for some member States.
+- **Acute.**
+  - Phase 1–5 history as stacked columns, with the change per phase between assessments.
+  - The days since each reference period ended, or until it ends.
+  - A comparability check between consecutive periods: at least 95% of areas in common, population within 10%,
+    same coverage class.
+- **Admin-1 view** (`GET /api/v1/food-security/{iso3}/subnational`, new). The CH area figures are summed into
+  COD-AB admin-1 units, clipped to the UN polygons (`backend/app/registry/data/admin1/admin1_ch.json`,
+  19 countries, 297 units). Units are matched by P-code and name together; whatever cannot be placed is listed
+  with its reason.
+  - IDP, refugee and camp groups are listed separately and never added to a unit.
+  - Mali (2 of 9 CH regions placed) and Burkina Faso (0 of 13) match poorly because of their 2025 regional
+    reforms: the current COD-AB boundaries postdate the CH areas.
+- **New sections.** *Regional patterns*: a country × year heatmap, regional trends with a population-weighted
+  estimate only where valid, a food access vs nutrition scatter and four small maps. *Progress towards the 2030
+  targets*: SDG 2.1.1, 2.2.1 and 2.2.2 charts and a status per country.
+- **Overview** now carries each country's latest total population (`population`), used for the weighted
+  estimates.
+- **Not done:** AI interpretation stays deferred; the rule-based findings are unchanged.
+- **UCDP status (checked 2026-12-17):** the reload has not run yet. M1 still shows "being reloaded" for Nigeria,
+  Sudan, DR Congo, Somalia, Mali and Ethiopia. Next scheduled run is about 2026-12-23, or start it with *Run
+  now* on `refresh:ucdp-ged` in the System Monitor.
+
 ## Changes on 2026-12-17 (M1 review: validity, coverage, readiness, precision)
 Six issues from an external review of the M1 dashboard, fixed in one change. Method in METHODS.md, *M1
 validity policy* and *Readiness of the M1 products*.

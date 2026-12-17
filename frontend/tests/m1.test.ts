@@ -84,3 +84,44 @@ test("csv quoting, templates and short links", () => {
     "/modules/M1?country=ETH&group=igad&measure=wasting_prevalence&year=2019&situation=projected",
   );
 });
+
+import { changeSignificance, groupEstimates, periodDays, sdgReading, SDG_TARGETS } from "../lib/m1.ts";
+
+test("a change is significant only when the published intervals do not overlap", () => {
+  const p = (v: number, lo?: number, hi?: number) => ({ y: 2020, v, p: "2020", lo, hi });
+  assert.equal(changeSignificance(p(30, 28, 32), p(25, 23, 27)), "significant");
+  assert.equal(changeSignificance(p(30, 28, 32), p(29, 27, 31)), "within_uncertainty");
+  assert.equal(changeSignificance(p(30), p(20)), "not_tested");
+  assert.equal(changeSignificance(null, p(20, 19, 21)), "not_tested");
+});
+
+test("a group estimate is population-weighted and needs 80% of the group's population", () => {
+  const ov = {
+    series: { undernourishment_prevalence: { AAA: [{ y: 2022, v: 10, p: "2021-2023" }], BBB: [{ y: 2022, v: 30, p: "2021-2023" }, { y: 2023, v: 32, p: "2022-2024" }] } },
+    population: { AAA: { v: 100, y: 2023 }, BBB: { v: 300, y: 2023 }, CCC: { v: 50, y: 2023 } },
+  } as unknown as M1Overview;
+  const { points, skipped } = groupEstimates(ov, "undernourishment_prevalence", ["AAA", "BBB", "CCC"]);
+  assert.equal(points.length, 1);
+  assert.equal(points[0].y, 2022);
+  assert.equal(points[0].v, 25); // (10*100 + 30*300) / 400
+  assert.ok(Math.abs(points[0].coveragePct - (100 * 400) / 450) < 1e-9);
+  assert.equal(skipped[0].y, 2023); // 300 of 450 = 67%: not estimated
+  assert.equal(groupEstimates(ov, "stunting_prevalence_modelled", ["AAA"]).points.length, 0); // needs the under-five population
+});
+
+test("SDG reading: path from the baseline to the 2030 target", () => {
+  const pou = SDG_TARGETS.find((x) => x.measure === "undernourishment_prevalence")!;
+  const s = (pts: [number, number][]) => pts.map(([y, v]) => ({ y, v, p: String(y) }));
+  // baseline 2015 at 22.5; path reaches 2.5 in 2030: at 2023 the path is 22.5 - 20 * 8/15 = 11.83
+  assert.equal(sdgReading(s([[2015, 22.5], [2023, 11]]), pou).status, "on_track");
+  assert.equal(sdgReading(s([[2015, 22.5], [2023, 20]]), pou).status, "off_track");
+  assert.equal(sdgReading(s([[2015, 22.5], [2023, 2.0]]), pou).status, "achieved");
+  assert.equal(sdgReading(s([[2023, 20]]), pou).status, "insufficient");
+  const st = SDG_TARGETS.find((x) => x.measure === "stunting_prevalence_modelled")!;
+  assert.equal(sdgReading(s([[2012, 40], [2024, 30]]), st).target, 20);
+});
+
+test("reference period status counts days from the as-of date", () => {
+  assert.deepEqual(periodDays({ period_start: "2026-06-01", period_end: "2026-08-31" }, "2026-12-17"), { toEnd: -108, toStart: -199 });
+  assert.equal(periodDays({ period_start: "2027-01-01", period_end: "2027-03-31" }, "2026-12-17").toStart, 15);
+});

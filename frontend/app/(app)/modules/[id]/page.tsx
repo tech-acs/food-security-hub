@@ -115,6 +115,7 @@ async function M1Page({ module: mod, sp, locale, t }: { module: ModuleDetail; sp
           layer: one(sp.layer) ?? null,
           phase: one(sp.phase) ?? null,
           cmp: Number(one(sp.cmp)) > 1900 ? Number(one(sp.cmp)) : null,
+          layer2: one(sp.layer2) ?? null,
         }}
         errors={
           <>

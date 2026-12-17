@@ -12,6 +12,7 @@ from app.registry import country_groups
 from app.registry.countries import ISO3
 from app.security import Principal, require_role
 from app.services import food_security as fs
+from app.services import subnational as sn
 
 router = APIRouter(prefix="/api/v1", tags=["food-security"])
 
@@ -44,6 +45,15 @@ def summary(iso3: str, group: str | None = Query(None, description="country grou
         except country_groups.GroupingError:
             raise HTTPException(404, f"no country group {group!r}")
     return fs.country_summary(db, iso3, group=group)
+
+
+@router.get("/food-security/{iso3}/subnational")
+def subnational(iso3: str, db: Session = Depends(get_db)):
+    """Every CH / IPC analysis of the country summed by COD-AB admin-1 unit (computed by the Hub from the areas'
+    figures, not an official admin-1 classification), with the admin-1 boundaries (clipped to the UN country
+    polygon, same projection as the country map), the crosswalk from CH admin 1 and the special population groups
+    kept apart. A country without areas or boundaries gets empty lists and a reason."""
+    return sn.subnational(db, _iso3(iso3))
 
 
 @router.get("/food-security/{iso3}/areas")

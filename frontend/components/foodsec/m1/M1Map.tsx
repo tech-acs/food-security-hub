@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AFRICA as G, UnBoundaryLines } from "@/components/map/UnBoundaries";
 import { useI18n } from "@/components/Providers";
 import { exportMap, type ExportLegendItem } from "./mapExport";
@@ -9,6 +9,24 @@ import { exportMap, type ExportLegendItem } from "./mapExport";
 const VB = G.viewBox.split(/\s+/).map(Number);
 /** Largest graduated symbol, in map units (the country with the most people in the phase). */
 export const SYMBOL_MAX_R = Math.round(VB[2] * 0.045);
+/** Most a reader can zoom in: an eighth of the frame's width. */
+const MAX_ZOOM = 8;
+const RELIEF = "/relief/africa-relief.webp";
+type View = { x: number; y: number; w: number; h: number };
+const FULL: View = { x: VB[0], y: VB[1], w: VB[2], h: VB[3] };
+/** A view kept inside the frame, at the frame's aspect ratio, between full size and MAX_ZOOM. */
+function clampView(v: View): View {
+  const w = Math.min(FULL.w, Math.max(FULL.w / MAX_ZOOM, v.w));
+  const h = (w * FULL.h) / FULL.w;
+  return { w, h, x: Math.min(FULL.x + FULL.w - w, Math.max(FULL.x, v.x)), y: Math.min(FULL.y + FULL.h - h, Math.max(FULL.y, v.y)) };
+}
+// the relief image, read once as a data URL so exported maps carry it
+let reliefData: Promise<string> | null = null;
+const loadRelief = () =>
+  (reliefData ??= fetch(RELIEF)
+    .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+    .then((b) => new Promise<string>((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = () => no(fr.error); fr.readAsDataURL(b); }))
+    .catch((e) => { reliefData = null; throw e; }));
 
 export interface MapLegendItem extends ExportLegendItem {
   /** Graduated symbols: the radius drawn in the legend. */
@@ -41,6 +59,7 @@ export function M1Map({
   disclaimer,
   aside,
   compact = false,
+  heading,
 }: {
   title: string;
   subtitle?: string;
@@ -65,6 +84,8 @@ export function M1Map({
   aside?: ReactNode;
   /** Side-by-side comparison: a narrower figure, legend under the map. */
   compact?: boolean;
+  /** A title above the map (the year or indicator of each map in a comparison). */
+  heading?: string;
 }) {
   const { t } = useI18n();
   const uid = useId().replace(/:/g, "");
@@ -74,6 +95,55 @@ export function M1Map({
   const [busy, setBusy] = useState<"png" | "pdf" | null>(null);
   const [failed, setFailed] = useState(false);
   const hatch = `${uid}-hatch`;
+  // zoom and pan: the SVG's view box; a drag that moved suppresses the click that ends it
+  const [view, setView] = useState<View>(FULL);
+  const k = FULL.w / view.w;
+  const drag = useRef<{ px: number; py: number; v: View; moved: boolean } | null>(null);
+  const suppress = useRef(false);
+  const [relief, setRelief] = useState<string | null>(null);
+  const [reliefOn, setReliefOn] = useState(false);
+  const [reliefFailed, setReliefFailed] = useState(false);
+  const zoomAt = useCallback((factor: number, fx = 0.5, fy = 0.5) => {
+    setView((v) => {
+      const w = v.w / factor;
+      const h = (w * FULL.h) / FULL.w;
+      return clampView({ w, h, x: v.x + (v.w - w) * fx, y: v.y + (v.h - h) * fy });
+    });
+  }, []);
+  // Ctrl (or Cmd) + wheel zooms at the pointer; a plain wheel scrolls the page as usual
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const on = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const b = el.getBoundingClientRect();
+      zoomAt(e.deltaY < 0 ? 1.25 : 0.8, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height);
+    };
+    el.addEventListener("wheel", on, { passive: false });
+    return () => el.removeEventListener("wheel", on);
+  }, [zoomAt]);
+  const toCountry = () => {
+    const sel = svgRef.current?.querySelector<SVGPathElement>(".m1-map__sel");
+    if (!sel) return;
+    const b = sel.getBBox();
+    const pad = 0.25;
+    const w = Math.max(b.width * (1 + 2 * pad), ((b.height * (1 + 2 * pad)) * FULL.w) / FULL.h);
+    const h = (w * FULL.h) / FULL.w;
+    setView(clampView({ w, h, x: b.x + b.width / 2 - w / 2, y: b.y + b.height / 2 - h / 2 }));
+  };
+  const toggleRelief = async (on: boolean) => {
+    setReliefOn(on);
+    setReliefFailed(false);
+    if (on && !relief) {
+      try {
+        setRelief(await loadRelief());
+      } catch {
+        setReliefFailed(true);
+        setReliefOn(false);
+      }
+    }
+  };
 
   const place = (iso: string, cx?: number, cy?: number) => {
     const box = wrap.current?.getBoundingClientRect();
@@ -84,9 +154,9 @@ export function M1Map({
       y = cy - box.top;
     } else {
       const s = G.countries[iso];
-      const k = Math.min(box.width / VB[2], box.height / VB[3]);
-      x = (box.width - VB[2] * k) / 2 + (s.cx - VB[0]) * k;
-      y = (box.height - VB[3] * k) / 2 + (s.cy - VB[1]) * k;
+      const sc = Math.min(box.width / view.w, box.height / view.h);
+      x = (box.width - view.w * sc) / 2 + (s.cx - view.x) * sc;
+      y = (box.height - view.h * sc) / 2 + (s.cy - view.y) * sc;
     }
     setTip({ iso, x, y });
   };
@@ -98,7 +168,7 @@ export function M1Map({
     try {
       await exportMap(
         svgRef.current,
-        { title, subtitle, legendTitle, legend: [...legend, { cls: "map-other", label: t("map.other") }], notes: exportNotes, disclaimer, filename: exportName },
+        { title, subtitle, legendTitle, legend: [...legend, { cls: "map-other", label: t("map.other") }], notes: [...exportNotes, ...(reliefOn && relief ? [t("m1.zm.reliefCredit")] : [])], disclaimer, filename: exportName },
         format,
       );
     } catch {
@@ -114,8 +184,66 @@ export function M1Map({
 
   return (
     <figure className={`africa-map m1-map${compact ? " m1-map--compact" : ""}`} aria-labelledby={`${uid}-cap`}>
+      {heading ? <h3 className="m1-map__heading">{heading}</h3> : null}
       <div className="m1-map__wrap" ref={wrap} onMouseLeave={() => setTip(null)}>
-        <svg ref={svgRef} viewBox={G.viewBox} role="img" aria-labelledby={`${uid}-t ${uid}-d`} preserveAspectRatio="xMidYMid meet">
+        <div className="m1-map__tools" role="group" aria-label={t("m1.zm.label")}>
+          <button type="button" className="m1-map__tool" onClick={() => zoomAt(1.5)} disabled={k >= MAX_ZOOM - 0.01} aria-label={t("m1.zm.in")} title={t("m1.zm.in")}>
+            +
+          </button>
+          <button type="button" className="m1-map__tool" onClick={() => zoomAt(1 / 1.5)} disabled={k <= 1.001} aria-label={t("m1.zm.out")} title={t("m1.zm.out")}>
+            −
+          </button>
+          <button type="button" className="m1-map__tool m1-map__tool--text" onClick={toCountry} disabled={!G.countries[selected]}>
+            {t("m1.zm.country")}
+          </button>
+          <button type="button" className="m1-map__tool m1-map__tool--text" onClick={() => setView(FULL)} disabled={k <= 1.001}>
+            {t("m1.zm.reset")}
+          </button>
+          <label className="m1-map__tool m1-map__tool--text m1-map__relief">
+            <input type="checkbox" checked={reliefOn} onChange={(e) => toggleRelief(e.target.checked)} /> {t("m1.zm.relief")}
+          </label>
+        </div>
+        {reliefFailed ? (
+          <p role="alert" className="small m1-warn m1-map__tool-msg">
+            {t("m1.zm.reliefFailed")}
+          </p>
+        ) : null}
+        <svg
+          ref={svgRef}
+          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+          role="img"
+          aria-labelledby={`${uid}-t ${uid}-d`}
+          preserveAspectRatio="xMidYMid meet"
+          className={k > 1.001 ? "m1-map__svg--zoomed" : undefined}
+          onPointerDown={(e) => {
+            if (e.button !== 0 || k <= 1.001) return;
+            drag.current = { px: e.clientX, py: e.clientY, v: view, moved: false };
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d) return;
+            const dx = e.clientX - d.px, dy = e.clientY - d.py;
+            if (!d.moved && Math.hypot(dx, dy) < 5) return;
+            if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
+            d.moved = true;
+            const b = e.currentTarget.getBoundingClientRect();
+            const sc = Math.min(b.width / d.v.w, b.height / d.v.h);
+            setTip(null);
+            setView(clampView({ ...d.v, x: d.v.x - dx / sc, y: d.v.y - dy / sc }));
+          }}
+          onPointerUp={() => {
+            suppress.current = !!drag.current?.moved;
+            drag.current = null;
+          }}
+          onPointerCancel={() => (drag.current = null)}
+          onClickCapture={(e) => {
+            if (suppress.current) {
+              e.preventDefault();
+              e.stopPropagation();
+              suppress.current = false;
+            }
+          }}
+        >
           <title id={`${uid}-t`}>{title}</title>
           <desc id={`${uid}-d`}>{t("m1.map.desc")}</desc>
           <defs>
@@ -151,6 +279,7 @@ export function M1Map({
               </Link>
             );
           })}
+          {reliefOn && relief ? <image href={relief} x={FULL.x} y={FULL.y} width={FULL.w} height={FULL.h} preserveAspectRatio="none" className="m1-relief" aria-hidden="true" /> : null}
           <UnBoundaryLines />
           {G.countries[selected] ? <path d={G.countries[selected].d} className="m1-map__sel" aria-hidden="true" /> : null}
           {symOrder.map(([iso, r]) =>
@@ -159,7 +288,7 @@ export function M1Map({
                 key={`s-${iso}`}
                 cx={G.countries[iso].cx}
                 cy={G.countries[iso].cy}
-                r={r}
+                r={r / k}
                 className={`m1-sym${members && !members.has(iso) ? " m1-map__dim" : ""}${iso === selected ? " m1-sym--sel" : ""}`}
                 aria-hidden="true"
                 onMouseEnter={(e) => place(iso, e.clientX, e.clientY)}
@@ -169,8 +298,12 @@ export function M1Map({
           )}
         </svg>
         {tip ? tooltip(tip) : null}
-        <p className="small muted m1-map__attrib">{disclaimer}</p>
+        <p className="small muted m1-map__attrib">
+          {disclaimer}
+          {reliefOn && relief ? ` ${t("m1.zm.reliefCredit")}` : ""}
+        </p>
       </div>
+      <p className="small muted m1-map__zoom-hint">{t("m1.zm.hint")}</p>
       <figcaption id={`${uid}-cap`} className="m1-map__side">
         {aside}
         <p className="small m1-legend-title">

@@ -56,9 +56,16 @@ def _analyses_from(p3: list[Observation], pop_rows: list[Observation]) -> tuple[
                               observation_ids=[o.id] + ([d.id] if d is not None else []),
                               phases={k[-1]: v for k, v in (a.get("phases") or {}).items()},
                               areas_by_phase={str(k): v for k, v in (a.get("areas_by_phase") or {}).items()},
-                              areas_analysed=a.get("areas_analysed")))
+                              areas_analysed=a.get("areas_analysed"), area_keys=_area_keys(a.get("areas"))))
         used += [o] + ([d] if d is not None else [])
     return out, used
+
+
+def _area_keys(areas: list[dict] | None) -> frozenset[str] | None:
+    """The identity of each area of an analysis, for comparability: its P-code, else its admin 1 and name."""
+    if not areas:
+        return None
+    return frozenset(r.get("pcode") or f"{F.norm_name(r.get('adm1'))}/{F.norm_name(r.get('area'))}" for r in areas)
 
 
 def national_population(s: Session, iso3: str, pre: dict | None = None) -> Observation | None:
@@ -337,6 +344,10 @@ def overview(s: Session, today: date | None = None) -> dict:
         acute[iso3] = {"analyses": [_acute_compact(a.out(nat, today))
                                     for a in sorted(an, key=lambda a: (a.period_start, a.situation))],
                        "national_population": nat}
+    # national population of every member State with a value (not only CH countries), for population-weighted
+    # group estimates: the latest value and its year
+    population = {iso3: {"v": _r(obs[-1].value), "y": obs[-1].period_start.year}
+                  for (ind, iso3), obs in sorted(by.items()) if ind == "population_total" and obs}
     datasets: dict[str, set[str]] = {}
     for (ind, _), obs in by.items():
         datasets.setdefault(ind, set()).update(o.dataset_id for o in obs)
@@ -352,7 +363,7 @@ def overview(s: Session, today: date | None = None) -> dict:
         (m["expire_after_days"] for m in measures if m["id"] == mid), None), today)
         for iso3, v in per.items() if v} for mid, per in points.items()}
     out = {"as_of": today.isoformat(), "countries": countries, "measures": measures, "series": series,
-           "acute": acute, "validity_policy": V.POLICY, "freshness": fresh, "_points": points,
+           "acute": acute, "population": population, "validity_policy": V.POLICY, "freshness": fresh, "_points": points,
            "findings_rules": F.FINDINGS_RULES}
     _OVERVIEW.clear()
     _OVERVIEW[key] = (time.monotonic(), out)
