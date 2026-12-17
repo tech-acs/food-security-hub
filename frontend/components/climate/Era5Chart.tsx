@@ -40,7 +40,15 @@ export function Era5Chart({ kind, points }: { kind: "t" | "sm"; points: Era5Poin
     v === ref ? "" : kind === "t" ? t(v > ref ? "era5.warm" : "era5.cool") : t(v > ref ? "era5.wet" : "era5.dry");
 
   const vals = points.map(val).filter((v): v is number => v !== null);
-  if (!vals.length) return null;
+  if (!vals.length)
+    return kind === "sm" ? (
+      <figure className="chart era5-chart" aria-labelledby={`${uid}-t`}>
+        <figcaption id={`${uid}-t`} className="chart__title">
+          {title}
+        </figcaption>
+        <p className="small muted">{t("era5.chartSmNone")}</p>
+      </figure>
+    ) : null;
   const dom = zeroDomain(Math.max(...vals.map((v) => Math.abs(v - ref)), kind === "t" ? 1 : 20), 2);
   const ticks = [...dom.ticks.slice(1).map((d) => ref - d).reverse(), ref, ...dom.ticks.slice(1).map((d) => ref + d)];
   const iw = Math.max(160, W - M.left - M.right), ih = H - M.top - M.bottom;

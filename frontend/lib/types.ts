@@ -1174,6 +1174,8 @@ export interface Era5Summary {
     sm_m3m3: number | null;
     sm_pct: number | null;
     sm_pct_units: number;
+    sm_units: number;
+    sm_pct_min_share: number;
     units: number;
     units_expected: number;
     units_low_baseline: number;

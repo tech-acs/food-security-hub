@@ -107,6 +107,7 @@ ERA5_INDICATORS = {"temperature_2m_monthly_c": "t2m", "temperature_2m_anomaly_c"
                    "soil_moisture_l1_m3m3": "sm", "soil_moisture_l1_anomaly_pct": "sm_pct"}
 ERA5_SERIES_MONTHS = 24
 Z_BAND = 1.0  # a unit counts as drier / wetter (or cooler / warmer) than usual at 1 standard deviation or more
+SM_PCT_MIN_SHARE = 0.5  # national soil moisture % only when at least half the units with a value are counted in it
 
 
 def _add_months(d: date, n: int) -> date:
@@ -117,17 +118,20 @@ def _add_months(d: date, n: int) -> date:
 def _national(units: list[dict]) -> dict:
     """Cell-weighted national means of one month. Soil moisture % of average as a ratio of weighted sums (100 x
     sum w.v / sum w.normal) over the units whose normal is not near-dry (no `low_baseline` flag): a percentage of a
-    desert soil's trace of water means little, and a country made only of such units gets none."""
+    desert soil's trace of water means little. When those units leave fewer than half of the units with a value
+    (SM_PCT_MIN_SHARE), there is no national %: it would describe a minority of the country."""
     def wmean(key):
         pts = [(u[key], u["w"]) for u in units if u.get(key) is not None and u["w"]]
         tw = sum(w for _, w in pts)
         return round(sum(v * w for v, w in pts) / tw, 3) if tw else None
     sm_pts = [(u["sm"], u["sm_normal"], u["w"]) for u in units
               if u.get("sm") is not None and u.get("sm_normal") and u["w"] and not u["low_baseline"]]
+    sm_units = sum(1 for u in units if u.get("sm") is not None and u["w"])
     den = sum(n * w for _, n, w in sm_pts)
+    enough = bool(sm_pts) and len(sm_pts) >= SM_PCT_MIN_SHARE * sm_units
     return {"t2m_c": wmean("t2m"), "t2m_anom_c": wmean("t2m_anom"), "sm_m3m3": wmean("sm"),
-            "sm_pct": round(100 * sum(v * w for v, _, w in sm_pts) / den, 1) if den else None,
-            "sm_pct_units": len(sm_pts)}
+            "sm_pct": round(100 * sum(v * w for v, _, w in sm_pts) / den, 1) if den and enough else None,
+            "sm_pct_units": len(sm_pts), "sm_units": sm_units, "sm_pct_min_share": SM_PCT_MIN_SHARE}
 
 
 def era5_summary(s: Session, iso3: str) -> dict:
@@ -188,7 +192,7 @@ def era5_summary(s: Session, iso3: str) -> dict:
         "source": "ERA5-Land monthly means (Copernicus C3S / ECMWF, CDS), processed by the Hub per OCHA COD-AB admin 1",
         "national": nat, "units": [{k: u.get(k) for k in keep} for u in latest], "series": series,
         "method": "Unit values: mean of the unit's ERA5-Land 0.1 degree cells. National: means weighted by cell "
-                  "count; soil moisture % of average = 100 x weighted mean / weighted 1991-2020 mean, over the units whose normal is not near-dry. Drier, wetter, "
+                  "count; soil moisture % of average = 100 x weighted mean / weighted 1991-2020 mean, over the units whose normal is not near-dry, and only when they are at least half of the units with a value. Drier, wetter, "
                   "warmer, cooler: standardized anomaly of 1 or more against the unit's 30 yearly values for the "
                   "calendar month; units with a near-dry soil normal (flag low_baseline) are not counted.",
     }

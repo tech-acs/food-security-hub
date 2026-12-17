@@ -332,6 +332,7 @@ def test_climate_summary_shows_era5_land_per_unit_and_national(client, fake_cds)
     n = eth["national"]
     assert n["t2m_c"] == pytest.approx(28.0) and n["t2m_anom_c"] == pytest.approx(3.0)  # Afar has no temperature baseline: Tigray only
     assert n["sm_pct"] == pytest.approx(88.9) and n["sm_pct_units"] == 2  # 100 x (0.2x2 + 0.2x2) / (0.25x2 + 0.2x2)
+    assert n["sm_units"] == 2 and n["sm_pct_min_share"] == 0.5
     assert n["units"] == 2 and n["units_expected"] == 2
     assert n["units_drier"] == ["Tigray"] and n["units_warmer"] == ["Tigray"] and not n["units_wetter"]
     assert n["units_t_assessed"] == 1 and n["units_sm_assessed"] == 1  # Afar: no temperature baseline, soil sd 0
@@ -347,3 +348,22 @@ def test_climate_summary_shows_era5_land_per_unit_and_national(client, fake_cds)
     assert next(u for u in ken["units"] if u["unit"] == "Lamu")["sm_pct"] == 500.0
     assert ken["national"]["units"] == 1  # Turkana: no valid ERA5-Land cell
     assert client.get("/api/v1/climate/NGA/summary").json()["temperature_soil"]["available"] is False
+
+
+def test_national_soil_moisture_pct_needs_half_the_units_with_a_value():
+    """Units with a near-dry normal are left out of the national %; when they leave fewer than half of the units
+    with a value, there is no national % (Mauritania, 1 of 15, in November 2026)."""
+    from app.services.climate import _national
+
+    def unit(low, sm=0.1, normal=0.2):
+        return {"sm": sm, "sm_normal": normal, "w": 10, "low_baseline": low, "t2m": 20.0, "t2m_anom": 1.0}
+
+    half = _national([unit(False), unit(True)])  # 1 of 2: exactly half is enough
+    assert half["sm_pct"] == 50.0 and half["sm_pct_units"] == 1 and half["sm_units"] == 2
+    under = _national([unit(False), unit(True), unit(True)])  # 1 of 3
+    assert under["sm_pct"] is None and under["sm_pct_units"] == 1 and under["sm_units"] == 3
+    assert under["sm_m3m3"] == 0.1 and under["t2m_anom_c"] == 1.0  # the other national figures stay
+    none = _national([unit(True), unit(True)])
+    assert none["sm_pct"] is None and none["sm_pct_units"] == 0
+    no_value = _national([unit(False), {**unit(True), "sm": None}])  # a unit without a value does not count
+    assert no_value["sm_pct"] == 50.0 and no_value["sm_units"] == 1

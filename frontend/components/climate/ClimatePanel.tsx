@@ -446,7 +446,15 @@ function Era5Section({ id, S, e, locale, t }: { id: string; S: "h3"; e?: Era5Sum
             {t("era5.sm")}
           </S>
           {n.sm_pct === null ? (
-            <p className="small">{t("era5.smNoNational")}</p>
+            <p className="small">
+              {n.sm_pct_units > 0 ? (
+                <>
+                  {t("era5.smTooFew")} ({n.sm_pct_units} {t("era5.of")} {n.sm_units}).
+                </>
+              ) : (
+                t("era5.smNoNational")
+              )}
+            </p>
           ) : (
             <p className="climate__headline">
               <span className="climate__big">{fmtNumber(n.sm_pct, locale, 0)}%</span> <span className="small">{t("era5.smNote")}</span>

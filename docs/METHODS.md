@@ -224,8 +224,10 @@ Drought and heat context next to CHIRPS v3 rainfall. Rainfall stays with CHIRPS;
   last 24 months, from non-restricted rows only.
   - National temperature and its anomaly: unit means weighted by the unit's valid cell count.
   - National soil moisture % of average: 100 × Σ w·value ÷ Σ w·baseline, a ratio of weighted sums, over the
-    units without `low_baseline`. A country whose units with a value all have a near-dry normal gets no national
-    percentage, and the panel says so. Such units keep their percentage in the per-unit table, flagged.
+    units without `low_baseline`. When those units are fewer than half of the units with a value
+    (`SM_PCT_MIN_SHARE` = 0.5), the country gets no national percentage that month, and the panel says how many
+    units it would have covered (Egypt, 9 of 27, and Mauritania, 1 of 15, in November 2026). The same rule applies
+    to each month of the national series. The excluded units keep their percentage in the per-unit table, flagged.
   - "Warmer / cooler / drier / wetter than usual": standardized anomaly of 1 or more (z ≥ 1 or ≤ −1) against
     the unit's 30 yearly values for the calendar month. Each count is out of the units assessed: those with a
     z-score, and for soil moisture without `low_baseline`.
