@@ -405,7 +405,7 @@ function Era5Section({ id, S, e, locale, t }: { id: string; S: "h3"; e?: Era5Sum
       {e.prelim ? (
         <>
           {" "}
-          · <Tag flag>{t("era5.prelim")}</Tag>
+          · <Tag flag>{t("climate.prelimShort")}</Tag> {t("era5.prelim")}
         </>
       ) : null}
     </p>
