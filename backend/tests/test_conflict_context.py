@@ -83,29 +83,28 @@ def test_conflict_is_a_finding_never_a_concern():
         assert not any(i["code"].startswith("conflict") for i in _findings(absent)["items"])
 
 
-@pytest.mark.usefixtures("db")
-def test_summary_hides_rows_from_an_earlier_method_version(client):
-    from app.db import session_scope
-    from app.models import Observation
-    from app.services.conflict import conflict_context
+def test_summary_hides_rows_from_an_earlier_method_version_then_shows_the_reload(db, client, monkeypatch):
+    """Through the real pipeline: rows from method 1.0.0 are not shown; after the 1.1.0 reload they are."""
+    from app.adapters import ucdp
+    from app.adapters.ucdp import UcdpGed
+    from app.config import get_settings
+    from app.pipeline.runner import run_ingestion
+    from tests.test_ucdp import GED_2024, FakeUcdp
 
-    def add(s, month, ind, value, method):
-        s.add(Observation(
-            record_key=f"t-{ind}-{month}", source_record_id=f"t/{month}/{ind}", dataset_id="ucdp-ged",
-            original_provider="UCDP", indicator_id=ind, evidence_type="observation", iso3="ETH",
-            geography_level="country", geography_label="ETH", original_value=value, original_unit="events",
-            value=value, unit="events", period_start=month, period_end=month, availability="available",
-            validation_status="provisional", quality_flags=[], method_version=method,
-            attrs={"ucdp_version": "26.1", "deaths_low": value, "deaths_high": value, "deaths_civilians": 0}))
-
-    with session_scope() as s:
-        for i in range(24):
-            m = add_months(date(2025, 12, 1), -i)
-            add(s, m, "conflict_events", 1, "ucdp-ged/1.1.0")
-            add(s, m, "conflict_fatalities", 2, "ucdp-ged/1.0.0" if i == 5 else "ucdp-ged/1.1.0")
-    with session_scope() as s:
-        out = conflict_context(s, "ETH")
-    assert out["available"] is False and out["reloading"]
+    monkeypatch.setattr(get_settings(), "ucdp_token", "test-token")
+    monkeypatch.setattr(ucdp, "FIRST_YEAR", 2024)
+    monkeypatch.setattr(ucdp, "MIN_COUNTRIES_WITH_EVENTS", {"ged": 1, "candidate": 1})
+    monkeypatch.setattr(ucdp, "fetch", FakeUcdp({"26.1": GED_2024}))
+    old = UcdpGed(today=date(2026, 12, 16), stored={})
+    monkeypatch.setattr(old, "method_version", "ucdp-ged/1.0.0")
+    assert run_ingestion("ucdp-ged", "AFRICA", adapter=old)["status"] == "succeeded"
     body = client.get("/api/v1/food-security/ETH/summary").json()
-    assert body["conflict"]["available"] is False
+    assert body["conflict"]["available"] is False and body["conflict"]["reloading"]
     assert not any(i["code"].startswith("conflict") for i in body["findings"]["items"])
+
+    assert run_ingestion("ucdp-ged", "AFRICA", adapter=UcdpGed(today=date(2026, 12, 16)))["status"] == "succeeded"
+    c = client.get("/api/v1/food-security/ETH/summary").json()["conflict"]
+    assert c["available"] and c["month"] == "2025-12-01" and len(c["series"]) == 36
+    assert c["prev12"]["deaths"] == 16 and c["prev12"]["events"] == 3  # March 2024 (GED_2024 fixture)
+    assert c["last12"]["deaths"] == 0 and c["change_deaths_pct"] == -100.0
+    assert c["prev12"]["by_type"]["one_sided"] == {"events": 1, "deaths": 2}
