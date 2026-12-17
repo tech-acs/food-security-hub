@@ -62,7 +62,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | IPC (outside CH countries), JRC ASAP, VHI and WorldPop rasters | **blocked** | key, access or raster store needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
-- Backend: **224 passed, 1 skipped** on 2026-12-16 (after the M1 map, DTM, ERA5-Land and its climate panel) (the skip is the local backup round trip, which needs
+- Backend: **239 passed, 1 skipped** on 2026-12-17 (after the M1 review fixes: validity policy, coverage, readiness, precision) (the skip is the local backup round trip, which needs
   PostgreSQL client tools on the host; the same path runs as the production restore test). The full run takes
   5 to 12 minutes on the workstation; allow for that in any time limit.
 - Frontend: TypeScript and ESLint clean; 18 of 18 unit tests pass; production build passes.
@@ -145,6 +145,44 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 10. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
    briefs follows the same relay (the public Atom feeds cover it until then).
 11. Then P3: load test, accessibility audit, Arabic and Portuguese.
+
+## Changes on 2026-12-17 (M1 review: validity, coverage, readiness, precision)
+Six issues from an external review of the M1 dashboard, fixed in one change. Method in METHODS.md, *M1
+validity policy* and *Readiness of the M1 products*.
+- **Expired assessments were shown as current.**
+  - One validity policy (`backend/app/analytics/validity.py`, served in the overview as `validity_policy`)
+    gives each CH/IPC assessment three separate attributes:
+    - type: current analysis or projection;
+    - validity: active, upcoming, historical or expired projection, decided by the reference period alone;
+    - coverage: full, partial or unknown.
+  - Nigeria now reads: "No currently valid assessment available...". Its expired June–August 2026 projection
+    is a limitation, not a "worsening" concern.
+  - `acute_fi_situation` and `assessment_timeline` are now at method 1.1.0.
+- **Partial coverage distorted comparisons.**
+  - The map, ranking and change layer leave out partial-coverage analyses unless the new filter switch
+    includes them (`partial=1`).
+  - Medians count full-coverage values only. The page says how many countries count and how many are left
+    out or hidden.
+  - The coverage is written beside every acute value in the ranking.
+  - Côte d'Ivoire and Togo (latest analyses cover about 75% of the population) are hatched on the default map,
+    with a tooltip explaining why.
+- **Conflicting freshness rules.** The 18-month and 548-day rules are gone from the backend, the frontend
+  texts, the product definition and the map's validity note.
+- **Product eligibility unresolved.**
+  - Readiness evaluates the four M1 products for every member State, as the dashboard computes them (cached
+    per data fingerprint), and gives:
+    - the time of the last calculation;
+    - the eligible and ineligible counts, with the failed checks and reasons;
+    - the method and input versions;
+    - the review status (not reviewed) and publication status (no brief workflow).
+  - Locally: acute 19 eligible, profile 53, comparison 50.
+- **National shading by the most severe area.**
+  - The layer is renamed *Most severe area phase (context only)* and moved last among the acute layers.
+  - It carries a permanent warning: on the page, in the tooltip, in the PNG/PDF export notes and in its CSV.
+  - The acute layers are listed in order of authority.
+- **Precision.** Shares are kept to 4 decimals and rounded once, for display ("<0.01%" for a positive share
+  below 0.01%). Series bounds are no longer pre-rounded, so the trend table and the profile agree (Ethiopia
+  2024 stunting CI 31.1–40.2 in both).
 
 ## Changes on 2026-12-16, later (M1 situation map, phase breakdown, ERA5-Land, DTM)
 - **Situation map.** 12 layers: official IPC/CH area classification (most severe area phase per country),

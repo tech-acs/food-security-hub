@@ -109,9 +109,72 @@ def test_acute_situation_prefers_full_coverage_and_labels_projection():
     assert o["projected"]["phase3plus"] == 150 and o["same_cycle"] and o["change_phase3plus"] == 50
     assert o["current"]["analysed_share_of_national_pct"] == 50.0
     assert [p["period_start"] for p in o["later_partial_analyses"]] == ["2026-01-01"]
-    stale = F.acute_fi_situation(an[:2], today=date(2028, 1, 1))
-    assert stale["eligible"] and stale["outputs"]["stale"] and not next(c for c in stale["checks"] if c["check"] == "recency")["passed"]
+    # 15 December 2026: both reference periods have ended, so neither is the current situation
+    assert o["current"]["assessment_type"] == "current_analysis" and o["current"]["validity"] == "historical"
+    assert o["projected"]["assessment_type"] == "projection" and o["projected"]["validity"] == "expired_projection"
+    assert o["current"]["coverage"] == "partial"  # 1,000 of 2,000 people: half the country
+    assert o["current"]["evidence_age_days"] == 349
+    assert o["status"] == "none_valid" and o["valid_now"] is None and o["upcoming"] is None
+    assert not next(c for c in r["checks"] if c["check"] == "validity")["passed"]
+    assert o["later_partial_analyses"][0]["coverage"] == "partial"
+    # in July 2026 the projection of the usual area is in force; the partial re-analysis's projection never is
+    live = F.acute_fi_situation(an, today=date(2026, 7, 1), national_population=1100)["outputs"]
+    assert live["status"] == "valid" and live["valid_now"]["assessment_type"] == "projection"
+    assert live["valid_now"]["phase3plus"] == 150 and live["valid_now"]["validity"] == "active"
+    assert live["current"]["coverage"] == "full" and live["projected"]["validity"] == "active"
+    # between the two: nothing in force, the projection is upcoming; no national population: coverage unknown
+    ahead = F.acute_fi_situation(an[:2], today=date(2026, 1, 15))["outputs"]
+    assert ahead["status"] == "none_valid" and ahead["upcoming"]["period_start"] == "2026-06-01"
+    assert ahead["current"]["coverage"] == "unknown" and ahead["current"]["evidence_age_days"] == 15
+    during = F.acute_fi_situation(an[:2], today=date(2025, 10, 1))["outputs"]
+    assert during["valid_now"]["assessment_type"] == "current_analysis" and during["current"]["validity"] == "active"
+    assert during["current"]["evidence_age_days"] == 0
     assert not F.acute_fi_situation([], today=date(2026, 1, 1))["eligible"]
+
+
+def test_validity_policy_attributes_are_independent():
+    from app.analytics import validity as V
+    d = date(2026, 12, 17)
+    assert V.acute_validity("current", "2025-09-01", "2025-12-31", d) == "historical"
+    assert V.acute_validity("projected", "2026-06-01", "2026-08-31", d) == "expired_projection"
+    assert V.acute_validity("projected", "2027-06-01", "2027-08-31", d) == "upcoming"
+    assert V.acute_validity("current", "2026-10-01", "2026-12-31", d) == "active"
+    assert V.acute_validity("projected", "2026-12-17", "2026-12-17", d) == "active"
+    assert V.acute_coverage([], 91.8) == "full" and V.acute_coverage(["partial_area_coverage"], 91.8) == "partial"
+    assert V.acute_coverage([], 79.9) == "partial" and V.acute_coverage([], None) == "unknown"
+    assert V.acute_coverage(["partial_area_coverage"], None) == "partial"
+
+
+def test_a_tiny_phase_share_is_kept_not_rounded_to_zero():
+    # Nigeria, projection June-August 2026: 10,277 people in Phase 5 of about 217 million analysed
+    a = F.Analysis("projected", date(2026, 6, 1), date(2026, 8, 31), 36_100_000, 217_000_000, "Cadre Harmonisé", "c",
+                   phases={"1": 120e6, "2": 60.9e6, "3": 33e6, "4": 3_089_723, "5": 10_277})
+    o = a.out()
+    assert 0 < o["phase_share_pct"]["5"] < 0.01 and o["phase_share_pct"]["5"] == 0.0047
+    assert o["share_phase3plus_pct"] == 16.6359
+
+
+def test_an_expired_projection_is_history_not_a_concern():
+    # Nigeria as read on 17 December 2026: the latest broadly covered analysis (September-December 2025) and the
+    # projection after it (June-August 2026) have both ended, and a later partial re-analysis covers 2% of people
+    an = [A("current", date(2025, 9, 1), date(2025, 12, 31), 27_200_000, 217_600_000, "Nov 2025"),
+          A("projected", date(2026, 6, 1), date(2026, 8, 31), 36_100_000, 216_200_000, "Nov 2025"),
+          A("current", date(2026, 1, 1), date(2026, 5, 31), 2_000_000, 4_800_000, "Mar 2026", ["partial_area_coverage"])]
+    acute = F.acute_fi_situation(an, today=date(2026, 12, 17), national_population=237_000_000)["outputs"]
+    assert acute["current"]["coverage"] == "full" and acute["status"] == "none_valid"
+    r = F.key_findings(latest={}, earlier={}, acute=acute, medians={}, today=date(2026, 12, 17))
+    codes = [(i["kind"], i["code"]) for i in r["items"]]
+    assert ("finding", "acute_latest") in codes and ("finding", "acute_current") not in codes
+    assert ("limitation", "acute_projection_expired") in codes and ("limitation", "acute_none_valid") in codes
+    assert not any(c in ("acute_projected_rise", "acute_projected_fall") for _, c in codes)
+    assert r["counts"]["concern"] == 0
+    latest = next(i for i in r["items"] if i["code"] == "acute_latest")["params"]
+    assert latest["validity"] == "historical" and latest["people"] == 27_200_000
+    # read in July 2026 the same projection is in force, and its rise is a concern
+    july = F.acute_fi_situation(an, today=date(2026, 7, 1), national_population=237_000_000)["outputs"]
+    r = F.key_findings(latest={}, earlier={}, acute=july, medians={}, today=date(2026, 7, 1))
+    assert any(i["code"] == "acute_projected_rise" and i["kind"] == "concern" for i in r["items"])
+    assert any(i["code"] == "acute_latest" for i in r["items"])  # the analysis itself has still ended
 
 
 def test_timeline_lists_periods_and_missing_years():
@@ -223,8 +286,9 @@ def test_key_findings_codes_and_order():
     acute = {"current": {"phase3plus": 1000, "share_phase3plus_pct": 10.0, "period_start": "2025-10-01",
                          "period_end": "2025-12-31", "classification_system": "Cadre Harmonisé",
                          "analysed_share_of_national_pct": 60.0},
-             "projected": {"phase3plus": 1500, "period_start": "2026-06-01", "period_end": "2026-08-31"},
-             "stale": False, "later_partial_analyses": []}
+             "projected": {"phase3plus": 1500, "period_start": "2027-06-01", "period_end": "2027-08-31",
+                           "validity": "upcoming"},
+             "status": "none_valid", "later_partial_analyses": []}
     medians = {pou: {"median": 15.0, "n": 40, "members": 54}, stunt: {"median": 30.0, "n": 2, "members": 54}}
     r = F.key_findings(latest=latest, earlier=earlier, acute=acute, medians=medians, today=date(2026, 12, 15))
     codes = [(i["kind"], i["code"], i["measure"]) for i in r["items"]]
@@ -244,6 +308,8 @@ def test_key_findings_codes_and_order():
     assert r["counts"]["concern"] == 3 and "no model" in r["rules"]
     rise = next(i for i in r["items"] if i["code"] == "acute_projected_rise")
     assert rise["params"]["pct"] == 50.0
+    assert ("finding", "acute_latest", "acute_fi_phase3plus") in codes  # no validity given: not in force
+    assert ("limitation", "acute_none_valid", "acute_fi_phase3plus") in codes
     none = F.key_findings(latest={}, earlier={}, acute=None, medians={}, today=date(2026, 12, 15))
     missing = next(i for i in none["items"] if i["code"] == "missing")["params"]["measures"]
     assert missing[0] == "acute_fi_phase3plus" and len(missing) == len(F.MEASURE_IDS) - 1
@@ -266,8 +332,38 @@ def test_overview_and_summary_findings_over_the_api(client, db):
     assert mus["v"] == 2.5 and "below_threshold" in mus["f"]
     s = client.get(f"{API}/food-security/NGA/summary?group=sro_west").json()
     assert s["findings"]["benchmark"]["group"] == "sro_west" and s["findings"]["benchmark"]["members"] == 15
-    assert any(i["code"] == "acute_current" for i in s["findings"]["items"])
+    assert any(i["code"] in ("acute_current", "acute_latest") for i in s["findings"]["items"])
+    assert body["validity_policy"]["acute"]["applicability"] == "reference_period"
+    assert {"validity", "coverage", "assessment_type"} <= set(body["acute"]["NGA"]["analyses"][0])
     assert [p["v"] for p in s["series"]["undernourishment_prevalence"]] == [19.3, 20.8]
     assert client.get(f"{API}/food-security/NGA/summary?group=nope").status_code == 404
     default = client.get(f"{API}/food-security/NGA/summary").json()
     assert default["findings"]["benchmark"]["group"] == "africa"
+
+
+def test_readiness_counts_results_computed_on_request_with_reasons(client, db):
+    """M1 products are never persisted: readiness evaluates them for every member State, as the dashboard does,
+    and says which countries are eligible, why the others are not, when, by which method and input versions."""
+    assert run_ingestion("fsnwg-cadre-harmonise", "AFRICA",
+                         adapter=fixture(FsnwgCadreHarmonise, workbook(base_rows()), ".xlsx"))["status"] == "succeeded"
+    body = client.get(f"{API}/modules/M1").json()
+    r = {p["id"]: p["readiness"] for p in body["products"]}
+    a = r["acute_fi_situation"]
+    assert a["stage"] == "eligible_result" and a["eligible_results"] >= 1
+    ev = a["evaluation"]
+    assert ev["mode"] == "on_request" and ev["eligible"] == len(ev["eligible_countries"]) >= 1
+    assert "NGA" in ev["eligible_countries"] and ev["countries_evaluated"] == ev["eligible"] + ev["ineligible"]
+    assert ev["ineligible"] == 0  # countries with no CH/IPC analysis have no input; they are not "ineligible"
+    assert ev["method_version"] == "1.1.0" and ev["validity_policy"].startswith("m1-validity/")
+    assert ev["last_calculated"] and ev["review_status"].startswith("not_reviewed")
+    assert ev["publication_status"].startswith("no_brief_workflow")
+    assert [v["dataset_id"] for v in ev["input_versions"]] == ["fsnwg-cadre-harmonise"]
+    assert ev["input_versions"][0]["releases"] >= 1
+    # the CH periods have ended: the validity check fails, which is reported without making the result ineligible
+    assert ev["failed_checks"].get("validity", 0) >= 1
+    for bad in r["source_comparison"]["evaluation"]["ineligible_countries"]:
+        assert bad["failed_checks"] or bad["gaps"]
+    # cached per data fingerprint: a second call returns the same calculation time
+    again = client.get(f"{API}/modules/M1").json()
+    assert next(p for p in again["products"] if p["id"] == "acute_fi_situation")["readiness"]["evaluation"][
+        "last_calculated"] == ev["last_calculated"]

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import type { FsAnalysis } from "@/lib/types";
 import type { M1Pt } from "@/lib/m1";
-import { fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
+import { fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
 import { useI18n } from "@/components/Providers";
 import { barPath, TableTwin, Tip, useWidth, zeroDomain } from "./chartKit";
 
@@ -103,7 +103,7 @@ export function AcuteColumns({ periods, title }: { periods: FsAnalysis[]; title:
               {h.situation === "current" ? t("fs.current") : t("fs.projected")} · {fmtMonth(h.period_start, locale)} – {fmtMonth(h.period_end, locale)}
             </div>
             <div className="muted">
-              {h.share_phase3plus_pct !== null ? `${fmtNumber(h.share_phase3plus_pct, locale, 1)}% ${t("fs.shareAnalysed")}` : null}
+              {h.share_phase3plus_pct !== null ? `${fmtShare(h.share_phase3plus_pct, locale)} ${t("fs.shareAnalysed")}` : null}
             </div>
             <div className="muted">{h.classification_system}</div>
             {partial(h) ? <div className="m1-warn">{t("m1.a.partial")}</div> : null}
@@ -122,10 +122,16 @@ export interface RankRow {
   period: string;
   flags: string[];
   href: string;
+  /** Acute values: coverage in words with the share of the national population, shown beside every value. */
+  coverage?: string;
+  /** Not comparable (partial or unknown coverage): drawn hatched, never in the median. */
+  partial?: boolean;
+  validity?: string;
 }
 
 const RH = 20;
 const RM = { top: 22, right: 64, bottom: 8, left: 132 };
+const RM_COV = 150; // room for the coverage beside each value
 
 /** One bar per country, longest first, the selected country in the series colour and the others neutral, with
  * the group median as a reference line. Every row links to the country. */
@@ -137,7 +143,8 @@ export function RankedBars({ rows, selected, median, fmt, title }: { rows: RankR
   if (!rows.length) return <p className="small muted">{t("m1.c.none")}</p>;
   const sorted = [...rows].sort((a, b) => b.v - a.v);
   const dom = zeroDomain(Math.max(...sorted.map((r) => r.v), median ?? 0));
-  const iw = Math.max(80, W - RM.left - RM.right);
+  const right = rows.some((r) => r.coverage) ? RM_COV : RM.right;
+  const iw = Math.max(80, W - RM.left - right);
   const H = RM.top + RM.bottom + sorted.length * RH;
   const x = (v: number) => RM.left + (v / dom.hi) * iw;
   const hr = sorted.find((r) => r.iso3 === hover);
@@ -166,7 +173,7 @@ export function RankedBars({ rows, selected, median, fmt, title }: { rows: RankR
                 href={r.href}
                 scroll={false}
                 role="listitem"
-                aria-label={`${r.name}: ${fmt(r.v, r.flags)} (${r.period})`}
+                aria-label={`${r.name}: ${fmt(r.v, r.flags)} (${r.period}${r.coverage ? `; ${r.coverage}` : ""}${r.validity ? `; ${r.validity}` : ""})`}
                 className="m1-rowlink"
                 onPointerEnter={() => setHover(r.iso3)}
                 onFocus={() => setHover(r.iso3)}
@@ -176,9 +183,10 @@ export function RankedBars({ rows, selected, median, fmt, title }: { rows: RankR
                 <text className={`axis-text${sel ? " m1-strong" : ""}`} x={RM.left - 8} y={y + 14} textAnchor="end">
                   {r.name.length > 18 ? `${r.name.slice(0, 17)}…` : r.name}
                 </text>
-                <path d={barPath(RM.left, y + 3, x(r.v) - RM.left, RH - 6, "right")} className={`m1-bar${sel ? " m1-bar--sel" : ""}${hover === r.iso3 ? " is-active" : ""}`} />
+                <path d={barPath(RM.left, y + 3, x(r.v) - RM.left, RH - 6, "right")} className={`m1-bar${sel ? " m1-bar--sel" : ""}${hover === r.iso3 ? " is-active" : ""}${r.partial ? " m1-bar--partial" : ""}`} />
                 <text className={`axis-text${sel ? " m1-strong" : ""}`} x={x(r.v) + 5} y={y + 14}>
                   {fmt(r.v, r.flags)}
+                  {r.coverage ? <tspan className={r.partial ? "m1-warn-text" : "m1-muted-text"}> · {r.coverage}</tspan> : null}
                 </text>
               </Link>
             );
@@ -190,7 +198,9 @@ export function RankedBars({ rows, selected, median, fmt, title }: { rows: RankR
             <div>
               <strong>{fmt(hr.v, hr.flags)}</strong> <span className="muted">({hr.period})</span>
             </div>
-            {hr.flags.includes("partial_area_coverage") ? <div className="m1-warn">{t("m1.k.partial")}</div> : null}
+            {hr.coverage ? <div className={hr.partial ? "m1-warn" : "muted"}>{hr.coverage}</div> : null}
+            {hr.validity ? <div className="muted">{hr.validity}</div> : null}
+            {hr.partial ? <div className="m1-warn">{t("m1.c.notInMedian")}</div> : null}
           </Tip>
         ) : null}
       </div>

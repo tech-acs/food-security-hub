@@ -2,24 +2,28 @@
 
 PRODUCTS: dict[str, dict] = {
     "acute_fi_situation": dict(
-        module_id="M1", version="1.0.0", implemented=True,
+        module_id="M1", version="1.1.0", implemented=True,
         question="How many people are in Phase 3 or above now, and what is projected next?",
         required_inputs=["acute_fi_phase3plus and acute_fi_population_analysed per reference period (Cadre "
                          "Harmonisé or IPC)", "population_total (context only)"],
-        method="latest current analysis and the first projection for a later period; Phase 3+ as a share of the "
-               "population of the areas analysed; the analysed population as a share of the national population "
-               "(WDI) for context.",
+        method="latest current analysis of the usual area and the first projection for a later period; Phase 3+ "
+               "as a share of the population of the areas analysed; the analysed population as a share of the "
+               "national population (WDI) for context. Each assessment carries its type (current analysis or "
+               "projection), its validity for its reference period (active, upcoming, historical, expired "
+               "projection) and its coverage (full, partial, unknown), by the M1 validity policy; the assessment "
+               "in force today, if any, is given apart.",
         units="persons; % of population analysed", geography="country (areas analysed)", period="analysis period",
         uncertainty="Consensus classification; projections are scenarios. Partial-area analyses are flagged.",
-        failure_behaviour="Ineligible without a current analysis; a current analysis older than 18 months is "
-                          "shown with a failed recency check.",
+        failure_behaviour="Ineligible without a current analysis. When no assessment's reference period covers "
+                          "today the result says so (status none_valid, failed validity check) and the latest "
+                          "analysis is shown as historical; an expired projection is never read as a forecast.",
     ),
     "assessment_timeline": dict(
-        module_id="M1", version="1.0.0", implemented=True,
+        module_id="M1", version="1.1.0", implemented=True,
         question="Which periods have been analysed for a country, and where are the gaps?",
         required_inputs=["acute_fi_phase3plus and acute_fi_population_analysed per reference period"],
-        method="every current and projected period on record, in order, with the cycle that produced it; years "
-               "without a current analysis listed.",
+        method="every current and projected period on record, in order, with the cycle that produced it, its "
+               "validity and its coverage (M1 validity policy); years without a current analysis listed.",
         units="persons; % of population analysed", geography="country (areas analysed)", period="analysis period",
         uncertainty="Each period shows the most recent cycle's figure; earlier figures stay as revisions.",
         failure_behaviour="Ineligible when no analysis is on record.",

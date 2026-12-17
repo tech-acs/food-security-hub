@@ -1,0 +1,89 @@
+"""One validity policy for every M1 component: the map, comparisons, the executive summary, findings, products and
+exports all read it from here (and pages from the overview's `validity_policy`), so no two parts of the Hub can
+call the same figure current and stale.
+
+Acute food insecurity (CH/IPC) is applicable for its published reference period, nothing else: an analysis whose
+period has ended is historical however recent its publication, and a projection whose period has ended is an
+expired projection, never a forecast. How long ago the period ended (evidence age) is reported beside it, but it
+does not decide applicability. Three attributes are kept apart for every assessment:
+- assessment type: current analysis or projection;
+- temporal validity: active (today within the period), upcoming (the period has not started), historical (a current
+  analysis whose period has ended) or expired projection (a projection whose period has ended);
+- geographic coverage: full (the source does not flag it partial and it covers at least FULL_COVERAGE_MIN_PCT of
+  the national population), partial (flagged partial by the source, or under that share) or unknown (no national
+  population to compare with).
+Comparisons across countries (rankings, medians) use full-coverage assessments only, unless a page offers and the
+reader turns on the inclusion of partial ones; a median never includes them.
+
+Other M1 measures (survey, modelled and FAO series) keep their indicator's own freshness: stale after
+`stale_after_days` and expired after `expire_after_days` from the end of the period, as the indicator registry
+states (see app.services.status.freshness).
+"""
+from datetime import date
+
+POLICY_VERSION = "m1-validity/1.0.0"
+FULL_COVERAGE_MIN_PCT = 80.0
+
+ASSESSMENT_TYPES = {"current": "current_analysis", "projected": "projection"}
+VALIDITY = ("active", "upcoming", "historical", "expired_projection")
+COVERAGE = ("full", "partial", "unknown")
+PARTIAL_FLAG = "partial_area_coverage"
+
+
+def _d(x) -> date:
+    return x if isinstance(x, date) else date.fromisoformat(str(x)[:10])
+
+
+def acute_validity(situation: str, start, end, today: date) -> str:
+    start, end = _d(start), _d(end)
+    if today < start:
+        return "upcoming"
+    if today <= end:
+        return "active"
+    return "expired_projection" if situation == "projected" else "historical"
+
+
+def acute_coverage(flags, analysed_share_of_national_pct: float | None) -> str:
+    if PARTIAL_FLAG in (flags or []):
+        return "partial"
+    if analysed_share_of_national_pct is None:
+        return "unknown"
+    return "full" if analysed_share_of_national_pct >= FULL_COVERAGE_MIN_PCT else "partial"
+
+
+def evidence_age_days(end, today: date) -> int:
+    """Days since the reference period ended (0 while it runs or has not started)."""
+    return max(0, (today - _d(end)).days)
+
+
+def annotate(a: dict, today: date) -> dict:
+    """An assessment as products output it (Analysis.out), with its type, validity, coverage and evidence age."""
+    a["assessment_type"] = ASSESSMENT_TYPES.get(a["situation"], a["situation"])
+    a["validity"] = acute_validity(a["situation"], a["period_start"], a["period_end"], today)
+    a["coverage"] = acute_coverage(a.get("flags"), a.get("analysed_share_of_national_pct"))
+    a["evidence_age_days"] = evidence_age_days(a["period_end"], today)
+    return a
+
+
+def in_force(a: dict) -> bool:
+    return a.get("validity") in ("active", "upcoming")
+
+
+POLICY = {
+    "version": POLICY_VERSION,
+    "acute": {
+        "applicability": "reference_period",
+        "assessment_types": list(ASSESSMENT_TYPES.values()),
+        "validity": list(VALIDITY),
+        "coverage": list(COVERAGE),
+        "full_coverage_min_pct": FULL_COVERAGE_MIN_PCT,
+        "partial_flag": PARTIAL_FLAG,
+        "benchmark": "full coverage only by default; partial on request; medians never include partial or unknown",
+        "evidence_age": "days since the reference period ended; reported, never used to decide applicability",
+    },
+    "measures": {
+        "applicability": "indicator_freshness",
+        "rule": "stale after the indicator's stale_after_days, expired after its expire_after_days, counted from "
+                "the end of the period",
+    },
+}

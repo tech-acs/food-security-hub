@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { apiGet } from "@/lib/api";
-import { fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
+import { fmtInt, fmtMonth, fmtShare } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { fill, PHASE_KEYS, type PhaseKey } from "@/lib/m1";
 import type { FsAnalysis } from "@/lib/types";
@@ -40,7 +40,7 @@ export function AcuteBreakdown({ iso3, current, projected, periods }: { iso3: st
   const uid = useId().replace(/:/g, "");
   const cols = [current, projected].filter((a): a is FsAnalysis => !!a);
   const phName = (p: PhaseKey) => t(`m1.ph.${p}` as MessageKey);
-  const pct = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${fmtNumber(v, locale, 1)}%`);
+  const pct = (v: number | null | undefined) => (v === null || v === undefined ? "–" : fmtShare(v, locale));
   const head = (a: FsAnalysis) => `${t(a.situation === "current" ? "fs.current" : "fs.projected")} · ${fmtMonth(a.period_start, locale)} – ${fmtMonth(a.period_end, locale)}`;
   const has = cols.some((a) => a.phases);
 
@@ -235,7 +235,7 @@ function Areas({ uid, iso3, periods, initial }: { uid: string; iso3: string; per
                   </td>
                   <td>{a.population === null ? "–" : fmtInt(a.population, locale)}</td>
                   <td>{a.phase3plus === null ? "–" : fmtInt(a.phase3plus, locale)}</td>
-                  <td>{a.share_phase3plus_pct === null ? "–" : `${fmtNumber(a.share_phase3plus_pct, locale, 1)}%`}</td>
+                  <td>{fmtShare(a.share_phase3plus_pct, locale)}</td>
                   <td>{a.phase4plus === null ? "–" : fmtInt(a.phase4plus, locale)}</td>
                   <td>{a.phases?.[4] === null || a.phases?.[4] === undefined ? "–" : fmtInt(a.phases[4], locale)}</td>
                   <td className="small">

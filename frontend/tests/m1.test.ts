@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cellFor, classIndex, earlierPoint, fill, m1Href, median, pickAnalysis, tone, toCsv, yearsOf, type M1Analysis, type M1Overview } from "../lib/m1.ts";
+import { cellFor, classIndex, comparable, earlierPoint, fill, m1Href, median, pickAnalysis, tone, toCsv, yearsOf, type M1Analysis, type M1Overview } from "../lib/m1.ts";
 
 const A = (situation: "current" | "projected", s: string, e: string, p3: number, pop: number, flags: string[] = []): M1Analysis => ({
   situation,
@@ -29,7 +29,7 @@ const ov: M1Overview = {
       national_population: 4000,
     },
   },
-  acute_max_age_days: 548,
+  validity_policy: { version: "t", acute: { applicability: "reference_period", full_coverage_min_pct: 80, partial_flag: "partial_area_coverage", validity: [], coverage: [] }, measures: { applicability: "indicator_freshness", rule: "" } },
   freshness: {},
   findings_rules: "",
 };
@@ -40,11 +40,19 @@ test("a later partial analysis never stands for the country", () => {
   assert.equal(pickAnalysis(ov.acute.NGA.analyses, "projected", 2024), null);
 });
 
-test("cells: acute share or persons, staleness, and a strict year for other measures", () => {
+test("cells: acute share or persons, validity and coverage, and a strict year for other measures", () => {
   const c = cellFor(ov, "acute_fi_phase3plus_share", "NGA", null, "current");
   assert.equal(c?.v, 15);
   assert.equal(c?.persons, 300);
-  assert.equal(c?.stale, true); // ended 2025-05-31, more than 548 days before 2026-12-16
+  assert.equal(c?.coverage, "unknown"); // no national share in the payload
+  assert.equal(comparable(c!), false); // unknown coverage never enters a median
+  // a 2025 partial analysis is left out by default, and shown (marked partial) only on request
+  const shifted: M1Overview = { ...ov, acute: { NGA: { ...ov.acute.NGA, analyses: [A("current", "2025-06-01", "2025-08-31", 900, 1000, ["partial_area_coverage"])] } } };
+  assert.equal(cellFor(shifted, "acute_fi_phase3plus_share", "NGA", 2025, "current"), null);
+  const withP = cellFor(shifted, "acute_fi_phase3plus_share", "NGA", 2025, "current", true);
+  assert.equal(withP?.v, 90);
+  assert.equal(withP?.partial, true);
+  assert.equal(comparable({ ...withP!, coverage: "full" }), true);
   assert.equal(cellFor(ov, "acute_fi_phase3plus", "NGA", null, "projected")?.v, 400);
   assert.equal(cellFor(ov, "undernourishment_prevalence", "NGA", null, "current")?.v, 20.8);
   assert.equal(cellFor(ov, "undernourishment_prevalence", "NGA", 2020, "current"), null);

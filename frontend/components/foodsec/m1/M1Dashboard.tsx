@@ -7,14 +7,16 @@ import { useI18n } from "@/components/Providers";
 import { CountryGroupOptions } from "@/components/CountryGroupOptions";
 import { StatusChip, Tag } from "@/components/StatusChip";
 import { findGroup, type GroupCategoryOption } from "@/lib/country-groups";
-import { fmtDate, fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import {
   cellFor,
+  comparable,
   DEFAULT_MEASURE,
   earlierPoint,
   fill,
+  inForce,
   isAcute,
   m1Href,
   median,
@@ -59,7 +61,7 @@ export function M1Dashboard({
   iso3: string;
   group: string;
   groups: GroupCategoryOption[] | null;
-  init: { measure: string; year: number | null; situation: Situation; layer: string | null; phase: string | null; cmp: number | null };
+  init: { measure: string; year: number | null; situation: Situation; partial: boolean; layer: string | null; phase: string | null; cmp: number | null };
   errors: ReactNode;
   /** Server-rendered technical detail for section 10 (product outputs, coverage, module documentation). */
   children: ReactNode;
@@ -72,16 +74,18 @@ export function M1Dashboard({
   const [measure, setMeasure] = useState(measures.some((m) => m.id === init.measure) ? init.measure : DEFAULT_MEASURE);
   const [situation, setSituation] = useState<Situation>(init.situation);
   const [year, setYear] = useState<number | null>(init.year);
+  // partial-coverage CH/IPC analyses stay out of the map and the comparisons unless the reader includes them
+  const [withPartial, setWithPartial] = useState(init.partial);
   const m = measures.find((x) => x.id === measure) ?? measures[0];
   const years = useMemo(() => (ov && m ? yearsOf(ov, m.id, situation) : []), [ov, m, situation]);
   const yearShown = year !== null && years.includes(year) ? year : null;
   const [mapState, setMapState] = useState<{ layer: string; phase: PhaseKey; cmp: number | null }>({ layer: init.layer ?? "acute_share", phase: (init.phase as PhaseKey) ?? "3+", cmp: init.cmp });
   const onMapState = useCallback((s: { layer: string; phase: PhaseKey; cmp: number | null }) => setMapState(s), []);
-  const q = { country: iso3, group, measure, year: yearShown, situation, ...mapState };
+  const q = { country: iso3, group, measure, year: yearShown, situation, partial: withPartial, ...mapState };
 
   useEffect(() => {
-    window.history.replaceState(null, "", m1Href({ country: iso3, group, measure, year: yearShown, situation, ...mapState }));
-  }, [iso3, group, measure, yearShown, situation, mapState]);
+    window.history.replaceState(null, "", m1Href({ country: iso3, group, measure, year: yearShown, situation, partial: withPartial, ...mapState }));
+  }, [iso3, group, measure, yearShown, situation, withPartial, mapState]);
 
   const names = useMemo(() => Object.fromEntries((ov?.countries ?? []).map((c) => [c.iso3, locale === "fr" ? c.name_fr : c.name_en])), [ov, locale]);
   const countryList = useMemo(() => Object.entries(names).sort((a, b) => a[1].localeCompare(b[1], locale)), [names, locale]);
@@ -101,6 +105,7 @@ export function M1Dashboard({
       const unit = measures.find((x) => x.id === id)?.unit ?? "%";
       const below = flags?.includes("below_threshold") ? `${t("fs.below")} ` : "";
       if (unit === "persons") return `${below}${fmtInt(v, locale)}`;
+      if (id === "acute_fi_phase3plus_share") return `${below}${fmtShare(v, locale)}`;
       if (unit.startsWith("PPP$")) return `${below}${fmtNumber(v, locale, 2)} PPP$`;
       return `${below}${fmtNumber(v, locale, 1)}%`;
     };
@@ -111,9 +116,9 @@ export function M1Dashboard({
   };
   const cells = useMemo(() => {
     const out: Record<string, Cell | null> = {};
-    if (ov && m) for (const c of Object.keys(names)) out[c] = cellFor(ov, m.id, c, yearShown, situation);
+    if (ov && m) for (const c of Object.keys(names)) out[c] = cellFor(ov, m.id, c, yearShown, situation, withPartial);
     return out;
-  }, [ov, m, names, yearShown, situation]);
+  }, [ov, m, names, yearShown, situation, withPartial]);
   const ranked = (grp?.members ?? Object.keys(names)).filter((c) => cells[c]).sort((a, b) => cells[b]!.v - cells[a]!.v);
   const rankOf = ranked.indexOf(iso3);
   const series = (id: string): M1Pt[] => sm?.series?.[id] ?? [];
@@ -183,6 +188,9 @@ export function M1Dashboard({
           ))}
         </div>
       </fieldset>
+      <label className="m1-check small m1-filters__check">
+        <input type="checkbox" checked={withPartial} onChange={(e) => setWithPartial(e.target.checked)} aria-describedby={`${uid}-pn`} /> {t("m1.f.partial")}
+      </label>
     </div>
   );
   const filterNotes = (
@@ -195,7 +203,7 @@ export function M1Dashboard({
             </>
           ) : null}
         </span>{" "}
-        <span id={`${uid}-ln`}>{t("m1.f.levelNote")}</span> {!isAcute(measure) ? t("m1.f.typeNote") : null}
+        <span id={`${uid}-ln`}>{t("m1.f.levelNote")}</span> {!isAcute(measure) ? t("m1.f.typeNote") : null} <span id={`${uid}-pn`}>{t(withPartial ? "m1.f.partialOn" : "m1.f.partialNote")}</span>
         {pending ? (
           <span role="status" className="m1-pending">
             {" "}
@@ -211,6 +219,37 @@ export function M1Dashboard({
   const freshness = (id: string) => ov?.freshness?.[id]?.[iso3];
   const findings = sm?.findings;
   const missing = (findings?.items.find((i) => i.code === "missing")?.params.measures as string[] | undefined) ?? [];
+  const span2 = (a: { period_start: string; period_end: string }) => `${fmtMonth(a.period_start, locale)} – ${fmtMonth(a.period_end, locale)}`;
+  // The three attributes of an assessment, kept apart: what it is, whether its reference period applies today,
+  // and how much of the country it covers.
+  const attrs = (a: FsAnalysis) => (
+    <>
+      <Tag>{t(`m1.at.${a.assessment_type ?? (a.situation === "current" ? "current_analysis" : "projection")}` as MessageKey)}</Tag>{" "}
+      {a.validity ? (
+        <StatusChip kind="freshness" value={inForce(a.validity) ? "current" : "stale"} locale={locale} label={t(`m1.va.${a.validity}` as MessageKey)} />
+      ) : null}{" "}
+      {a.coverage ? (
+        <Tag flag={a.coverage !== "full"}>
+          {t(`m1.co.${a.coverage}` as MessageKey)}
+          {a.analysed_share_of_national_pct !== undefined ? ` · ${fmtNumber(a.analysed_share_of_national_pct, locale, 0)}%` : ""}
+        </Tag>
+      ) : null}
+    </>
+  );
+  const validLine = (() => {
+    if (!ao || !ao.status) return null; // an API older than the validity policy says nothing about validity
+    const people = (a: FsAnalysis) => fmtInt(a.phase3plus, locale);
+    if (ao.status === "valid" && ao.valid_now) {
+      const v = ao.valid_now;
+      return fill(t("m1.k.inForce"), { type: t(`m1.at.${v.assessment_type ?? "current_analysis"}` as MessageKey).toLowerCase(), period: span2(v), people: people(v), share: fmtShare(v.share_phase3plus_pct, locale) });
+    }
+    const parts = [fill(t("m1.k.noValid"), { people: people(ao.current), period: span2(ao.current) })];
+    if (ao.projected) {
+      parts.push(fill(t("m1.k.noValidProj"), { people: people(ao.projected), period: span2(ao.projected) }));
+      parts.push(t(inForce(ao.projected.validity) ? "m1.k.projAhead" : "m1.k.bothEnded"));
+    } else parts.push(t("m1.k.oneEnded"));
+    return parts.join(" ");
+  })();
   const summary = (
     <Section id="summary">
       <div className="stat-grid m1-tiles">
@@ -220,15 +259,16 @@ export function M1Dashboard({
             <>
               <p className="stat__value">{fmtInt(ao.current.phase3plus, locale)}</p>
               <p className="stat__meta">
-                {fill(t("m1.k.ofAnalysed"), { v: ao.current.share_phase3plus_pct === null ? "–" : `${fmtNumber(ao.current.share_phase3plus_pct, locale, 1)}%` })} · {fmtMonth(ao.current.period_start, locale)} – {fmtMonth(ao.current.period_end, locale)}
+                {fill(t("m1.k.ofAnalysed"), { v: fmtShare(ao.current.share_phase3plus_pct, locale) })} · {span2(ao.current)}
               </p>
-              {ao.projected && ao.change_phase3plus !== null ? (
-                <Delta d={ao.change_phase3plus} text={`${ao.change_phase3plus > 0 ? "+" : ""}${fmtInt(ao.change_phase3plus, locale)}`} sub={fill(t("m1.k.projectedTo"), { p: `${fmtMonth(ao.projected.period_start, locale)} – ${fmtMonth(ao.projected.period_end, locale)}` })} tn={tone("up", ao.change_phase3plus, 0.05 * (ao.current.phase3plus ?? 0))} />
+              <p className="stat__meta">{attrs(ao.current)}</p>
+              {ao.projected && ao.change_phase3plus !== null && inForce(ao.projected.validity) ? (
+                <Delta d={ao.change_phase3plus} text={`${ao.change_phase3plus > 0 ? "+" : ""}${fmtInt(ao.change_phase3plus, locale)}`} sub={fill(t("m1.k.projectedTo"), { p: span2(ao.projected) })} tn={tone("up", ao.change_phase3plus, 0.05 * (ao.current.phase3plus ?? 0))} />
+              ) : ao.projected ? (
+                // an expired projection forecasts nothing: its figure is history, with no direction
+                <p className="stat__meta">{fill(t("m1.k.projExpired"), { people: fmtInt(ao.projected.phase3plus, locale), period: span2(ao.projected) })}</p>
               ) : null}
-              <p className="stat__meta">
-                {ao.stale ? <StatusChip kind="freshness" value="stale" locale={locale} label={t("m1.k.stale")} /> : <StatusChip kind="freshness" value="current" locale={locale} />}{" "}
-                {(ao.current.analysed_share_of_national_pct ?? 100) < 80 ? <Tag flag>{t("m1.k.partial")}</Tag> : null}
-              </p>
+              <p className="stat__meta small muted">{t("m1.k.latestEvidence")}</p>
             </>
           ) : (
             <>
@@ -261,6 +301,11 @@ export function M1Dashboard({
           );
         })}
       </div>
+      {validLine ? (
+        <p className={`m1-validity${ao?.status === "valid" ? "" : " m1-validity--none"}`} role="note">
+          {validLine}
+        </p>
+      ) : null}
       {findings ? (
         <div className="m1-counts">
           {(["concern", "finding", "limitation"] as const).map((k) => (
@@ -287,7 +332,7 @@ export function M1Dashboard({
 
   // ------------------------------------------------------------------ 3. map
   // The rank belongs to the indicator chosen above; it is shown only when the map layer shows that same value.
-  const focus = (c: Cell | null, f: (c: Cell) => string, sameAsIndicator: boolean) => (
+  const focus = (c: Cell | null, f: (c: Cell) => string, sameAsIndicator: boolean, emptyNote?: string) => (
     <div className="m1-map__focus">
       <p className="m1-map__focus-name">{name}</p>
       {c ? (
@@ -295,11 +340,11 @@ export function M1Dashboard({
           <p className="m1-map__focus-value">{f(c)}</p>
           <p className="small muted">{periodText(c)}</p>
           {sameAsIndicator && rankOf >= 0 && m && cells[iso3] ? <p className="small">{fill(t("m1.map.rank"), { rank: rankOf + 1, n: ranked.length, group: groupName })} · {mName(m.id)}</p> : null}
-          {c.stale ? <p className="small m1-warn">{t("m1.k.stale")}</p> : null}
-          {c.partial ? <p className="small m1-warn">{t("m1.k.partial")}</p> : null}
+          {c.validity ? <p className={`small${inForce(c.validity) ? "" : " m1-warn"}`}>{t(`m1.va.${c.validity}` as MessageKey)}</p> : null}
+          {c.coverage && c.coverage !== "full" ? <p className="small m1-warn">{t(`m1.co.${c.coverage}` as MessageKey)}</p> : null}
         </>
       ) : (
-        <p className="small">{t("m1.k.noValue")}</p>
+        <p className="small">{emptyNote ?? t("m1.k.noValue")}</p>
       )}
     </div>
   );
@@ -320,6 +365,7 @@ export function M1Dashboard({
           year={yearShown}
           init={{ layer: init.layer, phase: init.phase, cmp: init.cmp }}
           onState={onMapState}
+          withPartial={withPartial}
           fmtFor={fmtFor}
           focus={focus}
         />
@@ -337,13 +383,14 @@ export function M1Dashboard({
               a ? (
                 <div key={i} className="climate__card">
                   <p className="small muted">
-                    {i === 0 ? t("fs.current") : <Tag flag>{t("fs.projected")}</Tag>} · {fmtMonth(a.period_start, locale)} – {fmtMonth(a.period_end, locale)} · {a.classification_system}
+                    {span2(a)} · {a.classification_system}
                   </p>
+                  <p className="small">{attrs(a)}</p>
                   <p className="climate__headline">
                     <span className="climate__big">{fmtInt(a.phase3plus, locale)}</span> <span className="small">{t("fs.phase3")}</span>
                   </p>
                   <p className="small">
-                    {a.share_phase3plus_pct !== null ? `${fmtNumber(a.share_phase3plus_pct, locale, 1)}% ${t("fs.shareAnalysed")}` : null} · {t("fs.analysed")} {fmtInt(a.population_analysed, locale)}
+                    {a.share_phase3plus_pct !== null ? `${fmtShare(a.share_phase3plus_pct, locale)} ${t("fs.shareAnalysed")}` : null} · {t("fs.analysed")} {fmtInt(a.population_analysed, locale)}
                     {a.analysed_share_of_national_pct !== undefined ? ` (${fmtNumber(a.analysed_share_of_national_pct, locale, 0)}% ${t("fs.ofNational")})` : ""}
                   </p>
                 </div>
@@ -354,8 +401,10 @@ export function M1Dashboard({
               ),
             )}
           </div>
-          {ao.stale ? <p className="small m1-warn">{t("fs.stale")}</p> : null}
-          <p className="small muted">{t("fs.acuteRule")}</p>
+          {validLine ? <p className={`small${ao.status === "valid" ? "" : " m1-warn"}`}>{validLine}</p> : null}
+          <p className="small muted">
+            {t("fs.acuteRule")} {t("m1.k.latestEvidence")}
+          </p>
           <AcuteBreakdown iso3={iso3} current={ao.current} projected={ao.projected} periods={periods} />
           <AcuteColumns periods={periods.slice(-TIMELINE_COLUMNS)} title={`${t("m1.a.chart")} · ${name}`} />
           <p className="small muted">
@@ -369,6 +418,7 @@ export function M1Dashboard({
                 <tr>
                   <th scope="col">{t("fs.period")}</th>
                   <th scope="col">{t("fs.situation")}</th>
+                  <th scope="col">{t("m1.a.status")}</th>
                   <th scope="col">{t("fs.phase3")}</th>
                   <th scope="col">{t("fs.shareAnalysed")}</th>
                   <th scope="col">{t("fs.analysed")}</th>
@@ -381,12 +431,19 @@ export function M1Dashboard({
                     <th scope="row">
                       {fmtDate(a.period_start, locale)} – {fmtDate(a.period_end, locale)}
                     </th>
-                    <td>
-                      {a.situation === "current" ? t("fs.current") : t("fs.projected")}
-                      {a.flags.includes("partial_area_coverage") ? <span className="small m1-warn"> · {t("m1.a.partial")}</span> : null}
+                    <td>{t(`m1.at.${a.assessment_type ?? (a.situation === "current" ? "current_analysis" : "projection")}` as MessageKey)}</td>
+                    <td className="small">
+                      {a.validity ? t(`m1.va.${a.validity}` as MessageKey) : "–"}
+                      {a.coverage ? (
+                        <span className={a.coverage === "full" ? undefined : "m1-warn"}>
+                          {" "}
+                          · {t(`m1.co.${a.coverage}` as MessageKey)}
+                          {a.analysed_share_of_national_pct !== undefined ? ` (${fmtNumber(a.analysed_share_of_national_pct, locale, 0)}%)` : ""}
+                        </span>
+                      ) : null}
                     </td>
                     <td>{fmtInt(a.phase3plus, locale)}</td>
-                    <td>{a.share_phase3plus_pct === null ? "–" : `${fmtNumber(a.share_phase3plus_pct, locale, 1)}%`}</td>
+                    <td>{fmtShare(a.share_phase3plus_pct, locale)}</td>
                     <td>{fmtInt(a.population_analysed, locale)}</td>
                     <td className="small">{a.analysis_cycle}</td>
                   </tr>
@@ -606,10 +663,19 @@ export function M1Dashboard({
   );
 
   // ------------------------------------------------------------------ 8. comparison
-  const rank: RankRow[] = memberList.filter((c) => cells[c]).map((c) => ({ iso3: c, name: names[c] ?? c, v: cells[c]!.v, period: periodText(cells[c]!), flags: cells[c]!.flags, href: hrefFor(c) }));
+  const covText = (c: Cell) =>
+    c.coverage === undefined ? undefined : `${t(`m1.co.${c.coverage}` as MessageKey)}${c.analysedShareOfNational !== undefined ? ` ${fmtNumber(c.analysedShareOfNational, locale, 0)}%` : ""}`;
+  const rank: RankRow[] = memberList
+    .filter((c) => cells[c])
+    .map((c) => ({ iso3: c, name: names[c] ?? c, v: cells[c]!.v, period: periodText(cells[c]!), flags: cells[c]!.flags, href: hrefFor(c), coverage: covText(cells[c]!), partial: !comparable(cells[c]!), validity: cells[c]!.validity ? t(`m1.va.${cells[c]!.validity}` as MessageKey) : undefined }));
   const newest = Math.max(...memberList.map((c) => cells[c]?.y ?? -Infinity));
-  const medVals = memberList.map((c) => cells[c]).filter((c): c is Cell => !!c && (yearShown !== null || c.y >= newest - 5)).map((c) => c.v);
+  // a median counts comparable values only: an acute value must cover the usual area (full coverage)
+  const inWindow = memberList.map((c) => cells[c]).filter((c): c is Cell => !!c && (yearShown !== null || c.y >= newest - 5));
+  const medVals = inWindow.filter(comparable).map((c) => c.v);
+  const leftOut = inWindow.length - medVals.length;
   const med = medVals.length >= 3 ? median(medVals) : null;
+  // countries whose only analysis for the period covers part of the country: hidden unless included
+  const hiddenPartial = ov && m && isAcute(m.id) && !withPartial ? memberList.filter((c) => !cells[c] && cellFor(ov, m.id, c, yearShown, situation, true)).length : 0;
   const pairs: PairRow[] =
     ov && m && !isAcute(m.id)
       ? memberList.flatMap((c) => {
@@ -623,8 +689,11 @@ export function M1Dashboard({
     ov && m ? (
       <Section id="compare">
         <p className="small muted">
-          {isAcute(m.id) ? t("m1.c.acuteNote") : t("m1.c.note")} {med !== null ? fill(t("m1.c.medianNote"), { n: medVals.length }) : null}
+          {isAcute(m.id) ? t("m1.c.acuteNote") : t("m1.c.note")} {isAcute(m.id) ? fill(t("m1.c.contrib"), { n: medVals.length }) : med !== null ? fill(t("m1.c.medianNote"), { n: medVals.length }) : null}{" "}
+          {isAcute(m.id) && leftOut ? fill(t("m1.c.leftOut"), { n: leftOut }) : null} {hiddenPartial ? fill(t("m1.c.hidden"), { n: hiddenPartial }) : null}{" "}
+          {isAcute(m.id) ? t(withPartial ? "m1.c.partialOn" : "m1.c.partialOff") : null}
         </p>
+        <p className="small muted">{t("m1.c.periodSync")}</p>
         <div className="small-multiples">
           <RankedBars rows={rank} selected={iso3} median={med} fmt={fmtFor(m.id)} title={fill(t("m1.c.ranked"), { measure: mName(m.id), group: groupName })} />
           {isAcute(m.id) ? null : <Dumbbell rows={pairs} selected={iso3} fmt={(v) => fmtFor(m.id)(v)} title={`${t("m1.c.dumbbell")} · ${groupName}`} worse={m.worse} />}
@@ -641,14 +710,19 @@ export function M1Dashboard({
     const base: Record<string, string | number> = { measure: it.measure ? mName(it.measure) : "", group: groupName };
     switch (it.code) {
       case "acute_current":
-        Object.assign(base, { people: fmtInt(p.people as number, locale), share: p.share === null ? "–" : `${num(p.share)}%`, period: per(p.period_start, p.period_end), system: String(p.system) });
+      case "acute_latest":
+        Object.assign(base, { people: fmtInt(p.people as number, locale), share: p.share === null ? "–" : fmtShare(p.share as number, locale), period: per(p.period_start, p.period_end), system: String(p.system) });
+        break;
+      case "acute_projection_expired":
+        Object.assign(base, { projected: fmtInt(p.projected as number, locale), period: per(p.period_start, p.period_end) });
         break;
       case "acute_projected_rise":
       case "acute_projected_fall":
         Object.assign(base, { projected: fmtInt(p.projected as number, locale), pct: `${num(Math.abs(p.pct as number))}%`, period: per(p.period_start, p.period_end) });
         break;
-      case "acute_stale":
+      case "acute_none_valid":
         base.date = fmtDate(String(p.period_end), locale);
+        base.next = p.upcoming_start ? fill(t("m1.t.nextStarts"), { month: fmtMonth(String(p.upcoming_start), locale) }) : "";
         break;
       case "acute_partial_coverage":
         base.pct = `${num(p.analysed_share_of_national_pct, 0)}%`;
@@ -753,13 +827,13 @@ export function M1Dashboard({
   // ------------------------------------------------------------------ 10. data and methodology
   const countryCsv = () =>
     toCsv([
-      ["iso3", "measure", "year_shown", "period", "period_start", "period_end", "value", "lower_bound", "upper_bound", "flags", "dataset", "evidence_type", "observation_id"],
+      ["iso3", "measure", "year_shown", "period", "period_start", "period_end", "value", "lower_bound", "upper_bound", "flags", "dataset", "evidence_type", "observation_id", "validity", "coverage"],
       ...Object.entries(sm?.series ?? {}).flatMap(([mid, pts]) => pts.map((p) => [iso3, mid, p.y, p.p, p.s, p.e, p.v, p.lo, p.hi, (p.f ?? []).join(";"), p.d, p.t, p.id])),
       ...(sm?.conflict?.series ?? []).flatMap((p) => [
         [iso3, "conflict_fatalities", p.month.slice(0, 4), p.month.slice(0, 7), p.month, null, p.deaths, p.deaths_low, p.deaths_high, p.candidate ? "candidate" : "", "ucdp-ged", "observation", null],
         [iso3, "conflict_events", p.month.slice(0, 4), p.month.slice(0, 7), p.month, null, p.events, null, null, p.candidate ? "candidate" : "", "ucdp-ged", "observation", null],
       ]),
-      ...periods.map((a) => [iso3, `acute_fi_phase3plus (${a.situation})`, a.period_start.slice(0, 4), `${a.period_start}/${a.period_end}`, a.period_start, a.period_end, a.phase3plus, null, null, a.flags.join(";"), a.classification_system, a.situation === "current" ? "consensus_classification" : "projection", null]),
+      ...periods.map((a) => [iso3, `acute_fi_phase3plus (${a.situation})`, a.period_start.slice(0, 4), `${a.period_start}/${a.period_end}`, a.period_start, a.period_end, a.phase3plus, null, null, a.flags.join(";"), a.classification_system, a.situation === "current" ? "consensus_classification" : "projection", null, a.validity ?? "", a.coverage ?? ""]),
     ]);
   const methods = (
     <Section id="methods">

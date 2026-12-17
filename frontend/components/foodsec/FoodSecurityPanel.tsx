@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { fmtDate, fmtInt, fmtNumber, na } from "@/lib/format";
+import { fmtDate, fmtInt, fmtNumber, na, fmtShare } from "@/lib/format";
 import type { Locale, MessageKey, Translator } from "@/lib/i18n";
 import { indicatorName } from "@/lib/indicators-fr";
 import type { FoodSecuritySummary, FsAnalysis, FsCheck, FsPoint } from "@/lib/types";
@@ -126,13 +126,19 @@ function Acute({ id, S, d, locale, t }: Part) {
                   <p className="small muted">
                     {i === 0 ? t("fs.current") : <Tag flag>{t("fs.projected")}</Tag>} · {period(a, locale)} · {a.classification_system}
                   </p>
+                  {a.validity || a.coverage ? (
+                    <p className="small">
+                      {a.validity ? <Tag flag={a.validity !== "active" && a.validity !== "upcoming"}>{t(`m1.va.${a.validity}` as MessageKey)}</Tag> : null}{" "}
+                      {a.coverage ? <Tag flag={a.coverage !== "full"}>{t(`m1.co.${a.coverage}` as MessageKey)}</Tag> : null}
+                    </p>
+                  ) : null}
                   <p className="climate__headline">
                     <span className="climate__big">{fmtInt(a.phase3plus, locale)}</span> <span className="small">{t("fs.phase3")}</span>
                   </p>
                   <dl className="kv kv--compact">
                     <div>
                       <dt>{t("fs.shareAnalysed")}</dt>
-                      <dd>{a.share_phase3plus_pct === null ? na(locale) : `${fmtNumber(a.share_phase3plus_pct, locale, 1)}%`}</dd>
+                      <dd>{fmtShare(a.share_phase3plus_pct, locale)}</dd>
                     </div>
                     <div>
                       <dt>{t("fs.analysed")}</dt>
@@ -171,12 +177,12 @@ function Acute({ id, S, d, locale, t }: Part) {
               {fmtInt(o.change_phase3plus, locale)}
             </p>
           ) : null}
-          {o.stale ? <p className="small">{t("fs.stale")}</p> : null}
+          {o.status === "none_valid" ? <p className="small">{t("fs.stale")}</p> : null}
           {o.later_partial_analyses.length ? (
             <p className="small muted">
               {t("fs.partialLater")}:{" "}
               {o.later_partial_analyses
-                .map((a) => `${period(a, locale)} (${a.share_phase3plus_pct === null ? na(locale) : `${fmtNumber(a.share_phase3plus_pct, locale, 1)}%`})`)
+                .map((a) => `${period(a, locale)} (${fmtShare(a.share_phase3plus_pct, locale)})`)
                 .join("; ")}
             </p>
           ) : null}
@@ -224,7 +230,7 @@ function Timeline({ id, S, d, locale, t }: Part) {
                 ) : null}
               </td>
               <td className="num">{fmtInt(a.phase3plus, locale)}</td>
-              <td className="num">{a.share_phase3plus_pct === null ? na(locale) : `${fmtNumber(a.share_phase3plus_pct, locale, 1)}%`}</td>
+              <td className="num">{fmtShare(a.share_phase3plus_pct, locale)}</td>
               <td>{a.analysis_cycle}</td>
             </tr>
           ))}

@@ -24,7 +24,7 @@ const ov = (analyses: M1Analysis[]): M1Overview => ({
   measures: [],
   series: {},
   acute: { NGA: { analyses, national_population: 5000 } },
-  acute_max_age_days: 548,
+  validity_policy: { version: "t", acute: { applicability: "reference_period", full_coverage_min_pct: 80, partial_flag: "partial_area_coverage", validity: [], coverage: [] }, measures: { applicability: "indicator_freshness", rule: "" } },
   freshness: {},
   findings_rules: "",
 });
@@ -38,8 +38,11 @@ test("phase values: people and shares by phase, 3+ from the analysis totals", ()
 });
 
 test("acute cells carry the analysis; the most severe area phase is a category", () => {
-  const c = acuteCell(ov([a]), "NGA", null, "current", (x) => x.highest_area_phase);
+  // 40% of the national population: partial coverage, left out unless asked for
+  assert.equal(acuteCell(ov([a]), "NGA", null, "current", (x) => x.highest_area_phase), null);
+  const c = acuteCell(ov([a]), "NGA", null, "current", (x) => x.highest_area_phase, true);
   assert.equal(c?.v, 3);
+  assert.equal(c?.coverage, "partial");
   assert.equal(c?.analysis?.famine_areas, 0);
   assert.equal(acuteCell(ov([a]), "NGA", null, "projected", (x) => x.highest_area_phase), null);
 });
@@ -57,10 +60,18 @@ test("change: points for rates, per cent for people, diverging classes", () => {
   assert.equal(divergingIndex(-5, [1, 5]), 0);
 });
 
-test("coverage: partial when under 80% of the national population; old after 18 months; projection only", () => {
+test("coverage: partial under 80% of the national population; in force or historical by reference period; projection only", () => {
   assert.equal(coverageOf(ov([a]), "NGA", null)?.cls, "partial");
-  assert.equal(coverageOf(ov([{ ...a, analysed_share_of_national_pct: 95 }]), "NGA", null)?.cls, "recent");
-  assert.equal(coverageOf(ov([{ ...a, period_end: "2024-06-30", analysed_share_of_national_pct: 95 }]), "NGA", null)?.cls, "old");
+  const full = { ...a, analysed_share_of_national_pct: 95, validity: "historical" as const, coverage: "full" as const };
+  assert.equal(coverageOf(ov([full]), "NGA", null)?.cls, "historical");
+  assert.equal(coverageOf(ov([{ ...full, validity: "active" }]), "NGA", null)?.cls, "in_force");
+  // the latest analysis has ended, but the projection after it is still to come
+  const proj = { ...full, situation: "projected" as const, period_start: "2027-06-01", period_end: "2027-08-31", validity: "upcoming" as const };
+  const both = coverageOf(ov([full, proj]), "NGA", null);
+  assert.equal(both?.cls, "in_force");
+  assert.equal(both?.analysis.situation, "projected");
+  // a projection whose period has ended keeps nothing in force
+  assert.equal(coverageOf(ov([full, { ...proj, validity: "expired_projection" }]), "NGA", null)?.cls, "historical");
   assert.equal(coverageOf(ov([{ ...a, situation: "projected" }]), "NGA", null)?.cls, "projected_only");
   assert.equal(coverageOf(ov([]), "NGA", null), null);
 });

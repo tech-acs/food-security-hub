@@ -397,8 +397,66 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
   published country totals.
 
 ## M1 food security and nutrition products (`backend/app/analytics/food_security.py`)
-All four are computed from accepted observations and stored as product runs with their inputs. Endpoint:
-`GET /api/v1/food-security/{iso3}/summary`.
+All four are computed from accepted observations. The dashboard computes them on request; `run_product` can
+store one as a product run with its inputs. Endpoint: `GET /api/v1/food-security/{iso3}/summary`.
+
+### M1 validity policy (`backend/app/analytics/validity.py`, `m1-validity/1.0.0`, 2026-12-17)
+One rule set, read by every component: the map, comparisons, the executive summary, findings, products and
+exports. The overview serves it as `validity_policy`, and pages read it from there. It replaces three
+conflicting rules:
+- the map's "stale after 18 months";
+- the products' 548-day recency check;
+- the product definition's 18-month text.
+
+- **Acute figures (CH/IPC) apply to their reference period only.** Each assessment has three attributes, never
+  merged into one status:
+  - *Assessment type:* current analysis or projection.
+  - *Validity:*
+    - `active`: today falls within the period.
+    - `upcoming`: the period has not started.
+    - `historical`: a current analysis whose period has ended.
+    - `expired_projection`: a projection whose period has ended.
+  - *Coverage:*
+    - `full`: the source does not flag the analysis partial, and it covers at least 80% of the national
+      population.
+    - `partial`: flagged `partial_area_coverage`, or under 80%.
+    - `unknown`: no national population to compare with.
+- **Evidence age.** `evidence_age_days` (days since the period ended) is reported beside each assessment. It
+  never decides whether a figure applies.
+- **Assessment in force.** `acute_fi_situation` gives `valid_now`: an analysis of the usual area whose period
+  is running, a current analysis first, then a projection. It also gives `upcoming`, the next such period to
+  start, and `status` (`valid` or `none_valid`).
+  - With nothing in force, the latest broadly covered analysis is shown as history, and the executive summary
+    says so. For example, Nigeria on 17 December 2026: "No currently valid assessment available. The latest
+    broadly covered assessment recorded 27.2 million people in Phase 3 or above during September–December
+    2025. A subsequent projection estimated 36.1 million for June–August 2026. Both reference periods have
+    ended."
+  - The `validity` check fails in that case; the result stays eligible.
+- **Expired projections forecast nothing.**
+  - A projection whose period has ended gives no projected rise or fall. It is never a concern, and the
+    executive summary shows no "worse" change for it.
+  - It is a limitation (`acute_projection_expired`), and its figure is shown as history.
+  - A rise counts as a concern only when the projection's period is running or still to come.
+- **Comparisons.**
+  - The map, the ranking and the change layer leave out partial-coverage analyses by default. A filter switch
+    includes them (`partial=1` in the URL), drawn dashed and marked.
+  - A median counts full-coverage values only, and the page says how many countries it uses and how many it
+    leaves out.
+  - The coverage (with the share of the national population) is written beside every acute value in the
+    ranking.
+  - The ranking follows the period filter. The executive summary and section 4 always show the latest
+    evidence, and say so.
+- **Other measures** (survey, modelled and FAO series) keep their indicator's freshness: stale after
+  `stale_after_days`, expired after `expire_after_days`, counted from the end of the period
+  (`app.services.status.freshness`), as before.
+- **Precision.** Shares are kept to 4 decimals in the API and rounded once, for display:
+  - one decimal, or two below 0.1%;
+  - a positive share under 0.01% reads "<0.01%". Nigeria's 10,277 people in Phase 5 in June–August 2026 are
+    0.0047% of the population analysed, previously shown as 0%.
+
+  Series values and confidence bounds are sent as stored, trimmed only of float noise (6 decimals). Before, the
+  trend series rounded bounds to 2 decimals and the page rounded them again: Ethiopia's 2024 modelled stunting
+  bound of 31.147 showed as 31.2 in the trend table and 31.1 in the profile.
 
 ### Acute food insecurity situation (`acute_fi_situation`)
 - **Input.** Cadre Harmonisé and IPC national analyses: people in Phase 3 or above and the population analysed,
@@ -409,7 +467,9 @@ All four are computed from accepted observations and stored as product runs with
 - **Projection.** The first full-coverage projection whose period starts after the current one.
 - **Shares.** Phase 3+ as a share of the population analysed, plus the population analysed as a share of the
   national population (WDI), so a reader sees how much of the country the analysis covers.
-- **Recency.** A current period that ended more than 548 days ago is reported, but marked stale.
+- **Validity (method 1.1.0).** By the M1 validity policy above. Each output analysis carries
+  `assessment_type`, `validity`, `coverage` and `evidence_age_days`, with `status`, `valid_now` and `upcoming`
+  beside them. Method 1.0.0 marked a current period stale 548 days after it ended.
 - **Phases (since CH adapter 1.1.0, 2026-12-16).** For each analysis, the people in Phases 1 to 5, Phase 3+ and
   Phase 4+, each with its share of the population analysed (`phases`, `phase_share_pct`). Totals are the sums
   over the areas analysed, kept as published: where the source's phase columns do not add up to its population
@@ -426,7 +486,23 @@ All four are computed from accepted observations and stored as product runs with
 
 ### Assessment timeline (`assessment_timeline`)
 Every analysis period on record, by system and cycle, with the years in the range that have no current
-analysis.
+analysis. Since 1.1.0, each period carries its validity and coverage by the policy above.
+
+### Readiness of the M1 products (`GET /api/v1/modules/M1`)
+M1 results are computed on request and never persisted, so counting persisted runs always showed "no eligible
+result". Readiness now evaluates each product for every member State, as the dashboard does
+(`evaluate_products`), and gives, per product:
+- the time of the last calculation;
+- how many countries are eligible or not, out of those with any input;
+- the checks that failed, with the number of countries;
+- the reasons for each ineligible country;
+- the method version and the validity policy;
+- the input datasets, with their releases and latest retrieval;
+- the review status ("not reviewed": computed on request, not persisted);
+- the publication status (no brief workflow for M1 yet).
+
+All rows are loaded in one query, and the result is kept per day and data fingerprint, so a new load or a
+revision recalculates it. Products whose runs are persisted report the same fields from their runs.
 
 ### Nutrition and diet profile (`nutrition_diet_profile`)
 - **Rows.** Stunting, wasting and overweight under 5 (survey and JME-modelled series on separate rows),
@@ -452,35 +528,57 @@ analysis.
   undernourishment uses the FAO Hunger Map classes, its two lowest merged. Every other measure uses the Hub's
   fixed bands, and the legend says so. Hatched means no accepted value.
 - **Which value a country shows.** "Latest available" is each country's own latest point; a chosen year shows
-  only points of that year. For CH/IPC the latest analysis of the chosen type, preferring one that covers the usual
-  area over a later partial re-analysis (as `acute_fi_situation` does).
+  only points of that year. For CH/IPC, the latest analysis of the chosen type, not of partial coverage unless
+  the reader includes those (validity policy above).
 - **Medians.** Over the group's latest values that sit within five years of the newest; at least three values.
+  For CH/IPC, full-coverage values only.
 - **Findings** (`key_findings`, deterministic rules, no model, no generated text: the page words each coded item
   in EN or FR).
-  - *Findings:* the current CH/IPC situation; a benchmark measure 5 points or more above or below the group
-    median; a prevalence 2 points or more lower than about five years earlier in the same series.
-  - *Concerns:* a projection at least 10% above the current Phase 3+ population; a prevalence 2 points or more
-    higher in the same series; child nutrition in the WHO-UNICEF high or very high class.
-  - *Limitations:* a stale CH/IPC analysis, one covering under 80% of the national population, or later partial
-    analyses; a survey more than five years old; values FAO reports only below a threshold; measures with no value.
+  - *Findings:*
+    - the CH/IPC analysis in force (`acute_current`), or the latest broadly covered one, as history
+      (`acute_latest`);
+    - a benchmark measure 5 points or more above or below the group median;
+    - a prevalence 2 points or more lower than about five years earlier in the same series.
+  - *Concerns:*
+    - a projection in force or to come at least 10% above the current Phase 3+ population;
+    - a prevalence 2 points or more higher in the same series;
+    - child nutrition in the WHO-UNICEF high or very high class.
+  - *Limitations:*
+    - no CH/IPC assessment in force (`acute_none_valid`);
+    - an expired projection (`acute_projection_expired`);
+    - an analysis covering under 80% of the national population, or later partial analyses;
+    - a survey more than five years old;
+    - values FAO reports only below a threshold;
+    - measures with no value.
   - The cost of a healthy diet is in current PPP dollars: its change (15% or more) is reported, never called a
     deterioration.
 - **Situation map layers.** Every layer is drawn per member State on the UN polygons, with the UN disclaimer on
   the map and on its PNG and PDF exports, and a table of the same values under it.
-  - *IPC/CH area classification:* the country takes the most severe official phase of any area it analysed, in
-    the IPC colours; the tooltip gives the count of areas per phase. This is a summary of official area
-    classifications, never an area map (see *Areas*).
-  - *People in a phase:* graduated circles, area proportional to people, for Phases 1-5, 3+ or 4+.
-  - *Share in a phase:* choropleth of the same, on the Hub's fixed bands.
+  - *Order of authority.* The acute layers are listed in this order:
+    1. Official subnational phases: not drawn, because the sources publish no area boundaries.
+    2. *Share in a phase*: choropleth on the Hub's fixed bands. The default layer, read for the national
+       situation.
+    3. *People in a phase*: graduated circles, area proportional to people, for Phases 1-5, 3+ or 4+.
+    4. *Most severe area phase*: context only.
+  - *Most severe area phase (context only):* the country takes the most severe official phase of any area it
+    analysed, in the IPC colours. The tooltip gives the count of areas per phase. It is not the country's phase.
+    Nigeria, September–December 2025, had 483, 88 and 4 areas in Phases 2, 3 and 4, and the whole country
+    showed Emergency. So the layer carries a permanent warning: on the page, in the tooltip, at the top of the
+    PNG and PDF export notes, and in its CSV. It is a summary of official area classifications, never an area
+    map (see *Areas*).
   - *Measures:* undernourishment, FIES moderate-or-severe and severe, stunting, wasting, healthy-diet
     unaffordability and cost, on the classes above.
   - *Change over time:* the indicator chosen in the filters, between the year shown and a comparison year, each
     country's own values, on a diverging scale with a grey "little change" class (percentage points: under 1 /
     5 or more; people: under 10% / 50% or more; PPP dollars: under 0.1 / 0.5 or more). A country needs a value
     in both periods.
-  - *Assessment coverage:* recent analysis covering the usual population, recent but under 80% of it, latest
-    analysis older than 18 months, projection only, or none loaded (most of eastern and southern Africa until
-    the IPC API key arrives: a gap in the Hub, not an absence of food insecurity).
+  - *Assessment coverage:* one of
+    - an assessment of the usual population in force (period running or to come);
+    - the latest assessment's period has ended;
+    - analyses of part of the population only;
+    - projection only;
+    - none loaded: most of eastern and southern Africa until the IPC API key arrives. This is a gap in the
+      Hub, not an absence of food insecurity.
   - *Controls:* current or projected, a year slider (each country's latest at the right end), a comparison year
     with the two periods side by side, and a source and validity note per layer.
 - **Cache and size.** The overview is built from one query and cached for ten minutes per process and data

@@ -95,6 +95,27 @@ export interface ProductReadiness {
   published_briefs: number;
   workflow: string | null;
   stage: ProductStage;
+  /** How the result was evaluated: M1 products on request for every member State; others from persisted runs. */
+  evaluation?: ProductEvaluation | null;
+}
+
+export interface ProductEvaluation {
+  mode: "on_request" | "persisted";
+  last_calculated: string | null;
+  eligible: number;
+  ineligible: number;
+  countries_evaluated?: number;
+  eligible_countries?: string[];
+  ineligible_countries?: { iso3: string; failed_checks: { check: string; passed: boolean; detail: string }[]; gaps: { requirement: string; status: string }[] }[];
+  /** Checks that failed, by name, with the number of countries (or runs) where they failed. */
+  failed_checks: Record<string, number>;
+  method_version?: string;
+  method_versions?: string[];
+  validity_policy?: string;
+  input_versions?: { dataset_id: string; releases: number; latest_retrieved_at: string | null }[];
+  runs_by_status?: Record<string, number>;
+  review_status?: string;
+  publication_status?: string;
 }
 
 export interface ModuleProduct {
@@ -1462,6 +1483,11 @@ export interface FsAnalysis {
   highest_area_phase?: number | null;
   famine_areas?: number;
   areas_analysed?: number;
+  /** M1 validity policy (app/analytics/validity.py): kept apart, never merged into one "status". */
+  assessment_type?: "current_analysis" | "projection";
+  validity?: "active" | "upcoming" | "historical" | "expired_projection";
+  coverage?: "full" | "partial" | "unknown";
+  evidence_age_days?: number;
 }
 export interface FsPoint {
   indicator: string;
@@ -1491,7 +1517,12 @@ export interface FoodSecuritySummary {
     change_phase3plus: number | null;
     same_cycle: boolean;
     later_partial_analyses: FsAnalysis[];
-    stale: boolean;
+    /** "valid" when an assessment of the usual area is in force today (its reference period is running). */
+    status: "valid" | "none_valid";
+    valid_now: FsAnalysis | null;
+    upcoming: FsAnalysis | null;
+    as_of: string;
+    validity_policy: string;
     national_population: number | null;
     national_population_year: number | null;
   }>;

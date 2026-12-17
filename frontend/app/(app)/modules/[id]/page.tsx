@@ -111,6 +111,7 @@ async function M1Page({ module: mod, sp, locale, t }: { module: ModuleDetail; sp
           measure: one(sp.measure) ?? DEFAULT_MEASURE,
           year: Number.isFinite(yr) && yr > 1900 ? yr : null,
           situation: one(sp.situation) === "projected" ? "projected" : "current",
+          partial: one(sp.partial) === "1",
           layer: one(sp.layer) ?? null,
           phase: one(sp.phase) ?? null,
           cmp: Number(one(sp.cmp)) > 1900 ? Number(one(sp.cmp)) : null,

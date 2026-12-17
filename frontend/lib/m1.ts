@@ -54,6 +54,24 @@ export interface M1Analysis {
   highest_area_phase?: number | null;
   famine_areas?: number;
   areas_analysed?: number;
+  /** M1 validity policy: type, validity for the reference period, coverage, days since the period ended. */
+  assessment_type?: AssessmentType;
+  validity?: AcuteValidity;
+  coverage?: AcuteCoverage;
+  evidence_age_days?: number;
+}
+
+export type AssessmentType = "current_analysis" | "projection";
+/** Applicability of a CH/IPC figure, decided by its reference period alone. */
+export type AcuteValidity = "active" | "upcoming" | "historical" | "expired_projection";
+export type AcuteCoverage = "full" | "partial" | "unknown";
+export const inForce = (v: AcuteValidity | undefined) => v === "active" || v === "upcoming";
+
+/** The one validity policy the API applies (and serves), read by every component. */
+export interface ValidityPolicy {
+  version: string;
+  acute: { applicability: "reference_period"; full_coverage_min_pct: number; partial_flag: string; validity: AcuteValidity[]; coverage: AcuteCoverage[] };
+  measures: { applicability: "indicator_freshness"; rule: string };
 }
 
 /** Household phases, plus the two cumulative groups. Phase 5 for people is Catastrophe; for an area, Famine. */
@@ -66,7 +84,7 @@ export interface M1Overview {
   measures: M1Measure[];
   series: Record<string, Record<string, M1Pt[]>>;
   acute: Record<string, { analyses: M1Analysis[]; national_population: number | null }>;
-  acute_max_age_days: number;
+  validity_policy: ValidityPolicy;
   freshness: Record<string, Record<string, string>>;
   findings_rules: string;
 }
@@ -104,43 +122,61 @@ export interface Cell {
   analysed?: number;
   analysedShareOfNational?: number;
   system?: string;
-  stale?: boolean;
+  /** Acute values: validity for the reference period and geographic coverage (M1 validity policy). */
+  validity?: AcuteValidity;
+  coverage?: AcuteCoverage;
   partial?: boolean;
   /** Acute layers: the analysis the value comes from (phases, area classifications). */
   analysis?: M1Analysis;
 }
 
 const yearOf = (iso: string) => Number(iso.slice(0, 4));
-const days = (a: string, b: string) => (Date.parse(a) - Date.parse(b)) / 86_400_000;
+
+/** Coverage as the API states it; an older payload without it is read by the same rule. */
+export function coverageOfAnalysis(a: M1Analysis, minPct = 80): AcuteCoverage {
+  if (a.coverage) return a.coverage;
+  if ((a.flags ?? []).includes("partial_area_coverage")) return "partial";
+  if (a.analysed_share_of_national_pct === undefined || a.analysed_share_of_national_pct === null) return "unknown";
+  return a.analysed_share_of_national_pct >= minPct ? "full" : "partial";
+}
 
 /** The CH/IPC analysis shown for a country: the latest of the situation (in `year` when given, by start of
- * period), preferring one that covers the usual area over a later partial re-analysis, as the API does. */
-export function pickAnalysis(analyses: M1Analysis[], situation: Situation, year: number | null): M1Analysis | null {
+ * period). Partial-coverage analyses (flagged by the source, or covering under the policy's share of the national
+ * population) are left out unless `withPartial`, and even then one covering the usual area is preferred. */
+export function pickAnalysis(analyses: M1Analysis[], situation: Situation, year: number | null, withPartial = false): M1Analysis | null {
   const of = analyses.filter((a) => a.situation === situation && a.population_analysed && (year === null || yearOf(a.period_start) === year));
-  const full = of.filter((a) => !(a.flags ?? []).includes("partial_area_coverage"));
-  const pool = full.length ? full : of;
+  const usual = of.filter((a) => coverageOfAnalysis(a) !== "partial");
+  const pool = usual.length || !withPartial ? usual : of;
   return pool.length ? pool.reduce((a, b) => (b.period_start >= a.period_start ? b : a)) : null;
 }
 
-export function cellFor(ov: M1Overview, measure: string, iso3: string, year: number | null, situation: Situation): Cell | null {
+/** A value that may stand in a median: an acute value must cover the usual area (full coverage). */
+export const comparable = (c: Cell) => c.coverage === undefined || c.coverage === "full";
+
+function acuteFields(a: M1Analysis) {
+  const flags = a.flags ?? [];
+  const coverage = coverageOfAnalysis(a);
+  return {
+    y: yearOf(a.period_start),
+    p: `${a.period_start}/${a.period_end}`,
+    flags,
+    persons: a.phase3plus,
+    analysed: a.population_analysed,
+    analysedShareOfNational: a.analysed_share_of_national_pct,
+    system: a.classification_system,
+    validity: a.validity,
+    coverage,
+    partial: coverage === "partial",
+  };
+}
+
+export function cellFor(ov: M1Overview, measure: string, iso3: string, year: number | null, situation: Situation, withPartial = false): Cell | null {
   if (isAcute(measure)) {
-    const a = pickAnalysis(ov.acute[iso3]?.analyses ?? [], situation, year);
+    const a = pickAnalysis(ov.acute[iso3]?.analyses ?? [], situation, year, withPartial);
     if (!a) return null;
     const v = measure === "acute_fi_phase3plus" ? a.phase3plus : a.share_phase3plus_pct;
     if (v === undefined || v === null) return null;
-    const flags = a.flags ?? [];
-    return {
-      v,
-      y: yearOf(a.period_start),
-      p: `${a.period_start}/${a.period_end}`,
-      flags,
-      persons: a.phase3plus,
-      analysed: a.population_analysed,
-      analysedShareOfNational: a.analysed_share_of_national_pct,
-      system: a.classification_system,
-      stale: situation === "current" && days(ov.as_of, a.period_end) > ov.acute_max_age_days,
-      partial: flags.includes("partial_area_coverage"),
-    };
+    return { v, ...acuteFields(a) };
   }
   const pts = ov.series[measure]?.[iso3] ?? [];
   const pt = year === null ? pts.at(-1) : pts.filter((p) => p.y === year).at(-1);
@@ -205,6 +241,8 @@ export interface M1Query {
   measure: string;
   year: number | null;
   situation: Situation;
+  /** Include partial-coverage CH/IPC analyses in the map and comparisons (default: left out). */
+  partial?: boolean;
   /** Map layer, phase and comparison year (defaults left out). */
   layer?: string | null;
   phase?: PhaseKey | null;
@@ -219,6 +257,7 @@ export function m1Href(q: M1Query): string {
   if (q.measure !== DEFAULT_MEASURE) sp.set("measure", q.measure);
   if (q.year !== null) sp.set("year", String(q.year));
   if (q.situation !== "current") sp.set("situation", q.situation);
+  if (q.partial) sp.set("partial", "1");
   if (q.layer && q.layer !== DEFAULT_LAYER) sp.set("layer", q.layer);
   if (q.phase && q.phase !== "3+") sp.set("phase", q.phase);
   if (q.cmp) sp.set("cmp", String(q.cmp));
@@ -238,10 +277,13 @@ export interface LayerDef {
   group: "acute" | "food_access" | "nutrition" | "diet_cost" | "context";
 }
 
+// The acute layers in their order of authority: official subnational phases would come first, but the sources
+// publish no area boundaries, so the national share in Phase 3+ is the default; the people affected as graduated
+// symbols; the most severe area phase only as context, with a permanent warning (it is not the country's phase).
 export const LAYERS: LayerDef[] = [
-  { id: "ch_area_phase", kind: "phase", group: "acute" },
-  { id: "acute_people", kind: "symbols", phased: true, group: "acute" },
   { id: "acute_share", kind: "choropleth", phased: true, group: "acute" },
+  { id: "acute_people", kind: "symbols", phased: true, group: "acute" },
+  { id: "ch_area_phase", kind: "phase", group: "acute" },
   { id: "undernourishment_prevalence", kind: "choropleth", measure: "undernourishment_prevalence", group: "food_access" },
   { id: "fies_moderate_severe_prevalence", kind: "choropleth", measure: "fies_moderate_severe_prevalence", group: "food_access" },
   { id: "fies_severe_prevalence", kind: "choropleth", measure: "fies_severe_prevalence", group: "food_access" },
@@ -276,25 +318,12 @@ export function phaseValue(a: M1Analysis, phase: PhaseKey, what: "people" | "sha
 }
 
 /** The analysis-based cell of an acute layer (people or share in a phase; the most severe area phase). */
-export function acuteCell(ov: M1Overview, iso3: string, year: number | null, situation: Situation, value: (a: M1Analysis) => number | null | undefined): Cell | null {
-  const a = pickAnalysis(ov.acute[iso3]?.analyses ?? [], situation, year);
+export function acuteCell(ov: M1Overview, iso3: string, year: number | null, situation: Situation, value: (a: M1Analysis) => number | null | undefined, withPartial = false): Cell | null {
+  const a = pickAnalysis(ov.acute[iso3]?.analyses ?? [], situation, year, withPartial);
   if (!a) return null;
   const v = value(a);
   if (v === undefined || v === null) return null;
-  const flags = a.flags ?? [];
-  return {
-    v,
-    y: yearOf(a.period_start),
-    p: `${a.period_start}/${a.period_end}`,
-    flags,
-    persons: a.phase3plus,
-    analysed: a.population_analysed,
-    analysedShareOfNational: a.analysed_share_of_national_pct,
-    system: a.classification_system,
-    stale: situation === "current" && days(ov.as_of, a.period_end) > ov.acute_max_age_days,
-    partial: flags.includes("partial_area_coverage"),
-    analysis: a,
-  };
+  return { v, ...acuteFields(a), analysis: a };
 }
 
 /** Diverging class 0-4 of a change: clear fall, fall, little change, rise, clear rise (thresholds `[small, large]`). */
@@ -320,17 +349,20 @@ export function changeOf(unit: string, now: Cell | null, then: Cell | null): num
   return now.v - then.v;
 }
 
-export type CoverageClass = "recent" | "partial" | "old" | "projected_only";
-/** Assessment coverage of a country: does a recent CH/IPC analysis cover the usual population? */
+export type CoverageClass = "in_force" | "historical" | "partial" | "projected_only";
+/** Assessment coverage of a country by the validity policy: is an assessment of the usual area in force (its
+ * reference period running or to come), has the latest one ended, or do analyses cover only part of the country? */
 export function coverageOf(ov: M1Overview, iso3: string, year: number | null): { cls: CoverageClass; analysis: M1Analysis } | null {
-  const all = ov.acute[iso3]?.analyses ?? [];
-  const cur = pickAnalysis(all, "current", year);
+  const all = (ov.acute[iso3]?.analyses ?? []).filter((a) => a.population_analysed && (year === null || yearOf(a.period_start) === year));
+  const usual = all.filter((a) => coverageOfAnalysis(a) !== "partial");
+  const cur = pickAnalysis(all, "current", null, true);
   if (!cur) {
-    const proj = pickAnalysis(all, "projected", year);
+    const proj = pickAnalysis(all, "projected", null, true);
     return proj ? { cls: "projected_only", analysis: proj } : null;
   }
-  const partial = (cur.flags ?? []).includes("partial_area_coverage") || (cur.analysed_share_of_national_pct ?? 100) < 80;
-  const old = days(ov.as_of, cur.period_end) > ov.acute_max_age_days;
-  return { cls: old ? "old" : partial ? "partial" : "recent", analysis: cur };
+  if (!usual.some((a) => a.situation === "current")) return { cls: "partial", analysis: cur };
+  const live = usual.filter((a) => inForce(a.validity)).sort((a, b) => (a.situation === b.situation ? 0 : a.situation === "current" ? -1 : 1));
+  if (live.length) return { cls: "in_force", analysis: live[0] };
+  return { cls: "historical", analysis: pickAnalysis(usual, "current", null) ?? cur };
 }
-export const COVERAGE_CLASSES: CoverageClass[] = ["recent", "partial", "old", "projected_only"];
+export const COVERAGE_CLASSES: CoverageClass[] = ["in_force", "historical", "partial", "projected_only"];

@@ -12,6 +12,10 @@ Four products, each keeping apart what measures different things:
 from dataclasses import dataclass, field
 from datetime import date
 
+from app.analytics import validity as V
+
+SHARE_DECIMALS = 4  # shares are kept precise; pages round them for display (a Phase 5 share of 0.0047% is not 0%)
+
 
 def _check(name: str, ok: bool, detail: str) -> dict:
     return {"check": name, "passed": bool(ok), "detail": detail}
@@ -37,9 +41,9 @@ class Analysis:
     def share_pct(self) -> float | None:
         if self.phase3plus is None or not self.analysed:
             return None
-        return round(100 * self.phase3plus / self.analysed, 1)
+        return round(100 * self.phase3plus / self.analysed, SHARE_DECIMALS)
 
-    def out(self, national_population: float | None = None) -> dict:
+    def out(self, national_population: float | None = None, today: date | None = None) -> dict:
         d = {"situation": self.situation, "period_start": self.period_start.isoformat(),
              "period_end": self.period_end.isoformat(), "phase3plus": self.phase3plus,
              "population_analysed": self.analysed, "share_phase3plus_pct": self.share_pct,
@@ -47,7 +51,7 @@ class Analysis:
         if national_population and self.analysed:
             d["analysed_share_of_national_pct"] = round(100 * self.analysed / national_population, 1)
         d.update(phase_breakdown(self.phases, self.analysed, self.areas_by_phase, self.areas_analysed))
-        return d
+        return V.annotate(d, today) if today else d
 
 
 PHASE_NAMES = {"1": "Minimal", "2": "Stressed", "3": "Crisis", "4": "Emergency", "5": "Catastrophe"}
@@ -67,7 +71,7 @@ def phase_breakdown(phases: dict[str, float], analysed: float | None, areas_by_p
     p3 = sum(people[k] or 0 for k in ("3", "4", "5"))
     p4 = sum(people[k] or 0 for k in ("4", "5"))
     people |= {"3+": p3, "4+": p4}
-    share = {k: (round(100 * v / analysed, 1) if analysed and v is not None else None) for k, v in people.items()}
+    share = {k: (round(100 * v / analysed, SHARE_DECIMALS) if analysed and v is not None else None) for k, v in people.items()}
     out = {"phases": people, "phase_share_pct": share, "phase4plus": p4, "phases_complete": known}
     if areas_by_phase:
         out["areas_by_phase"] = {k: int(areas_by_phase.get(k, 0)) for k in PHASE_NAMES}
@@ -110,7 +114,10 @@ ACUTE_LANGUAGE = ("People in Phase 3 or above among the population of the areas 
 
 
 def acute_fi_situation(analyses: list[Analysis], *, today: date, national_population: float | None = None,
-                       national_population_year: int | None = None, max_age_days: int = 548) -> dict:
+                       national_population_year: int | None = None) -> dict:
+    """The latest broadly covered current analysis and the projection after it, each with its assessment type,
+    validity and coverage (app.analytics.validity), and the assessment in force today, if any. Applicability is
+    decided by the reference period alone: a period that has ended is history, however recent the publication."""
     checks, gaps = [], []
     current = sorted([a for a in analyses if a.situation == "current" and a.analysed], key=lambda a: a.period_start)
     checks.append(_check("current_analysis", bool(current),
@@ -120,38 +127,57 @@ def acute_fi_situation(analyses: list[Analysis], *, today: date, national_popula
         return {"eligible": False, "checks": checks, "gaps": gaps, "outputs": None, "language_rule": ACUTE_LANGUAGE}
     # The latest analysis covering the country's usual area; a later partial analysis (a few areas re-analysed)
     # is listed beside it, never presented as the country's situation.
-    full = [a for a in current if "partial_area_coverage" not in a.flags]
+    full = [a for a in current if V.PARTIAL_FLAG not in a.flags]
     cur = full[-1] if full else current[-1]
-    checks.append(_check("area_coverage", "partial_area_coverage" not in cur.flags,
+    checks.append(_check("area_coverage", V.PARTIAL_FLAG not in cur.flags,
                          "latest current analysis covers the usual analysed area" if full else
                          "only partial-area analyses on record"))
     partial_later = [a for a in current if a.period_start > cur.period_start and a not in full]
-    age = (today - cur.period_end).days
-    checks.append(_check("recency", age <= max_age_days,
-                         f"latest current period ended {cur.period_end} ({max(age, 0)} days ago; limit {max_age_days})"))
     proj = sorted([a for a in analyses if a.situation == "projected" and a.analysed and a.period_end > cur.period_end
-                   and "partial_area_coverage" not in a.flags], key=lambda a: (a.period_start, a.cycle))
+                   and V.PARTIAL_FLAG not in a.flags], key=lambda a: (a.period_start, a.cycle))
     nxt = proj[0] if proj else None
     if nxt is None:
         gaps.append({"requirement": "a projection for a period after the latest current analysis",
                      "status": "not published"})
+
+    def out(a: Analysis) -> dict:
+        return a.out(national_population, today)
+
+    # In force today: an analysis of the usual area whose period is running (a current analysis before a
+    # projection); else the next one to start.
+    usual = [a for a in analyses if a.analysed and V.PARTIAL_FLAG not in a.flags]
+    running = sorted([a for a in usual if V.acute_validity(a.situation, a.period_start, a.period_end, today)
+                      == "active"], key=lambda a: (a.situation != "current", -a.period_start.toordinal()))
+    ahead = sorted([a for a in usual if V.acute_validity(a.situation, a.period_start, a.period_end, today)
+                    == "upcoming"], key=lambda a: a.period_start)
+    valid = out(running[0]) if running else None
+    checks.append(_check("validity", valid is not None,
+                         f"in force today: {valid['assessment_type']} {valid['period_start']} to "
+                         f"{valid['period_end']}" if valid else
+                         f"no assessment in force on {today}: the latest current period ended {cur.period_end}"
+                         + (f", the next projection's period ({nxt.period_start} to {nxt.period_end}) "
+                            f"{'has ended' if nxt.period_end < today else 'has not started'}" if nxt else "")))
+    c_out = out(cur)
     outputs = {
-        "current": cur.out(national_population), "projected": nxt.out(national_population) if nxt else None,
+        "current": c_out, "projected": out(nxt) if nxt else None,
         "change_phase3plus": (nxt.phase3plus - cur.phase3plus) if nxt and nxt.phase3plus is not None
         and cur.phase3plus is not None else None,
         "same_cycle": bool(nxt and nxt.cycle == cur.cycle),
-        "later_partial_analyses": [a.out(national_population) for a in partial_later],
-        "stale": age > max_age_days, "national_population": national_population,
-        "national_population_year": national_population_year,
+        "later_partial_analyses": [out(a) for a in partial_later],
+        "status": "valid" if valid else "none_valid", "valid_now": valid,
+        "upcoming": out(ahead[0]) if ahead else None,
+        "as_of": today.isoformat(), "validity_policy": V.POLICY_VERSION,
+        "national_population": national_population, "national_population_year": national_population_year,
         "coverage_note": ("The analysis covers part of the country (flag partial_area_coverage)."
-                          if "partial_area_coverage" in cur.flags else
+                          if V.PARTIAL_FLAG in cur.flags else
                           "Read with the population analysed; areas outside the analysis are not counted."),
         "interpretation": ACUTE_LANGUAGE,
     }
     return {"eligible": True, "checks": checks, "gaps": gaps, "outputs": outputs, "language_rule": ACUTE_LANGUAGE}
 
 
-def assessment_timeline(analyses: list[Analysis]) -> dict:
+def assessment_timeline(analyses: list[Analysis], today: date | None = None,
+                        national_population: float | None = None) -> dict:
     rows = sorted([a for a in analyses if a.analysed], key=lambda a: (a.period_start, a.situation != "current"))
     checks = [_check("analyses_on_record", bool(rows), f"{len(rows)} analysis periods")]
     if not rows:
@@ -161,7 +187,7 @@ def assessment_timeline(analyses: list[Analysis]) -> dict:
     years = sorted({a.period_start.year for a in rows if a.situation == "current"})
     missing_years = [y for y in range(years[0], years[-1] + 1) if y not in years] if years else []
     return {"eligible": True, "checks": checks, "gaps": [], "outputs": {
-        "periods": [a.out() for a in rows], "first": rows[0].period_start.isoformat(),
+        "periods": [a.out(national_population, today) for a in rows], "first": rows[0].period_start.isoformat(),
         "last": rows[-1].period_end.isoformat(), "systems": sorted({a.system for a in rows}),
         "years_with_current_analysis": years, "years_without_current_analysis": missing_years,
         "interpretation": "Each period is the most recent cycle's figure for it; earlier cycles' figures are kept "
@@ -312,14 +338,19 @@ TREND_RULES = {"undernourishment_prevalence": ("pp", 2.0), "fies_moderate_severe
 BENCHMARK_MEASURES = ("undernourishment_prevalence", "fies_moderate_severe_prevalence", "stunting_prevalence_modelled",
                       "healthy_diet_unaffordable_pct")
 SURVEY_MEASURES = ("stunting_prevalence", "wasting_prevalence", "overweight_prevalence")
-BENCHMARK_PP, PROJECTED_CHANGE_PCT, SURVEY_MAX_AGE_YEARS, PARTIAL_NATIONAL_PCT = 5.0, 10.0, 5, 80.0
+BENCHMARK_PP, PROJECTED_CHANGE_PCT, SURVEY_MAX_AGE_YEARS = 5.0, 10.0, 5
+PARTIAL_NATIONAL_PCT = V.FULL_COVERAGE_MIN_PCT
 FINDINGS_RULES = (
-    "Deterministic rules over the values shown, no model. Findings: the current CH/IPC situation; a measure above or "
+    "Deterministic rules over the values shown, no model. A CH/IPC figure applies to its reference period only: an "
+    "analysis whose period has ended is the latest evidence, not the current situation, and a projection whose "
+    "period has ended is an expired projection, never a forecast. Findings: the CH/IPC situation in force, or the "
+    "latest broadly covered analysis; a measure above or "
     f"below the comparison group's median by {BENCHMARK_PP:g} points or more; a fall of a prevalence by 2 points or "
-    "more against its value about five years earlier, in the same series. Concerns: a projection at least "
-    f"{PROJECTED_CHANGE_PCT:g}% above the current Phase 3+ population; a rise of a prevalence by 2 points or more in "
-    "the same series; child nutrition in the WHO-UNICEF high or very high class. Limitations: a CH/IPC analysis that "
-    f"is stale, covers under {PARTIAL_NATIONAL_PCT:g}% of the national population or has later partial updates; a "
+    "more against its value about five years earlier, in the same series. Concerns: a projection still in force or "
+    f"to come at least {PROJECTED_CHANGE_PCT:g}% above the current Phase 3+ population; a rise of a prevalence by 2 "
+    "points or more in the same series; child nutrition in the WHO-UNICEF high or very high class. Limitations: no "
+    "CH/IPC assessment in force today; an expired projection; an analysis that covers under "
+    f"{PARTIAL_NATIONAL_PCT:g}% of the national population or has later partial updates; a "
     f"survey older than {SURVEY_MAX_AGE_YEARS} years; values FAO reports only as below a threshold; measures with no "
     "value. The cost of a healthy diet is in current PPP dollars: its change is reported, never called a "
     "deterioration. Conflict context (UCDP): events and deaths of lethal organized violence over the last 12 months, "
@@ -366,10 +397,16 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
 
     if acute:
         cur, proj = acute.get("current"), acute.get("projected")
-        add("finding", "acute_current", "acute_fi_phase3plus", people=cur["phase3plus"],
-            share=cur["share_phase3plus_pct"], period_start=cur["period_start"], period_end=cur["period_end"],
-            system=cur["classification_system"])
-        if proj and cur.get("phase3plus") and proj.get("phase3plus") is not None:
+        # an analysis whose period has ended is the latest evidence, not the current situation
+        add("finding", "acute_current" if V.in_force(cur) else "acute_latest", "acute_fi_phase3plus",
+            people=cur["phase3plus"], share=cur["share_phase3plus_pct"], period_start=cur["period_start"],
+            period_end=cur["period_end"], system=cur["classification_system"], validity=cur.get("validity"),
+            coverage=cur.get("coverage"))
+        if proj and not V.in_force(proj):
+            # a projection whose period has ended forecasts nothing: never a concern, and no rise or fall
+            add("limitation", "acute_projection_expired", "acute_fi_phase3plus", projected=proj["phase3plus"],
+                period_start=proj["period_start"], period_end=proj["period_end"])
+        elif proj and cur.get("phase3plus") and proj.get("phase3plus") is not None:
             pct = round(100 * (proj["phase3plus"] - cur["phase3plus"]) / cur["phase3plus"], 1)
             if pct >= PROJECTED_CHANGE_PCT:
                 add("concern", "acute_projected_rise", "acute_fi_phase3plus", current=cur["phase3plus"],
@@ -379,8 +416,9 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
                 add("finding", "acute_projected_fall", "acute_fi_phase3plus", current=cur["phase3plus"],
                     projected=proj["phase3plus"], pct=pct, period_start=proj["period_start"],
                     period_end=proj["period_end"])
-        if acute.get("stale"):
-            add("limitation", "acute_stale", "acute_fi_phase3plus", period_end=cur["period_end"])
+        if acute.get("status") == "none_valid":
+            add("limitation", "acute_none_valid", "acute_fi_phase3plus", period_end=cur["period_end"],
+                upcoming_start=(acute.get("upcoming") or {}).get("period_start"))
         nat = cur.get("analysed_share_of_national_pct")
         if nat is not None and nat < PARTIAL_NATIONAL_PCT:
             add("limitation", "acute_partial_coverage", "acute_fi_phase3plus", analysed_share_of_national_pct=nat)

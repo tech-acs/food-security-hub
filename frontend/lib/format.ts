@@ -55,6 +55,15 @@ export function fmtInt(v: number | null | undefined, locale: Locale): string {
   return fmtNumber(v, locale, 0);
 }
 
+/** A share of a population, in per cent: one decimal; two below 0.1; a positive share below 0.01 reads "<0.01%",
+ * never 0% (10,277 people in Phase 5 of 217 million analysed is 0.0047%). The API keeps shares precise; this is
+ * the one place they are rounded for display. */
+export function fmtShare(v: number | null | undefined, locale: Locale): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return na(locale);
+  if (v > 0 && v < 0.01) return `<${fmtNumber(0.01, locale, 2)}%`;
+  return `${fmtNumber(v, locale, v > 0 && v < 0.1 ? 2 : 1)}%`;
+}
+
 export function fmtPercent(v: number, locale: Locale): string {
   return new Intl.NumberFormat(intlLocale(locale), {
     maximumFractionDigits: 1,

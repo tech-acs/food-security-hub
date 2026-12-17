@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useI18n } from "@/components/Providers";
 import { StatusChip } from "@/components/StatusChip";
-import { fmtDate, fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
+import { fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import {
@@ -17,6 +17,7 @@ import {
   coverageOf,
   divergingIndex,
   fill,
+  inForce,
   isAcute,
   LAYERS,
   PHASE_KEYS,
@@ -66,6 +67,7 @@ export function M1MapSection({
   year: pageYear,
   init,
   onState,
+  withPartial,
   fmtFor,
   focus,
 }: {
@@ -84,9 +86,11 @@ export function M1MapSection({
   init: { layer: string | null; phase: string | null; cmp: number | null };
   /** Layer, phase and comparison year, for the page URL. */
   onState: (s: { layer: string; phase: PhaseKey; cmp: number | null }) => void;
+  /** Include partial-coverage CH/IPC analyses (the page's switch; off by default). */
+  withPartial: boolean;
   fmtFor: (id: string) => (v: number, flags?: string[]) => string;
   /** The selected country's panel beside the map (value, rank). */
-  focus: (cell: Cell | null, fmt: (c: Cell) => string, sameAsIndicator: boolean) => ReactNode;
+  focus: (cell: Cell | null, fmt: (c: Cell) => string, sameAsIndicator: boolean, emptyNote?: string) => ReactNode;
 }) {
   const { locale, t } = useI18n();
   const uid = useId().replace(/:/g, "");
@@ -115,7 +119,7 @@ export function M1MapSection({
     return () => window.removeEventListener("m1:layer", on);
   }, []);
 
-  const layer: LayerDef = LAYERS.find((l) => l.id === layerId) ?? LAYERS[2];
+  const layer: LayerDef = LAYERS.find((l) => l.id === layerId) ?? LAYERS[0];
   const acuteLayer = layer.group === "acute" || layer.kind === "coverage" || (layer.kind === "change" && isAcute(pageMeasure.id));
   const yearMeasure = layer.measure ?? (layer.kind === "change" ? pageMeasure.id : "acute_fi_phase3plus_share");
   const years = useMemo(() => [...yearsOf(ov, yearMeasure, layer.kind === "coverage" ? "current" : situation)].sort((a, b) => a - b), [ov, yearMeasure, situation, layer.kind]);
@@ -149,9 +153,9 @@ export function M1MapSection({
       validityNote: acuteLayer ? t("m1.sv.acuteValidity") : fill(t("m1.sv.measureValidity"), { stale: m?.stale_after_days ?? "–", expire: m?.expire_after_days ?? "–" }),
     };
     if (layer.kind === "phase") {
-      for (const c of all) cells[c] = acuteCell(ov, c, y, situation, (a) => a.highest_area_phase);
+      for (const c of all) cells[c] = acuteCell(ov, c, y, situation, (a) => a.highest_area_phase, withPartial);
       return {
-        title: `${lName("ch_area_phase")} (${sitText}), ${yLabel(y)}`,
+        title: `${lName("ch_area_phase")} (${sitText}), ${yLabel(y)} · ${t("m1.ly.contextOnly")}`,
         cells,
         cls: (c) => (cells[c] ? `m1-ipc${cells[c]!.v}` : null),
         legendTitle: lName("ch_area_phase"),
@@ -160,13 +164,13 @@ export function M1MapSection({
           { cls: "m1-ipc5", label: t("m1.ph.area5") },
           { cls: "hatch", label: t("m1.ph.noAnalysis") },
         ],
-        notes: [t("m1.ph.areaNote")],
+        notes: [t("m1.ly.areaWarn"), t("m1.ph.areaNote")],
         fmt: (c) => (c.v === 5 ? t("m1.ph.area5") : phName(String(c.v) as PhaseKey)),
         ...svNotes,
       };
     }
     if (layer.kind === "symbols") {
-      for (const c of all) cells[c] = acuteCell(ov, c, y, situation, (a) => phaseValue(a, phase, "people"));
+      for (const c of all) cells[c] = acuteCell(ov, c, y, situation, (a) => phaseValue(a, phase, "people"), withPartial);
       const max = Math.max(0, ...all.map((c) => cells[c]?.v ?? 0));
       const r = (v: number) => (max > 0 && v > 0 ? Math.max(2.5, SYMBOL_MAX_R * Math.sqrt(v / max)) : 0);
       const symbols = Object.fromEntries(all.flatMap((c) => (cells[c] && cells[c]!.v > 0 ? [[c, r(cells[c]!.v)]] : [])));
@@ -192,7 +196,8 @@ export function M1MapSection({
       const cls: Record<string, string> = {};
       for (const c of all) {
         const cv = coverageOf(ov, c, y);
-        cells[c] = cv ? acuteCell(ov, c, y, cv.cls === "projected_only" ? "projected" : "current", () => COVERAGE_CLASSES.indexOf(cv.cls)) : null;
+        // the coverage layer shows every analysis, partial ones included: coverage is what it maps
+        cells[c] = cv ? { ...acuteCell(ov, c, y, cv.analysis.situation, () => COVERAGE_CLASSES.indexOf(cv.cls), true)!, analysis: cv.analysis } : null;
         if (cv) cls[c] = `m1-cov-${cv.cls}`;
       }
       return {
@@ -211,8 +216,8 @@ export function M1MapSection({
       const [small, large] = changeThresholds(unit);
       const base = cmpShown;
       for (const c of all) {
-        const now = cellFor(ov, pageMeasure.id, c, y, situation);
-        const then = base === null ? null : cellFor(ov, pageMeasure.id, c, base, situation);
+        const now = cellFor(ov, pageMeasure.id, c, y, situation, withPartial);
+        const then = base === null ? null : cellFor(ov, pageMeasure.id, c, base, situation, withPartial);
         const d = changeOf(unit, now, then);
         cells[c] = d === null || !now ? null : { ...now, v: d, p: `${then!.p} → ${now.p}` };
       }
@@ -236,7 +241,7 @@ export function M1MapSection({
     // choropleths: a measure, or the share of the population analysed in a phase
     if (layer.id === "acute_share") {
       const breaks = phase === "3+" ? (measures.find((x) => x.id === "acute_fi_phase3plus_share")?.breaks ?? PHASE_SHARE_BREAKS["3+"]) : PHASE_SHARE_BREAKS[phase];
-      for (const c of all) cells[c] = acuteCell(ov, c, y, situation, (a) => phaseValue(a, phase, "share"));
+      for (const c of all) cells[c] = acuteCell(ov, c, y, situation, (a) => phaseValue(a, phase, "share"), withPartial);
       return {
         title: `${phName(phase)}: ${t("m1.br.share")} (${sitText}), ${yLabel(y)}`,
         cells,
@@ -244,12 +249,12 @@ export function M1MapSection({
         legendTitle: `${phName(phase)} · % ${t("fs.shareAnalysed")}`,
         legend: [...bandLabels(breaks, locale).map((b, k) => ({ cls: `map-s${k + 1}`, label: `${b}%` })), { cls: "hatch", label: t("m1.ph.noAnalysis") }],
         notes: [t("m1.basis.hub"), t("m1.ph.rule")],
-        fmt: (c) => `${fmtNumber(c.v, locale, 1)}%`,
+        fmt: (c) => fmtShare(c.v, locale),
         ...svNotes,
       };
     }
     const mm = m!;
-    for (const c of all) cells[c] = cellFor(ov, mm.id, c, y, situation);
+    for (const c of all) cells[c] = cellFor(ov, mm.id, c, y, situation, withPartial);
     const f = fmtFor(mm.id);
     return {
       title: `${lName(layer.id)}, ${yLabel(y)}`,
@@ -264,12 +269,16 @@ export function M1MapSection({
   };
 
   const A = view(yearShown);
+  // acute layers: countries whose only analysis covers part of the country are hidden unless included
+  const partialOnly = (c: string) =>
+    acuteLayer && layer.kind !== "coverage" && !withPartial && !A.cells[c] && !!acuteCell(ov, c, yearShown, situation, () => 1, true);
+  const hiddenN = Object.keys(names).filter(partialOnly).length;
   const B = side && cmpShown !== null && layer.kind !== "change" ? view(cmpShown) : null;
   const withValue = Object.values(A.cells).filter(Boolean).length;
-  const label = (v: View) => (c: string) => `${names[c] ?? c}: ${v.cells[c] ? `${v.fmt(v.cells[c]!)} (${per(v.cells[c]!)})` : t("m1.k.noValue")}`;
+  const label = (v: View) => (c: string) => `${names[c] ?? c}: ${v.cells[c] ? `${v.fmt(v.cells[c]!)} (${per(v.cells[c]!)})` : v === A && partialOnly(c) ? t("m1.k.partialOnly") : t("m1.k.noValue")}`;
   function tipFor(v: View, c: string) {
     const cell = v.cells[c];
-    if (!cell) return <div className="muted">{layer.kind === "coverage" ? t("m1.cv.none") : t("m1.k.noValue")}</div>;
+    if (!cell) return <div className="muted">{layer.kind === "coverage" ? t("m1.cv.none") : partialOnly(c) ? t("m1.k.partialOnly") : t("m1.k.noValue")}</div>;
     const a = cell.analysis;
     const fresh = !acuteLayer ? ov.freshness[yearMeasure]?.[c] : undefined;
     return (
@@ -280,7 +289,7 @@ export function M1MapSection({
         {a && layer.kind !== "symbols" && a.phase3plus !== undefined ? (
           <div className="muted">
             {fmtInt(a.phase3plus, locale)} {t("m1.map.persons")}
-            {a.share_phase3plus_pct !== undefined ? ` (${fmtNumber(a.share_phase3plus_pct, locale, 1)}%)` : ""}
+            {a.share_phase3plus_pct !== undefined ? ` (${fmtShare(a.share_phase3plus_pct, locale)})` : ""}
           </div>
         ) : null}
         {a?.population_analysed !== undefined ? (
@@ -306,13 +315,16 @@ export function M1MapSection({
           {t("m1.sv.source")}: {v.datasets.join(", ")}
         </div>
         {fresh ? <div className="small muted">{t("m1.k.validity")}: {fresh}</div> : null}
-        {cell.stale ? <div className="m1-warn">{t("m1.k.stale")}</div> : null}
-        {cell.partial ? <div className="m1-warn">{t("m1.k.partial")}</div> : null}
+        {cell.validity ? <div className={inForce(cell.validity) ? "small" : "small m1-warn"}>{t(`m1.va.${cell.validity}` as MessageKey)}</div> : null}
+        {cell.coverage && cell.coverage !== "full" ? <div className="m1-warn">{t(`m1.co.${cell.coverage}` as MessageKey)}</div> : null}
+        {layer.kind === "phase" ? <div className="small m1-warn">{t("m1.ly.contextOnly")}</div> : null}
         {cell.flags.includes("below_threshold") ? <div className="m1-warn">{t("fs.below")}</div> : null}
       </>
     );
   }
   const exportNotes = (v: View) => [
+    // a context layer's warning is printed into every export, first
+    ...(layer.kind === "phase" ? [`${t("m1.ly.contextOnly")}. ${t("m1.ly.areaWarn")}`] : []),
     ...v.notes,
     fill(t("m1.map.exportSource"), { source: v.datasets.join(", ") || "–", date: fmtDate(ov.as_of, locale) }),
     `${t("m1.sv.period")}: ${v.periodNote} ${t("m1.sv.validity")}: ${v.validityNote}`,
@@ -340,7 +352,7 @@ export function M1MapSection({
       exportName={`m1_${layer.id}${layer.phased ? `_phase${phase.replace("+", "plus")}` : ""}_${y ?? "latest"}`}
       disclaimer={t("map.disclaimer")}
       compact={compact}
-      aside={compact ? undefined : focus(v.cells[iso3] ?? null, v.fmt, sameAsIndicator)}
+      aside={compact ? undefined : focus(v.cells[iso3] ?? null, v.fmt, sameAsIndicator, v === A && partialOnly(iso3) ? t("m1.k.partialOnly") : undefined)}
     />
   );
 
@@ -352,8 +364,8 @@ export function M1MapSection({
     .sort((a, b) => b[1].v - a[1].v);
   const csv = () =>
     toCsv([
-      ["iso3", "country", "layer", "phase", "value", "period", "flags", "system", "datasets", "in_group"],
-      ...rows.map(([c, v]) => [c, names[c], layer.id, layer.phased ? phase : "", v.v, v.p, v.flags.join(";"), v.system ?? "", A.datasets.join(";"), members?.has(c) ? groupName : ""]),
+      ["iso3", "country", "layer", "phase", "value", "period", "validity", "coverage", "analysed_share_of_national_pct", "flags", "system", "datasets", "in_group", "note"],
+      ...rows.map(([c, v]) => [c, names[c], layer.id, layer.phased ? phase : "", v.v, v.p, v.validity ?? "", v.coverage ?? "", v.analysedShareOfNational ?? "", v.flags.join(";"), v.system ?? "", A.datasets.join(";"), members?.has(c) ? groupName : "", layer.kind === "phase" ? t("m1.ly.contextOnly") : ""]),
     ]);
 
   return (
@@ -433,8 +445,14 @@ export function M1MapSection({
           <input type="checkbox" checked={side} onChange={(e) => setSide(e.target.checked)} disabled={cmpShown === null || layer.kind === "change"} /> {t("m1.ly.side")}
         </label>
       </div>
+      {acuteLayer ? <p className="small muted m1-layer-order">{t("m1.ly.order")}</p> : null}
+      {layer.kind === "phase" ? (
+        <p className="small m1-layer-warn" role="note">
+          <strong>{t("m1.ly.contextOnly")}.</strong> {t("m1.ly.areaWarn")}
+        </p>
+      ) : null}
       <p className="small muted" id={`${uid}-yh`}>
-        {t("m1.ly.sliderHint")} {t("m1.map.hint")} {members ? fill(t("m1.map.dim"), { group: groupName }) : null} {fill(t("m1.map.withValue"), { n: withValue })}.
+        {t("m1.ly.sliderHint")} {t("m1.map.hint")} {members ? fill(t("m1.map.dim"), { group: groupName }) : null} {fill(t("m1.map.withValue"), { n: withValue })}.{hiddenN ? ` ${fill(t("m1.map.partialHidden"), { n: hiddenN })}` : ""}
         {side && (cmpShown === null || layer.kind === "change") ? ` ${t("m1.ly.sideOff")}` : ""}
       </p>
       {B ? (
@@ -482,8 +500,8 @@ export function M1MapSection({
                 <td>{A.fmt(v)}</td>
                 <td>{per(v)}</td>
                 <td className="small">
-                  {v.stale ? t("m1.k.stale") : null}
-                  {v.partial ? t("m1.k.partial") : null}
+                  {v.validity ? t(`m1.va.${v.validity}` as MessageKey) : null}
+                  {v.coverage && v.coverage !== "full" ? ` · ${t(`m1.co.${v.coverage}` as MessageKey)}` : null}
                   {acuteLayer || !ov.freshness[yearMeasure]?.[c] ? null : <StatusChip kind="freshness" value={ov.freshness[yearMeasure][c]} locale={locale} />}
                 </td>
               </tr>

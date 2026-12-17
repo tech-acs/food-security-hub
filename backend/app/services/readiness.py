@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.analytics.registry import PRODUCTS
 from app.models import Brief, Dataset, IngestionRun, ProductRun, Publication
 from app.security import Principal
+from app.services.food_security import evaluate_products
 
 # --------------------------------------------------------------------------------------------- acquisition
 ACQUISITION_ORDER = ("operational", "sample-verified", "blocked", "planned")
@@ -265,10 +266,42 @@ PRODUCT_WORKFLOW = {"price_change": "price_affordability", "basket_cost": "price
 STAGES = ("not_implemented", "method_implemented", "inputs_available", "eligible_result", "published")
 
 
+def _persisted_evaluation(db: Session) -> dict[str, dict]:
+    """For products whose runs are persisted: when they last ran, accepted and ineligible runs, the checks that
+    failed, the method versions used."""
+    out: dict[str, dict] = {}
+    for pid, status, n, last in db.execute(select(ProductRun.product_id, ProductRun.status, func.count(),
+                                                  func.max(ProductRun.created_at))
+                                           .group_by(ProductRun.product_id, ProductRun.status)).all():
+        e = out.setdefault(pid, {"mode": "persisted", "last_calculated": None, "runs_by_status": {},
+                                 "failed_checks": {}, "method_versions": []})
+        e["runs_by_status"][status] = int(n)
+        if last and (e["last_calculated"] is None or last.isoformat() > e["last_calculated"]):
+            e["last_calculated"] = last.isoformat()
+    for pid, elig in db.execute(select(ProductRun.product_id, ProductRun.eligibility)
+                                .where(ProductRun.status == "ineligible")).all():
+        fc = out[pid]["failed_checks"]
+        for c in (elig or {}).get("checks") or []:
+            if not c.get("passed"):
+                fc[c["check"]] = fc.get(c["check"], 0) + 1
+    for pid, v in db.execute(select(ProductRun.product_id, ProductRun.product_version)
+                             .where(ProductRun.status == "accepted").distinct()).all():
+        out[pid]["method_versions"].append(v)
+    for e in out.values():
+        e["eligible"] = e["runs_by_status"].get("accepted", 0)
+        e["ineligible"] = e["runs_by_status"].get("ineligible", 0)
+        e["method_versions"].sort()
+    return out
+
+
 def product_readiness(db: Session, cov_all: dict[str, dict], module_id: str | None = None) -> list[dict]:
-    """Per product: the four readiness dimensions and the furthest stage reached in order."""
+    """Per product: the four readiness dimensions and the furthest stage reached in order, with how the result
+    was evaluated. M1 products are computed on request (never persisted): they are evaluated for every member
+    State here, as the dashboard computes them, so an eligible result is counted where one exists."""
     runs = dict(db.execute(select(ProductRun.product_id, func.count()).where(ProductRun.status == "accepted")
                            .group_by(ProductRun.product_id)).all())
+    on_request = evaluate_products(db) if module_id in (None, "M1") else {}
+    persisted = _persisted_evaluation(db)
     published = dict(db.execute(select(Brief.workflow, func.count(func.distinct(Brief.id)))
                                 .join(Publication, Publication.brief_id == Brief.id)
                                 .where(Publication.status == "current").group_by(Brief.workflow)).all())
@@ -287,8 +320,13 @@ def product_readiness(db: Session, cov_all: dict[str, dict], module_id: str | No
         missing_everywhere = [i for i in flat if not any(i in inds for inds in cov_all.values())]
         # For inputs with alternatives: which one each country would use (the first available, by preference)
         basis = {iso: next(i for i in sl if i in cov_all[iso]) for sl in slots if len(sl) > 1 for iso in countries}
-        n_runs = int(runs.get(pid, 0))
+        ev = on_request.get(pid) or persisted.get(pid)
+        n_runs = int(on_request[pid]["eligible"]) if pid in on_request else int(runs.get(pid, 0))
         n_pub = int(published.get(PRODUCT_WORKFLOW.get(pid, ""), 0))
+        if ev is not None and pid not in on_request:
+            ev = {**ev, "review_status": "reviewed in a brief" if n_pub else "not_reviewed",
+                  "publication_status": (f"{n_pub} current publications" if n_pub else "not_published")
+                  if PRODUCT_WORKFLOW.get(pid) else "no_brief_workflow"}
         stage = "not_implemented"
         if prod.get("implemented"):
             stage = "method_implemented"
@@ -304,7 +342,8 @@ def product_readiness(db: Session, cov_all: dict[str, dict], module_id: str | No
                     "input_basis_by_country": basis or None,
                     "input_status": input_status, "inputs_missing_everywhere": missing_everywhere,
                     "countries_with_inputs": countries, "eligible_results": n_runs,
-                    "published_briefs": n_pub, "workflow": PRODUCT_WORKFLOW.get(pid), "stage": stage})
+                    "published_briefs": n_pub, "workflow": PRODUCT_WORKFLOW.get(pid), "stage": stage,
+                    "evaluation": ev})
     return out
 
 

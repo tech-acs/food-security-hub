@@ -3266,6 +3266,11 @@ main.site__main {
 }
 
 /* ---------- Product readiness steps ---------- */
+.ready-eval { margin: 0 0 0.6rem; }
+.ready-eval > summary { cursor: pointer; }
+.ready-eval .kv { margin-top: 0.4rem; }
+.ready-eval__list { margin: 0; padding-left: 1.1rem; max-height: 12rem; overflow-y: auto; }
+.ready-eval__ds { display: block; }
 .ready-steps {
   list-style: none;
   margin: 0.5rem 0;
@@ -4055,6 +4060,12 @@ section[tabindex="-1"]:focus {
 .m1-gaps ul { margin: 0.35rem 0 0; padding-left: 1.1rem; }
 .m1-gap-note { border-left: 3px solid var(--status-neutral); padding-left: 0.6rem; }
 .m1-warn { font-weight: 600; }
+/* the assessment in force today, or the statement that there is none (Issue: expired assessments shown as current) */
+.m1-validity { margin: 0.75rem 0 0; padding: 0.55rem 0.9rem; border-radius: var(--radius); background: var(--surface-2); border-left: 4px solid var(--status-good, var(--series-1)); }
+.m1-validity--none { border-left-color: var(--status-warning); font-weight: 600; }
+/* a permanent warning on a context-only map layer; it is also printed into the exports */
+.m1-layer-warn { margin: 0.25rem 0 0.5rem; padding: 0.5rem 0.8rem; border-radius: var(--radius); border: 1px solid var(--status-warning); background: color-mix(in srgb, var(--status-warning) 10%, var(--surface)); }
+.m1-layer-order { margin: 0.25rem 0 0; }
 .m1-note { margin: 0.2rem 0 0; }
 .m1-twin { margin: 0.4rem 0 0.8rem; }
 .m1-twin > summary { cursor: pointer; color: var(--link); }
@@ -4111,6 +4122,10 @@ section[tabindex="-1"]:focus {
 .m1-bar { fill: color-mix(in srgb, var(--text-secondary) 38%, var(--chart-surface)); }
 .m1-bar--sel { fill: var(--series-2); }
 .m1-bar.is-active { stroke: var(--text); stroke-width: 1.5; }
+/* not comparable (partial or unknown coverage): lighter, dashed, and never in the median */
+.m1-bar--partial { fill: color-mix(in srgb, var(--text-secondary) 16%, var(--chart-surface)); stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 3 2; }
+.m1-warn-text { fill: var(--text); font-weight: 600; }
+.m1-muted-text { fill: var(--text-secondary); }
 .m1-median { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 3 3; }
 .m1-stem { stroke: var(--text-secondary); stroke-width: 1.5; }
 .m1-stem--sel { stroke: var(--text); stroke-width: 2.5; }
@@ -4157,8 +4172,8 @@ section[tabindex="-1"]:focus {
 .m1-ipc1 { fill: var(--ipc1); background: var(--ipc1); } .m1-ipc2 { fill: var(--ipc2); background: var(--ipc2); }
 .m1-ipc3 { fill: var(--ipc3); background: var(--ipc3); } .m1-ipc4 { fill: var(--ipc4); background: var(--ipc4); }
 .m1-ipc5 { fill: var(--ipc5); background: var(--ipc5); }
-.m1-cov-recent { fill: var(--map-s4); } .m1-cov-partial { fill: var(--map-s2); }
-.m1-cov-old { fill: color-mix(in srgb, var(--status-warning) 60%, var(--chart-surface, #fff)); }
+.m1-cov-in_force { fill: var(--map-s4); } .m1-cov-partial { fill: var(--map-s2); }
+.m1-cov-historical { fill: color-mix(in srgb, var(--status-warning) 60%, var(--chart-surface, #fff)); }
 .m1-cov-projected_only { fill: var(--map-mid); }
 .m1-has-analysis { fill: var(--map-mid); }
 .m1-sym { fill: color-mix(in srgb, var(--ipc4) 55%, transparent); stroke: var(--map-stroke); stroke-width: 1.5; }
@@ -4170,6 +4185,7 @@ section[tabindex="-1"]:focus {
 .m1-slider input[type="range"] { width: 100%; }
 .m1-slider__ends { display: flex; justify-content: space-between; }
 .m1-check { display: inline-flex; gap: 0.4rem; align-items: center; padding-bottom: 0.45rem; }
+.m1-filters__check { align-self: flex-end; }
 .m1-maps-side { display: grid; gap: 1rem; grid-template-columns: 1fr; }
 @media (min-width: 1100px) { .m1-maps-side { grid-template-columns: 1fr 1fr; } }
 .m1-map--compact { display: block; }
