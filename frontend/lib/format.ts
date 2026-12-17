@@ -64,6 +64,15 @@ export function fmtShare(v: number | null | undefined, locale: Locale): string {
   return `${fmtNumber(v, locale, v > 0 && v < 0.1 ? 2 : 1)}%`;
 }
 
+/** The analysed population as a share of the national population, in whole per cent. CH/IPC population figures
+ * and the World Bank's can differ, so an analysis of the whole country can come out above 100% (Senegal 103%):
+ * that is shown as "≥100%", never as more of the country than exists. Exports keep the computed value. */
+export function fmtCoverage(v: number | null | undefined, locale: Locale): string {
+  if (v === null || v === undefined || Number.isNaN(v)) return na(locale);
+  if (v >= 100) return `≥${fmtNumber(100, locale, 0)}%`;
+  return `${fmtNumber(Math.min(v, 99), locale, 0)}%`;
+}
+
 export function fmtPercent(v: number, locale: Locale): string {
   return new Intl.NumberFormat(intlLocale(locale), {
     maximumFractionDigits: 1,

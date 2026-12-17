@@ -7,7 +7,7 @@ import { useI18n } from "@/components/Providers";
 import { CountryGroupOptions } from "@/components/CountryGroupOptions";
 import { StatusChip, Tag } from "@/components/StatusChip";
 import { findGroup, type GroupCategoryOption } from "@/lib/country-groups";
-import { fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
+import { fmtCoverage, fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import {
@@ -231,7 +231,7 @@ export function M1Dashboard({
       {a.coverage ? (
         <Tag flag={a.coverage !== "full"}>
           {t(`m1.co.${a.coverage}` as MessageKey)}
-          {a.analysed_share_of_national_pct !== undefined ? ` · ${fmtNumber(a.analysed_share_of_national_pct, locale, 0)}%` : ""}
+          {a.analysed_share_of_national_pct !== undefined ? ` · ${fmtCoverage(a.analysed_share_of_national_pct, locale)}` : ""}
         </Tag>
       ) : null}
     </>
@@ -391,7 +391,7 @@ export function M1Dashboard({
                   </p>
                   <p className="small">
                     {a.share_phase3plus_pct !== null ? `${fmtShare(a.share_phase3plus_pct, locale)} ${t("fs.shareAnalysed")}` : null} · {t("fs.analysed")} {fmtInt(a.population_analysed, locale)}
-                    {a.analysed_share_of_national_pct !== undefined ? ` (${fmtNumber(a.analysed_share_of_national_pct, locale, 0)}% ${t("fs.ofNational")})` : ""}
+                    {a.analysed_share_of_national_pct !== undefined ? ` (${fmtCoverage(a.analysed_share_of_national_pct, locale)} ${t("fs.ofNational")})` : ""}
                   </p>
                 </div>
               ) : (
@@ -438,7 +438,7 @@ export function M1Dashboard({
                         <span className={a.coverage === "full" ? undefined : "m1-warn"}>
                           {" "}
                           · {t(`m1.co.${a.coverage}` as MessageKey)}
-                          {a.analysed_share_of_national_pct !== undefined ? ` (${fmtNumber(a.analysed_share_of_national_pct, locale, 0)}%)` : ""}
+                          {a.analysed_share_of_national_pct !== undefined ? ` (${fmtCoverage(a.analysed_share_of_national_pct, locale)})` : ""}
                         </span>
                       ) : null}
                     </td>
@@ -664,7 +664,7 @@ export function M1Dashboard({
 
   // ------------------------------------------------------------------ 8. comparison
   const covText = (c: Cell) =>
-    c.coverage === undefined ? undefined : `${t(`m1.co.${c.coverage}` as MessageKey)}${c.analysedShareOfNational !== undefined ? ` ${fmtNumber(c.analysedShareOfNational, locale, 0)}%` : ""}`;
+    c.coverage === undefined ? undefined : `${t(`m1.co.${c.coverage}` as MessageKey)}${c.analysedShareOfNational !== undefined ? ` ${fmtCoverage(c.analysedShareOfNational, locale)}` : ""}`;
   const rank: RankRow[] = memberList
     .filter((c) => cells[c])
     .map((c) => ({ iso3: c, name: names[c] ?? c, v: cells[c]!.v, period: periodText(cells[c]!), flags: cells[c]!.flags, href: hrefFor(c), coverage: covText(cells[c]!), partial: !comparable(cells[c]!), validity: cells[c]!.validity ? t(`m1.va.${cells[c]!.validity}` as MessageKey) : undefined }));

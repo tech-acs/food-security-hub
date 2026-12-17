@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useI18n } from "@/components/Providers";
 import { StatusChip } from "@/components/StatusChip";
-import { fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
+import { fmtCoverage, fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import {
@@ -295,7 +295,7 @@ export function M1MapSection({
         {a?.population_analysed !== undefined ? (
           <div className="muted">
             {fmtInt(a.population_analysed, locale)} {t("m1.map.analysed")}
-            {a.analysed_share_of_national_pct !== undefined ? ` · ${fmtNumber(a.analysed_share_of_national_pct, locale, 0)}% ${t("fs.ofNational")}` : ""}
+            {a.analysed_share_of_national_pct !== undefined ? ` · ${fmtCoverage(a.analysed_share_of_national_pct, locale)} ${t("fs.ofNational")}` : ""}
           </div>
         ) : null}
         {a?.areas_by_phase && (layer.kind === "phase" || layer.kind === "coverage") ? (

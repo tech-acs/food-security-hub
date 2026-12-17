@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { fmtDate, fmtInt, fmtNumber, na, fmtShare } from "@/lib/format";
+import { fmtCoverage, fmtDate, fmtInt, fmtNumber, na, fmtShare } from "@/lib/format";
 import type { Locale, MessageKey, Translator } from "@/lib/i18n";
 import { indicatorName } from "@/lib/indicators-fr";
 import type { FoodSecuritySummary, FsAnalysis, FsCheck, FsPoint } from "@/lib/types";
@@ -147,7 +147,7 @@ function Acute({ id, S, d, locale, t }: Part) {
                         {a.analysed_share_of_national_pct !== undefined ? (
                           <span className="small muted">
                             {" "}
-                            ({fmtNumber(a.analysed_share_of_national_pct, locale, 0)}% {t("fs.ofNational")}
+                            ({fmtCoverage(a.analysed_share_of_national_pct, locale)} {t("fs.ofNational")}
                             {o.national_population_year ? `, ${o.national_population_year}` : ""})
                           </span>
                         ) : null}
