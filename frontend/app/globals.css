@@ -4212,3 +4212,19 @@ section[tabindex="-1"]:focus {
 .era5-bar--active { stroke: var(--text); }
 .era5-flag { white-space: nowrap; }
 .era5-list summary { cursor: pointer; }
+
+/* M1 conflict context (UCDP): one series, preliminary months pale with a dashed outline, never colour alone */
+.m1-cf-context { border-left: 3px solid var(--text-secondary); padding-left: 0.6rem; }
+.m1-cf-tables { min-width: 0; }
+.m1-cf-tables .chart__title { margin-top: 0; }
+.m1-cf-tables .table-wrap + .chart__title { margin-top: 1rem; }
+.cf-legend { margin-top: 0.2rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.cf-key { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: var(--series-1); }
+.cf-key--candidate { background: transparent; border: 1.5px dashed var(--series-1); }
+.cf-bar { fill: var(--series-1); stroke: var(--series-1); stroke-width: 1.5; }
+.cf-bar--candidate { fill-opacity: 0.3; stroke-dasharray: 3 2; }
+.cf-bar--active { stroke: var(--text); }
+@media (forced-colors: active) {
+  .cf-bar, .cf-key { fill: CanvasText; background: CanvasText; stroke: CanvasText; }
+  .cf-key--candidate { background: transparent; border-color: CanvasText; }
+}

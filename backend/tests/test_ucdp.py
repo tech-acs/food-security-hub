@@ -26,8 +26,10 @@ def ev(i, end, lat, lon, cid, best=1, kind=1, where=1, low=None, high=None, civ=
 class FakeUcdp:
     """The API as documented: version in the path, Country / StartDate / EndDate (on date_end), paging."""
 
-    def __init__(self, releases: dict[str, list[dict]], html: bool = False):
-        self.releases, self.html, self.calls = releases, html, []
+    def __init__(self, releases: dict[str, list[dict]], html: bool = False, list_cap: int | None = None):
+        # list_cap: honour only the first codes of a comma-separated Country list (what the first production load
+        # of 2026-12-16 looked like: events for 3 member States, zeros stored for the others)
+        self.releases, self.html, self.list_cap, self.calls = releases, html, list_cap, []
 
     def __call__(self, url, params=None, headers=None, use_cache=True, **_):
         self.calls.append((url, dict(params or {}), dict(headers or {})))
@@ -39,7 +41,8 @@ class FakeUcdp:
         p = params or {}
         rows = self.releases[version]
         if "Country" in p:
-            codes = {int(c) for c in str(p["Country"]).split(",")}
+            codes = [int(c) for c in str(p["Country"]).split(",")]
+            codes = set(codes[:self.list_cap] if self.list_cap else codes)
             rows = [r for r in rows if r["country_id"] in codes]
         if "StartDate" in p:
             rows = [r for r in rows if p["StartDate"] <= r["date_end"] <= p["EndDate"]]
@@ -54,6 +57,8 @@ def api(monkeypatch):
     monkeypatch.setattr(get_settings(), "ucdp_token", "test-token")
     monkeypatch.setattr(ucdp, "FIRST_YEAR", 2024)
     monkeypatch.setattr(ucdp, "PAGE_SIZE", 2)  # force several pages
+    # the fixtures hold a few countries' events; the plausibility check has its own test
+    monkeypatch.setattr(ucdp, "MIN_COUNTRIES_WITH_EVENTS", {"ged": 1, "candidate": 1})
 
     def install(releases, **kw):
         fake = FakeUcdp(releases, **kw)
@@ -96,10 +101,11 @@ def test_first_load_takes_ged_in_chunks_and_applies_un_boundaries(db, api):
     a = UcdpGed(today=date(2026, 12, 16), stored={})
     r = run_ingestion("ucdp-ged", "AFRICA", adapter=a)
     assert r["status"] == "succeeded", r
-    # token travels as the header; one filtered request series for the 54 member States
+    # token travels as the header; one request series per member State, never a list of codes
     url, params, headers = fake.calls[-1]
     assert headers["x-ucdp-access-token"] == "test-token" and url.endswith("/gedevents/26.1")
-    assert len(params["Country"].split(",")) == 54 and "220" not in params["Country"].split(",")
+    asked = {c[1]["Country"] for c in fake.calls if "Country" in c[1]}
+    assert asked == {str(c) for c in ISO3_OF} and "220" not in asked
     assert params["StartDate"] == "2024-01-01" and params["EndDate"] == "2025-12-31"
     assert r["stats"]["inserted"] == 54 * 24 * 2  # every member State, every month, both indicators
 
@@ -176,3 +182,63 @@ def test_missing_token_and_maintenance_page_fail_with_a_next_step(db, api, monke
     assert r["status"] == "failed" and "FSH_UCDP_TOKEN" in r["error"] + r["next_step"]
     with session_scope() as s:
         assert s.scalar(select(IngestionRun.status).where(IngestionRun.id == r["run_id"])) == "failed"
+
+
+def test_per_country_requests_survive_an_api_that_honours_only_the_start_of_a_code_list(db, api):
+    """The first production load listed the 54 codes in one request and got three countries' events."""
+    api({"26.1": GED_2024}, list_cap=7)
+    r = run_ingestion("ucdp-ged", "AFRICA", adapter=UcdpGed(today=date(2026, 12, 16), stored={}))
+    assert r["status"] == "succeeded", r
+    assert obs("ETH", "2024-03")["value"] == 3 and obs("SOM", "2025-12", "conflict_fatalities")["value"] == 6
+
+
+def test_a_bundle_with_events_in_too_few_member_states_is_refused(db, api, monkeypatch):
+    monkeypatch.setattr(ucdp, "MIN_COUNTRIES_WITH_EVENTS", {"ged": 15, "candidate": 8})
+    api({"26.1": GED_2024})  # events in 4 member States
+    r = run_ingestion("ucdp-ged", "AFRICA", adapter=UcdpGed(today=date(2026, 12, 16), stored={}))
+    assert r["status"] == "failed" and "implausible" in r["error"] and "retry later" in r["next_step"]
+    assert obs("ETH", "2024-03") is None  # nothing stored, not even zeros
+    many = [ev(100 + i, "2024-06-01", 0.0, 0.0, code) for i, code in enumerate(sorted(ISO3_OF)[:15])]
+    api({"26.1": many})
+    r = run_ingestion("ucdp-ged", "AFRICA", adapter=UcdpGed(today=date(2026, 12, 16), stored={}))
+    assert r["status"] == "succeeded", r
+
+
+def test_years_stored_by_an_earlier_method_version_are_reloaded(db, api, monkeypatch):
+    api({"26.1": GED_2024})
+    old = UcdpGed(today=date(2026, 12, 16), stored={})
+    monkeypatch.setattr(old, "method_version", "ucdp-ged/1.0.0")
+    assert run_ingestion("ucdp-ged", "AFRICA", adapter=old)["status"] == "succeeded"
+    fresh = UcdpGed(today=date(2026, 12, 16))  # reads the stored state from the database
+    assert fresh.stored_years() == {} and fresh.missing_years("26.1", 2025) == [2024, 2025]
+    assert run_ingestion("ucdp-ged", "AFRICA", adapter=fresh)["status"] == "succeeded"
+    assert UcdpGed(today=date(2026, 12, 16)).stored_years() == {2024: "26.1", 2025: "26.1"}
+    with session_scope() as s:
+        assert set(s.scalars(select(Observation.method_version).where(
+            Observation.dataset_id == "ucdp-ged"))) == {"ucdp-ged/1.1.0"}  # updated in place, none left behind
+
+
+def test_acquire_asks_each_member_state_and_refuses_an_implausible_bundle(api, monkeypatch):
+    """Without a database: the bundle holds every event although the API honours only the start of a code list,
+    and a bundle with events in too few member States is refused."""
+    fake = api({"26.1": GED_2024}, list_cap=7)
+    got = json.loads(UcdpGed(today=date(2026, 12, 16), stored={}).acquire("AFRICA").content)
+    assert {e[got["fields"].index("country_id")] for e in got["events"]} == {530, 600, 651, 501, 520}  # 220 is out
+    assert len([c for c in fake.calls if c[1].get("page") == 0 and "Country" in c[1]]) == 54
+    assert got["releases"][0]["events"] == 8
+    monkeypatch.setattr(ucdp, "MIN_COUNTRIES_WITH_EVENTS", {"ged": 15, "candidate": 8})
+    with pytest.raises(AcquisitionError, match="5 of the 54 member States"):
+        UcdpGed(today=date(2026, 12, 16), stored={}).acquire("AFRICA")
+
+
+def test_a_country_refused_mid_release_fails_the_run(api, monkeypatch):
+    fake = api({"26.1": GED_2024})
+    real = fake.__call__
+
+    def flaky(url, params=None, **kw):
+        if (params or {}).get("Country") == "475":
+            raise AcquisitionError("HTTP 500", status=500)
+        return real(url, params=params, **kw)
+    monkeypatch.setattr(ucdp, "fetch", flaky)
+    with pytest.raises(AcquisitionError, match="refused country 475"):
+        UcdpGed(today=date(2026, 12, 16), stored={}).acquire("AFRICA")

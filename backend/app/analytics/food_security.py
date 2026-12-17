@@ -322,7 +322,9 @@ FINDINGS_RULES = (
     f"is stale, covers under {PARTIAL_NATIONAL_PCT:g}% of the national population or has later partial updates; a "
     f"survey older than {SURVEY_MAX_AGE_YEARS} years; values FAO reports only as below a threshold; measures with no "
     "value. The cost of a healthy diet is in current PPP dollars: its change is reported, never called a "
-    "deterioration.")
+    "deterioration. Conflict context (UCDP): events and deaths of lethal organized violence over the last 12 months, "
+    "against the 12 months before, as a finding and never a concern, since UCDP does not measure food insecurity; a "
+    "limitation when some of those months are UCDP Candidate (preliminary).")
 
 
 def year_of(p: Point) -> int:
@@ -353,7 +355,7 @@ def group_medians(latest_by_country: dict[str, dict[str, Point | None]], members
 
 
 def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | None], acute: dict | None,
-                 medians: dict[str, dict], today: date) -> dict:
+                 medians: dict[str, dict], today: date, conflict: dict | None = None) -> dict:
     """Structured findings, concerns and limitations for one country. Each item carries a code and its numbers so a
     page words it in its own language; no free text is generated here."""
     items: list[dict] = []
@@ -384,6 +386,21 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
             add("limitation", "acute_partial_coverage", "acute_fi_phase3plus", analysed_share_of_national_pct=nat)
         if acute.get("later_partial_analyses"):
             add("limitation", "acute_partial_later", "acute_fi_phase3plus", n=len(acute["later_partial_analyses"]))
+
+    # Conflict is context: always a finding, never a concern, since UCDP does not measure food insecurity.
+    last = (conflict or {}).get("last12") if (conflict or {}).get("available") else None
+    if last:
+        prev = conflict.get("prev12")
+        ids = conflict.get("observation_ids") or ()
+        if not last["events"] and not last["deaths"]:
+            add("finding", "conflict_none", None, ids, start=last["start"], end=last["end"])
+        else:
+            add("finding", "conflict_12m", None, ids, events=last["events"], deaths=last["deaths"],
+                deaths_low=last["deaths_low"], deaths_high=last["deaths_high"], start=last["start"],
+                end=last["end"], prev_deaths=prev["deaths"] if prev else None,
+                change_pct=conflict.get("change_deaths_pct"))
+        if last["months_candidate"]:
+            add("limitation", "conflict_candidate", None, n=last["months_candidate"])
 
     for mid, (kind, threshold) in TREND_RULES.items():
         p, e = latest.get(mid), earlier.get(mid)

@@ -276,9 +276,10 @@ DATASETS: list[dict] = [
                               "(October 2026) and 26.01.26.09 (January-September 2026), CC BY 4.0. The API "
                               "(token in FSH_UCDP_TOKEN) was in maintenance since 2026-12-14, so no live call yet; "
                               "the adapter is tested on recorded-format fixtures.",
-        next_step="Once the UCDP API answers again, run `python -m app.cli ingest ucdp-ged --country AFRICA` (first "
-                  "load: 2010-2025 in runs of four years, then the Candidate months; the scheduler repeats the run "
-                  "until done).",
+        next_step="The first load (2026-12-16, method 1.0.0, during UCDP's API maintenance) stored zeros for 51 "
+                  "member States. Method 1.1.0 asks each member State separately, refuses implausible bundles and "
+                  "reloads 2010-2025 by itself on the next scheduled refresh once the API answers; M1 shows no "
+                  "figure until a country's rows are all from 1.1.0.",
     ),
     dict(
         id="iom-dtm-baseline", family_id="A07",

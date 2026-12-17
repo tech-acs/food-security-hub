@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.analytics import food_security as F
 from app.models import Country, IngestionRun, Indicator, Observation, ProductRun
 from app.registry import country_groups
+from app.services.conflict import conflict_context
 from app.services.products import persist_run
 from app.services.status import freshness
 
@@ -126,8 +127,8 @@ def run_product(s: Session, product_id: str, iso3: str, actor_id: str | None = N
 
 def country_summary(s: Session, iso3: str, today: date | None = None, group: str | None = None) -> dict:
     """All four M1 products for one country, computed on request (not persisted), for pages; plus the country's
-    full series per measure (trend charts) and its key findings against a comparison group (default: the 54 member
-    States)."""
+    full series per measure (trend charts), its conflict context (UCDP, context only) and its key findings against a
+    comparison group (default: the 54 member States)."""
     today = today or date.today()
     out = {"iso3": iso3}
     for pid in M1_PRODUCTS:
@@ -142,7 +143,9 @@ def country_summary(s: Session, iso3: str, today: date | None = None, group: str
     medians = F.group_medians(latest_all, sorted(members))
     latest, earlier, _ = latest_points(s, iso3, [m for m in F.MEASURE_IDS if not m.startswith("acute_")])
     acute = out["acute_fi_situation"]["outputs"] if out["acute_fi_situation"]["eligible"] else None
-    out["findings"] = F.key_findings(latest=latest, earlier=earlier, acute=acute, medians=medians, today=today)
+    out["conflict"] = conflict_context(s, iso3)
+    out["findings"] = F.key_findings(latest=latest, earlier=earlier, acute=acute, medians=medians, today=today,
+                                     conflict=out["conflict"])
     out["findings"]["benchmark"] = {"group": group, "members": len(members), "medians": medians}
     out["series"] = {mid: [_compact(p) for p in ov["_points"].get(mid, {}).get(iso3, [])] for mid in _value_ids()}
     return out

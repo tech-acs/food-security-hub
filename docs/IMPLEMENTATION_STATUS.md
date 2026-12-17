@@ -127,9 +127,11 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 - [x] Complete acute classification (2026-12-16): people and % for Phases 1-5, 3+ and 4+, current and projected,
       with a map for each; areas by official phase with Famine (area) kept apart from Catastrophe (households);
       areas table and `GET /api/v1/food-security/{iso3}/areas` (CH adapter 1.1.0)
+- [x] Conflict context (2026-12-17): section 5 of the dashboard, UCDP deaths and events over the last 12 months
+      against the 12 before, a 36-month chart, type of violence, admin-1 areas with most deaths, findings (never
+      a concern); UCDP adapter 1.1.0 replaces the faulty first load (zeros for 51 member States) by itself
 - [ ] Phase B: IPC API (key), sub-national CH/IPC area **maps** (the CH file has no boundaries; areas are tabled),
-      conflict context (UCDP adapter `ucdp-ged` built 2026-12-16; first load waits for the UCDP API), JME
-      disaggregations, consumption and coping (WFP agreement)
+      JME disaggregations, consumption and coping (WFP agreement)
 
 ### M7 AI, operations and handoff: done (two follow-ups for the operator)
 - [x] Interactive benchmark (`scripts/bench.py`, results below); ingestion throughput recorded

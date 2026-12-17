@@ -28,14 +28,16 @@ import {
   type PhaseKey,
   type Situation,
 } from "@/lib/m1";
-import type { FoodSecuritySummary, FsAnalysis } from "@/lib/types";
+import type { ConflictViolenceType, FoodSecuritySummary, FsAnalysis } from "@/lib/types";
 import { AcuteColumns, Dumbbell, RankedBars, type PairRow, type RankRow } from "./CompareCharts";
 import { CsvButton, TableTwin } from "./chartKit";
 import { AcuteBreakdown } from "./AcuteBreakdown";
+import { ConflictChart } from "./ConflictChart";
 import { M1MapSection } from "./M1MapSection";
 import { TrendChart } from "./TrendChart";
 
-const SECTIONS = ["summary", "map", "acute", "access", "nutrition", "diets", "compare", "interp", "methods"] as const;
+const SECTIONS = ["summary", "map", "acute", "conflict", "access", "nutrition", "diets", "compare", "interp", "methods"] as const;
+const VIOLENCE_TYPES: ConflictViolenceType[] = ["state_based", "non_state", "one_sided"];
 type SectionId = (typeof SECTIONS)[number];
 const TILES = ["undernourishment_prevalence", "fies_moderate_severe_prevalence", "stunting_prevalence_modelled", "wasting_prevalence", "healthy_diet_unaffordable_pct"];
 const TIMELINE_COLUMNS = 16;
@@ -399,7 +401,149 @@ export function M1Dashboard({
     </Section>
   );
 
-  // ------------------------------------------------------------------ 5-7. country trends
+  // ------------------------------------------------------------------ 5. conflict context (UCDP)
+  const cf = sm?.conflict;
+  const l12 = cf?.available ? cf.last12 : null;
+  const p12 = cf?.available ? cf.prev12 : null;
+  const span = (s: string, e: string) => `${fmtMonth(s, locale)} – ${fmtMonth(e, locale)}`;
+  const share = (part: number, whole: number) => (whole ? `${fmtNumber((100 * part) / whole, locale, 0)}%` : "–");
+  const conflict = (
+    <Section id="conflict">
+      <p className="small m1-cf-context">{t("m1.cf.context")}</p>
+      {!cf?.available ? (
+        <p className="small">{cf?.reloading ? t("m1.cf.reloading") : t("m1.cf.none")}</p>
+      ) : (
+        <>
+          <p className="small muted">
+            {l12 ? span(l12.start, l12.end) : fmtMonth(cf.month!, locale)} · {t("m1.cf.release")} {cf.release}
+            {l12?.months_candidate ? (
+              <>
+                {" "}
+                · <Tag flag>{t("m1.cf.candidateShort")}</Tag> {fill(t("m1.cf.candidateNote"), { n: l12.months_candidate })}
+              </>
+            ) : null}
+          </p>
+          {l12 ? (
+            <div className="stat-grid m1-tiles">
+              <div className="stat m1-tile">
+                <p className="stat__label">{t("m1.cf.deaths12")}</p>
+                <p className="stat__value">{fmtInt(l12.deaths, locale)}</p>
+                <p className="stat__meta">
+                  {t("m1.cf.range")} {fmtInt(l12.deaths_low, locale)}–{fmtInt(l12.deaths_high, locale)}
+                </p>
+                {p12 ? (
+                  // Context, not a food security measure: the change is shown by its sign, never called worse or better.
+                  <p className="stat__meta">
+                    <span aria-hidden="true">{l12.deaths > p12.deaths ? "▲" : l12.deaths < p12.deaths ? "▼" : "■"}</span>{" "}
+                    <strong>
+                      {cf.change_deaths_pct === null || cf.change_deaths_pct === undefined
+                        ? `${l12.deaths - p12.deaths > 0 ? "+" : ""}${fmtInt(l12.deaths - p12.deaths, locale)}`
+                        : `${cf.change_deaths_pct > 0 ? "+" : ""}${fmtNumber(cf.change_deaths_pct, locale, 0)}%`}
+                    </strong>{" "}
+                    {fill(t("m1.cf.vsPrev"), { v: fmtInt(p12.deaths, locale), p: span(p12.start, p12.end) })}
+                  </p>
+                ) : null}
+              </div>
+              <div className="stat m1-tile">
+                <p className="stat__label">{t("m1.cf.events12")}</p>
+                <p className="stat__value">{fmtInt(l12.events, locale)}</p>
+                {p12 ? <p className="stat__meta">{fill(t("m1.cf.vsPrev"), { v: fmtInt(p12.events, locale), p: span(p12.start, p12.end) })}</p> : null}
+              </div>
+              <div className="stat m1-tile">
+                <p className="stat__label">{t("m1.cf.civilians12")}</p>
+                <p className="stat__value">{fmtInt(l12.deaths_civilians, locale)}</p>
+                <p className="stat__meta">{fill(t("m1.cf.ofDeaths"), { v: share(l12.deaths_civilians, l12.deaths) })}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="small">{t("m1.cf.noWindow")}</p>
+          )}
+          <div className="small-multiples">
+            <ConflictChart points={cf.series ?? []} title={`${t("m1.cf.chart")} · ${name}`} />
+            {l12 ? (
+              <div className="m1-cf-tables">
+                <h3 className="chart__title">{t("m1.cf.byType")}</h3>
+                <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m1.cf.byType")}>
+                  <table className="data data--compact">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("m1.cf.type")}</th>
+                        <th scope="col" className="num">{t("m1.cf.deathsCol")}</th>
+                        <th scope="col" className="num">{t("m1.cf.shareCol")}</th>
+                        <th scope="col" className="num">{t("m1.cf.eventsCol")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {VIOLENCE_TYPES.map((k) => (
+                        <tr key={k}>
+                          <th scope="row">{t(`m1.cf.t.${k}` as MessageKey)}</th>
+                          <td className="num">{fmtInt(l12.by_type[k]?.deaths ?? 0, locale)}</td>
+                          <td className="num">{share(l12.by_type[k]?.deaths ?? 0, l12.deaths)}</td>
+                          <td className="num">{fmtInt(l12.by_type[k]?.events ?? 0, locale)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <h3 className="chart__title">{t("m1.cf.areas")}</h3>
+                {cf.areas?.length ? (
+                  <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m1.cf.areas")}>
+                    <table className="data data--compact">
+                      <thead>
+                        <tr>
+                          <th scope="col">{t("era5.unit")}</th>
+                          <th scope="col" className="num">{t("m1.cf.deathsCol")}</th>
+                          <th scope="col" className="num">{t("m1.cf.eventsCol")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {cf.areas.map((a) => (
+                          <tr key={a.code}>
+                            <th scope="row">{a.name}</th>
+                            <td className="num">{fmtInt(a.deaths, locale)}</td>
+                            <td className="num">{fmtInt(a.events, locale)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="small muted">{t("m1.cf.noAreas")}</p>
+                )}
+                <p className="small muted">
+                  {t("m1.cf.areasNote")}
+                  {l12.events_country_level ? ` ${fill(t("m1.cf.countryLevel"), { n: fmtInt(l12.events_country_level, locale) })}` : ""}
+                </p>
+              </div>
+            ) : null}
+          </div>
+          <p className="small muted">
+            {t("m1.cf.zero")} {cf.excluded_no_country_area ? `${t("m1.cf.excluded")} ${Object.entries(cf.excluded_no_country_area).map(([a, k]) => `${a}: ${fmtInt(k, locale)}`).join(" · ")}.` : t("m1.cf.excludedRule")}
+          </p>
+          <p className="small muted">
+            {t("m1.cf.source")} {cf.citation} {t("m1.cf.licence")}
+            {cf.observation_ids?.length ? (
+              <>
+                {" "}
+                ({t("m1.i.evidence")}:{" "}
+                {cf.observation_ids.slice(0, 2).map((id, j) => (
+                  <span key={id}>
+                    {j ? ", " : null}
+                    <Link href={`/evidence/${id}`} aria-label={`${t("m1.i.evidence")} ${j + 1}`}>
+                      {j + 1}
+                    </Link>
+                  </span>
+                ))}
+                )
+              </>
+            ) : null}
+          </p>
+        </>
+      )}
+    </Section>
+  );
+
+  // ------------------------------------------------------------------ 6-8. country trends
   const pct = (v: number, p?: M1Pt) => `${p?.f?.includes("below_threshold") ? `${t("fs.below")} ` : ""}${fmtNumber(v, locale, 1)}%`;
   const access = (
     <Section id="access">
@@ -533,6 +677,23 @@ export function M1Dashboard({
       case "survey_old":
         base.year = String(p.year);
         break;
+      case "conflict_12m":
+        Object.assign(base, {
+          events: fmtInt(p.events as number, locale),
+          deaths: fmtInt(p.deaths as number, locale),
+          low: fmtInt(p.deaths_low as number, locale),
+          high: fmtInt(p.deaths_high as number, locale),
+          period: per(p.start, p.end),
+          prev: p.prev_deaths === null || p.prev_deaths === undefined ? "–" : fmtInt(p.prev_deaths as number, locale),
+          change: p.change_pct === null || p.change_pct === undefined ? "–" : `${(p.change_pct as number) > 0 ? "+" : ""}${num(p.change_pct, 0)}%`,
+        });
+        break;
+      case "conflict_none":
+        base.period = per(p.start, p.end);
+        break;
+      case "conflict_candidate":
+        base.n = num(p.n, 0);
+        break;
       case "below_threshold":
       case "missing":
         base.measures = ((p.measures as string[]) ?? []).map(mName).join(", ");
@@ -594,6 +755,10 @@ export function M1Dashboard({
     toCsv([
       ["iso3", "measure", "year_shown", "period", "period_start", "period_end", "value", "lower_bound", "upper_bound", "flags", "dataset", "evidence_type", "observation_id"],
       ...Object.entries(sm?.series ?? {}).flatMap(([mid, pts]) => pts.map((p) => [iso3, mid, p.y, p.p, p.s, p.e, p.v, p.lo, p.hi, (p.f ?? []).join(";"), p.d, p.t, p.id])),
+      ...(sm?.conflict?.series ?? []).flatMap((p) => [
+        [iso3, "conflict_fatalities", p.month.slice(0, 4), p.month.slice(0, 7), p.month, null, p.deaths, p.deaths_low, p.deaths_high, p.candidate ? "candidate" : "", "ucdp-ged", "observation", null],
+        [iso3, "conflict_events", p.month.slice(0, 4), p.month.slice(0, 7), p.month, null, p.events, null, null, p.candidate ? "candidate" : "", "ucdp-ged", "observation", null],
+      ]),
       ...periods.map((a) => [iso3, `acute_fi_phase3plus (${a.situation})`, a.period_start.slice(0, 4), `${a.period_start}/${a.period_end}`, a.period_start, a.period_end, a.phase3plus, null, null, a.flags.join(";"), a.classification_system, a.situation === "current" ? "consensus_classification" : "projection", null]),
     ]);
   const methods = (
@@ -669,6 +834,7 @@ export function M1Dashboard({
       {summary}
       {map}
       {acuteSection}
+      {conflict}
       {access}
       {nutrition}
       {diets}

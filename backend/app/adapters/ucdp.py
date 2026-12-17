@@ -53,7 +53,11 @@ FIRST_YEAR = 2010
 CHUNK_YEARS = 4  # about 15,000 African events a year; four years hold about 60,000 compact events in memory
 PAGE_SIZE = 1000
 FALLBACK_PAGE_SIZE = 100  # the documented examples use 100; used if the API refuses PAGE_SIZE
-MAX_PAGES = 400  # a run never makes more requests than this (quota: 5,000 a day, errors included)
+MAX_PAGES = 700  # a run never makes more requests than this (quota: 5,000 a day, errors included)
+# A bundle with events in fewer member States than this is refused: real UCDP data for Africa has events in about
+# 30 member States in any four-year window and in 15 or more in any month. The first load of 2026-12-16, during
+# UCDP's API maintenance, returned events for 3 member States only, and was stored as zeros for the others.
+MIN_COUNTRIES_WITH_EVENTS = {"ged": 15, "candidate": 8}
 TOP_ADMIN1 = 10
 
 # Gleditsch-Ward country codes of the 54 ECA member States (UCDP's country_id).
@@ -102,7 +106,7 @@ def _int(v):
 class UcdpGed:
     dataset_id = "ucdp-ged"
     scope_kind = "AFRICA"
-    method_version = "ucdp-ged/1.0.0"
+    method_version = "ucdp-ged/1.1.0"  # 1.1.0: one request per country, and a plausibility check per bundle
     max_catch_up_runs = 6  # first load: 2010-2025 in four runs, then the Candidate months
 
     def __init__(self, today: date | None = None, stored: dict[int, str] | None = None):
@@ -112,7 +116,8 @@ class UcdpGed:
 
     # ------------------------------------------------------------------ state
     def stored_years(self) -> dict[int, str]:
-        """{year: GED version} for years stored from a yearly release (Candidate years excluded)."""
+        """{year: GED version} for years stored from a yearly release by this method version (Candidate years
+        excluded). Years stored by an earlier method version count as missing, so they are reloaded."""
         if self._stored is not None:
             return self._stored
         try:
@@ -123,7 +128,7 @@ class UcdpGed:
             with session_scope() as s:  # one country stands for all: every run writes all 54
                 rows = s.execute(select(Observation.period_start, Observation.attrs).where(
                     Observation.dataset_id == self.dataset_id, Observation.indicator_id == "conflict_events",
-                    Observation.iso3 == "NGA")).all()
+                    Observation.iso3 == "NGA", Observation.method_version == self.method_version)).all()
         except Exception:  # noqa: BLE001  (no database: behave as a first load)
             return {}
         out: dict[int, str] = {}
@@ -175,12 +180,32 @@ class UcdpGed:
 
     def _events(self, version: str, start: date, end: date, budget: list[int],
                 known: bool = False) -> tuple[list[list], int] | None:
-        """Every event of a release with date_end in [start, end] in the 54 member States, as compact rows.
-        None when the release does not exist. For a release known to exist (`known`), a refused first page is
-        retried once with the documented page size."""
-        base = {"Country": ",".join(str(c) for c in sorted(ISO3_OF)), "StartDate": start.isoformat(),
-                "EndDate": end.isoformat()}
+        """Every event of a release with date_end in [start, end] in the 54 member States, as compact rows, asked
+        one country at a time (the first load, which listed the 54 codes in one request during UCDP's API
+        maintenance, came back with three countries' events and was stored as zeros for the others).
+        None when the release does not exist; a country refused after the first is an error (partial release)."""
+        rows: list[list] = []
+        total = 0
+        for i, code in enumerate(sorted(ISO3_OF)):
+            got = self._events_country(version, code, start, end, budget, known or i > 0)
+            if got is None:
+                if i == 0:
+                    return None
+                raise AcquisitionError(f"UCDP {version} refused country {code} after answering for others",
+                                       "Retry later; a partial release is never stored.")
+            rows += got[0]
+            total += got[1]
+        return rows, total
+
+    def _events_country(self, version: str, code: int, start: date, end: date, budget: list[int],
+                        known: bool) -> tuple[list[list], int] | None:
+        """One country's events of a release, every page. For a release known to exist (`known`), a refused first
+        page is retried once with the documented page size."""
+        base = {"Country": str(code), "StartDate": start.isoformat(), "EndDate": end.isoformat()}
         size = PAGE_SIZE
+        if budget[0] <= 0:
+            raise AcquisitionError(f"UCDP run would exceed {MAX_PAGES} requests",
+                                   "Lower CHUNK_YEARS or raise MAX_PAGES deliberately (quota 5,000 a day).")
         budget[0] -= 1
         first = self._get(version, base | {"pagesize": size, "page": 0})
         if first is None and known:
@@ -203,9 +228,20 @@ class UcdpGed:
                                        "Retry later; the earlier pages are not stored.")
             rows += [[e.get(f) for f in FIELDS] for e in body["Result"] or []]
         if len(rows) < total:
-            raise AcquisitionError(f"UCDP returned {len(rows)} of {total} events for version {version}",
-                                   "Retry later; a partial release is never stored.")
+            raise AcquisitionError(f"UCDP returned {len(rows)} of {total} events for version {version}, "
+                                   f"country {code}", "Retry later; a partial release is never stored.")
         return rows, total
+
+    @staticmethod
+    def _plausible(rows: list[list], kind: str, version: str) -> None:
+        """Refuse a bundle with events in too few member States (see MIN_COUNTRIES_WITH_EVENTS)."""
+        ci = FIELDS.index("country_id")
+        n = len({_int(r[ci]) for r in rows} & set(ISO3_OF))
+        if n < MIN_COUNTRIES_WITH_EVENTS[kind]:
+            raise AcquisitionError(
+                f"UCDP {version} returned events for {n} of the 54 member States (at least "
+                f"{MIN_COUNTRIES_WITH_EVENTS[kind]} expected): implausible, nothing stored",
+                "The API may be degraded (see its status on " + DOCS + "); retry later.")
 
     def stable_release(self) -> tuple[str, int]:
         """(latest yearly GED version, last year it covers), found by asking for one event."""
@@ -239,6 +275,7 @@ class UcdpGed:
                 raise AcquisitionError(f"UCDP GED {version} stopped answering (or refused page size "
                                        f"{FALLBACK_PAGE_SIZE})", "Retry later; see " + DOCS)
             rows, total = got
+            self._plausible(rows, "ged", version)
             releases.append({"version": version, "kind": "ged", "first": f"{years[0]}-01", "last": f"{years[-1]}-12",
                              "events": len(rows), "total_count": total})
             events += [r + [version] for r in rows]
@@ -253,6 +290,7 @@ class UcdpGed:
                     v = f"{yy}.01.{yy}.{mm:02d}"
                     got = self._events(v, date(y, 1, 1), month_end(y, mm), budget)
                     if got is not None:
+                        self._plausible(got[0], "candidate", v)
                         releases.append({"version": v, "kind": "candidate", "first": f"{y}-01",
                                          "last": f"{y}-{mm:02d}", "events": len(got[0]), "total_count": got[1]})
                         events += [r + [v] for r in got[0]]
@@ -265,6 +303,7 @@ class UcdpGed:
                     got = self._events(v, date(y, m, 1), month_end(y, m), budget)
                     if got is None:
                         break
+                    self._plausible(got[0], "candidate", v)
                     releases.append({"version": v, "kind": "candidate", "first": f"{y}-{m:02d}",
                                      "last": f"{y}-{m:02d}", "events": len(got[0]), "total_count": got[1]})
                     events += [r + [v] for r in got[0]]

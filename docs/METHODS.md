@@ -306,10 +306,22 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
 - **Encoding.** Some ASIS country files (CMR, CAF, CIV, MAR) are Windows-1252, so the adapter falls back to that
   encoding.
 
-### UCDP organized violence (`ucdp-ged`, method `ucdp-ged/1.0.0`, A07)
-- **Source.** UCDP API `gedevents` with the token in `FSH_UCDP_TOKEN` (header `x-ucdp-access-token`), filtered to
-  the 54 member States by Gleditsch-Ward code (`Country`). CC BY 4.0; the GED and Candidate citations travel in
-  each release's metadata.
+### UCDP organized violence (`ucdp-ged`, method `ucdp-ged/1.1.0`, A07)
+- **Source.** UCDP API `gedevents` with the token in `FSH_UCDP_TOKEN` (header `x-ucdp-access-token`), asked one
+  member State at a time by Gleditsch-Ward code (`Country`), every page. CC BY 4.0; the GED and Candidate
+  citations travel in each release's metadata.
+- **The first load was wrong, and is replaced (2026-12-17).** Method 1.0.0 listed the 54 codes in one request.
+  Its first load (2026-12-16, during UCDP's API maintenance) received events for Gambia, Mali and Senegal only
+  (about 1,500 events for 2022-2025, where tens of thousands are expected), and stored zeros for the other 51
+  member States. The API's own totals matched what it sent, so the completeness check passed. Method 1.1.0:
+  - asks each member State separately, and fails the run if one is refused after others answered;
+  - refuses a bundle with events in fewer than 15 member States (a GED chunk) or 8 (a Candidate release), and
+    stores nothing: real UCDP data for Africa has events in about 30 member States in any four-year window;
+  - counts a year as loaded only if it was stored by the current method version, so the scheduler reloads
+    2010-2025 by itself (four years per run) and the rows are updated in place, with revisions where values
+    change;
+  - while any of a country's rows still comes from 1.0.0, the M1 conflict section shows "being reloaded" and
+    no figure.
 - **Releases.**
   - The latest yearly GED (`<yy>.1`, to the end of the previous year) is read from 2010, four years per run.
   - The months after it come from UCDP Candidate: the latest quarterly release (`<yy>.01.<yy>.<mm>`, cumulative
@@ -337,6 +349,17 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
     outside the simplified polygons count at country level only.
 - **Not a measure of** conflict intensity beyond lethal events: protests, non-lethal violence and displacement
   are not in GED.
+- **In Module 1** (section *Conflict context*, `conflict` in `GET /api/v1/food-security/{iso3}/summary`;
+  `backend/app/services/conflict.py`). Context only: it is not a measure of food insecurity and no causal link
+  is drawn.
+  - Windows: the last 12 months stored for the country against the 12 months before. A window with a month not
+    stored has no total. Tiles: deaths (best estimate, with the summed low-high estimates), events and civilian
+    deaths; the change in deaths is shown by its sign and never called worse or better.
+  - A 36-month column chart of deaths (one series, UCDP Candidate months pale with a dashed outline), deaths and
+    events by type of violence, and the admin-1 areas with most deaths. Area totals are summed from each month's
+    ten areas with most deaths, so they are lower bounds.
+  - Findings: `conflict_12m` (or `conflict_none`) is always a finding, never a concern; `conflict_candidate` is a
+    limitation when some of the 12 months are Candidate data. The country CSV includes the 36 months.
 
 ### IOM DTM baseline (`iom-dtm-baseline`, method `iom-dtm-baseline/1.0.0`, A07)
 - **Source.** DTM API v3 displacement endpoints (`https://dtmapi.iom.int/v3/displacement/admin0`, `admin1`,

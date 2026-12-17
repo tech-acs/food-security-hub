@@ -57,7 +57,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | Cadre Harmonisé (FSNWG file on HDX) | operational since 2026-12-12 (first load by the scheduler: 1,114 records, 18 s) | 19 West and Central African countries (CAR as IPC), 2014 to the Jan-May 2026 cycle; per country, situation (current or projected) and reference period, the latest cycle's population analysed and Phase 3+ totals over the areas analysed; since adapter 1.1.0 (2026-12-16) also people in each of Phases 1-5 and each analysed area with its official phase, P-code and people by phase (tabled, not mapped: the file has no boundaries). Analyses covering under half the usual population are flagged `partial_area_coverage` (e.g. Nigeria Jan-May 2026: 23 areas) |
 | ILOSTAT wages (`ilostat-wages`, SDMX, no key) | operational since 2026-12-12 (first load by the scheduler: 1,247 records, 51 countries, 5 s) | Monthly minimum wage (47 countries) and average monthly earnings of employees, both sexes (46), nominal local currency per year, with ILO's USD and PPP conversions as attributes. Per-worker figures, never household income: they do not unblock affordability (B3). Partial geographic coverage and breaks in series are flagged. Licence not yet confirmed (ILOSTAT terms page refuses automated fetches) |
 | World Bank ASPIRE (`wb-aspire`, API source 29, no key) | operational since 2026-12-12 (scheduler: 541 records, 48 countries, 10 s) | Social protection and social assistance coverage (all, poorest quintile) and adequacy, 37 to 48 countries, survey years 2000-2022 only. Structural benchmarks, not programme records. The first scheduled load failed with HTTP 502 during a World Bank API outage (all Indicators API queries, WDI included); the automatic retry 6 hours later succeeded. A failed refresh job now shows its first run's error in the Operations issue list. Licence not yet confirmed |
-| UCDP organized violence (`ucdp-ged`, GED 26.1 + Candidate, token `FSH_UCDP_TOKEN`) | built 2026-12-16; not loaded: the UCDP API has been in maintenance since 2026-12-14. The scheduler starts the first load by itself once the API answers (2010-2025 in four runs, then the Candidate months) | Events and best-estimate deaths per member State and month; Western Sahara and the undetermined areas counted in no country; admin-1 units with most deaths as attributes |
+| UCDP organized violence (`ucdp-ged`, GED 26.1 + Candidate, token `FSH_UCDP_TOKEN`) | built 2026-12-16. **First load wrong**: the scheduler loaded 2010-2025 on 2026-12-16 during UCDP's API maintenance and got events for Gambia, Mali and Senegal only; the other 51 member States were stored as zeros. Method 1.1.0 (2026-12-17) asks each country separately, refuses implausible bundles and reloads by itself once the API answers; M1 shows nothing for a country until its rows are reloaded. The raw zeros stay in the public observations API until then | Events and best-estimate deaths per member State and month; Western Sahara and the undetermined areas counted in no country; admin-1 units with most deaths as attributes |
 | IOM DTM baseline (`iom-dtm-baseline`, DTM API v3, key `FSH_DTM_API_KEY`) | built 2026-12-16, `planned`; not loaded: the key is only on Render. **Restricted** until IOM's data-sharing licence is recorded (`FSH_DTM_PUBLIC_DISPLAY` + `FSH_DTM_LICENCE_REFERENCE`) | IDPs present per member State and DTM admin 1, latest round of each operation (never summed across operations); no returnee figure in the API; Western Sahara and Abyei/undetermined areas dropped |
 | IPC (outside CH countries), JRC ASAP, VHI and WorldPop rasters | **blocked** | key, access or raster store needed (BACKLOG B1, B2, P2-11) |
 
@@ -132,7 +132,10 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
      in `/data/cache/era5-land-lta`.
    - DTM: a first load stores rows restricted; public display needs IOM's data-sharing licence recorded in
      `FSH_DTM_PUBLIC_DISPLAY` and `FSH_DTM_LICENCE_REFERENCE` (B9).
-   - Check the first UCDP load once the UCDP API is back.
+   - UCDP: after the 1.1.0 deploy, check the reload once the UCDP API is out of maintenance (System Monitor,
+     job `refresh:ucdp-ged`): Nigeria, Sudan, DR Congo and Somalia must have events, and the M1 conflict section
+     must show figures instead of "being reloaded". Until then the 1.0.0 zeros are still served by
+     `/api/v1/observations?dataset_id=ucdp-ged`.
 6. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
 7. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
 8. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
@@ -197,8 +200,8 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
     national), assessment timeline, nutrition and diet profile, and measures side by side (context only).
   - **Where to see it.** A new panel on the M1 module page and every country profile, in EN and FR;
     `GET /api/v1/food-security/{iso3}/summary`.
-  - **Not yet:** IPC API (key), sub-national CH/IPC areas. Conflict context: `ucdp-ged` built 2026-12-16,
-    waiting for the UCDP API to come back from maintenance.
+  - **Not yet:** IPC API (key), sub-national CH/IPC areas. Conflict context: added to the M1 dashboard on
+    2026-12-17 (section 5); it shows figures once the UCDP reload (method 1.1.0) is done.
 - **M1 dashboard (2026-12-16).** `/modules/M1` now opens on the country analysis, ordered by the questions a
   decision-maker asks: filters, executive summary, situation map, acute food insecurity, food access, nutrition,
   healthy diets, comparison, interpretation, then data and methodology (module documentation, product outputs

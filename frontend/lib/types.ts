@@ -1514,4 +1514,54 @@ export interface FoodSecuritySummary {
   findings: M1Findings;
   /** The country's full series per non-acute measure (compact points with ids and bounds). */
   series: Record<string, M1Pt[]>;
+  /** Conflict context from UCDP (context only, never a measure of food insecurity). */
+  conflict?: ConflictContext;
+}
+
+export type ConflictViolenceType = "state_based" | "non_state" | "one_sided";
+
+export interface ConflictWindow {
+  start: string;
+  end: string;
+  events: number;
+  deaths: number;
+  deaths_low: number;
+  deaths_high: number;
+  deaths_civilians: number;
+  by_type: Record<ConflictViolenceType, { events: number; deaths: number }>;
+  months_candidate: number;
+  events_country_level: number;
+  events_not_clear: number;
+}
+
+export interface ConflictPoint {
+  month: string;
+  events: number | null;
+  deaths: number | null;
+  deaths_low: number | null;
+  deaths_high: number | null;
+  candidate: boolean;
+}
+
+export interface ConflictContext {
+  available: boolean;
+  reason?: string;
+  reloading?: boolean;
+  dataset?: string;
+  month?: string;
+  first_month?: string;
+  candidate?: boolean;
+  release?: string;
+  last12?: ConflictWindow | null;
+  prev12?: ConflictWindow | null;
+  change_deaths_pct?: number | null;
+  areas?: { code: string; name: string; events: number; deaths: number }[];
+  excluded_no_country_area?: Record<string, number> | null;
+  series?: ConflictPoint[];
+  observation_ids?: string[];
+  source?: string;
+  citation?: string;
+  licence?: string;
+  docs?: string;
+  method?: string;
 }
