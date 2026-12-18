@@ -42,7 +42,7 @@ HANDOFF count).
 | FAOSTAT food security and healthy-diet cost, from 2026-12-15 | 54 | 3,672 + 1,404 (local counts) | operational bulk download |
 | CHIRPS v3 admin-1 rainfall (Hub-computed), from 2026-12-15 | 777 COD-AB units, 54 countries, 1991–2020 baseline | loading 12 dekads a run from 2021 | operational, computed from public rasters |
 | ERA5-Land admin-1 temperature and soil moisture (Hub-computed), from 2026-12-16 | 777 units, 2021-01 to 2026-11 | 220,668 | operational, CDS key |
-| UCDP organized violence, from 2026-12-16 | 54 | first load faulty (zeros for 51); 1.1.0 reload pending | operational API, token |
+| UCDP organized violence, from 2026-12-16 | 54 (26 with deaths in the last 12 months) | GED 26.1 2010–2025, reloaded 2026-12-18; Candidate 2026 on the next run | operational API, token |
 | IOM DTM baseline, built 2026-12-16 | not loaded | 0 | `planned`, restricted until IOM's licence is recorded |
 
 Details per source (modes, checks, caveats): HANDOFF.md, *Sources and data modes*.
@@ -52,7 +52,7 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 
 ## Milestones
 ### M1 Repository and foundations: done
-- [x] Shared schema + Alembic migrations (now `0001`–`0015`; coverage materialized view in `0003`; newest-first observation index in `0007`)
+- [x] Shared schema + Alembic migrations (now `0001`–`0016`; coverage materialized view in `0003`; newest-first observation index in `0007`)
 - [x] 54 member States, 8 RECs with dated memberships, modules M1–M9, 21 source families, datasets
 - [x] Roles: viewer (anonymous), analyst, reviewer, publisher, admin; restricted-data flag; country scope
 - [x] UI shell (Next.js): nine module pages, profiles, evidence explorer, sources, EN/FR
@@ -175,9 +175,9 @@ HANDOFF.md. Screenshots `22`–`22zc`, `m5`, `m6`.
         track, off track, insufficient data)
 - [ ] IPC outside the CH countries (B1): request `FSH_IPC_API_KEY`, then build the adapter. Until then eastern
       and southern Africa have no acute figures and the admin-1 view covers the 19 CH countries only
-- [ ] UCDP reload: GED 2010–2025 reloaded 2026-12-18 (22 member States shown). 32, among them NGA, SDN, COD,
-      SOM and ETH, still read "being reloaded" because of a pipeline bug (revisions kept the old method label);
-      fixed with migration `0016`, to deploy and check. The 2026 Candidate months load on the next run
+- [x] UCDP reload (2026-12-18): GED 2010–2025 reloaded; a pipeline bug (revisions kept the old method label)
+      hid 32 member States until migration `0016` repaired the labels. All 54 shown, checked in production
+- [ ] UCDP Candidate 2026 months: load on the next weekly run (about 2026-12-25); check they arrive
 - [ ] DTM displacement figures: adapter built, rows stored restricted until IOM's licence is recorded (B9)
 - [ ] Consumption and coping indicators, HungerMap LIVE (WFP agreement, B10)
 - [ ] JME disaggregations (sex, wealth quintile, residence) and the under-five population (needed for a
