@@ -1,11 +1,12 @@
 # Implementation status (durable checklist)
 
-Last updated: 2026-12-18 (Module 1). Read this first when resuming work. Handoff summary: `docs/HANDOFF.md`;
+Last updated: 2026-12-18. Read this first when resuming work. Handoff summary: `docs/HANDOFF.md`;
 remaining work: `docs/BACKLOG.md`; day-to-day running: `docs/OPERATING_GUIDE.md`.
 
 **Production is live** (see `docs/DEPLOYMENT.md`): web https://food-security-hub.vercel.app, API
 https://fsh-api-d889.onrender.com (Render, Frankfurt), loaded from the development database without its
-accounts and test records.
+accounts and test records; since then kept current by the scheduler (3,127,375 observation records in the
+HANDOFF count).
 
 ## Context and decisions
 - The GitHub repository `tech-acs/food-security-hub` was empty, so this is a new build following the prompt's
@@ -23,25 +24,35 @@ accounts and test records.
 - **Watch rules are experimental.** They create alerts for analyst review and never trigger anything
   automatically. None has been evaluated against outcomes yet.
 
-## Data loaded (authentic sources, 2026-12-09; 3.12M observations, DB 3.9 GB)
+## Data loaded (authentic sources; first set 2026-12-09, 3.12M observations, DB 3.9 GB; later sources below)
 | Dataset | Coverage | Records | Mode |
 |---|---|---|---|
 | WFP market prices (HDX) | 46 of 54; 8 publish none on HDX (BWA, COM, GNQ, MAR, MUS, STP, SYC, TUN) | ~2.40M | operational bulk download |
 | FAOSTAT QCL Africa bulk | 54 countries, 20 staple items, 2000–2024 | 44,038 | operational bulk download |
-| UN Comtrade annual HS 1001/1005/1006/1007, 2019–2024 | 54 reporters (gap rows where a reporter has not reported) | 35,932 | public preview, quota-limited |
+| UN Comtrade annual HS 1001/1005/1006/1007, 2019–2024 | 54 reporters (gap rows where a reporter has not reported) | 35,932 | loaded in public preview; key set in Render 2026-12-16, so refreshes use the full API (a full re-run not yet confirmed) |
 | World Bank WDI population (SP.POP.TOTL) | 54 | 1,404 | operational API |
 | World Bank PIP poverty headcount and Gini | 51 | 546 | operational API |
 | UNICEF/WHO/WB JME stunting, wasting, overweight | 54 | 3,745 | operational API |
 | UNHCR refugees, asylum seekers, IDPs, stateless | 52 | 2,420 | operational API |
 | WFP/HDX dekadal rainfall and anomalies (admin 1, CHIRPS-based) | 52; GAB and MUS publish none | 417,897 | operational bulk download |
 | FAO ASIS agricultural stress index | 51; CPV, DJI and SYC files are header-only | 222,837 | operational bulk download (non-commercial licence) |
+| Cadre Harmonisé (FSNWG file on HDX), from 2026-12-12 | 19 West and Central African countries (CAR as IPC), 2014 to Jan–May 2026; phases 1–5 and areas since adapter 1.1.0 | 1,114 (first load) | operational bulk download |
+| ILOSTAT wages, from 2026-12-12 | 51 | 1,247 | operational SDMX (licence to confirm) |
+| World Bank ASPIRE social protection, from 2026-12-12 | 48 | 541 | operational API (licence to confirm) |
+| FAOSTAT food security and healthy-diet cost, from 2026-12-15 | 54 | 3,672 + 1,404 (local counts) | operational bulk download |
+| CHIRPS v3 admin-1 rainfall (Hub-computed), from 2026-12-15 | 777 COD-AB units, 54 countries, 1991–2020 baseline | loading 12 dekads a run from 2021 | operational, computed from public rasters |
+| ERA5-Land admin-1 temperature and soil moisture (Hub-computed), from 2026-12-16 | 777 units, 2021-01 to 2026-11 | 220,668 | operational, CDS key |
+| UCDP organized violence, from 2026-12-16 | 54 | first load faulty (zeros for 51); 1.1.0 reload pending | operational API, token |
+| IOM DTM baseline, built 2026-12-16 | not loaded | 0 | `planned`, restricted until IOM's licence is recorded |
+
+Details per source (modes, checks, caveats): HANDOFF.md, *Sources and data modes*.
 
 Earlier the World Bank APIs failed TLS from this host; they now work. ETH spot checks match the upstream
 sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted = 1,008,826).
 
 ## Milestones
 ### M1 Repository and foundations: done
-- [x] Shared schema + Alembic migrations (now `0001`–`0012`; coverage materialized view in `0003`; newest-first observation index in `0007`)
+- [x] Shared schema + Alembic migrations (now `0001`–`0015`; coverage materialized view in `0003`; newest-first observation index in `0007`)
 - [x] 54 member States, 8 RECs with dated memberships, modules M1–M9, 21 source families, datasets
 - [x] Roles: viewer (anonymous), analyst, reviewer, publisher, admin; restricted-data flag; country scope
 - [x] UI shell (Next.js): nine module pages, profiles, evidence explorer, sources, EN/FR
@@ -103,6 +114,10 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 - [x] CHIRPS v3 admin-1 rainfall computed by the Hub (2026-12-15): 777 OCHA COD-AB units clipped to the UN
       polygons, 1991-2020 baseline built from the 1,080 final rasters, anomalies as ratios of unit totals,
       first load from 2021 in chunks of 12 dekads. The WFP v2 series stays as history (separate baseline)
+- [x] ERA5-Land admin-1 monthly temperature and soil-moisture anomalies (2026-12-16), Hub-computed on the CHIRPS
+      v3 units with a 1991–2020 baseline; shown in the climate panel. The WFP v2 rainfall series left the panel
+- [x] Wages and social protection context (2026-12-12): ILOSTAT minimum wage and average earnings, ASPIRE
+      coverage and adequacy (per worker or per programme; they do not unblock household affordability, B3)
 - [ ] IPC API (key needed; CH and IPC national figures load from the FSNWG file), JRC ASAP warnings (HTTP 403),
       VHI and WorldPop rasters (no raster store)
 - [ ] Watch-rule evaluation against outcomes (needs a reference event set)
@@ -179,7 +194,7 @@ HANDOFF.md. Screenshots `22`–`22zc`, `m5`, `m6`.
 - [ ] Capacity: watch the API (512 MB) for restarts; one unexplained 21 s overview rebuild after the
       2026-12-18 deploy
 
-### M7 AI, operations and handoff: done (two follow-ups for the operator)
+### M7 AI, operations and handoff: done (operator follow-ups: email, off-site backup routine)
 - [x] Interactive benchmark (`scripts/bench.py`, results below); ingestion throughput recorded
 - [x] `watch-evaluate` CLI for scheduled evaluation
 - [x] Deployment configuration: `render.yaml` (API + PostGIS + disk), Vercel frontend, production dump and
@@ -191,8 +206,7 @@ HANDOFF.md. Screenshots `22`–`22zc`, `m5`, `m6`.
 - [x] Deploy fixes found on the way: blank and plain-URL CORS values, the module registry JSON excluded by an
       unanchored `data/` ignore rule, plan IDs, and an evidence explorer that took 20–50 s unfiltered
       (index `0007` + capped count: 0.22 s on Render)
-- [ ] Restrict `fsh-db` inbound IPs in Render (open during the restore): **operator action**, see
-      OPERATING_GUIDE §8
+- [x] `fsh-db` inbound access from anywhere removed (2026-12-11): the database is reachable only from Render
 - [x] Admin sign-in on production confirmed by the user (2026-12-10)
 - [x] Local deploy files removed (2026-12-10); re-create the dump with `prod_dump.sh` when needed
 - [x] **Scheduler** in the API process (advisory lock, one job at a time, each in a subprocess): source
@@ -214,7 +228,7 @@ HANDOFF.md. Screenshots `22`–`22zc`, `m5`, `m6`.
 - [x] **Optional AI assistance** (`0009`): draft, explain, translate, questions from a frozen evidence pack
       only; cited numbers checked against the pack; restricted packs never sent; monthly token and cost
       budget; every request logged in `ai_requests`; applying a draft creates an ordinary version that still
-      needs review. Off by default (no provider key configured)
+      needs review. Off by default; **enabled in production since 2026-12-11** (Anthropic, monthly budget cap)
 - [x] **Maps**: coverage share on `/countries`, locator on profiles, indicator freshness on `/baseline`,
       year-on-year price change on commodity pages. UN Geospatial boundaries since 2026-12-14 (BNDA_simplified areas, BNDL_simplified typed lines), UN
       disclaimer, built by `backend/scripts/build_africa_map.py` (method and licence: METHODS.md, *Map boundaries*)
@@ -226,6 +240,18 @@ HANDOFF.md. Screenshots `22`–`22zc`, `m5`, `m6`.
 - [x] **Sign-in rate limiting** (`0012`): 5 failures per account and 30 per address within 15 minutes →
       HTTP 429 with `Retry-After`; a success or an admin reset clears the account; failures audited; attempts
       stored as hashed emails and pruned after 30 days by the metrics job
+- [x] **Administration console** (2026-12-15, `0015`): request access with address confirmation and admin
+      approval, invitations, password reset, server-side sign-out and session revocation, no account
+      enumeration; public data-request form with admin triage and two-step fulfilment (*Collect*, then
+      *Send*); partner API keys (shown once, hashed, hourly limit, revocable); System Monitor (request ids,
+      errors grouped into issues, job runs, deployments, health checks, source freshness, *Report a problem*);
+      registered-user analytics; audited CLI
+- [ ] Outgoing email on `fsh-api` (`FSH_SMTP_*`): not configured; the console works without it (copy links,
+      download files). Operator action, HANDOFF next task 1
+- [x] **Landing page and country groupings** (2026-12-14/15): interactive map on UN Geospatial boundaries,
+      30 ECA groupings (ECAStats snapshot, with caveats) used across REC pages, profiles, filters and exports
+- [x] Off-site backup copies (2026-12-14), checksums verified; still on the operator's workstation, to move to
+      ECA storage with a monthly routine (BACKLOG P1-2)
 - [x] Screenshots (`docs/screenshots/`, desktop and 375 px), operating guide, backlog, handoff document
 - [x] Mobile check at 375 px: overview, KEN profile, early warning and a commodity page have no horizontal
       overflow (production, 2026-12-10)
@@ -260,12 +286,14 @@ HANDOFF.md. Screenshots `22`–`22zc`, `m5`, `m6`.
 ## Blocked dependencies
 | Dependency | Blocker | Next step |
 |---|---|---|
-| UN Comtrade (full) | Public preview: 1 period per call, 500-record cap, call quota | Free subscription key → `FSH_COMTRADE_API_KEY` |
-| IPC API | HTTP 401 without a key | Request a key; `FSH_IPC_API_KEY` |
+| UN Comtrade (full) | Key set in Render 2026-12-16 | Confirm a full re-run of `refresh:comtrade-annual-bilateral` |
+| IPC API | HTTP 401 without a key | Request a key; `FSH_IPC_API_KEY` (B1). Without it eastern and southern Africa have no acute figures in M1 |
+| IOM DTM display | Terms forbid redistribution without IOM's written permission | Record the licence in `FSH_DTM_PUBLIC_DISPLAY` and `FSH_DTM_LICENCE_REFERENCE` (B9) |
+| HungerMap LIVE, consumption and coping | No public API | WFP data agreement or DataBridges access (B10) |
 | FAOSTAT API | HTTP 401 without a token | Bulk downloads in use; token optional |
 | JRC ASAP warnings | HTTP 403 from this host | Retest from the deployment network or request access |
-| Raster products (VHI, WorldPop) | No raster store (rasterio is installed since 2026-12-15, used for CHIRPS v3) | Register tiles |
+| Raster products (VHI, WorldPop) | No raster store (rasterio is used since 2026-12-15 for CHIRPS v3, and ERA5-Land is computed from CDS GRIB files) | Register tiles |
 | MODIS NDVI continuity | MODIS is being retired (rainfall moved to Hub-computed CHIRPS v3 on 2026-12-15) | Move to VIIRS-based products |
-| Licences to confirm | PIP, JME, UNHCR (believed CC BY); ASIS is non-commercial | Confirm terms; public exports already withhold non-redistributable values |
+| Licences to confirm | PIP, JME, UNHCR (believed CC BY), ILOSTAT, ASPIRE; ASIS is non-commercial | Confirm terms; public exports already withhold non-redistributable values |
 | Official baskets/MEBs, household resources | Institutional (A08) | Agreed baskets and resource series from NSOs/ministries |
 | Watch-rule evaluation | No reference set of past events | Agree a reference event set with analysts, then evaluate hit and false-alarm rates |
