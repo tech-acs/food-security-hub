@@ -168,3 +168,36 @@ def test_quota_exhaustion_is_recorded_as_actionable_failure(db):
     r = run_ingestion("wfp-hdx-food-prices", "ETH", trigger="test", adapter=QuotaAdapter())
     assert r["status"] == "failed" and r["stats"]["quota_exhausted"] and r["stats"]["retry_after_seconds"] == "2894"
     assert obs_count() == 3
+
+
+class NewMethodAdapter(FixtureAdapter):
+    method_version = "wfp-hdx/9.9.9"
+
+
+def test_revision_under_a_new_method_takes_the_new_method_version(db):
+    """A value revised by a run of a newer adapter method carries that method, like the rows it did not change
+    (until 2026-12-18 a revised row kept the earlier method, so the UCDP reload looked unfinished)."""
+    ingest(BASE)
+    revised = BASE.replace(",ETB,8600,", ",ETB,8800,")
+    r = run_ingestion("wfp-hdx-food-prices", "ETH", trigger="test", adapter=NewMethodAdapter(revised.encode()))
+    assert r["stats"]["revised"] == 1
+    with session_scope() as s:
+        methods = {o.original_value: o.method_version for o in s.scalars(select(Observation))}
+    assert methods == {4900: "wfp-hdx/9.9.9", 8800: "wfp-hdx/9.9.9", 300: "wfp-hdx/9.9.9"}
+
+
+def test_relabel_revised_rows_repairs_rows_left_on_an_earlier_method(db):
+    """Migration 0016's repair: a revised row still labelled with an earlier method than the other rows of its
+    release takes theirs; rows of other releases and other datasets are left alone."""
+    from app.pipeline.runner import relabel_revised_rows
+    ingest(BASE)
+    revised = BASE.replace(",ETB,8600,", ",ETB,8800,")
+    run_ingestion("wfp-hdx-food-prices", "ETH", trigger="test", adapter=NewMethodAdapter(revised.encode()))
+    with session_scope() as s:  # recreate the state the old pipeline left
+        o = s.scalar(select(Observation).where(Observation.original_value == 8800))
+        o.method_version = "wfp-hdx/1.0.0"
+    with session_scope() as s:
+        assert relabel_revised_rows(s, ["ucdp-ged"]) == 0  # another dataset: nothing touched
+        assert relabel_revised_rows(s, ["wfp-hdx-food-prices"]) == 1
+    with session_scope() as s:
+        assert {o.method_version for o in s.scalars(select(Observation))} == {"wfp-hdx/9.9.9"}

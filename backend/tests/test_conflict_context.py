@@ -108,3 +108,44 @@ def test_summary_hides_rows_from_an_earlier_method_version_then_shows_the_reload
     assert c["prev12"]["deaths"] == 16 and c["prev12"]["events"] == 3  # March 2024 (GED_2024 fixture)
     assert c["last12"]["deaths"] == 0 and c["change_deaths_pct"] == -100.0
     assert c["prev12"]["by_type"]["one_sided"] == {"events": 1, "deaths": 2}
+
+
+def test_reload_that_changes_values_is_shown_and_old_labels_are_repaired(db, client, monkeypatch):
+    """The production case of 2026-12-18: the 1.0.0 load stored zeros, the 1.1.0 reload revised them to real
+    counts. The revised rows take method 1.1.0, so the country is shown; and the migration 0016 repair relabels rows
+    the earlier pipeline left on 1.0.0."""
+    from sqlalchemy import select
+
+    from app.adapters import ucdp
+    from app.adapters.ucdp import UcdpGed
+    from app.config import get_settings
+    from app.db import session_scope
+    from app.models import Observation
+    from app.pipeline.runner import REVISED_FLAG, relabel_revised_rows, run_ingestion
+    from tests.test_ucdp import GED_2024, FakeUcdp
+
+    monkeypatch.setattr(get_settings(), "ucdp_token", "test-token")
+    monkeypatch.setattr(ucdp, "FIRST_YEAR", 2024)
+    monkeypatch.setattr(ucdp, "MIN_COUNTRIES_WITH_EVENTS", {"ged": 0, "candidate": 0})
+    monkeypatch.setattr(ucdp, "fetch", FakeUcdp({"26.1": []}))  # the faulty first load: zeros everywhere
+    old = UcdpGed(today=date(2026, 12, 16), stored={})
+    monkeypatch.setattr(old, "method_version", "ucdp-ged/1.0.0")
+    assert run_ingestion("ucdp-ged", "AFRICA", adapter=old)["status"] == "succeeded"
+
+    monkeypatch.setattr(ucdp, "fetch", FakeUcdp({"26.1": GED_2024}))
+    r = run_ingestion("ucdp-ged", "AFRICA", adapter=UcdpGed(today=date(2026, 12, 16)))
+    assert r["status"] == "succeeded" and r["stats"]["revised"] > 0
+    c = client.get("/api/v1/food-security/ETH/summary").json()["conflict"]
+    assert c["available"] and c["prev12"]["deaths"] == 16
+
+    with session_scope() as s:  # put back the labels the earlier pipeline left
+        revised = [o for o in s.scalars(select(Observation).where(Observation.dataset_id == "ucdp-ged"))
+                   if REVISED_FLAG in (o.quality_flags or [])]
+        assert revised
+        for o in revised:
+            o.method_version = "ucdp-ged/1.0.0"
+    assert client.get("/api/v1/food-security/ETH/summary").json()["conflict"].get("reloading")
+    with session_scope() as s:
+        assert relabel_revised_rows(s, ["ucdp-ged", "fsnwg-cadre-harmonise"]) == len(revised)
+    c = client.get("/api/v1/food-security/ETH/summary").json()["conflict"]
+    assert c["available"] and c["prev12"]["deaths"] == 16

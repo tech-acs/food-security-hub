@@ -175,9 +175,9 @@ HANDOFF.md. Screenshots `22`–`22zc`, `m5`, `m6`.
         track, off track, insufficient data)
 - [ ] IPC outside the CH countries (B1): request `FSH_IPC_API_KEY`, then build the adapter. Until then eastern
       and southern Africa have no acute figures and the admin-1 view covers the 19 CH countries only
-- [ ] UCDP reload: the 1.1.0 load has not run yet (checked 2026-12-18); the conflict section shows "being
-      reloaded" for NGA, SDN, COD, SOM, MLI and ETH. Scheduled about 2026-12-23, or *Run now* on
-      `refresh:ucdp-ged`
+- [ ] UCDP reload: GED 2010–2025 reloaded 2026-12-18 (22 member States shown). 32, among them NGA, SDN, COD,
+      SOM and ETH, still read "being reloaded" because of a pipeline bug (revisions kept the old method label);
+      fixed with migration `0016`, to deploy and check. The 2026 Candidate months load on the next run
 - [ ] DTM displacement figures: adapter built, rows stored restricted until IOM's licence is recorded (B9)
 - [ ] Consumption and coping indicators, HungerMap LIVE (WFP agreement, B10)
 - [ ] JME disaggregations (sex, wealth quintile, residence) and the under-five population (needed for a

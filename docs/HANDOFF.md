@@ -132,10 +132,9 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
      in `/data/cache/era5-land-lta`.
    - DTM: a first load stores rows restricted; public display needs IOM's data-sharing licence recorded in
      `FSH_DTM_PUBLIC_DISPLAY` and `FSH_DTM_LICENCE_REFERENCE` (B9).
-   - UCDP: after the 1.1.0 deploy, check the reload once the UCDP API is out of maintenance (System Monitor,
-     job `refresh:ucdp-ged`): Nigeria, Sudan, DR Congo and Somalia must have events, and the M1 conflict section
-     must show figures instead of "being reloaded". Until then the 1.0.0 zeros are still served by
-     `/api/v1/observations?dataset_id=ucdp-ged`.
+   - UCDP: reloaded 2026-12-18 (2010–2025, GED 26.1). After the deploy of migration `0016`, check that no
+     member State reads "being reloaded" and that Nigeria, Sudan, DR Congo and Somalia have events; the 2026
+     Candidate months load on the next scheduled run (about 2026-12-25).
 6. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
 7. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
 8. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
@@ -185,9 +184,20 @@ dashboard: views added on 2026-12-17*.
     a data load changing the cache key, but not confirmed; if it recurs, check the System Monitor for API
     restarts (the API runs on 512 MB).
   - Screenshots `22`–`22zc`, `m5` and `m6` retaken the same day.
-- **UCDP status (checked 2026-12-17):** the reload has not run yet. M1 still shows "being reloaded" for Nigeria,
-  Sudan, DR Congo, Somalia, Mali and Ethiopia. Next scheduled run is about 2026-12-23, or start it with *Run
-  now* on `refresh:ucdp-ged` in the System Monitor.
+- **UCDP reload (2026-12-18):** run over SSH at the user's request (`run-job refresh:ucdp-ged`, 590 s, 422 API
+  requests, GED 26.1 for 2010–2025 in four chunks; the 2026 Candidate months load on the next run). Afterwards
+  22 member States showed figures (Mali: 2,157 deaths in the last 12 months), but 32 still read "being reloaded",
+  among them Nigeria, Sudan, DR Congo, Somalia and Ethiopia.
+  - **Cause, a pipeline bug:** a provider revision updated the value but kept the row's earlier
+    `method_version`. Every month whose value the reload changed (zeros from the faulty first load replaced by
+    real counts) still read `ucdp-ged/1.0.0`, and M1 hides a country while any row names an earlier method.
+    Countries whose values did not change (all zeros, and Mali, Gambia, Senegal) were shown.
+  - **Fix:** a revision now takes the run's method version and validation status
+    (`app/pipeline/runner.py`). Migration `0016` relabels the rows left behind: a revised row whose release's
+    unrevised rows all carry another method takes theirs (UCDP and Cadre Harmonisé, the only adapters past 1.0.0;
+    values untouched). Two tests reproduce the case and fail without the fix.
+  - **After the deploy:** check that all 54 member States show conflict figures or a recorded zero, none
+    "being reloaded".
 
 ## Changes on 2026-12-17 (M1 review: validity, coverage, readiness, precision)
 Six issues from an external review of the M1 dashboard, fixed in one change. Method in METHODS.md, *M1

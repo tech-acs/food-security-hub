@@ -205,6 +205,11 @@ def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: st
                 setattr(cur, f, r.get(f))
             if "restricted" in r:
                 cur.restricted = bool(r["restricted"])
+            # A revised row is now this release's row: it takes this run's method and validation too (until
+            # 2026-12-18 it kept the earlier method version, so a reload looked unfinished; migration 0016).
+            for f in ("method_version", "validation_status"):
+                if f in r:
+                    setattr(cur, f, r[f])
             cur.release_id, cur.ingestion_run_id, cur.updated_at = release_id, run_id, now
             cur.quality_flags = list(cur.quality_flags or []) + [REVISED_FLAG]
             revised_ids.append(cur.id)
@@ -276,3 +281,28 @@ def reap_interrupted_runs(max_age_minutes: int = 60) -> int:
             n += 1
         s.commit()
     return n
+
+
+def relabel_revised_rows(s: Session, dataset_ids: list[str]) -> int:
+    """Repair for revisions written before 2026-12-18, which kept the earlier method version (migration 0016).
+
+    In a release, a row never revised (no `revised_by_provider` flag) was inserted or refreshed by that release's
+    run and carries its method version. A revised row that points at the same release but carries another method
+    is such a leftover: it takes the release's method. A release whose unrevised rows disagree is left alone.
+    Returns the number of rows relabelled."""
+    rows = s.execute(select(Observation.id, Observation.release_id, Observation.method_version,
+                            Observation.quality_flags)
+                     .where(Observation.dataset_id.in_(dataset_ids), Observation.method_version.is_not(None))).all()
+    methods: dict[str, set[str]] = {}
+    for _id, rel, mv, flags in rows:
+        if REVISED_FLAG not in (flags or []):
+            methods.setdefault(rel, set()).add(mv)
+    fix: dict[str, list[str]] = {}
+    for _id, rel, mv, flags in rows:
+        m = methods.get(rel)
+        if REVISED_FLAG in (flags or []) and m and len(m) == 1 and mv not in m:
+            fix.setdefault(next(iter(m)), []).append(_id)
+    for mv, ids in fix.items():
+        for i in range(0, len(ids), 5000):
+            s.execute(update(Observation).where(Observation.id.in_(ids[i:i + 5000])).values(method_version=mv))
+    return sum(len(v) for v in fix.values())
