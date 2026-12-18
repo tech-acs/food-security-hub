@@ -1,6 +1,6 @@
 # Implementation status (durable checklist)
 
-Last updated: 2026-12-10. Read this first when resuming work. Handoff summary: `docs/HANDOFF.md`;
+Last updated: 2026-12-18 (Module 1). Read this first when resuming work. Handoff summary: `docs/HANDOFF.md`;
 remaining work: `docs/BACKLOG.md`; day-to-day running: `docs/OPERATING_GUIDE.md`.
 
 **Production is live** (see `docs/DEPLOYMENT.md`): web https://food-security-hub.vercel.app, API
@@ -107,7 +107,10 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       VHI and WorldPop rasters (no raster store)
 - [ ] Watch-rule evaluation against outcomes (needs a reference event set)
 
-### Module 1 food security and nutrition, phase A (2026-12-15)
+### Module 1 food security and nutrition (phase A 2026-12-15; review fixes and features to 2026-12-18)
+Method: METHODS.md, *M1 food security and nutrition products* and the sections after it. Changes by date:
+HANDOFF.md. Screenshots `22`–`22zc`, `m5`, `m6`.
+
 - [x] FAOSTAT bulk adapters, no account: Food Security indicators (undernourishment, FIES moderate-or-severe
       and severe with confidence bounds) and Cost and Affordability of a Healthy Diet (latest release)
 - [x] Four products with eligibility checks and stored runs: acute situation (CH/IPC, full-coverage analyses
@@ -130,8 +133,51 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 - [x] Conflict context (2026-12-17): section 5 of the dashboard, UCDP deaths and events over the last 12 months
       against the 12 before, a 36-month chart, type of violence, admin-1 areas with most deaths, findings (never
       a concern); UCDP adapter 1.1.0 replaces the faulty first load (zeros for 51 member States) by itself
-- [ ] Phase B: IPC API (key), sub-national CH/IPC area **maps** (the CH file has no boundaries; areas are tabled),
-      JME disaggregations, consumption and coping (WFP agreement)
+- [x] M1 validity policy (2026-12-17, `m1-validity/1.0.0`): each CH/IPC assessment has a type (current or
+      projection), a validity (active, upcoming, historical, expired projection) and a coverage (full, partial,
+      unknown). Partial-coverage analyses stay out of the map, ranking and medians unless included (`partial=1`).
+      Shares kept to 4 decimals and rounded once for display; coverage of 100% or more shown as "≥100%"
+- [x] Readiness of the four M1 products for every member State (2026-12-17): last calculation, eligible and
+      ineligible counts with failed checks, method and input versions, review and publication status
+      (acute 19, profile 53, comparison 50)
+- [x] Admin-1 view (2026-12-17, `GET /api/v1/food-security/{iso3}/subnational`, `m1-subnational/1.0.0`): CH
+      area figures summed into COD-AB admin-1 units clipped to the UN polygons (19 countries, 297 units;
+      `backend/scripts/build_admin1_map.py`), matched by P-code and name together, unplaced areas listed with
+      a reason; IDP, refugee, returnee and camp groups listed apart and never added to a unit
+- [x] Comparability between consecutive CH/IPC periods (2026-12-17): at least 95% of areas in common,
+      population analysed within 10%, same coverage class (`assessment_timeline` 1.2.0)
+- [x] Dashboard features (2026-12-17, deployed 2026-12-18, `634ee1a`):
+      - executive summary: mini trends, reference period, CI tooltip, direction of change apart from
+        significance (intervals not overlapping), cards that set the indicator on the map and the comparison;
+      - map: zoom, pan, reset, zoom to country, optional Natural Earth relief (no borders), titles above
+        compared maps, a second indicator side by side, a coverage warning;
+      - acute: Phase 1–5 history (stacked), change per phase with the comparability check, days since or until
+        the end of each reference period;
+      - regional patterns: country × year heatmap, regional trends with a population-weighted estimate only
+        where valid (four whole-population shares, countries with a value holding ≥80% of the group's
+        population), food access vs nutrition scatter, four small maps;
+      - SDG 2 progress (2.1.1, 2.2.1, 2.2.2): chart per measure and a status per country (target met, on
+        track, off track, insufficient data)
+- [ ] IPC outside the CH countries (B1): request `FSH_IPC_API_KEY`, then build the adapter. Until then eastern
+      and southern Africa have no acute figures and the admin-1 view covers the 19 CH countries only
+- [ ] UCDP reload: the 1.1.0 load has not run yet (checked 2026-12-18); the conflict section shows "being
+      reloaded" for NGA, SDN, COD, SOM, MLI and ETH. Scheduled about 2026-12-23, or *Run now* on
+      `refresh:ucdp-ged`
+- [ ] DTM displacement figures: adapter built, rows stored restricted until IOM's licence is recorded (B9)
+- [ ] Consumption and coping indicators, HungerMap LIVE (WFP agreement, B10)
+- [ ] JME disaggregations (sex, wealth quintile, residence) and the under-five population (needed for a
+      weighted regional figure for child nutrition)
+- [ ] Mali (2 of 9 CH regions placed) and Burkina Faso (0 of 13): admin-1 boundaries from before the 2025
+      regional reforms
+- [ ] CH area (admin-2) maps: the CH file publishes no area boundaries, so areas are tabled and summed to
+      admin-1
+- [ ] Review and publication of M1 results (computed on request and shown, never reviewed or published as
+      briefs)
+- [ ] Confirm the JME licence in a browser (B5); ECA map clearance for the UN boundaries and the COD-AB
+      admin-1 use
+- [ ] AI interpretation of M1 (deferred by decision on 2026-12-17; findings stay rule-based)
+- [ ] Capacity: watch the API (512 MB) for restarts; one unexplained 21 s overview rebuild after the
+      2026-12-18 deploy
 
 ### M7 AI, operations and handoff: done (two follow-ups for the operator)
 - [x] Interactive benchmark (`scripts/bench.py`, results below); ingestion throughput recorded
