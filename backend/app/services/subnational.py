@@ -13,6 +13,7 @@ from app.analytics import validity as V
 from app.services import food_security as fs
 
 ADMIN1_FILE = Path(__file__).resolve().parents[1] / "registry" / "data" / "admin1" / "admin1_ch.json"
+REFORM_FILE = ADMIN1_FILE.with_name("reform_crosswalk.json")
 DISCLAIMER = ("The boundaries and names shown and the designations used on this map do not imply official "
               "endorsement or acceptance by the United Nations.")
 NOTE = ("Admin-1 figures are computed by the Hub from the published areas' figures (sum of people by phase over "
@@ -30,6 +31,14 @@ def boundaries() -> dict:
     if not ADMIN1_FILE.exists():
         return {"countries": {}}
     return json.loads(ADMIN1_FILE.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def reform_crosswalk() -> dict:
+    """Admin-2 placements for countries whose admin-1 units were redrawn (scripts/build_reform_crosswalk.py)."""
+    if not REFORM_FILE.exists():
+        return {"countries": {}}
+    return json.loads(REFORM_FILE.read_text(encoding="utf-8"))
 
 
 def _boundary(meta: dict, country: dict | None) -> dict:
@@ -66,17 +75,18 @@ def _compute(s: Session, iso3: str, today: date) -> dict:
     if not country:
         return base | {"reason": "no_boundaries: the Hub holds no admin-1 boundary set for this country"}
     cod_units = {u["pcode"]: [u["name"], *u.get("alt_names", [])] for u in country["units"]}
+    reform = reform_crosswalk().get("countries", {}).get(iso3)
     an, _ = fs._analyses_from(p3, fs._available(s, iso3, "acute_fi_population_analysed"))
     popo = fs.national_population(s, iso3)
     nat = popo.value if popo else None
     by_id = {o.id: o for o in with_areas}
     rows = sorted([(a, by_id[a.observation_ids[0]]) for a in an if a.analysed and a.observation_ids[0] in by_id],
                   key=lambda r: (r[0].period_start, r[0].situation != "current"))
-    first = [S.aggregate(iso3, o.attrs["areas"], cod_units) for _, o in rows]
+    first = [S.aggregate(iso3, o.attrs["areas"], cod_units, reform=reform) for _, o in rows]
     usual = S.usual_populations([r["units"] for r in first])
     analyses = []
     for a, o in rows:
-        agg = S.aggregate(iso3, o.attrs["areas"], cod_units, usual)
+        agg = S.aggregate(iso3, o.attrs["areas"], cod_units, usual, reform)
         d = V.annotate(a.out(nat, today), today)
         analyses.append({
             "situation": a.situation, "period_start": d["period_start"], "period_end": d["period_end"],
@@ -85,14 +95,15 @@ def _compute(s: Session, iso3: str, today: date) -> dict:
             "evidence_age_days": d["evidence_age_days"], "flags": list(a.flags), "observation_id": o.id,
             "population_analysed": a.analysed, "units": agg["units"], "unmatched_areas": agg["unmatched_areas"],
             "unmatched_population": agg["unmatched_population"],
-            "boundary_changed_admin1": agg["boundary_changed_admin1"], "special_groups": agg["special_groups"],
+            "boundary_changed_admin1": agg["boundary_changed_admin1"], "split_areas": agg["split_areas"],
+            "special_groups": agg["special_groups"],
             "basis": "computed by the Hub from the areas' figures; not an official admin-1 classification",
         })
-    report = S.crosswalk_report(iso3, [o.attrs["areas"] for _, o in rows], cod_units)
+    report = S.crosswalk_report(iso3, [o.attrs["areas"] for _, o in rows], cod_units, reform)
     return base | {
         "units": [{k: u[k] for k in ("pcode", "name", "d", "cx", "cy")} for u in country["units"]],
         "crosswalk": {k: report[k] for k in ("matched", "matched_units", "methods", "unmatched", "overrides",
-                                             "boundary_rule")},
+                                             "boundary_rule", "reform")},
         "analyses": analyses,
         "rules": {"partial_admin1_share": S.PARTIAL_ADMIN1_SHARE,
                   "partial_admin1": "no whole-admin-1 row and a population analysed under this share of the "

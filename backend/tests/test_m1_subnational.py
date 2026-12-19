@@ -117,6 +117,72 @@ def test_an_unmatched_admin1_falls_back_to_its_first_subdivisions_when_they_are_
     assert set(r["units"]) == {"MRT.013", "MRT.014"} and r["unmatched_areas"] == 1
 
 
+# ------------------------------------------------------------------ redrawn admin-1 units (Mali, Burkina Faso)
+MLI = {"MLI.002": "Koulikoro", "MLI.004": "Segou", "MLI.005": "Mopti", "MLI.006": "Timbuktu", "MLI.009": "Taoudenni",
+       "MLI.015": "Bougouni", "MLI.017": "San", "MLI.019": "Bandiagara", "MLI.020": "Bamako"}
+
+
+def test_reform_table_places_former_cercles_and_provinces_and_lists_the_splits():
+    rf = sn.reform_crosswalk()["countries"]
+    assert set(rf) == {"MLI", "BFA"}
+    bfa, mli = rf["BFA"], rf["MLI"]
+    assert bfa["boundary_version"] == "COD-AB BFA v1, valid from 2025-08-01" and len(bfa["regions"]) == 17
+    assert len([k for k, v in bfa["areas"].items() if v["method"] == "nested"]) == 45 and bfa["split"] == {}
+    assert {v["cod_pcode"] for v in bfa["areas"].values()} == set(bfa["regions"])  # every region is reached
+    assert mli["boundary_version"] == "COD-AB MLI v1, valid from 2025-09-04" and len(mli["regions"]) == 20
+    assert sorted(v["name"] for v in mli["split"].values()) == ["Bla", "Kati", "Tenenkou", "Tombouctou"]
+    assert mli["areas"]["bandiagara"]["cod_pcode"] == "MLI.019" and mli["areas"]["taoudenit"]["cod_pcode"] == "MLI.009"
+    assert mli["conditional"]["tombouctou"] == {"when_listed": "taoudenit", "cod_pcode": "MLI.006",
+                                                "reason": mli["conditional"]["tombouctou"]["reason"]}
+    # the table is reproducible from its inputs and carries its sources and licences
+    assert "geoBoundaries" in mli["former_units"] and "CC BY-IGO" in sn.reform_crosswalk()["licence"]
+
+
+def test_former_cercles_go_to_the_new_region_that_contains_them_and_splits_mark_regions_incomplete():
+    rf = sn.reform_crosswalk()["countries"]["MLI"]
+    areas = [_a("Mopti", "Bandiagara", 100, [50, 30, 20, 0, 0], pcode="ML0501"),
+             _a("Mopti", "Bankass", 50, [20, 20, 10, 0, 0], pcode="ML0502"),
+             _a("Mopti", "Mopti", 80, [40, 20, 20, 0, 0], pcode="ML0505"),
+             _a("Mopti", "Tenenkou", 40, [10, 10, 20, 0, 0], pcode="ML0506"),
+             _a("Koulikoro", "Kati", 300, [200, 50, 50, 0, 0], pcode="ML0206"),
+             _a("Tombouctou", "Tombouctou", 30, [10, 10, 10, 0, 0], pcode="ML0605"),
+             _a("Mopti", "Mopti", 999, [999, 0, 0, 0, 0], level="adm1", pcode="ML05"),  # a former region row
+             _a("Bamako", "Commune I", 60, [60, 0, 0, 0, 0], level="adm3", pcode="ML090101")]
+    r = S.aggregate("MLI", areas, MLI, reform=rf)
+    u = r["units"]
+    assert u["MLI.019"]["population"] == 150 and u["MLI.019"]["phases"]["3+"] == 30  # Bandiagara + Bankass
+    assert u["MLI.005"]["population"] == 80 and u["MLI.005"]["incomplete_areas"] == ["Tenenkou"]
+    assert u["MLI.020"]["population"] == 60  # Bamako communes still go through the admin-1 crosswalk
+    assert "MLI.002" not in u and "MLI.006" not in u  # Kati and Tombouctou (no Taoudenit listed) not placed
+    assert [x["name"] for x in r["split_areas"]] == ["Tenenkou", "Kati", "Tombouctou"]
+    assert r["unmatched_areas"] == 4 and r["unmatched_population"] == 40 + 300 + 30 + 999
+    assert r["boundary_changed_admin1"] == ["Mopti"]  # the whole-region row is blocked, never placed as a cercle
+    # once Taoudenit is analysed apart, the rest of Tombouctou is in Timbuktu
+    later = S.aggregate("MLI", [_a("Tombouctou", "Tombouctou", 30, [10, 10, 10, 0, 0]),
+                                _a("Tombouctou", "Taoudenit", 5, [5, 0, 0, 0, 0])], MLI, reform=rf)
+    assert later["units"]["MLI.006"]["population"] == 30 and later["units"]["MLI.009"]["population"] == 5
+    assert later["split_areas"] == []
+    rep = S.crosswalk_report("MLI", [areas], MLI, rf)
+    assert rep["unmatched"] == [{"ch_adm1": "Mopti", "ch_pcode": "ML05", "reason": "boundary_changed",
+                                 "detail": S.BOUNDARY_CHANGES["MLI"]["reason"]}]
+    assert rep["reform"]["placed_areas"] == 3 and {x["name"] for x in rep["reform"]["split"]} == {
+        "Tenenkou", "Kati", "Tombouctou"}
+    assert rep["matched_units"] == {"Bamako": "MLI.020"}
+
+
+def test_burkina_faso_provinces_and_their_parts_fill_the_new_regions():
+    rf = sn.reform_crosswalk()["countries"]["BFA"]
+    cod = {p: n for p, n in rf["regions"].items()}
+    areas = [_a("Centre", "Kadiogo", 100, [50, 30, 20, 0, 0], pcode="BF1300"),
+             _a("Centre", "Kadiogo-urbain", 400, [300, 50, 50, 0, 0], level="adm2_5"),
+             _a("Sahel", "Soum", 50, [10, 10, 20, 10, 0], pcode="BF5603"),
+             _a("Sahel", "Soum-Idps", 20, [0, 10, 10, 0, 0], level="adm2_5")]
+    r = S.aggregate("BFA", areas, cod, reform=rf)
+    assert r["units"]["BFA.001"]["population"] == 500 and r["units"]["BFA.012"]["population"] == 50
+    assert [g["name"] for g in r["special_groups"]] == ["Soum-Idps"] and r["unmatched_areas"] == 0
+    assert all(u["incomplete_areas"] == [] for u in r["units"].values())
+
+
 # ------------------------------------------------------------------ the endpoint
 def test_subnational_endpoint_over_a_seeded_load(client, db):
     rows = base_rows() + [
@@ -126,7 +192,7 @@ def test_subnational_endpoint_over_a_seeded_load(client, db):
     assert run_ingestion("fsnwg-cadre-harmonise", "AFRICA",
                          adapter=fixture(FsnwgCadreHarmonise, workbook(rows), ".xlsx"))["status"] == "succeeded"
     body = client.get(f"{API}/food-security/NGA/subnational").json()
-    assert body["iso3"] == "NGA" and body["method_version"] == "m1-subnational/1.0.0"
+    assert body["iso3"] == "NGA" and body["method_version"] == "m1-subnational/1.1.0"
     assert body["validity_policy"].startswith("m1-validity/")
     b = body["boundary"]
     assert b["licence"] == "CC BY-IGO (COD-AB, OCHA)" and b["projection"].startswith("equirectangular, 10 px")

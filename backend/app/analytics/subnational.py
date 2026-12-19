@@ -17,6 +17,13 @@ Crosswalk rule (CH admin 1 -> COD-AB admin 1), per country, never by similarity:
    normalized name, if it designates exactly one COD-AB unit of the country;
    (a COD-AB unit's names are its name and COD-AB's own names for it in other languages: Tombouctou, Adamawa)
 5. otherwise unmatched, with the reason. Unmatched areas are counted, never placed.
+
+Countries whose admin-1 units were redrawn after the CH areas were defined (Mali 2023, Burkina Faso 2025):
+the CH still names the former regions, but its areas are the former cercles and provinces. Each such area is
+placed in the new region that wholly contains it, from a table built offline from the boundary sets
+(registry/data/admin1/reform_crosswalk.json, scripts/build_reform_crosswalk.py), before the admin-1 crosswalk.
+An area the reform split between regions is not placed (never apportioned), and the regions it touches are
+marked incomplete. Whole-region rows (level adm1) are never placed this way: a former region is not a new one.
 Names are normalized by casefolding, removing accents, the words state, region, province, prefecture and
 district, and every character that is not a letter or a digit (hyphens, apostrophes, spaces).
 
@@ -31,7 +38,7 @@ import unicodedata
 from statistics import median
 
 SHARE_DECIMALS = 4
-METHOD_VERSION = "m1-subnational/1.0.0"
+METHOD_VERSION = "m1-subnational/1.1.0"
 # Countries with CH / IPC areas in the FSNWG file (the admin-1 map is built for these).
 CH_COUNTRIES = ("BEN", "BFA", "CAF", "CIV", "CMR", "CPV", "GHA", "GIN", "GMB", "GNB", "LBR", "MLI", "MRT", "NER",
                 "NGA", "SEN", "SLE", "TCD", "TGO")
@@ -193,6 +200,27 @@ def assign(iso3: str, areas: list[dict], cod_units: dict[str, str]) -> dict[str,
     return {k: crosswalk(iso3, names[k], pcodes.get(k, set()), cod_units, listed) for k in names}
 
 
+def reform_place(a: dict, reform: dict | None, listed_areas: set[str]) -> dict | None:
+    """The placement of one CH area of a country whose admin-1 units were redrawn (`reform`: its entry of
+    reform_crosswalk.json): the new region of the former cercle or province, or unplaced when the reform split
+    it. None when the table does not cover the area (the admin-1 crosswalk then applies). `listed_areas`: the
+    normalized area names of the analysis (conditional entries)."""
+    if not reform or a.get("level") == "adm1":
+        return None
+    k = norm(a.get("area"))
+    if k in reform["subareas"]:
+        return {"cod_pcode": reform["subareas"][k]["cod_pcode"], "method": "reform_subarea"}
+    if k in reform["areas"]:
+        return {"cod_pcode": reform["areas"][k]["cod_pcode"], "method": f"reform_{reform['areas'][k]['method']}"}
+    cond = reform["conditional"].get(k)
+    if cond and cond["when_listed"] in listed_areas:
+        return {"cod_pcode": cond["cod_pcode"], "method": "reform_conditional"}
+    if k in reform["split"]:
+        return {"cod_pcode": None, "reason": "split_by_reform",
+                "touches": [r["cod_pcode"] for r in reform["split"][k]["regions"]]}
+    return None
+
+
 def _unit_of(iso3: str, a: dict, cw: dict, cod_units: dict[str, str], listed: set[str]) -> dict:
     """The crosswalk result for one area: its admin 1's; or, when that is unmatched, the area itself if it is a
     first subdivision of the admin 1 (level adm1_5) that is an admin-1 unit of the COD-AB set (Nouakchott's
@@ -205,13 +233,16 @@ def _unit_of(iso3: str, a: dict, cw: dict, cod_units: dict[str, str], listed: se
 
 
 def aggregate(iso3: str, areas: list[dict], cod_units: dict[str, str],
-              usual_population: dict[str, float] | None = None) -> dict:
+              usual_population: dict[str, float] | None = None, reform: dict | None = None) -> dict:
     """Admin-1 sums of one analysis: people by phase and population over the geographic areas assigned to each
-    COD-AB unit, the areas not assigned, and the special population groups (kept apart)."""
+    COD-AB unit, the areas not assigned, and the special population groups (kept apart). `reform`: the
+    country's entry of reform_crosswalk.json, when its admin-1 units were redrawn."""
     cw = assign(iso3, areas, cod_units)
     listed = {norm(a.get("adm1")) for a in areas if a.get("adm1")}
+    listed_areas = {norm(a.get("area")) for a in areas if a.get("area")}
     units: dict[str, dict] = {}
     special, unmatched, unmatched_pop, blocked = [], 0, 0.0, set()
+    split, touched = [], {}
     for a in areas:
         kind = special_group(iso3, a)
         ph = _phases(a)
@@ -223,13 +254,17 @@ def aggregate(iso3: str, areas: list[dict], cod_units: dict[str, str],
                             **(_people(vals, pop) if pop else {"phases": None, "phase_share_pct": None,
                                                                 "share_phase3plus_pct": None})})
             continue
-        m = _unit_of(iso3, a, cw, cod_units, listed)
+        m = reform_place(a, reform, listed_areas) or _unit_of(iso3, a, cw, cod_units, listed)
         pc = m.get("cod_pcode")
         if not pc:
             unmatched += 1
             unmatched_pop += a.get("population") or 0
             if m.get("reason") == "boundary_changed":
                 blocked.add(a.get("adm1"))
+            if m.get("reason") == "split_by_reform":
+                split.append({"name": a.get("area"), "population": a.get("population")})
+                for t in m["touches"]:
+                    touched.setdefault(t, []).append(a.get("area"))
             continue
         u = units.setdefault(pc, {"population": 0.0, "_vals": {k: 0.0 for k in PHASE_KEYS}, "areas": 0,
                                   "areas_without_population": 0, "_classes": [], "_levels": set(),
@@ -257,9 +292,11 @@ def aggregate(iso3: str, areas: list[dict], cod_units: dict[str, str],
                    "highest_area_phase": max(u["_classes"]) if u["_classes"] else None,
                    "whole_admin1_row": whole, "possible_overlap": len(u["_levels"]) > 1,
                    "usual_population": usual,
-                   "partial_admin1": (not whole and bool(usual) and u["population"] < PARTIAL_ADMIN1_SHARE * usual)}
+                   "partial_admin1": (not whole and bool(usual) and u["population"] < PARTIAL_ADMIN1_SHARE * usual),
+                   "incomplete_areas": sorted(touched.get(pc, []))}
     return {"units": out, "unmatched_areas": unmatched, "unmatched_population": unmatched_pop,
-            "boundary_changed_admin1": sorted(x for x in blocked if x), "special_groups": special, "crosswalk": cw}
+            "boundary_changed_admin1": sorted(x for x in blocked if x), "split_areas": split,
+            "special_groups": special, "crosswalk": cw}
 
 
 def usual_populations(per_analysis: list[dict[str, dict]]) -> dict[str, float]:
@@ -272,14 +309,27 @@ def usual_populations(per_analysis: list[dict[str, dict]]) -> dict[str, float]:
     return {pc: median(v) for pc, v in pops.items()}
 
 
-def crosswalk_report(iso3: str, analyses_areas: list[list[dict]], cod_units: dict[str, str]) -> dict:
+def crosswalk_report(iso3: str, analyses_areas: list[list[dict]], cod_units: dict[str, str],
+                     reform: dict | None = None) -> dict:
     """Every CH admin-1 name of a country's analyses against the COD-AB set held, without the per-analysis
-    boundary rule: what is matched, how, and what is not and why."""
+    boundary rule: what is matched, how, and what is not and why. With `reform`, the areas the reform table
+    places or marks split are reported apart (`reform`), and only the admin-1 names left to the admin-1
+    crosswalk are listed."""
     pcodes: dict[str, set] = {}
     names: dict[str, set] = {}
+    placed: dict[str, str] = {}
+    split: dict[str, dict] = {}
     for areas in analyses_areas:
+        listed_areas = {norm(a.get("area")) for a in areas if a.get("area")}
         for a in areas:
             if special_group(iso3, a) or not a.get("adm1"):
+                continue
+            r = reform_place(a, reform, listed_areas)
+            if r is not None:
+                if r.get("cod_pcode"):
+                    placed[a.get("area")] = r["cod_pcode"]
+                else:
+                    split[norm(a.get("area"))] = reform["split"][norm(a.get("area"))]
                 continue
             k = norm(a["adm1"])
             names.setdefault(k, set()).add(a["adm1"])
@@ -298,8 +348,17 @@ def crosswalk_report(iso3: str, analyses_areas: list[list[dict]], cod_units: dic
             unmatched.append({"ch_adm1": label, "ch_pcode": r["ch_pcode"], "reason": r["reason"],
                               **({"detail": r["detail"]} if r.get("detail") else {})})
     rule = BOUNDARY_CHANGES.get(iso3)
+    rf = None
+    if reform:
+        reg = reform["regions"]
+        rf = {"boundary_version": reform["boundary_version"], "reform": reform["reform"],
+              "former_units": reform["former_units"], "placed_areas": len(placed),
+              "regions_reached": sorted({reg.get(p, p) for p in placed.values()}),
+              "split": [{"name": v["name"], "regions": [r["region"] for r in v["regions"]], "reason": v["reason"]}
+                        for _, v in sorted(split.items())],
+              "conditional": [{"name": k, **v} for k, v in sorted(reform["conditional"].items())]}
     return {"matched": len(matched), "matched_units": matched, "methods": methods, "unmatched": unmatched,
-            "overrides": overrides,
+            "overrides": overrides, "reform": rf,
             "boundary_rule": {"cod": sorted(rule["cod"]) if rule["cod"] != "*" else "*", "reason": rule["reason"],
                               **({"when_listed": sorted(rule["when_listed"])} if "when_listed" in rule else {})}
             if rule else None}

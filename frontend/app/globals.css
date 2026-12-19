@@ -4355,3 +4355,16 @@ section[tabindex="-1"]:focus {
 .m1-brief h3 { margin: 0 0 0.35rem; }
 .m1-brief__list { margin: 0.25rem 0 0; padding-left: 1.1rem; }
 .m1-brief__list li { margin: 0.2rem 0; }
+
+/* M1 nutrition by population group (JME breakdowns) */
+.m1-groups { margin-top: 1.5rem; }
+.m1-groups h3 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+.m1-groups__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; margin: 0.75rem 0; }
+.m1-groups__table caption { text-align: left; padding-bottom: 0.4rem; }
+.m1-groups__dim th { background: var(--surface-2, #f3f4f6); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.m1-groups__total th, .m1-groups__total td { font-weight: 600; }
+.m1-groups__label { font-weight: 400; }
+.m1-groups__bar { display: block; height: 4px; margin-top: 3px; background: var(--grid, #e5e7eb); border-radius: 2px; }
+.m1-groups__bar > span { display: block; height: 100%; background: var(--series-1, #2a6f97); border-radius: 2px; }
+.m1-groups__table th[scope="row"], .m1-groups__table thead th:first-child, .m1-groups__dim th { text-align: left; }
+.m1-groups__table caption { line-height: 1.35; }

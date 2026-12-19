@@ -47,6 +47,13 @@ def summary(iso3: str, group: str | None = Query(None, description="country grou
     return fs.country_summary(db, iso3, group=group)
 
 
+@router.get("/food-security/{iso3}/nutrition-groups")
+def nutrition_groups(iso3: str, db: Session = Depends(get_db)):
+    """Child nutrition by population group: the latest survey with breakdowns per measure (sex, residence, wealth
+    quintile, mother's education) against that survey's national total, and the JME modelled series by sex."""
+    return fs.nutrition_groups(db, _iso3(iso3))
+
+
 @router.get("/food-security/{iso3}/subnational")
 def subnational(iso3: str, db: Session = Depends(get_db)):
     """Every CH / IPC analysis of the country summed by COD-AB admin-1 unit (computed by the Hub from the areas'

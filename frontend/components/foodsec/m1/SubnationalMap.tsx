@@ -21,6 +21,8 @@ interface UnitValue {
   highest_area_phase: number | null;
   partial_admin1?: boolean;
   possible_overlap?: boolean;
+  /** Areas split between this and another region by an admin-1 reform, so not included (Mali). */
+  incomplete_areas?: string[];
 }
 interface SpecialGroup {
   name: string;
@@ -41,6 +43,7 @@ interface SubAnalysis {
   units: Record<string, UnitValue>;
   unmatched_areas: number;
   unmatched_population?: number;
+  split_areas?: { name: string; population: number | null }[];
   special_groups: SpecialGroup[];
   basis?: string;
 }
@@ -49,7 +52,12 @@ export interface Subnational {
   method_version: string;
   boundary?: { source: string; licence: string; boundary_version: string; disclaimer: string };
   units: { pcode: string; name: string; d: string; cx: number; cy: number }[];
-  crosswalk?: { matched: number; unmatched: { ch_adm1: string; ch_pcode?: string | null; reason: string }[] };
+  crosswalk?: {
+    matched: number;
+    unmatched: { ch_adm1: string; ch_pcode?: string | null; reason: string }[];
+    /** Countries whose admin-1 units were redrawn: CH areas placed from the former cercles or provinces. */
+    reform?: { boundary_version: string; reform: string; placed_areas: number; split: { name: string; regions: string[] }[] } | null;
+  };
   analyses: SubAnalysis[];
   reason?: string;
 }
@@ -209,6 +217,14 @@ export function SubnationalMap({ iso3, name, preferred }: { iso3: string; name: 
           {data.crosswalk?.unmatched.length ? ` ${fill(t("m1.sn.unmatchedUnits"), { list: data.crosswalk.unmatched.map((u) => `${u.ch_adm1} (${t(`m1.sn.r.${u.reason}` as MessageKey)})`).join(", ") })}` : ""}
         </p>
       ) : null}
+      {data.crosswalk?.reform ? (
+        <p className="small m1-layer-warn" role="note">
+          <strong>{t("m1.sn.reformTitle")}.</strong> {fill(t("m1.sn.reform"), { version: data.crosswalk.reform.boundary_version })}
+          {a.split_areas?.length
+            ? ` ${fill(t("m1.sn.reformSplit"), { list: a.split_areas.map((x) => `${x.name} (${fmtInt(x.population ?? 0, locale)})`).join(", ") })}`
+            : ""}
+        </p>
+      ) : null}
       <figure className="africa-map m1-map" aria-labelledby={`${uid}-cap`}>
         <h3 className="m1-map__heading">
           {fill(t("m1.sn.mapTitle"), { phase: phName(phase), country: name, period: span(a) })}
@@ -252,7 +268,7 @@ export function SubnationalMap({ iso3, name, preferred }: { iso3: string; name: 
                   onFocus={() => place(u.pcode)}
                   onBlur={() => setTip(null)}
                 >
-                  <path d={u.d} className={`map-shape ${cls} m1-adm1${v?.partial_admin1 ? " m1-adm1--partial" : ""}`} fill={s === null ? `url(#${uid}-h)` : undefined} />
+                  <path d={u.d} className={`map-shape ${cls} m1-adm1${v?.partial_admin1 || v?.incomplete_areas?.length ? " m1-adm1--partial" : ""}`} fill={s === null ? `url(#${uid}-h)` : undefined} />
                 </g>
               );
             })}
@@ -272,6 +288,7 @@ export function SubnationalMap({ iso3, name, preferred }: { iso3: string; name: 
                     {fmtInt(tipV.population, locale)} {t("m1.map.analysed")} · {fill(t("m1.sn.areas"), { n: tipV.areas })}
                   </div>
                   {tipV.partial_admin1 ? <div className="m1-warn">{t("m1.sn.partialUnit")}</div> : null}
+                  {tipV.incomplete_areas?.length ? <div className="m1-warn">{fill(t("m1.sn.incompleteUnit"), { list: tipV.incomplete_areas.join(", ") })}</div> : null}
                 </>
               ) : (
                 <div className="muted">{t("m1.sn.noValue")}</div>
@@ -314,6 +331,7 @@ export function SubnationalMap({ iso3, name, preferred }: { iso3: string; name: 
                       {selV.highest_area_phase ? ` · ${fill(t("m1.sn.highest"), { p: phName(String(selV.highest_area_phase)) })}` : ""}
                     </p>
                     {selV.partial_admin1 ? <p className="small m1-warn">{t("m1.sn.partialUnit")}</p> : null}
+                    {selV.incomplete_areas?.length ? <p className="small m1-warn">{fill(t("m1.sn.incompleteUnit"), { list: selV.incomplete_areas.join(", ") })}</p> : null}
                   </>
                 ) : (
                   <p className="small">{t("m1.sn.noValue")}</p>
@@ -378,6 +396,7 @@ export function SubnationalMap({ iso3, name, preferred }: { iso3: string; name: 
                   <th scope="row">
                     {u.name}
                     {v.partial_admin1 ? <span className="small m1-warn"> · {t("m1.sn.partialShort")}</span> : null}
+                    {v.incomplete_areas?.length ? <span className="small m1-warn"> · {t("m1.sn.incompleteShort")}</span> : null}
                   </th>
                   <td className="num">{fmtShare(share(v), locale)}</td>
                   <td className="num">{fmtInt(v.phases[phase], locale)}</td>

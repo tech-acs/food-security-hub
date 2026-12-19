@@ -428,3 +428,68 @@ def _acute_compact(a: dict) -> dict:
 
 def overview_public(s: Session, today: date | None = None) -> dict:
     return {k: v for k, v in overview(s, today).items() if not k.startswith("_")}
+
+
+# ------------------------------------------------------------------ nutrition by population group (JME breakdowns)
+GROUP_MEASURES = (("stunting_prevalence", "stunting_prevalence_by_group"),
+                  ("wasting_prevalence", "wasting_prevalence_by_group"),
+                  ("overweight_prevalence", "overweight_prevalence_by_group"))
+MODELLED_BY_SEX = (("stunting_prevalence_modelled", "stunting_prevalence_modelled_by_sex"),
+                   ("overweight_prevalence_modelled", "overweight_prevalence_modelled_by_sex"))
+GROUP_ORDER = ("sex", "residence", "wealth_quintile", "maternal_education")
+GROUPS_NOTE = ("Survey breakdowns from one survey at a time (JME): groups are compared within that survey only, "
+               "never across surveys or with the modelled series. Per measure, the latest survey that gives the "
+               "breakdowns by sex, residence and wealth together; else the latest survey with any breakdown. The "
+               "95% intervals are as published; groups whose intervals overlap may not differ.")
+FULL_BREAKDOWN = {"sex", "residence", "wealth_quintile"}
+
+
+def _gval(o: Observation) -> dict:
+    u = o.uncertainty or {}
+    return {"value": o.value, "lower": u.get("lower_bound"), "upper": u.get("upper_bound"),
+            "weighted_sample_size": (o.attrs or {}).get("weighted_sample_size"), "observation_id": o.id}
+
+
+def nutrition_groups(s: Session, iso3: str) -> dict:
+    """The latest survey with breakdowns per nutrition measure: the survey's national total and its groups by sex,
+    residence, wealth quintile and mother's education; and the modelled series by sex for their latest year."""
+    surveys = []
+    for total_id, group_id in GROUP_MEASURES:
+        rows = _available(s, iso3, group_id)
+        if not rows:
+            continue
+        key = lambda o: (o.period_start, (o.attrs or {}).get("time_period"), (o.attrs or {}).get("data_source"))  # noqa: E731
+        dims: dict[tuple, set] = {}
+        for o in rows:
+            dims.setdefault(key(o), set()).add((o.attrs or {}).get("dimension"))
+        last = max(dims, key=lambda k: (FULL_BREAKDOWN <= dims[k], k))
+        pick = [o for o in rows if key(o) == last]
+        total = next((o for o in _available(s, iso3, total_id) if key(o) == last), None)
+        groups = {}
+        for o in pick:
+            a = o.attrs or {}
+            groups.setdefault(a.get("dimension"), []).append({"group": a.get("group"), "label": a.get("group_label"),
+                                                              **_gval(o)})
+        order = {g: i for i, g in enumerate(("M", "F", "U", "R", "Q1", "Q2", "Q3", "Q4", "Q5", "ISCED11A_01",
+                                             "ISCED11_1", "AGG_2_3", "AGG_5T8"))}
+        surveys.append({
+            "measure": total_id, "indicator_id": group_id, "survey": last[2], "time_period": last[1],
+            "year": last[0].year, "total": _gval(total) if total else None,
+            "full_breakdown": FULL_BREAKDOWN <= dims[last],
+            "later_surveys_with_fewer_breakdowns": sorted({k[2] for k in dims if k > last}),
+            "dimensions": [{"dimension": d, "groups": sorted(groups[d], key=lambda g: order.get(g["group"], 99))}
+                           for d in GROUP_ORDER if d in groups]})
+    modelled = []
+    for total_id, sex_id in MODELLED_BY_SEX:
+        rows = _available(s, iso3, sex_id)
+        if not rows:
+            continue
+        year = max(o.period_start for o in rows)
+        by = {(o.attrs or {}).get("group"): o for o in rows if o.period_start == year}
+        total = next((o for o in _available(s, iso3, total_id) if o.period_start == year), None)
+        modelled.append({"measure": total_id, "indicator_id": sex_id, "year": year.year,
+                         "total": _gval(total) if total else None,
+                         "boys": _gval(by["M"]) if "M" in by else None,
+                         "girls": _gval(by["F"]) if "F" in by else None})
+    return {"iso3": iso3, "surveys": surveys, "modelled_by_sex": modelled, "note": GROUPS_NOTE,
+            "source": "UNICEF/WHO/World Bank Joint Malnutrition Estimates (UNICEF SDMX NUTRITION dataflow)"}

@@ -1,6 +1,6 @@
 # Implementation status (durable checklist)
 
-Last updated: 2026-12-18. Read this first when resuming work. Handoff summary: `docs/HANDOFF.md`;
+Last updated: 2026-12-19. Read this first when resuming work. Handoff summary: `docs/HANDOFF.md`;
 remaining work: `docs/BACKLOG.md`; day-to-day running: `docs/OPERATING_GUIDE.md`.
 
 **Production is live** (see `docs/DEPLOYMENT.md`): web https://food-security-hub.vercel.app, API
@@ -180,10 +180,15 @@ HANDOFF.md. Screenshots `22`–`22zg`, `m5`, `m6` (`22zd`–`22zg`: review and p
 - [ ] UCDP Candidate 2026 months: load on the next weekly run (about 2026-12-25); check they arrive
 - [ ] DTM displacement figures: adapter built, rows stored restricted until IOM's licence is recorded (B9)
 - [ ] Consumption and coping indicators, HungerMap LIVE (WFP agreement, B10)
-- [ ] JME disaggregations (sex, wealth quintile, residence) and the under-five population (needed for a
-      weighted regional figure for child nutrition)
-- [ ] Mali (2 of 9 CH regions placed) and Burkina Faso (0 of 13): admin-1 boundaries from before the 2025
-      regional reforms
+- [x] JME breakdowns (2026-12-19, `unicef-jme/1.1.0`): survey stunting, wasting and overweight by sex,
+      residence, wealth quintile and mother's education, modelled series by sex, under-five population; table
+      "Who is most affected" in the nutrition section and `GET /api/v1/food-security/{iso3}/nutrition-groups`.
+      Production load still to run after the deploy
+- [ ] Age-group breakdowns and the population-weighted regional child-nutrition figure
+- [x] Mali and Burkina Faso in the admin-1 view (2026-12-19, `m1-subnational/1.1.0`): former cercles and
+      provinces placed in the region that wholly contains them (`scripts/build_reform_crosswalk.py`). Burkina
+      Faso 17 of 17 regions, all areas; Mali 20 of 20, five marked incomplete because Bla, Kati and Tenenkou were
+      split by the 2023 reform
 - [ ] CH area (admin-2) maps: the CH file publishes no area boundaries, so areas are tabled and summed to
       admin-1
 - [x] Review and publication of M1 results (2026-12-18): country briefs (`food_security_situation`) drafted from

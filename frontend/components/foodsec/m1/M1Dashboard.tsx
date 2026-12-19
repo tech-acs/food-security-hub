@@ -41,6 +41,7 @@ import { M1BriefBox } from "./M1BriefBox";
 import { M1MapSection } from "./M1MapSection";
 import { GroupEstimateNote, Heatmap, RegionalTrends, Scatter, SmallMaps, type PatternProps } from "./Patterns";
 import { PhaseChanges, PhaseHistory } from "./PhaseHistory";
+import { NutritionGroups } from "./NutritionGroups";
 import { SdgProgress } from "./SdgProgress";
 import { SubnationalMap } from "./SubnationalMap";
 import { InfoTip, Sparkline } from "./Sparkline";
@@ -729,6 +730,7 @@ export function M1Dashboard({
           ]}
         />
       </div>
+      <NutritionGroups iso3={iso3} name={name} />
       <p className="small m1-gap-note">{t("m1.n.gap")}</p>
     </Section>
   );

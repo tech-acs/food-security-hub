@@ -1,0 +1,762 @@
+{
+ "generated": "2026-12-19",
+ "script": "backend/scripts/build_reform_crosswalk.py",
+ "licence": "COD-AB CC BY-IGO (OCHA); geoBoundaries gbOpen CC BY 4.0 (Runfola et al. 2020)",
+ "rules": {
+  "nested_min_area": 0.9,
+  "area_only_min": 0.98
+ },
+ "countries": {
+  "MLI": {
+   "boundary_version": "COD-AB MLI v1, valid from 2025-09-04",
+   "reform": "Mali's 2023 regions: Nioro, Kita, Dioila, Nara, Bougouni, Koutiala, San, Douentza and Bandiagara split from the former Kayes, Koulikoro, Sikasso, Segou and Mopti (Taoudenni and Menaka in 2016)",
+   "former_units": "geoBoundaries gbOpen MLI ADM2 (2017; DNCT, DNP, OCHA Mali; CC BY 4.0): the 50 former cercles",
+   "small_units": "COD-AB MLI admin 2 (160 units)",
+   "regions": {
+    "MLI.001": "Kayes",
+    "MLI.002": "Koulikoro",
+    "MLI.003": "Sikasso",
+    "MLI.004": "Segou",
+    "MLI.005": "Mopti",
+    "MLI.006": "Timbuktu",
+    "MLI.007": "Gao",
+    "MLI.008": "Kidal",
+    "MLI.009": "Taoudenni",
+    "MLI.010": "Ménaka",
+    "MLI.011": "Nioro",
+    "MLI.012": "Kita",
+    "MLI.013": "Dioïla",
+    "MLI.014": "Nara",
+    "MLI.015": "Bougouni",
+    "MLI.016": "Koutiala",
+    "MLI.017": "San",
+    "MLI.018": "Douentza",
+    "MLI.019": "Bandiagara",
+    "MLI.020": "Bamako"
+   },
+   "areas": {
+    "abeibara": {
+     "name": "Abeibara",
+     "cod_pcode": "MLI.008",
+     "method": "nested",
+     "evidence": "all 1 new admin-2 units inside it are in Kidal; 98.3% of its area"
+    },
+    "ansongo": {
+     "name": "Ansongo",
+     "cod_pcode": "MLI.007",
+     "method": "nested",
+     "evidence": "all 4 new admin-2 units inside it are in Gao; 97.9% of its area"
+    },
+    "bafoulabe": {
+     "name": "Bafoulabe",
+     "cod_pcode": "MLI.001",
+     "method": "nested",
+     "evidence": "all 2 new admin-2 units inside it are in Kayes; 99.9% of its area"
+    },
+    "bamako": {
+     "name": "Bamako",
+     "cod_pcode": "MLI.020",
+     "method": "nested",
+     "evidence": "all 1 new admin-2 units inside it are in Bamako; 100.0% of its area"
+    },
+    "banamba": {
+     "name": "Banamba",
+     "cod_pcode": "MLI.002",
+     "method": "nested",
+     "evidence": "all 1 new admin-2 units inside it are in Koulikoro; 97.3% of its area"
+    },
+    "bandiagara": {
+     "name": "Bandiagara",
+     "cod_pcode": "MLI.019",
+     "method": "nested",
+     "evidence": "all 5 new admin-2 units inside it are in Bandiagara; 99.9% of its area"
+    },
+    "bankass": {
+     "name": "Bankass",
+     "cod_pcode": "MLI.019",
+     "method": "nested",
+     "evidence": "all 3 new admin-2 units inside it are in Bandiagara; 99.4% of its area"
+    },
+    "baroueli": {
+     "name": "Baroueli",
+     "cod_pcode": "MLI.004",
+     "method": "nested",
+     "evidence": "all 1 new admin-2 units inside it are in Segou; 99.8% of its area"
+    },
+    "bougouni": {
+     "name": "Bougouni",
+     "cod_pcode": "MLI.015",
+     "method": "nested",
+     "evidence": "all 4 new admin-2 units inside it are in Bougouni; 99.6% of its area"
+    },
+    "bourem": {
+     "name": "Bourem",
+     "cod_pcode": "MLI.007",
+     "method": "nested",
+     "evidence": "all 6 new admin-2 units inside it are in Gao; 100.0% of its area"
+    },
+    "diema": {
+     "name": "Diema",
+     "cod_pcode": "MLI.011",
+     "method": "nested",
+     "evidence": "all 3 new admin-2 units inside it are in Nioro; 99.0% of its area"
+    },
+    "dioila": {
+     "name": "Dioila",
+     "cod_pcode": "MLI.013",
+     "method": "nested",
+     "evidence": "all 6 new admin-2 units inside it are in Dioïla; 99.3% of its area"
+    },
+    "dire": {
+     "name": "Dire",
+     "cod_pcode": "MLI.006",
+     "method": "area",
+     "evidence": "holds no new admin-2 unit's inner point; 100.0% of its area is in Timbuktu"
+    },
+    "djenne": {
+     "name": "Djenne",
+     "cod_pcode": "MLI.005",
+     "method": "nested",
+     "evidence": "all 2 new admin-2 units inside it are in Mopti; 98.8% of its area"
+    },
+    "douentza": {
+     "name": "Douentza",
+     "cod_pcode": "MLI.018",
+     "method": "nested",
+     "evidence": "all 6 new admin-2 units inside it are in Douentza; 99.2% of its area"
+    },
+    "gao": {
+     "name": "Gao",
+     "cod_pcode": "MLI.007",
+     "method": "nested",
+     "evidence": "all 6 new admin-2 units inside it are in Gao; 99.9% of its area"
+    },
+    "goundam": {
+     "name": "Goundam",
+     "cod_pcode": "MLI.006",
+     "method": "nested",
+     "evidence": "all 4 new admin-2 units inside it are in Timbuktu; 99.9% of its area"
+    },
+    "gourmarharous": {
+     "name": "Gourma-Rharous",
+     "cod_pcode": "MLI.006",
+     "method": "nested",
+     "evidence": "all 4 new admin-2 units inside it are in Timbuktu; 99.6% of its area"
+    },
+    "kadiolo": {
+     "name": "Kadiolo",
+     "cod_pcode": "MLI.003",
+     "method": "nested",
+     "evidence": "all 2 new admin-2 units inside it are in Sikasso; 98.3% of its area"
+    },
+    "kangaba": {
+     "name": "Kangaba",
+     "cod_pcode": "MLI.002",
+     "method": "nested",
+     "evidence": "all 1 new admin-2 units inside it are in Koulikoro; 90.8% of its area"
+    },
+    "kayes": {
+     "name": "Kayes",
+     "cod_pcode": "MLI.001",
+     "method": "nested",
+     "evidence": "all 6 new admin-2 units inside it are in Kayes; 99.7% of its area"
+    },
+    "kenieba": {
+     "name": "Kenieba",
+     "cod_pcode": "MLI.001",
+     "method": "nested",
+     "evidence": "all 1 new admin-2 units inside it are in Kayes; 99.3% of its area"
+    },
+    "kidal": {
+     "name": "Kidal",
+     "cod_pcode": "MLI.008",
+     "method": "nested",
+     "evidence": "all 2 new admin-2 units inside it are in Kidal; 100.0% of its area"
+    },
+    "kita": {
+     "name": "Kita",
+     "cod_pcode": "MLI.012",
+     "method": "nested",
+     "evidence": "all 6 new admin-2 units inside it are in Kita; 99.5% of its area"
+    },
+    "kolokani": {
+     "name": "Kolokani",
+     "cod_pcode": "MLI.002",
+     "method": "nested",
+     "evidence": "all 1 new admin-2 units inside it are in Koulikoro; 99.4% of its area"
+    },
+    "kolondieba": {
+     "name": "Kolondieba",
+     "cod_pcode": "MLI.015",
+     "method": "nested",
+     "evidence": "all 3 new admin-2 units inside it are in Bougouni; 99.5% of its area"
+    },
+    "koro": {
+     "name": "Koro",
+     "cod_pcode": "MLI.019",
+     "method": "nested",
+     "evidence": "all 1 new admin-2 units inside it are in Bandiagara; 99.5% of its area"
+    },
+    "koulikoro": {
+     "name": "Koulikoro",
+     "cod_pcode": "MLI.002",
+     "method": "nested",
+     "evidence": "all 2 new admin-2 units inside it are in Koulikoro; 99.4% of its area"
+    },
+    "koutiala": {
+     "name": "Koutiala",
+     "cod_pcode": "MLI.016",
+     "method": "nested",
+     "evidence": "all 6 new admin-2 units inside it are in Koutiala; 99.3% of its area"
+    },
+    "macina": {
+     "name": "Macina",
+     "cod_pcode": "MLI.004",
+     "method": "nested",
+     "evidence": "all 2 new admin-2 units inside it are in Segou; 99.8% of its area"
+    },
+    "menaka": {
+     "name": "Menaka",
+     "cod_pcode": "MLI.010",
+     "method": "nested",
+     "evidence": "all 6 new admin-2 units inside it are in Ménaka; 98.5% of its area"
+    },
+    "mopti": {
+     "name": "Mopti",
+     "cod_pcode": "MLI.005",
+     "method": "nested",
+     "evidence": "all 3 new admin-2 units inside it are in Mopti; 99.6% of its area"
+    },
+    "nara": {
+     "name": "Nara",
+     "cod_pcode": "MLI.014",
+     "method": "nested",
+     "evidence": "all 6 new admin-2 units inside it are in Nara; 99.6% of its area"
+    },
+    "niafunke": {
+     "name": "Niafunke",
+     "cod_pcode": "MLI.006",
+     "method": "nested",
+     "evidence": "all 3 new admin-2 units inside it are in Timbuktu; 99.2% of its area"
+    },
+    "niono": {
+     "name": "Niono",
+     "cod_pcode": "MLI.004",
+     "method": "nested",
+     "evidence": "all 2 new admin-2 units inside it are in Segou; 99.6% of its area"
+    },
+    "nioro": {
+     "name": "Nioro",
+     "cod_pcode": "MLI.011",
+     "method": "nested",
+     "evidence": "all 3 new admin-2 units inside it are in Nioro; 99.4% of its area"
+    },
+    "san": {
+     "name": "San",
+     "cod_pcode": "MLI.017",
+     "method": "nested",
+     "evidence": "all 3 new admin-2 units inside it are in San; 99.8% of its area"
+    },
+    "segou": {
+     "name": "Segou",
+     "cod_pcode": "MLI.004",
+     "method": "nested",
+     "evidence": "all 4 new admin-2 units inside it are in Segou; 99.6% of its area"
+    },
+    "sikasso": {
+     "name": "Sikasso",
+     "cod_pcode": "MLI.003",
+     "method": "nested",
+     "evidence": "all 6 new admin-2 units inside it are in Sikasso; 99.5% of its area"
+    },
+    "taoudenit": {
+     "name": "taoudenit",
+     "cod_pcode": "MLI.009",
+     "method": "name",
+     "evidence": "CH lists the Taoudenni region (created 2016) as one area; COD-AB 'Taoudenni'"
+    },
+    "tessalit": {
+     "name": "Tessalit",
+     "cod_pcode": "MLI.008",
+     "method": "nested",
+     "evidence": "all 4 new admin-2 units inside it are in Kidal; 98.6% of its area"
+    },
+    "tinessako": {
+     "name": "Tin-Essako",
+     "cod_pcode": "MLI.008",
+     "method": "nested",
+     "evidence": "all 2 new admin-2 units inside it are in Kidal; 100.0% of its area"
+    },
+    "tominian": {
+     "name": "Tominian",
+     "cod_pcode": "MLI.017",
+     "method": "nested",
+     "evidence": "all 3 new admin-2 units inside it are in San; 99.6% of its area"
+    },
+    "yanfolila": {
+     "name": "Yanfolila",
+     "cod_pcode": "MLI.015",
+     "method": "nested",
+     "evidence": "all 2 new admin-2 units inside it are in Bougouni; 99.1% of its area"
+    },
+    "yelimane": {
+     "name": "Yelimane",
+     "cod_pcode": "MLI.001",
+     "method": "nested",
+     "evidence": "all 1 new admin-2 units inside it are in Kayes; 99.8% of its area"
+    },
+    "yorosso": {
+     "name": "Yorosso",
+     "cod_pcode": "MLI.016",
+     "method": "nested",
+     "evidence": "all 2 new admin-2 units inside it are in Koutiala; 98.8% of its area"
+    },
+    "youwarou": {
+     "name": "Youwarou",
+     "cod_pcode": "MLI.005",
+     "method": "nested",
+     "evidence": "all 1 new admin-2 units inside it are in Mopti; 99.4% of its area"
+    }
+   },
+   "split": {
+    "kati": {
+     "name": "Kati",
+     "regions": [
+      {
+       "cod_pcode": "MLI.002",
+       "region": "Koulikoro",
+       "area_share": 0.7952,
+       "small_units": [
+        "Kati",
+        "Neguela",
+        "Siby"
+       ]
+      },
+      {
+       "cod_pcode": "MLI.015",
+       "region": "Bougouni",
+       "area_share": 0.1726,
+       "small_units": [
+        "Ouelessebougou"
+       ]
+      }
+     ],
+     "reason": "split between new regions by the reform; not apportioned"
+    },
+    "tenenkou": {
+     "name": "Tenenkou",
+     "regions": [
+      {
+       "cod_pcode": "MLI.005",
+       "region": "Mopti",
+       "area_share": 0.5775,
+       "small_units": [
+        "Tenenkou",
+        "Togueré-Coumbé"
+       ]
+      },
+      {
+       "cod_pcode": "MLI.004",
+       "region": "Segou",
+       "area_share": 0.4225,
+       "small_units": [
+        "Nampala"
+       ]
+      }
+     ],
+     "reason": "split between new regions by the reform; not apportioned"
+    },
+    "bla": {
+     "name": "Bla",
+     "regions": [
+      {
+       "cod_pcode": "MLI.004",
+       "region": "Segou",
+       "area_share": 0.683,
+       "small_units": [
+        "Bla"
+       ]
+      },
+      {
+       "cod_pcode": "MLI.017",
+       "region": "San",
+       "area_share": 0.2175,
+       "small_units": [
+        "Yangasso"
+       ]
+      }
+     ],
+     "reason": "split between new regions by the reform; not apportioned"
+    },
+    "tombouctou": {
+     "name": "Tombouctou",
+     "regions": [
+      {
+       "cod_pcode": "MLI.009",
+       "region": "Taoudenni",
+       "area_share": 0.8836,
+       "small_units": [
+        "Achouratt",
+        "Al-Ourche",
+        "Araouane",
+        "Bou-Djebeha",
+        "Foum-Elba",
+        "Taoudenni"
+       ]
+      },
+      {
+       "cod_pcode": "MLI.006",
+       "region": "Timbuktu",
+       "area_share": 0.1155,
+       "small_units": [
+        "Ber",
+        "Timbuktu"
+       ]
+      }
+     ],
+     "reason": "split between new regions by the reform; not apportioned"
+    }
+   },
+   "conditional": {
+    "tombouctou": {
+     "when_listed": "taoudenit",
+     "cod_pcode": "MLI.006",
+     "reason": "the former cercle held the north that became Taoudenni; an analysis that lists Taoudenit apart leaves Tombouctou the new cercles Timbuktu and Ber, in Timbuktu"
+    }
+   },
+   "subareas": {
+    "koroaccessible": {
+     "parent": "koro",
+     "cod_pcode": "MLI.019",
+     "reason": "the accessible part of Koro cercle (2021)"
+    },
+    "korolimitedaccess": {
+     "parent": "koro",
+     "cod_pcode": "MLI.019",
+     "reason": "the part of Koro cercle with limited access (2021)"
+    }
+   }
+  },
+  "BFA": {
+   "boundary_version": "COD-AB BFA v1, valid from 2025-08-01",
+   "reform": "Burkina Faso's 2025 regions: the 13 regions replaced by 17, made of whole provinces",
+   "former_units": "geoBoundaries gbOpen BFA ADM2 (2017; World Bank; CC BY 4.0): the 45 former provinces",
+   "small_units": "COD-AB BFA admin 3 (351 units)",
+   "regions": {
+    "BFA.001": "Kadiogo",
+    "BFA.002": "Tannounyan",
+    "BFA.003": "Nakambe",
+    "BFA.004": "Koulse",
+    "BFA.005": "Nando",
+    "BFA.006": "Nazinon",
+    "BFA.007": "Guiriko",
+    "BFA.008": "Yaadga",
+    "BFA.009": "Oubri",
+    "BFA.010": "Djoro",
+    "BFA.011": "Sirba",
+    "BFA.012": "Soum",
+    "BFA.013": "Tapoa",
+    "BFA.014": "Sourou",
+    "BFA.015": "Bankui",
+    "BFA.016": "Goulmou",
+    "BFA.017": "Liptako"
+   },
+   "areas": {
+    "bale": {
+     "name": "Bale",
+     "cod_pcode": "BFA.015",
+     "method": "nested",
+     "evidence": "all 10 new admin-3 units inside it are in Bankui; 99.2% of its area"
+    },
+    "bam": {
+     "name": "Bam",
+     "cod_pcode": "BFA.004",
+     "method": "nested",
+     "evidence": "all 9 new admin-3 units inside it are in Koulse; 99.5% of its area"
+    },
+    "banwa": {
+     "name": "Banwa",
+     "cod_pcode": "BFA.015",
+     "method": "nested",
+     "evidence": "all 6 new admin-3 units inside it are in Bankui; 97.6% of its area"
+    },
+    "bazega": {
+     "name": "Bazega",
+     "cod_pcode": "BFA.006",
+     "method": "nested",
+     "evidence": "all 7 new admin-3 units inside it are in Nazinon; 98.6% of its area"
+    },
+    "bougouriba": {
+     "name": "Bougouriba",
+     "cod_pcode": "BFA.010",
+     "method": "nested",
+     "evidence": "all 5 new admin-3 units inside it are in Djoro; 99.8% of its area"
+    },
+    "boulgou": {
+     "name": "Boulgou",
+     "cod_pcode": "BFA.003",
+     "method": "nested",
+     "evidence": "all 13 new admin-3 units inside it are in Nakambe; 96.7% of its area"
+    },
+    "boulkiemde": {
+     "name": "Boulkiemde",
+     "cod_pcode": "BFA.005",
+     "method": "nested",
+     "evidence": "all 15 new admin-3 units inside it are in Nando; 98.9% of its area"
+    },
+    "comoe": {
+     "name": "Comoe",
+     "cod_pcode": "BFA.002",
+     "method": "nested",
+     "evidence": "all 9 new admin-3 units inside it are in Tannounyan; 98.2% of its area"
+    },
+    "ganzourgou": {
+     "name": "Ganzourgou",
+     "cod_pcode": "BFA.009",
+     "method": "nested",
+     "evidence": "all 8 new admin-3 units inside it are in Oubri; 99.0% of its area"
+    },
+    "gnagna": {
+     "name": "Gnagna",
+     "cod_pcode": "BFA.011",
+     "method": "nested",
+     "evidence": "all 7 new admin-3 units inside it are in Sirba; 98.3% of its area"
+    },
+    "gourma": {
+     "name": "Gourma",
+     "cod_pcode": "BFA.016",
+     "method": "nested",
+     "evidence": "all 6 new admin-3 units inside it are in Goulmou; 94.6% of its area"
+    },
+    "houet": {
+     "name": "Houet",
+     "cod_pcode": "BFA.007",
+     "method": "nested",
+     "evidence": "all 13 new admin-3 units inside it are in Guiriko; 98.7% of its area"
+    },
+    "ioba": {
+     "name": "Ioba",
+     "cod_pcode": "BFA.010",
+     "method": "nested",
+     "evidence": "all 8 new admin-3 units inside it are in Djoro; 98.9% of its area"
+    },
+    "kadiogo": {
+     "name": "Kadiogo",
+     "cod_pcode": "BFA.001",
+     "method": "nested",
+     "evidence": "all 7 new admin-3 units inside it are in Kadiogo; 97.7% of its area"
+    },
+    "kenedougou": {
+     "name": "Kenedougou",
+     "cod_pcode": "BFA.007",
+     "method": "nested",
+     "evidence": "all 13 new admin-3 units inside it are in Guiriko; 98.9% of its area"
+    },
+    "komonjdjari": {
+     "name": "Komonjdjari",
+     "cod_pcode": "BFA.011",
+     "method": "nested",
+     "evidence": "all 3 new admin-3 units inside it are in Sirba; 97.6% of its area"
+    },
+    "kompienga": {
+     "name": "Kompienga",
+     "cod_pcode": "BFA.016",
+     "method": "nested",
+     "evidence": "all 3 new admin-3 units inside it are in Goulmou; 98.9% of its area"
+    },
+    "kossi": {
+     "name": "Kossi",
+     "cod_pcode": "BFA.014",
+     "method": "nested",
+     "evidence": "all 10 new admin-3 units inside it are in Sourou; 98.4% of its area"
+    },
+    "koulpelogo": {
+     "name": "Koulpelogo",
+     "cod_pcode": "BFA.003",
+     "method": "nested",
+     "evidence": "all 8 new admin-3 units inside it are in Nakambe; 96.7% of its area"
+    },
+    "kouritenga": {
+     "name": "Kouritenga",
+     "cod_pcode": "BFA.003",
+     "method": "nested",
+     "evidence": "all 9 new admin-3 units inside it are in Nakambe; 97.9% of its area"
+    },
+    "kourweogo": {
+     "name": "Kourweogo",
+     "cod_pcode": "BFA.009",
+     "method": "nested",
+     "evidence": "all 5 new admin-3 units inside it are in Oubri; 98.9% of its area"
+    },
+    "leraba": {
+     "name": "Leraba",
+     "cod_pcode": "BFA.002",
+     "method": "nested",
+     "evidence": "all 8 new admin-3 units inside it are in Tannounyan; 96.3% of its area"
+    },
+    "loroum": {
+     "name": "Loroum",
+     "cod_pcode": "BFA.008",
+     "method": "nested",
+     "evidence": "all 4 new admin-3 units inside it are in Yaadga; 99.5% of its area"
+    },
+    "mouhoun": {
+     "name": "Mouhoun",
+     "cod_pcode": "BFA.015",
+     "method": "nested",
+     "evidence": "all 7 new admin-3 units inside it are in Bankui; 99.8% of its area"
+    },
+    "nahouri": {
+     "name": "Nahouri",
+     "cod_pcode": "BFA.006",
+     "method": "nested",
+     "evidence": "all 5 new admin-3 units inside it are in Nazinon; 98.8% of its area"
+    },
+    "namentenga": {
+     "name": "Namentenga",
+     "cod_pcode": "BFA.004",
+     "method": "nested",
+     "evidence": "all 8 new admin-3 units inside it are in Koulse; 98.0% of its area"
+    },
+    "nayala": {
+     "name": "Nayala",
+     "cod_pcode": "BFA.014",
+     "method": "nested",
+     "evidence": "all 6 new admin-3 units inside it are in Sourou; 99.1% of its area"
+    },
+    "noumbiel": {
+     "name": "Noumbiel",
+     "cod_pcode": "BFA.010",
+     "method": "nested",
+     "evidence": "all 5 new admin-3 units inside it are in Djoro; 98.6% of its area"
+    },
+    "oubritenga": {
+     "name": "Oubritenga",
+     "cod_pcode": "BFA.009",
+     "method": "nested",
+     "evidence": "all 7 new admin-3 units inside it are in Oubri; 93.2% of its area"
+    },
+    "oudalan": {
+     "name": "Oudalan",
+     "cod_pcode": "BFA.017",
+     "method": "nested",
+     "evidence": "all 5 new admin-3 units inside it are in Liptako; 97.9% of its area"
+    },
+    "passore": {
+     "name": "Passore",
+     "cod_pcode": "BFA.008",
+     "method": "nested",
+     "evidence": "all 9 new admin-3 units inside it are in Yaadga; 99.4% of its area"
+    },
+    "poni": {
+     "name": "Poni",
+     "cod_pcode": "BFA.010",
+     "method": "nested",
+     "evidence": "all 10 new admin-3 units inside it are in Djoro; 99.1% of its area"
+    },
+    "sanguie": {
+     "name": "Sanguie",
+     "cod_pcode": "BFA.005",
+     "method": "nested",
+     "evidence": "all 10 new admin-3 units inside it are in Nando; 99.7% of its area"
+    },
+    "sanmatenga": {
+     "name": "Sanmatenga",
+     "cod_pcode": "BFA.004",
+     "method": "nested",
+     "evidence": "all 11 new admin-3 units inside it are in Koulse; 99.2% of its area"
+    },
+    "seno": {
+     "name": "Seno",
+     "cod_pcode": "BFA.017",
+     "method": "nested",
+     "evidence": "all 6 new admin-3 units inside it are in Liptako; 94.1% of its area"
+    },
+    "sissili": {
+     "name": "Sissili",
+     "cod_pcode": "BFA.005",
+     "method": "nested",
+     "evidence": "all 7 new admin-3 units inside it are in Nando; 98.3% of its area"
+    },
+    "soum": {
+     "name": "Soum",
+     "cod_pcode": "BFA.012",
+     "method": "nested",
+     "evidence": "all 9 new admin-3 units inside it are in Soum; 98.5% of its area"
+    },
+    "sourou": {
+     "name": "Sourou",
+     "cod_pcode": "BFA.014",
+     "method": "nested",
+     "evidence": "all 8 new admin-3 units inside it are in Sourou; 98.5% of its area"
+    },
+    "tapoa": {
+     "name": "Tapoa",
+     "cod_pcode": "BFA.013",
+     "method": "nested",
+     "evidence": "all 8 new admin-3 units inside it are in Tapoa; 99.4% of its area"
+    },
+    "tuy": {
+     "name": "Tuy",
+     "cod_pcode": "BFA.007",
+     "method": "nested",
+     "evidence": "all 7 new admin-3 units inside it are in Guiriko; 98.1% of its area"
+    },
+    "yagha": {
+     "name": "Yagha",
+     "cod_pcode": "BFA.017",
+     "method": "nested",
+     "evidence": "all 6 new admin-3 units inside it are in Liptako; 97.0% of its area"
+    },
+    "yatenga": {
+     "name": "Yatenga",
+     "cod_pcode": "BFA.008",
+     "method": "nested",
+     "evidence": "all 13 new admin-3 units inside it are in Yaadga; 99.9% of its area"
+    },
+    "ziro": {
+     "name": "Ziro",
+     "cod_pcode": "BFA.005",
+     "method": "nested",
+     "evidence": "all 6 new admin-3 units inside it are in Nando; 99.5% of its area"
+    },
+    "zondoma": {
+     "name": "Zondoma",
+     "cod_pcode": "BFA.008",
+     "method": "nested",
+     "evidence": "all 5 new admin-3 units inside it are in Yaadga; 99.9% of its area"
+    },
+    "zoundweogo": {
+     "name": "Zoundweogo",
+     "cod_pcode": "BFA.006",
+     "method": "nested",
+     "evidence": "all 7 new admin-3 units inside it are in Nazinon; 99.1% of its area"
+    }
+   },
+   "split": {},
+   "conditional": {},
+   "subareas": {
+    "deyagha": {
+     "parent": "yagha",
+     "cod_pcode": "BFA.017",
+     "reason": "Yagha province without the town of Sebba, analysed apart in 2023"
+    },
+    "houeturbain": {
+     "parent": "houet",
+     "cod_pcode": "BFA.007",
+     "reason": "the urban part of Houet province"
+    },
+    "kadiogourbain": {
+     "parent": "kadiogo",
+     "cod_pcode": "BFA.001",
+     "reason": "the urban part of Kadiogo province"
+    },
+    "villedesebba": {
+     "parent": "yagha",
+     "cod_pcode": "BFA.017",
+     "reason": "the town of Sebba, in Yagha province"
+    }
+   }
+  }
+ }
+}

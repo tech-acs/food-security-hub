@@ -297,9 +297,20 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
   that share the same WPP origin.
 - **PIP.** Poverty headcount at the API's default line (US$3.00/day, 2021 PPP), stored as %, plus the Gini index
   (0-100). Interpolated or extrapolated rows are stored as modelled estimates.
-- **JME.**
+- **JME** (`unicef-jme/1.1.0`, 2026-12-19).
   - Survey and modelled series use separate indicator ids and are never mixed.
-  - Only national totals are loaded, with their published 95% intervals.
+  - National totals, with their published 95% intervals, under the original ids.
+  - Breakdowns under their own ids, so a group is never read as a national total: survey estimates by sex,
+    residence, wealth quintile (Q1 poorest to Q5 richest) and mother's education
+    (`stunting|wasting|overweight_prevalence_by_group`), and the modelled stunting and overweight series by sex
+    (`*_modelled_by_sex`). `attrs.dimension` and `attrs.group` name the group; the key includes both.
+  - One SDMX request per dimension with every other dimension at its total, and a row is kept only if every
+    other dimension is at its total, so no cross-tabulation (wealth within urban, say) is read as a group.
+  - Under-five population (`population_under5`, persons): UNICEF DM dataflow `DM_POP_U5`, from UN World
+    Population Prospects (UNIT_MULTIPLIER applied; projected years flagged `dm_pred`). The weight for a later
+    population-weighted regional child-nutrition figure; that figure is not computed yet.
+  - Licence: CC BY 3.0 IGO per UNICEF's HDX mirror; data.unicef.org refuses automated reads of its terms, so
+    redistribution stays `unknown` until confirmed (B5).
 - **UNHCR.**
   - Stocks are by country of asylum.
   - Requests use `cf_type=ISO`, because UNHCR codes differ from ISO3.
@@ -509,7 +520,7 @@ local data on 2026-12-17, Nigeria has 13 comparable periods of 32, Senegal 32 of
 Faso 21 of 32 and Chad 18 of 37. The page shows the reasons rather than hiding a change; a change between periods
 that are not comparable is never read as a trend. The other outputs of the timeline are unchanged.
 
-### M1 subnational (admin-1) view (`GET /api/v1/food-security/{iso3}/subnational`, `m1-subnational/1.0.0`)
+### M1 subnational (admin-1) view (`GET /api/v1/food-security/{iso3}/subnational`, `m1-subnational/1.1.0`)
 The CH file publishes analysed areas with their own names and P-codes, and no boundaries. The Hub draws an
 analysis at admin 1 only, as the sum of the areas it can place, and says what it cannot place
 (`backend/app/analytics/subnational.py`, `backend/app/services/subnational.py`).
@@ -538,16 +549,41 @@ analysis at admin 1 only, as the sum of the areas it can place, and says what it
   (MRT.001), spellings. Sierra Leone: Western = Western Area (SLE.005). The Gambia: the CH names the eight LGAs
   (Banjul, Basse, Brikama, Janjanbureh, Kanifing, Kerewan, Kuntaur, Mansa Konko), COD-AB the same units by their
   region names (GMB.001 to GMB.008, the P-code numbers agree).
-- **Boundary changes refused.** Burkina Faso (COD-AB holds the 17 regions of the 2025 reform; the CH uses the 13
-  former regions: nothing is placed). Mali (COD-AB holds the 2025 regions; the former Kayes, Koulikoro, Sikasso,
+- **Boundary changes refused at admin 1.** Burkina Faso (COD-AB holds the 17 regions of the 2025 reform; the CH
+  uses the 13 former regions). Mali (COD-AB holds the 2023 regions; the former Kayes, Koulikoro, Sikasso,
   Segou, Mopti, Tombouctou and Gao lost Nioro, Kita, Dioila, Nara, Bougouni, Koutiala, San, Douentza, Bandiagara,
-  Taoudenni and Menaka; only Kidal and Bamako are placed). Central African Republic (the CH's Mambere-Kadei,
+  Taoudenni and Menaka). Both are now placed one level down (below). Central African Republic (the CH's Mambere-Kadei,
   Ouham Pende and Ouham predate Mambere, Lim-Pende and Ouham-Fafa). Ghana (an analysis that still lists Brong
   Ahafo uses the regions before 2019, so Northern, Volta and Western are not placed for it).
-- **Result (local data, 2026-12-17).** All CH admin-1 names matched in Benin, Cameroon, Cabo Verde, Cote
+- **Redrawn regions: Mali and Burkina Faso (2026-12-19, `m1-subnational/1.1.0`).** The CH still names the former
+  regions, but its areas are the former cercles (Mali) and provinces (Burkina Faso). Each such area is placed in
+  the new region that wholly contains it, from a table built offline (`scripts/build_reform_crosswalk.py`,
+  `registry/data/admin1/reform_crosswalk.json`), before the admin-1 crosswalk:
+  - *Inputs.* COD-AB per country (HDX `cod-ab-mli` v1 valid from 2025-09-04, `cod-ab-bfa` v1 valid from
+    2025-08-01; CC BY-IGO): the new regions and their small units (Mali's 160 new cercles, Burkina Faso's 351
+    communes). geoBoundaries gbOpen ADM2 (2017; Mali from DNCT, DNP and OCHA; Burkina Faso from the World Bank;
+    CC BY 4.0): the 50 former cercles and 45 former provinces.
+  - *Test.* Each new small unit is placed in the former unit containing a point inside it. A former unit is
+    nested when all its small units carry one region and at least 90% of its area lies there (a check on the
+    two sets' different line work). Dire, which holds no small unit's inner point, is placed on area alone
+    (100% in Timbuktu; the rule asks for 98%).
+  - *Result.* Burkina Faso: all 45 provinces nest (the 2025 regions are made of whole provinces), plus four
+    sub-areas named by inspection (the urban parts of Kadiogo and Houet in 2022; Yagha without Sebba, and Sebba,
+    in 2023). Mali: 46 of 50 cercles nest, plus Taoudenit (the region, listed as one area since 2021) and the two
+    parts of Koro (2021). Four cercles were split by the reform and are never apportioned: Bla (Yangasso went to
+    San), Kati (Ouelessebougou to Bougouni), Tenenkou (Nampala to Segou) and Tombouctou (its north is
+    Taoudenni). Tombouctou is placed in Timbuktu only for analyses that list Taoudenit apart; before 2021 it is
+    split.
+  - *Display.* A split area is counted as not placed (`split_areas`), and each region it touches carries
+    `incomplete_areas` and a dotted outline. In the latest Mali analyses, Kati, Tenenkou and Bla hold about
+    2.5 million of 25.6 million people analysed, so Koulikoro, Segou, Mopti, Bougouni and San are incomplete.
+    Whole-region rows (level adm1) are never placed this way: a former region is not a new one.
+  - *Check.* Placed plus special-group populations equal the population analysed in every Burkina Faso
+    analysis, including the 2022 ones that list Kadiogo beside its urban part (disjoint parts).
+- **Result (local data, 2026-12-19).** All CH admin-1 names matched in Benin, Cameroon, Cabo Verde, Cote
   d'Ivoire, Guinea, Guinea-Bissau, Liberia, Niger, Nigeria, Senegal, Togo, Chad, Sierra Leone, The Gambia and
-  Ghana (Brong Ahafo excepted); Mauritania 12 of 13 (Nouakchott through its wilayas); CAR 14 of 17; Mali 2 of 9;
-  Burkina Faso 0 of 13.
+  Ghana (Brong Ahafo excepted); Mauritania 12 of 13 (Nouakchott through its wilayas); CAR 14 of 17. Mali: all
+  20 regions have a value, five of them incomplete; Burkina Faso: all 17 regions, every area placed.
 - **Aggregation.** Per analysis and unit: the people in each phase and the population, summed over the areas
   placed in the unit; areas without a population are left out and counted (`areas_without_population`); shares
   are 100 x people / population, to 4 decimals (`share_phase3plus_pct`, `phase_share_pct` for 1 to 5, 3+ and 4+).
@@ -573,9 +609,9 @@ analysis at admin 1 only, as the sum of the areas it can place, and says what it
 - **Empty answers.** A country without areas or without boundaries returns 200 with no units, no analyses and a
   `reason`. The response is cached ten minutes per data fingerprint; the geometry once per process.
 - **Limitations.** Areas below admin 1 (CH admin 2 and 3) are not drawn: the Hub holds no boundary set carrying
-  the CH area codes, and COD-AB admin-2 codes are not the CH ones. Countries whose admin-1 set changed after the
-  CH areas were defined (Burkina Faso, most of Mali, three CAR prefectures) cannot be drawn until the CH adopts
-  the new units or a verified admin-2 crosswalk exists. Areas without an admin-1 name (17 CAR rows) are counted,
+  the CH area codes, and COD-AB admin-2 codes are not the CH ones. Three CAR prefectures stay refused until the
+  CH adopts the new units or a verified admin-2 crosswalk exists (as built for Mali and Burkina Faso). Areas
+  without an admin-1 name (17 CAR rows) are counted,
   not placed.
 
 ### Readiness of the M1 products (`GET /api/v1/modules/M1`)
@@ -623,6 +659,16 @@ publication in `services/review.py`).
   every state for analysts, published briefs only for others). The country summary carries the latest published
   brief (`brief`); the M1 page shows it, or says the figures on the page are not reviewed. Readiness counts the
   published briefs (stage "published").
+
+### Child nutrition by population group (`GET /api/v1/food-security/{iso3}/nutrition-groups`, 2026-12-19)
+- **What.** Per measure (stunting, wasting, overweight), one survey's national total and its groups by sex,
+  residence, household wealth and mother's education; and the JME modelled series by sex for its latest year.
+- **Which survey.** The latest survey that gives sex, residence and wealth together; else the latest survey with
+  any breakdown. Later surveys with fewer breakdowns are counted (their totals are in the trend chart). Nigeria
+  shows its 2018 DHS, not the 2021 food consumption survey, which gives boys and girls only.
+- **Rule.** Groups are compared within the survey only, never across surveys or with the modelled series; the
+  95% intervals are shown, and groups whose intervals overlap may not differ. The page shows a table, with a
+  bar per group for reading.
 
 ### Nutrition and diet profile (`nutrition_diet_profile`)
 - **Rows.** Stunting, wasting and overweight under 5 (survey and JME-modelled series on separate rows),

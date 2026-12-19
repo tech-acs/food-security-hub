@@ -144,6 +144,39 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    briefs follows the same relay (the public Atom feeds cover it until then).
 11. Then P3: load test, accessibility audit, Arabic and Portuguese.
 
+## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
+Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME
+adapter notes).
+- **Mali and Burkina Faso in the admin-1 view.** The CH still names the regions in use before Mali's 2023 and
+  Burkina Faso's 2025 reforms, so these two countries had 2 of 9 and 0 of 13 regions placed. The CH areas are
+  the former cercles and provinces, and each one wholly inside a new region is now placed there
+  (`m1-subnational/1.1.0`). The table is built offline by `backend/scripts/build_reform_crosswalk.py` from COD-AB
+  (HDX `cod-ab-mli`, `cod-ab-bfa`) and geoBoundaries 2017 ADM2, and committed as
+  `backend/app/registry/data/admin1/reform_crosswalk.json`.
+  - Burkina Faso: all 45 provinces placed in the 17 regions; nothing left out.
+  - Mali: 46 of 50 cercles plus Taoudenit placed; Bla, Kati and Tenenkou were split between regions by the
+    reform and are not apportioned (about 2.5 million of 25.6 million people analysed in the latest analyses);
+    the five regions they touch are marked incomplete (dotted outline, a note). Tombouctou is placed only when
+    the analysis lists Taoudenit apart (since 2021).
+  - To rebuild after a boundary update: download the two COD-AB geodatabases and the two geoBoundaries ADM2
+    files into one folder and run `python scripts/build_reform_crosswalk.py <folder> <folder>` (needs pyogrio and
+    shapely, like `build_admin1_map.py`).
+- **JME breakdowns** (`unicef-jme/1.1.0`). The adapter now also loads survey stunting, wasting and overweight by
+  sex, residence, wealth quintile and mother's education; the modelled stunting and overweight series by sex;
+  and the under-five population (UN WPP via the UNICEF DM dataflow). Breakdowns have their own indicator ids, so
+  no national figure can pick up a group. Six new indicators; the container seeds them on start. Live pull on
+  2026-12-19: 18,828 rows, no errors (15,083 new rows locally).
+  - New endpoint `GET /api/v1/food-security/{iso3}/nutrition-groups` and a table "Who is most affected" in the
+    nutrition section (EN/FR): per measure, the latest survey with sex, residence and wealth together, its total
+    and groups with 95% intervals, and the modelled series by sex.
+  - Not yet: age-group breakdowns and the population-weighted regional child-nutrition figure (the under-five
+    population is loaded for it).
+- **After deploy:** run the JME load in production (`refresh` of `unicef-jme-nutrition`, scope AFRICA) so the
+  breakdowns appear; until then the table says no breakdowns are published.
+- **Tests.** `tests/test_jme_groups.py` (breakdowns under their own ids, cross-tabulations refused, totals
+  untouched, population multiplier, endpoint), three new tests in `tests/test_m1_subnational.py` (the table,
+  Mali placement with splits and the Tombouctou condition, Burkina Faso with sub-areas and IDP groups).
+
 ## Changes on 2026-12-18 (M1 review and publication)
 M1 results were computed on request and never reviewed. They can now be reviewed and published as country
 briefs, through the same evidence-pack, review and publication rules as the M3 and M4 briefs. Method in
