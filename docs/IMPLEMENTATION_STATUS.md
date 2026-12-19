@@ -124,7 +124,7 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 
 ### Module 1 food security and nutrition (phase A 2026-12-15; review fixes and features to 2026-12-18)
 Method: METHODS.md, *M1 food security and nutrition products* and the sections after it. Changes by date:
-HANDOFF.md. Screenshots `22`–`22zc`, `m5`, `m6`.
+HANDOFF.md. Screenshots `22`–`22zg`, `m5`, `m6` (`22zd`–`22zg`: review and publication).
 
 - [x] FAOSTAT bulk adapters, no account: Food Security indicators (undernourishment, FIES moderate-or-severe
       and severe with confidence bounds) and Cost and Affordability of a Healthy Diet (latest release)
