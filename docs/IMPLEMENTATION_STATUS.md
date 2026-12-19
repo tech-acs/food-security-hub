@@ -186,8 +186,11 @@ HANDOFF.md. Screenshots `22`–`22zc`, `m5`, `m6`.
       regional reforms
 - [ ] CH area (admin-2) maps: the CH file publishes no area boundaries, so areas are tabled and summed to
       admin-1
-- [ ] Review and publication of M1 results (computed on request and shown, never reviewed or published as
-      briefs)
+- [x] Review and publication of M1 results (2026-12-18): country briefs (`food_security_situation`) drafted from
+      the four products frozen in an evidence pack (`POST /api/v1/food-security/{iso3}/brief`, button in
+      section 12), every figure cited; the ordinary review and publication rules; the M1 page links the
+      published brief or says the figures are not reviewed; readiness counts published M1 briefs
+- [ ] First M1 country briefs reviewed and published in production (needs reviewers and a publisher)
 - [ ] Confirm the JME licence in a browser (B5); ECA map clearance for the UN boundaries and the COD-AB
       admin-1 use
 - [ ] AI interpretation of M1 (deferred by decision on 2026-12-17; findings stay rule-based)

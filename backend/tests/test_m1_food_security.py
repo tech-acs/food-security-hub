@@ -364,7 +364,7 @@ def test_readiness_counts_results_computed_on_request_with_reasons(client, db):
     assert ev["ineligible"] == 0  # countries with no CH/IPC analysis have no input; they are not "ineligible"
     assert ev["method_version"] == "1.1.0" and ev["validity_policy"].startswith("m1-validity/")
     assert ev["last_calculated"] and ev["review_status"].startswith("not_reviewed")
-    assert ev["publication_status"].startswith("no_brief_workflow")
+    assert ev["publication_status"].startswith("not_published")
     assert [v["dataset_id"] for v in ev["input_versions"]] == ["fsnwg-cadre-harmonise"]
     assert ev["input_versions"][0]["releases"] >= 1
     # the CH periods have ended: the validity check fails, which is reported without making the result ineligible

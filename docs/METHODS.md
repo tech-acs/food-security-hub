@@ -75,7 +75,8 @@ missing.
   - each cited claim exists;
   - Findings has no uncited numbers, ignoring dates and entity names.
 
-  It also enforces the language rule: no affordability wording without an accepted purchasing-power run.
+  It also enforces the language rule: no affordability wording without an accepted purchasing-power run
+  (M1 briefs: see *M1 country briefs*).
   The check is automated and never completes human review.
 
 ### Human review and publication (M5, `backend/app/services/review.py`)
@@ -587,11 +588,41 @@ result". Readiness now evaluates each product for every member State, as the das
 - the reasons for each ineligible country;
 - the method version and the validity policy;
 - the input datasets, with their releases and latest retrieval;
-- the review status ("not reviewed": computed on request, not persisted);
-- the publication status (no brief workflow for M1 yet).
+- the review status: "not reviewed" until a country brief is published (see *M1 country briefs*);
+- the publication status: the number of current M1 country brief publications, else "not published".
 
 All rows are loaded in one query, and the result is kept per day and data fingerprint, so a new load or a
 revision recalculates it. Products whose runs are persisted report the same fields from their runs.
+
+### M1 country briefs: review and publication (`food_security_situation`, 2026-12-18)
+The dashboard computes M1 results on request and never reviews them. A result is reviewed only in a country
+brief, which follows the same rules as the M3 and M4 briefs (*Evidence packs and draft briefs*, review and
+publication in `services/review.py`).
+- **Preparing.** An analyst calls `POST /api/v1/food-security/{iso3}/brief` (button in section 11 of the M1
+  page). The four M1 products are persisted as runs with their inputs, frozen into one evidence pack and drafted
+  by the deterministic template. A country where no product is eligible is refused (422): there is nothing to
+  review. Ineligible products are kept in the pack and listed under evidence gaps.
+- **Template.** Findings, each figure cited to the pack:
+  - the current CH/IPC analysis and the projection (people and share in Phase 3 or above, the population
+    analysed, Phase 4 or above, the share of the national population covered, areas in Phases 4 and 5), each
+    with its cycle, its reference period and its validity in words ("reference period ended", "projection period
+    ended", "in force", "not started yet");
+  - the change in Phase 3+ share against the previous current analysis, only when the two are comparable (M1
+    comparability rule); otherwise a gap says why no change is stated;
+  - each nutrition, food-access and diet-cost series with its period and evidence type, and the value about
+    five years earlier; FAO values below the reporting threshold read "below 2.5%";
+  - the measures side by side for the latest year of each, as context only.
+
+  Gaps: no analysis in force today, later partial-coverage analyses (never national figures), ineligible
+  products. Assumptions: the products' interpretation and comparison rules.
+- **Language rule.** An M1 brief may name FAO's published healthy-diet measures (cost of a healthy diet and the
+  share unable to afford one): a sentence that cites one of them, and the methods and sources lists (the FAO
+  dataset is called "Cost and Affordability of a Healthy Diet"), pass. Any other affordability wording fails the
+  claim check as in the M3 briefs.
+- **Where it shows.** Drafts and briefs in review are internal (`GET /api/v1/food-security/{iso3}/briefs` lists
+  every state for analysts, published briefs only for others). The country summary carries the latest published
+  brief (`brief`); the M1 page shows it, or says the figures on the page are not reviewed. Readiness counts the
+  published briefs (stage "published").
 
 ### Nutrition and diet profile (`nutrition_diet_profile`)
 - **Rows.** Stunting, wasting and overweight under 5 (survey and JME-modelled series on separate rows),

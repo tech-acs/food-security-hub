@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 from app.analytics import food_security as F
 from app.analytics import validity as V
 from app.analytics.registry import PRODUCTS
-from app.models import Country, IngestionRun, Indicator, Observation, ProductRun, SourceRelease
+from app.models import (
+    Brief, BriefVersion, Country, IngestionRun, Indicator, Observation, ProductRun, Publication, SourceRelease,
+)
 from app.registry import country_groups
 from app.services.conflict import conflict_context
 from app.services.products import persist_run
@@ -137,9 +139,9 @@ def compute(s: Session, product_id: str, iso3: str, today: date | None = None,
 
 # ------------------------------------------------------------------ readiness: every country at once
 _EVAL: dict = {}
-REVIEW_STATUS = ("not_reviewed: M1 results are computed on request from accepted observations and not persisted, "
-                 "so no result has been reviewed; each page carries the checks and the evidence behind it")
-PUBLICATION_STATUS = "no_brief_workflow: M1 has no policy-brief workflow yet; results are shown, not published"
+REVIEW_STATUS = ("not_reviewed: M1 results are computed on request from accepted observations; a result is reviewed "
+                 "only when an analyst puts it in a country brief (POST /api/v1/food-security/{iso3}/brief)")
+PUBLICATION_STATUS = "not_published: no M1 country brief has been published"
 
 
 def _m1_inputs(s: Session) -> list[str]:
@@ -205,6 +207,48 @@ def run_product(s: Session, product_id: str, iso3: str, actor_id: str | None = N
     return persist_run(s, product_id, params, res, inputs, actor_id)
 
 
+# ------------------------------------------------------------------ review and publication: country briefs
+BRIEF_WORKFLOW = "food_security_situation"
+
+
+def prepare_brief(s: Session, iso3: str, actor_id: str | None = None, title: str | None = None,
+                  audience: str | None = None, today: date | None = None) -> tuple[Brief, BriefVersion]:
+    """The four M1 products for one country persisted as runs with their inputs, frozen into an evidence pack and
+    drafted as a brief by the deterministic template. The brief then goes through the ordinary review and
+    publication rules (services/review.py): nothing here reviews or publishes anything."""
+    from app.services.briefs import create_evidence_pack, draft_brief
+    today = today or date.today()
+    runs = [run_product(s, pid, iso3, actor_id, today) for pid in M1_PRODUCTS]
+    if not any(r.status == "accepted" for r in runs):
+        raise ValueError(f"no M1 product gives an eligible result for {iso3}: there is nothing to review")
+    c = s.get(Country, iso3)
+    name = c.name_en if c else iso3
+    title = title or f"{name}: food security and nutrition situation, {today:%B %Y}"
+    pack = create_evidence_pack(s, title=title, product_run_ids=[r.id for r in runs], actor_id=actor_id)
+    return draft_brief(s, workflow=BRIEF_WORKFLOW, pack_id=pack.id, title=title, audience=audience,
+                       geography={"iso3": iso3}, period={"as_of": today.isoformat()}, actor_id=actor_id)
+
+
+def country_briefs(s: Session, iso3: str, internal: bool) -> list[dict]:
+    """The country's M1 briefs, newest first: every state for analysts, published ones only for the public."""
+    q = select(Brief).where(Brief.workflow == BRIEF_WORKFLOW).order_by(Brief.created_at.desc(), Brief.id)
+    if not internal:
+        q = q.where(Brief.published_version.is_not(None))
+    out = []
+    for b in s.scalars(q):
+        if (b.geography or {}).get("iso3") != iso3:
+            continue
+        pub = s.scalar(select(Publication).where(Publication.brief_id == b.id, Publication.status == "current")
+                       .order_by(Publication.published_at.desc()).limit(1))
+        out.append({"id": b.id, "title": b.title, "state": b.state, "created_at": b.created_at,
+                    "as_of": (b.period or {}).get("as_of"),
+                    "current_version": b.current_version if internal else b.published_version,
+                    "published_version": b.published_version,
+                    "publication": {"id": pub.id, "published_at": pub.published_at, "kind": pub.kind,
+                                    "version": pub.brief_version} if pub else None})
+    return out
+
+
 def country_summary(s: Session, iso3: str, today: date | None = None, group: str | None = None) -> dict:
     """All four M1 products for one country, computed on request (not persisted), for pages; plus the country's
     full series per measure (trend charts), its conflict context (UCDP, context only) and its key findings against a
@@ -228,6 +272,8 @@ def country_summary(s: Session, iso3: str, today: date | None = None, group: str
                                      conflict=out["conflict"])
     out["findings"]["benchmark"] = {"group": group, "members": len(members), "medians": medians}
     out["series"] = {mid: [_compact(p) for p in ov["_points"].get(mid, {}).get(iso3, [])] for mid in _value_ids()}
+    # the latest reviewed and published country brief, if any: the figures above are not reviewed
+    out["brief"] = next((b for b in country_briefs(s, iso3, internal=False) if b["publication"]), None)
     return out
 
 

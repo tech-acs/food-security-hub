@@ -75,7 +75,18 @@ def create_evidence_pack(s: Session, *, title: str, product_run_ids: list[str], 
     return pack
 
 
+# Names in M1 briefs that hold digits but are not figures: the uncited-number check strips them like market names.
+M1_TERMS = {f"m1:phase{k}": f"Phase {k}" for k in range(1, 6)} | {
+    "m1:phase3plus": "Phase 3 or above", "m1:phase4plus": "Phase 4 or above", "m1:under5": "under 5"}
+M1_WORKFLOW = "food_security_situation"
+# FAO's published healthy-diet measures: an M1 sentence may name affordability only when it cites one of them
+DIET_MEASURES = {"healthy_diet_unaffordable_pct", "healthy_diet_cost_ppp"}
+
+
 def _labels(s: Session, runs: list[dict]) -> dict:
+    if runs and all(r["module_id"] == "M1" for r in runs):
+        from app.analytics import food_security as F
+        return dict(M1_TERMS) | {f"m1:{i}": lab for _, i, lab in F.PROFILE} | {f"m1:{m}": lab for m, lab, _ in F.COMPARISON}
     ids = {("m", i["market_id"]) for r in runs for i in r["inputs"] if i["market_id"]} | \
           {("c", i["commodity_id"]) for r in runs for i in r["inputs"] if i["commodity_id"]}
     out = {}
@@ -183,6 +194,117 @@ def _supply_sections(snap: dict) -> tuple[list, list, list, list]:
     return findings, gaps, sorted(set(assumptions)), b.claims
 
 
+VALIDITY_WORDS = {"active": "in force", "upcoming": "not started yet", "historical": "reference period ended",
+                  "expired_projection": "projection period ended"}
+
+
+def _span(a: dict) -> str:
+    fmt = lambda d: datetime.fromisoformat(d).strftime("%b %Y")  # noqa: E731
+    return f"{fmt(a['period_start'])} to {fmt(a['period_end'])}"
+
+
+def _pct_unit(unit: str | None) -> str:
+    return "%" if (unit or "").startswith("%") else (unit or "")
+
+
+def _below(p: dict) -> str:
+    """FAO publishes "<2.5" for prevalences under its reporting threshold: the value is the threshold."""
+    return "below " if "below_threshold" in (p.get("flags") or []) else ""
+
+
+def _food_security_sections(snap: dict) -> tuple[list, list, list, list]:
+    """M1 country brief: acute situation, assessment timeline, nutrition and diet profile, measures side by side.
+    Every figure cites the frozen pack; validity and coverage are stated in words next to each analysis."""
+    b = _Builder(snap)
+    findings, gaps, assumptions = [], [], []
+    runs = {r["product_id"]: r for r in snap["runs"]}
+    for r in snap["runs"]:
+        if r["status"] != "accepted":
+            for g in r["eligibility"].get("gaps") or []:
+                gaps.append(f"{PRODUCTS[r['product_id']]['question']} Not assessed: {g['requirement']} ({g['status']}).")
+    r = runs.get("acute_fi_situation")
+    if r and r["status"] == "accepted":
+        o = r["outputs"]
+        for key, word in (("current", "Current situation"), ("projected", "Projection")):
+            a = o.get(key)
+            if not a:
+                continue
+            p = f"outputs.{key}"
+            line = (f"Acute food insecurity, {word.lower()}: {a['classification_system']} analysis of {a['analysis_cycle']}, "
+                    f"reference period {_span(a)} ({VALIDITY_WORDS.get(a.get('validity'), a.get('validity') or 'validity not '
+                    'recorded')}). {b.num(r, f'{p}.phase3plus', 'people', 0)} {'were' if key == 'current' else 'were projected to be'} in Phase 3 or above, "
+                    f"{b.num(r, f'{p}.share_phase3plus_pct', '%')} of the population analysed "
+                    f"({b.num(r, f'{p}.population_analysed', 'people', 0)}).")
+            if a.get("phase4plus") is not None:
+                line += f" Phase 4 or above: {b.num(r, f'{p}.phase4plus', 'people', 0)}."
+            if a.get("analysed_share_of_national_pct") is not None:
+                line += (f" The analysis covered {b.num(r, f'{p}.analysed_share_of_national_pct', '%')} of the national "
+                         f"population.")
+            areas = a.get("areas_by_phase") or {}
+            if areas.get("5"):
+                line += f" Areas classified in Phase 5: {b.num(r, f'{p}.areas_by_phase.5', 'areas', 0)}."
+            if areas.get("4"):
+                line += f" Areas classified in Phase 4: {b.num(r, f'{p}.areas_by_phase.4', 'areas', 0)}."
+            findings.append(line)
+        if o.get("status") and o["status"] != "valid":
+            gaps.append(f"No CH/IPC analysis is in force on {o.get('as_of')}: the figures are the most recent analyses, "
+                        f"each labelled with its reference period.")
+        if o.get("later_partial_analyses"):
+            gaps.append(f"Later analyses that covered only part of the usual area: {len(o['later_partial_analyses'])}. "
+                        f"They are in the evidence pack and are not national figures.")
+        assumptions += [o.get("interpretation"), o.get("coverage_note")]
+    r = runs.get("assessment_timeline")
+    if r and r["status"] == "accepted":
+        o = r["outputs"]
+        periods = o.get("periods") or []
+        cur = [k for k, a in enumerate(periods) if a["situation"] == "current"]
+        if cur:
+            k = cur[-1]
+            c = (periods[k].get("comparability") or {})
+            prev = next((j for j in cur[:-1] if f"{periods[j]['period_start']}/{periods[j]['period_end']}"
+                         == c.get("previous")), None)
+            if c.get("comparable") and prev is not None and periods[k].get("share_phase3plus_pct") is not None \
+                    and periods[prev].get("share_phase3plus_pct") is not None:
+                findings.append(f"Against the previous comparable current analysis ({_span(periods[prev])}), the share "
+                                f"in Phase 3 or above went from "
+                                f"{b.num(r, f'outputs.periods.{prev}.share_phase3plus_pct', '%')} to "
+                                f"{b.num(r, f'outputs.periods.{k}.share_phase3plus_pct', '%')}.")
+            elif c:
+                why = ", ".join(x.replace("_", " ") for x in c.get("reasons") or []) or "not recorded"
+                gaps.append(f"The latest current analysis ({_span(periods[k])}) is not comparable with the previous one "
+                            f"({why}); no change is stated.")
+        assumptions.append(o.get("comparability_rule"))
+    r = runs.get("nutrition_diet_profile")
+    if r and r["status"] == "accepted":
+        for k, row in enumerate(r["outputs"]["rows"]):
+            lat = row.get("latest")
+            if not lat:
+                continue
+            unit, nd = _pct_unit(lat.get("unit")), 2 if row["indicator"] == "healthy_diet_cost_ppp" else 1
+            line = (f"{row['label']}: {_below(lat)}{b.num(r, f'outputs.rows.{k}.latest.value', unit, nd, label=row['indicator'])} "
+                    f"in {lat['period']} ({(lat.get('evidence_type') or '').replace('_', ' ')})")
+            ear = row.get("earlier")
+            if ear and ear.get("value") is not None:
+                line += (f", against {_below(ear)}{b.num(r, f'outputs.rows.{k}.earlier.value', unit, nd, label=row['indicator'])} "
+                         f"in {ear['period']}")
+            findings.append(line + ".")
+        assumptions.append(r["outputs"].get("interpretation"))
+    r = runs.get("source_comparison")
+    if r and r["status"] == "accepted":
+        o, parts = r["outputs"], []
+        for k, row in enumerate(o["table"]):
+            years = [y for y in sorted(row["cells"], reverse=True) if (row["cells"][y] or {}).get("value") is not None]
+            if years:
+                y, cell = years[0], row["cells"][years[0]]
+                parts.append(f"{row['label']} {_below(cell)}{b.num(r, f'outputs.table.{k}.cells.{y}.value', _pct_unit(cell.get('unit')), label=row['measure'])} "
+                             f"({cell.get('period') or y})")
+        if parts:
+            findings.append("Measures side by side, latest year of each (context only, never averaged or ranked): "
+                            + "; ".join(parts) + ".")
+        assumptions.append(o.get("language_rule"))
+    return findings, gaps, [a for a in dict.fromkeys(assumptions) if a], b.claims
+
+
 def _cited_value_problems(sections: list[dict], claims: list[dict]) -> list[dict]:
     """Each `[cN]` must directly follow the claim's value (optionally followed by its unit), as displayed.
 
@@ -244,9 +366,18 @@ def check_claims(sections: list[dict], claims: list[dict], snapshot: dict,
             if re.search(r"\d", rest):
                 problems.append({"claim": None, "problem": f"uncited number in findings: {line[:120]}"})
     afford_ok = any(r["product_id"] == "purchasing_power" and r["status"] == "accepted" for r in snapshot["runs"])
+    # An M1 brief may name FAO's published healthy-diet measures (the dataset is called "Cost and Affordability of a
+    # Healthy Diet"): a sentence citing one of them, and the methods and sources lists, are not a Hub statement about
+    # household purchasing power. Any other affordability wording still fails.
+    m1 = bool(snapshot["runs"]) and all(r.get("module_id") == "M1" for r in snapshot["runs"])
+    diet_claims = {c["id"] for c in claims if c.get("label") in DIET_MEASURES}
     if not afford_ok:
         for sec in sections:
+            if m1 and sec["key"] in ("methods", "sources"):
+                continue
             for sentence in re.split(r"(?<=\.)\s+", sec["body"]):
+                if m1 and set(re.findall(r"\[(c\d+)\]", sentence)) & diet_claims:
+                    continue
                 if AFFORD_TERMS.search(sentence) and not sentence.startswith("LIMITATION"):
                     problems.append({"claim": None, "problem": f"affordability language without matched resource "
                                                                 f"evidence in section '{sec['key']}'"})
@@ -267,6 +398,8 @@ def generate_content(workflow: str, pack: EvidencePack) -> dict:
         findings, gaps, assumptions, claims = _price_affordability_sections(snap)
     elif workflow == "supply_import_risk":
         findings, gaps, assumptions, claims = _supply_sections(snap)
+    elif workflow == M1_WORKFLOW:
+        findings, gaps, assumptions, claims = _food_security_sections(snap)
     else:
         raise ValueError(f"unknown workflow {workflow}")
     sources = sorted({f"{i['source']['provider']} via {i['source']['platform']} - {i['source']['dataset_name']} "

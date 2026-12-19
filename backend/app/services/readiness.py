@@ -262,7 +262,9 @@ PRODUCT_INPUTS: dict[str, list[str | tuple[str, ...]]] = {
 PRODUCT_WORKFLOW = {"price_change": "price_affordability", "basket_cost": "price_affordability",
                     "purchasing_power": "price_affordability", "price_pressure": "price_affordability",
                     "import_dependence": "supply_import_risk", "supplier_concentration": "supply_import_risk",
-                    "import_bill_sensitivity": "supply_import_risk"}
+                    "import_bill_sensitivity": "supply_import_risk",
+                    "acute_fi_situation": "food_security_situation", "assessment_timeline": "food_security_situation",
+                    "nutrition_diet_profile": "food_security_situation", "source_comparison": "food_security_situation"}
 STAGES = ("not_implemented", "method_implemented", "inputs_available", "eligible_result", "published")
 
 
@@ -323,7 +325,7 @@ def product_readiness(db: Session, cov_all: dict[str, dict], module_id: str | No
         ev = on_request.get(pid) or persisted.get(pid)
         n_runs = int(on_request[pid]["eligible"]) if pid in on_request else int(runs.get(pid, 0))
         n_pub = int(published.get(PRODUCT_WORKFLOW.get(pid, ""), 0))
-        if ev is not None and pid not in on_request:
+        if ev is not None and (pid not in on_request or n_pub):
             ev = {**ev, "review_status": "reviewed in a brief" if n_pub else "not_reviewed",
                   "publication_status": (f"{n_pub} current publications" if n_pub else "not_published")
                   if PRODUCT_WORKFLOW.get(pid) else "no_brief_workflow"}

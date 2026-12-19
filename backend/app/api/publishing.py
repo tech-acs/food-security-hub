@@ -402,7 +402,7 @@ def download(pub_id: str, fmt: str, db: Session = Depends(get_db)):
 # ------------------------------------------------------------------ decision questions
 class QuestionIn(BaseModel):
     question: str = Field(min_length=5, max_length=2000)
-    workflow: str = Field(pattern="^(price_affordability|supply_import_risk|other)$")
+    workflow: str = Field(pattern="^(price_affordability|supply_import_risk|food_security_situation|other)$")
     owner_institution: str | None = None
     deadline: date | None = None
     geography: dict = Field(default_factory=dict)

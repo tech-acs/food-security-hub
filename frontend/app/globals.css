@@ -4349,3 +4349,9 @@ section[tabindex="-1"]:focus {
 .m1-heat__sel th { font-weight: 700; background: var(--surface-2); }
 .m1-minimap > figcaption { min-height: 2.8em; }
 .m1-map > .m1-map__heading { grid-column: 1 / -1; }
+
+/* M1 review and publication box (section 11) */
+.m1-brief { margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border, #d9d9d9); }
+.m1-brief h3 { margin: 0 0 0.35rem; }
+.m1-brief__list { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+.m1-brief__list li { margin: 0.2rem 0; }

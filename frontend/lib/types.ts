@@ -1561,6 +1561,20 @@ export interface FoodSecuritySummary {
   series: Record<string, M1Pt[]>;
   /** Conflict context from UCDP (context only, never a measure of food insecurity). */
   conflict?: ConflictContext;
+  /** The latest published country brief (reviewed); null when none is published. */
+  brief?: M1CountryBrief | null;
+}
+
+/** An M1 country brief (GET /food-security/{iso3}/briefs): every state for analysts, published ones for the public. */
+export interface M1CountryBrief {
+  id: string;
+  title: string;
+  state: string;
+  created_at: string;
+  as_of: string | null;
+  current_version: number | null;
+  published_version: number | null;
+  publication: { id: string; published_at: string; kind: string; version: number } | null;
 }
 
 export type ConflictViolenceType = "state_based" | "non_state" | "one_sided";

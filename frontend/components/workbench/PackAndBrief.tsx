@@ -21,7 +21,7 @@ export function PackAndBrief({
   period,
   onClear,
 }: {
-  workflow: "price_affordability" | "supply_import_risk";
+  workflow: "price_affordability" | "supply_import_risk" | "food_security_situation";
   runs: SessionRun[];
   defaultTitle: string;
   geography: Record<string, unknown>;

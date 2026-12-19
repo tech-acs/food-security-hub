@@ -12,7 +12,7 @@ class DecisionQuestion(Base):
     __tablename__ = "decision_questions"
     id: Mapped[str] = pk()
     question: Mapped[str] = mapped_column(Text)
-    workflow: Mapped[str] = mapped_column(String(40))  # price_affordability | supply_import_risk | other
+    workflow: Mapped[str] = mapped_column(String(40))  # price_affordability | supply_import_risk | food_security_situation | other
     owner_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     owner_institution: Mapped[str | None] = mapped_column(String(200))
     deadline: Mapped[date | None] = mapped_column(Date)

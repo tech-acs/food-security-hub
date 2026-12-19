@@ -144,6 +144,31 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    briefs follows the same relay (the public Atom feeds cover it until then).
 11. Then P3: load test, accessibility audit, Arabic and Portuguese.
 
+## Changes on 2026-12-18 (M1 review and publication)
+M1 results were computed on request and never reviewed. They can now be reviewed and published as country
+briefs, through the same evidence-pack, review and publication rules as the M3 and M4 briefs. Method in
+METHODS.md, *M1 country briefs: review and publication*.
+- **Preparing a brief.** In section 12 of the M1 page, a signed-in analyst presses *Prepare a brief for review*
+  (`POST /api/v1/food-security/{iso3}/brief`). The four M1 products are persisted as runs with their inputs and
+  frozen into one evidence pack. The deterministic template then drafts the brief (workflow
+  `food_security_situation`), and the browser opens it. Drafting reviews and publishes nothing; the brief then
+  goes through submit, review by stage and publish as usual. A country with no eligible product is refused (422).
+- **Template.** Findings cite every figure to the pack:
+  - the current CH/IPC analysis and the projection, each with its reference period and validity in words;
+  - the change since the previous comparable analysis, only when the two are comparable;
+  - each nutrition, food-access and diet-cost series with its period;
+  - the measures side by side, as context only.
+
+  Gaps cover: no analysis in force, partial-coverage analyses and ineligible products. An affordability word
+  passes the claim check only in a sentence citing FAO's published healthy-diet measures.
+- **What the public sees.** Drafts stay internal. The M1 page says the figures are not reviewed until a brief is
+  published, then links to it (`brief` in the summary; `GET /api/v1/food-security/{iso3}/briefs`). Readiness
+  counts published M1 briefs (stage "published").
+- **Also fixed.** Duplicate React keys in the SDG chart when a year holds two points (Nigeria, 2018).
+- **Tests.** `tests/test_m1_briefs.py`: draft with citations and validity wording, the affordability rule, the
+  full review and publication path, the public view before and after, and the 422 refusal. Full suite: 257
+  passed, 1 skipped.
+
 ## Changes on 2026-12-17, later (M1 features: admin-1 view, map tools, new charts)
 From a second review of the M1 dashboard. Method in METHODS.md, *M1 subnational (admin-1) view* and *M1
 dashboard: views added on 2026-12-17*.

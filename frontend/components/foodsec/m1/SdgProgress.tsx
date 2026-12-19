@@ -85,11 +85,12 @@ function SdgChart({ pts, tg, r, title }: { pts: M1Pt[]; tg: SdgTarget; r: SdgRea
             </>
           ) : null}
           {pts.some((p) => p.lo !== undefined) ? (
-            pts.map((p) => (p.lo !== undefined && p.hi !== undefined ? <line key={`w${p.y}`} x1={x(p.y)} x2={x(p.y)} y1={yy(p.lo)} y2={yy(p.hi)} className="m1-whisker m1-c1" /> : null))
+            // a year can hold two points (two surveys, or a survey and a re-analysis): key by position
+            pts.map((p, i) => (p.lo !== undefined && p.hi !== undefined ? <line key={`w${i}`} x1={x(p.y)} x2={x(p.y)} y1={yy(p.lo)} y2={yy(p.hi)} className="m1-whisker m1-c1" /> : null))
           ) : null}
           {pts.length > 1 ? <path d={`M${pts.map((p) => `${x(p.y)},${yy(p.v)}`).join("L")}`} className="m1-line m1-c1" /> : null}
-          {pts.map((p) => (
-            <circle key={p.y} cx={x(p.y)} cy={yy(p.v)} r={p.y === hy ? 5.5 : 3.5} className="m1-dot m1-c1" />
+          {pts.map((p, i) => (
+            <circle key={i} cx={x(p.y)} cy={yy(p.v)} r={p.y === hy ? 5.5 : 3.5} className="m1-dot m1-c1" />
           ))}
           {hy !== null ? <line x1={x(hy)} x2={x(hy)} y1={M.top} y2={M.top + ih} className="chart__crosshair" /> : null}
         </svg>

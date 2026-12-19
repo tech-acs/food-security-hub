@@ -26,7 +26,7 @@ type Loaded = {
 const DECISION_PAGE = 50;
 const ACTION_STATUSES = ["planned", "in_progress", "done", "blocked", "cancelled"] as const;
 const EVIDENCE_KINDS = ["publication", "brief", "observation", "url", "note"] as const;
-const WORKFLOWS = ["price_affordability", "supply_import_risk", "other"] as const;
+const WORKFLOWS = ["price_affordability", "supply_import_risk", "food_security_situation", "other"] as const;
 
 /** Decision and action register (M9): questions, decisions linked to publications, actions and follow-up. */
 export function DecisionRegister() {

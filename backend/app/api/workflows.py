@@ -220,7 +220,7 @@ def get_pack(pack_id: str, db: Session = Depends(get_db), p: Principal = Depends
 
 
 class BriefIn(BaseModel):
-    workflow: str = Field(pattern="^(price_affordability|supply_import_risk)$")
+    workflow: str = Field(pattern="^(price_affordability|supply_import_risk|food_security_situation)$")
     pack_id: str
     title: str
     audience: str | None = None

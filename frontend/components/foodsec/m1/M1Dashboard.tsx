@@ -37,6 +37,7 @@ import { AcuteColumns, Dumbbell, RankedBars, type PairRow, type RankRow } from "
 import { CsvButton, TableTwin } from "./chartKit";
 import { AcuteBreakdown } from "./AcuteBreakdown";
 import { ConflictChart } from "./ConflictChart";
+import { M1BriefBox } from "./M1BriefBox";
 import { M1MapSection } from "./M1MapSection";
 import { GroupEstimateNote, Heatmap, RegionalTrends, Scatter, SmallMaps, type PatternProps } from "./Patterns";
 import { PhaseChanges, PhaseHistory } from "./PhaseHistory";
@@ -918,6 +919,7 @@ export function M1Dashboard({
           </details>
         </>
       ) : null}
+      <M1BriefBox iso3={iso3} name={name} published={sm?.brief ?? null} />
     </Section>
   );
 

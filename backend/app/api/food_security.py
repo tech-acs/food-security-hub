@@ -3,14 +3,14 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.db import get_db, session_scope
 from app.models.common import Role
 from app.registry import country_groups
 from app.registry.countries import ISO3
-from app.security import Principal, require_role
+from app.security import Principal, current_principal, require_role
 from app.services import food_security as fs
 from app.services import subnational as sn
 
@@ -64,6 +64,34 @@ def areas(iso3: str, situation: str = Query(..., pattern="^(current|projected)$"
     if out is None:
         raise HTTPException(404, "no analysis for this country, situation and reference period")
     return out
+
+
+class M1BriefIn(BaseModel):
+    title: str | None = Field(None, max_length=300)
+    audience: str | None = Field(None, max_length=200)
+
+
+@router.post("/food-security/{iso3}/brief", status_code=201)
+def prepare_brief(iso3: str, body: M1BriefIn | None = None, p: Principal = Depends(require_role(Role.analyst))):
+    """Persist the four M1 products for the country, freeze them into an evidence pack and draft a country brief
+    (deterministic template, every figure cited to the pack). The draft then follows the ordinary review and
+    publication rules; nothing is reviewed or published here."""
+    from app.api.publishing import brief_out
+    body = body or M1BriefIn()
+    with session_scope() as s:
+        try:
+            b, v = fs.prepare_brief(s, _iso3(iso3), actor_id=p.id, title=body.title, audience=body.audience)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return brief_out(s, b, v, p)
+
+
+@router.get("/food-security/{iso3}/briefs")
+def country_briefs(iso3: str, db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
+    """The country's M1 briefs, newest first, with their current publication: every state for analysts and
+    above, published briefs only for everyone else."""
+    internal = p.is_authenticated and p.at_least(Role.analyst)
+    return fs.country_briefs(db, _iso3(iso3), internal=internal)
 
 
 class M1RunIn(BaseModel):
