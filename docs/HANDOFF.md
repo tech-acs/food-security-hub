@@ -178,8 +178,16 @@ adapter notes).
   Faso DHS 2021, Kenya DHS 2022, modelled 2024 by sex. Subnational method 1.1.0: Mali 20 regions (latest
   analyses: five incomplete, Kati, Bla and Tenenkou unplaced, 2,469,762 people), Burkina Faso 17 regions,
   nothing unplaced. The web bundle carries the new table and the map note.
-- **Tests.** `tests/test_jme_groups.py` (breakdowns under their own ids, cross-tabulations refused, totals
-  untouched, population multiplier, endpoint), three new tests in `tests/test_m1_subnational.py` (the table,
+- **Age bands** (`unicef-jme/1.2.0`, 2026-12-21). Survey stunting, wasting and overweight by age: 0-5, 6-11,
+  12-23, 24-35, 36-47 and 48-59 months, one partition of 0-59 months; JME's overlapping bands (6- and
+  12-month, 0-23, 24-59) are neither requested nor read. Shown in the same table, after sex, with a note that
+  the bands compare children of different ages in one survey. Live pull locally: 24,720 rows, no errors, 5,892
+  new age rows (the 18,828 others only relabelled with the new method version); 53 countries have a survey
+  table and all 53 carry the six bands.
+  - **After deploy:** run the JME load again in production (same command as above) so the age rows appear.
+  - Still not built: the population-weighted regional child-nutrition figure.
+- **Tests.** `tests/test_jme_groups.py` (breakdowns under their own ids, cross-tabulations and overlapping age
+  bands refused, totals untouched, population multiplier, endpoint), three new tests in `tests/test_m1_subnational.py` (the table,
   Mali placement with splits and the Tombouctou condition, Burkina Faso with sub-areas and IDP groups).
 
 ## Changes on 2026-12-18 (M1 review and publication)

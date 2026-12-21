@@ -297,15 +297,19 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
   that share the same WPP origin.
 - **PIP.** Poverty headcount at the API's default line (US$3.00/day, 2021 PPP), stored as %, plus the Gini index
   (0-100). Interpolated or extrapolated rows are stored as modelled estimates.
-- **JME** (`unicef-jme/1.1.0`, 2026-12-19).
+- **JME** (`unicef-jme/1.2.0`, 2026-12-21; breakdowns since 1.1.0, 2026-12-19).
   - Survey and modelled series use separate indicator ids and are never mixed.
   - National totals, with their published 95% intervals, under the original ids.
   - Breakdowns under their own ids, so a group is never read as a national total: survey estimates by sex,
-    residence, wealth quintile (Q1 poorest to Q5 richest) and mother's education
+    residence, wealth quintile (Q1 poorest to Q5 richest), mother's education and (since 1.2.0) age in months
     (`stunting|wasting|overweight_prevalence_by_group`), and the modelled stunting and overweight series by sex
     (`*_modelled_by_sex`). `attrs.dimension` and `attrs.group` name the group; the key includes both.
   - One SDMX request per dimension with every other dimension at its total, and a row is kept only if every
     other dimension is at its total, so no cross-tabulation (wealth within urban, say) is read as a group.
+  - Age: JME publishes overlapping bands (6-month bands, 12-month bands, 0-23 and 24-59 months). Only one
+    partition of 0-59 months is requested and read: 0-5, 6-11, 12-23, 24-35, 36-47 and 48-59 months, so no
+    child is counted in two rows. Any other band in a response is refused. Some older surveys have no 0-5
+    band; their table then starts at 6-11.
   - Under-five population (`population_under5`, persons): UNICEF DM dataflow `DM_POP_U5`, from UN World
     Population Prospects (UNIT_MULTIPLIER applied; projected years flagged `dm_pred`). The weight for a later
     population-weighted regional child-nutrition figure; that figure is not computed yet.
@@ -662,13 +666,18 @@ publication in `services/review.py`).
 
 ### Child nutrition by population group (`GET /api/v1/food-security/{iso3}/nutrition-groups`, 2026-12-19)
 - **What.** Per measure (stunting, wasting, overweight), one survey's national total and its groups by sex,
-  residence, household wealth and mother's education; and the JME modelled series by sex for its latest year.
+  age band (since 2026-12-21), residence, household wealth and mother's education; and the JME modelled series by sex for its latest year.
 - **Which survey.** The latest survey that gives sex, residence and wealth together; else the latest survey with
   any breakdown. Later surveys with fewer breakdowns are counted (their totals are in the trend chart). Nigeria
   shows its 2018 DHS, not the 2021 food consumption survey, which gives boys and girls only.
 - **Rule.** Groups are compared within the survey only, never across surveys or with the modelled series; the
   95% intervals are shown, and groups whose intervals overlap may not differ. The page shows a table, with a
   bar per group for reading.
+- **Age bands.** They compare children of different ages in one survey, not the same children as they grow, and
+  are 6 or 12 months wide; the page says so. The profile differs by country: stunting is lowest before 12
+  months and peaks at 24-35 months in Nigeria (DHS 2018: 18.7% at 0-5, 47.2% at 24-35), Mali, Ethiopia and
+  Kenya, at 12-23 months in Burkina Faso; wasting peaks at 6-11 months in Nigeria, Mali and Burkina Faso, but not
+  in Kenya or Ethiopia. Read each country's own rows.
 
 ### Nutrition and diet profile (`nutrition_diet_profile`)
 - **Rows.** Stunting, wasting and overweight under 5 (survey and JME-modelled series on separate rows),

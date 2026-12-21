@@ -1,6 +1,6 @@
 # Implementation status (durable checklist)
 
-Last updated: 2026-12-19. Read this first when resuming work. Handoff summary: `docs/HANDOFF.md`;
+Last updated: 2026-12-21. Read this first when resuming work. Handoff summary: `docs/HANDOFF.md`;
 remaining work: `docs/BACKLOG.md`; day-to-day running: `docs/OPERATING_GUIDE.md`.
 
 **Production is live** (see `docs/DEPLOYMENT.md`): web https://food-security-hub.vercel.app, API
@@ -185,7 +185,9 @@ admin-1, nutrition by group).
       residence, wealth quintile and mother's education, modelled series by sex, under-five population; table
       "Who is most affected" in the nutrition section and `GET /api/v1/food-security/{iso3}/nutrition-groups`.
       Loaded in production 2026-12-19 (18,828 rows, 0 errors)
-- [ ] Age-group breakdowns and the population-weighted regional child-nutrition figure
+- [x] Age-group breakdowns (2026-12-21, `unicef-jme/1.2.0`): 0-5 to 48-59 months, one non-overlapping
+      partition, in the same table; production load to run after the deploy
+- [ ] Population-weighted regional child-nutrition figure (the under-five population is loaded for it)
 - [x] Mali and Burkina Faso in the admin-1 view (2026-12-19, `m1-subnational/1.1.0`): former cercles and
       provinces placed in the region that wholly contains them (`scripts/build_reform_crosswalk.py`). Burkina
       Faso 17 of 17 regions, all areas; Mali 20 of 20, five marked incomplete because Bla, Kati and Tenenkou were

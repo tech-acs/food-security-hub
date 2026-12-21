@@ -436,7 +436,7 @@ GROUP_MEASURES = (("stunting_prevalence", "stunting_prevalence_by_group"),
                   ("overweight_prevalence", "overweight_prevalence_by_group"))
 MODELLED_BY_SEX = (("stunting_prevalence_modelled", "stunting_prevalence_modelled_by_sex"),
                    ("overweight_prevalence_modelled", "overweight_prevalence_modelled_by_sex"))
-GROUP_ORDER = ("sex", "residence", "wealth_quintile", "maternal_education")
+GROUP_ORDER = ("sex", "age", "residence", "wealth_quintile", "maternal_education")
 GROUPS_NOTE = ("Survey breakdowns from one survey at a time (JME): groups are compared within that survey only, "
                "never across surveys or with the modelled series. Per measure, the latest survey that gives the "
                "breakdowns by sex, residence and wealth together; else the latest survey with any breakdown. The "
@@ -452,7 +452,7 @@ def _gval(o: Observation) -> dict:
 
 def nutrition_groups(s: Session, iso3: str) -> dict:
     """The latest survey with breakdowns per nutrition measure: the survey's national total and its groups by sex,
-    residence, wealth quintile and mother's education; and the modelled series by sex for their latest year."""
+    age in months, residence, wealth quintile and mother's education; and the modelled series by sex for their latest year."""
     surveys = []
     for total_id, group_id in GROUP_MEASURES:
         rows = _available(s, iso3, group_id)
@@ -470,7 +470,8 @@ def nutrition_groups(s: Session, iso3: str) -> dict:
             a = o.attrs or {}
             groups.setdefault(a.get("dimension"), []).append({"group": a.get("group"), "label": a.get("group_label"),
                                                               **_gval(o)})
-        order = {g: i for i, g in enumerate(("M", "F", "U", "R", "Q1", "Q2", "Q3", "Q4", "Q5", "ISCED11A_01",
+        order = {g: i for i, g in enumerate(("M", "F", "M0T5", "M6T11", "M12T23", "M24T35", "M36T47", "M48T59",
+                                             "U", "R", "Q1", "Q2", "Q3", "Q4", "Q5", "ISCED11A_01",
                                              "ISCED11_1", "AGG_2_3", "AGG_5T8"))}
         surveys.append({
             "measure": total_id, "indicator_id": group_id, "survey": last[2], "time_period": last[1],

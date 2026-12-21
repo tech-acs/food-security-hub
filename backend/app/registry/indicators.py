@@ -112,19 +112,19 @@ INDICATORS: list[dict] = [
          standard_unit="% of children under 5", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
     dict(id="stunting_prevalence_by_group", name="Stunting prevalence, under 5, by population group (survey)",
          module_id="M1", evidence_type="survey_estimate",
-         definition="Stunting (height-for-age below -2 SD) by sex, wealth quintile, residence or mother's education, "
-                    "from the survey of the row (JME); `attrs.dimension` and `attrs.group` name the group. Never a "
+         definition="Stunting (height-for-age below -2 SD) by sex, age band (0-5 to 48-59 months), wealth quintile, "
+                    "residence or mother's education, from the survey of the row (JME); `attrs.dimension` and `attrs.group` name the group. Never a "
                     "national total.",
          standard_unit="% of children under 5", expected_cadence_days=1095, stale_after_days=1825, expire_after_days=3650),
     dict(id="wasting_prevalence_by_group", name="Wasting prevalence, under 5, by population group (survey)",
          module_id="M1", evidence_type="survey_estimate",
-         definition="Wasting (weight-for-height below -2 SD) by sex, wealth quintile, residence or mother's "
-                    "education, from the survey of the row (JME). Never a national total.",
+         definition="Wasting (weight-for-height below -2 SD) by sex, age band, wealth quintile, residence or "
+                    "mother's education, from the survey of the row (JME). Never a national total.",
          standard_unit="% of children under 5", expected_cadence_days=1095, stale_after_days=1825, expire_after_days=3650),
     dict(id="overweight_prevalence_by_group", name="Overweight prevalence, under 5, by population group (survey)",
          module_id="M1", evidence_type="survey_estimate",
-         definition="Overweight (weight-for-height above +2 SD) by sex, wealth quintile, residence or mother's "
-                    "education, from the survey of the row (JME). Never a national total.",
+         definition="Overweight (weight-for-height above +2 SD) by sex, age band, wealth quintile, residence or "
+                    "mother's education, from the survey of the row (JME). Never a national total.",
          standard_unit="% of children under 5", expected_cadence_days=1095, stale_after_days=1825, expire_after_days=3650),
     dict(id="stunting_prevalence_modelled_by_sex", name="Stunting prevalence, under 5, by sex (JME modelled)",
          module_id="M1", evidence_type="modelled_estimate",

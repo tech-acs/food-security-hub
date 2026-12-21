@@ -9,7 +9,9 @@ Prevalences are percentages of children under five; they are not food-insecurity
 
 Breakdowns (since unicef-jme/1.1.0), one request per dimension with every other dimension at its total, so no
 cross-tabulation is ever read: survey estimates by sex, wealth quintile (Q1 poorest to Q5 richest), residence
-and mother's education; the modelled stunting and overweight series by sex. Stored under their own indicator
+and mother's education; and (since 1.2.0) by age in months, one partition of non-overlapping bands (0-5, 6-11,
+12-23, 24-35, 36-47, 48-59) out of the overlapping bands JME publishes (6- and 12-month bands, 0-23 and 24-59),
+so no child is counted in two rows; the modelled stunting and overweight series by sex. Stored under their own indicator
 ids (`*_by_group`, `*_modelled_by_sex`) with `attrs.dimension` and `attrs.group`, so a breakdown row can never be
 read as a national total. Each survey breakdown keeps the survey name of its row: compare groups within one
 survey only.
@@ -64,6 +66,9 @@ JME_DIMENSIONS = {
     "residence": (3, "RESIDENCE", {"U": "Urban", "R": "Rural"}),
     "maternal_education": (4, "MATERNAL_EDU_LVL", {"ISCED11A_01": "No education", "ISCED11_1": "Primary",
                                                    "AGG_2_3": "Secondary", "AGG_5T8": "Higher"}),
+    # one partition of 0-59 months; the other bands JME publishes overlap it and are not requested or read
+    "age": (1, "AGE", {"M0T5": "0-5 months", "M6T11": "6-11 months", "M12T23": "12-23 months",
+                       "M24T35": "24-35 months", "M36T47": "36-47 months", "M48T59": "48-59 months"}),
 }
 SURVEY_CODES = ["NT_ANT_HAZ_NE2", "NT_ANT_WHZ_NE2", "NT_ANT_WHZ_PO2"]
 MODELLED_CODES = ["NT_ANT_HAZ_NE2_MOD", "NT_ANT_WHZ_PO2_MOD"]
@@ -78,7 +83,7 @@ JME_REQUIRED = ["REF_AREA", "INDICATOR", "SEX", "TIME_PERIOD", "OBS_VALUE"]
 class UnicefJme:
     dataset_id = "unicef-jme-nutrition"
     scope_kind = "AFRICA"
-    method_version = "unicef-jme/1.1.0"
+    method_version = "unicef-jme/1.2.0"
 
     @staticmethod
     def requests() -> list[tuple[str | None, str]]:

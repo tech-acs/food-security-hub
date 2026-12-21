@@ -84,7 +84,10 @@ export function NutritionGroups({ iso3, name }: { iso3: string; name: string }) 
   return (
     <div className="m1-groups">
       <h3>{fill(t("m1.ng.title"), { country: name })}</h3>
-      <p className="small muted">{t("m1.ng.rule")}</p>
+      <p className="small muted">
+        {t("m1.ng.rule")}
+        {data.surveys.some((sv) => sv.dimensions.some((d) => d.dimension === "age")) ? ` ${t("m1.ng.ageNote")}` : null}
+      </p>
       <div className="m1-groups__grid">
         {data.surveys.map((sv) => {
           const total = sv.total?.value ?? null;

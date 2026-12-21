@@ -239,8 +239,8 @@ DATASETS: list[dict] = [
     dict(
         id="unicef-jme-nutrition", family_id="A04", name="UNICEF/WHO/World Bank Joint Malnutrition Estimates (SDMX)",
         description="Under-five stunting, wasting and overweight: survey estimates with confidence bounds and survey "
-                    "names, plus JME modelled stunting and overweight series; survey breakdowns by sex, wealth "
-                    "quintile, residence and mother's education, modelled series by sex; under-five population "
+                    "names, plus JME modelled stunting and overweight series; survey breakdowns by sex, age band, "
+                    "wealth quintile, residence and mother's education, modelled series by sex; under-five population "
                     "(UN WPP, UNICEF DM dataflow).",
         original_provider="UNICEF, WHO and World Bank (from DHS, MICS, SMART and national surveys)",
         distributing_platform="UNICEF SDMX API", docs_url="https://data.unicef.org/resources/jme/",
