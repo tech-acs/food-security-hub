@@ -171,8 +171,13 @@ adapter notes).
     and groups with 95% intervals, and the modelled series by sex.
   - Not yet: age-group breakdowns and the population-weighted regional child-nutrition figure (the under-five
     population is loaded for it).
-- **After deploy:** run the JME load in production (`refresh` of `unicef-jme-nutrition`, scope AFRICA) so the
-  breakdowns appear; until then the table says no breakdowns are published.
+- **In production (`9c81c65`, 2026-12-19):** JME load run over SSH
+  (`python -m app.cli ingest unicef-jme-nutrition --country AFRICA`): succeeded, 18,828 rows, 0 errors,
+  15,083 inserted, 3,745 metadata refreshed, 0 revised, 128 s. Checked over public HTTP: Nigeria DHS 2018
+  (stunting 36.8%; poorest fifth 55.4%, richest 16.8%; rural 44.8%, urban 26.8%), Mali DHS 2018, Burkina
+  Faso DHS 2021, Kenya DHS 2022, modelled 2024 by sex. Subnational method 1.1.0: Mali 20 regions (latest
+  analyses: five incomplete, Kati, Bla and Tenenkou unplaced, 2,469,762 people), Burkina Faso 17 regions,
+  nothing unplaced. The web bundle carries the new table and the map note.
 - **Tests.** `tests/test_jme_groups.py` (breakdowns under their own ids, cross-tabulations refused, totals
   untouched, population multiplier, endpoint), three new tests in `tests/test_m1_subnational.py` (the table,
   Mali placement with splits and the Tombouctou condition, Burkina Faso with sub-areas and IDP groups).

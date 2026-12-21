@@ -183,7 +183,7 @@ HANDOFF.md. Screenshots `22`–`22zg`, `m5`, `m6` (`22zd`–`22zg`: review and p
 - [x] JME breakdowns (2026-12-19, `unicef-jme/1.1.0`): survey stunting, wasting and overweight by sex,
       residence, wealth quintile and mother's education, modelled series by sex, under-five population; table
       "Who is most affected" in the nutrition section and `GET /api/v1/food-security/{iso3}/nutrition-groups`.
-      Production load still to run after the deploy
+      Loaded in production 2026-12-19 (18,828 rows, 0 errors)
 - [ ] Age-group breakdowns and the population-weighted regional child-nutrition figure
 - [x] Mali and Burkina Faso in the admin-1 view (2026-12-19, `m1-subnational/1.1.0`): former cercles and
       provinces placed in the region that wholly contains them (`scripts/build_reform_crosswalk.py`). Burkina
