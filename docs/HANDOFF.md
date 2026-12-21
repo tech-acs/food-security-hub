@@ -184,7 +184,10 @@ adapter notes).
   the bands compare children of different ages in one survey. Live pull locally: 24,720 rows, no errors, 5,892
   new age rows (the 18,828 others only relabelled with the new method version); 53 countries have a survey
   table and all 53 carry the six bands.
-  - **After deploy:** run the JME load again in production (same command as above) so the age rows appear.
+  - **In production (`f584eaf`, 2026-12-21):** JME load run again over SSH: succeeded, 24,720 rows, 0 errors,
+    5,892 inserted, 18,828 metadata refreshed, 0 revised, 139 s (same checksum as the local pull). Checked over
+    public HTTP: all 53 countries with a survey table show the six age bands (Nigeria DHS 2018 stunting 18.7% at
+    0-5 months, 47.2% at 24-35); the web bundle carries the age note.
   - Still not built: the population-weighted regional child-nutrition figure.
 - **Tests.** `tests/test_jme_groups.py` (breakdowns under their own ids, cross-tabulations and overlapping age
   bands refused, totals untouched, population multiplier, endpoint), three new tests in `tests/test_m1_subnational.py` (the table,

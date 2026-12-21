@@ -186,7 +186,7 @@ admin-1, nutrition by group).
       "Who is most affected" in the nutrition section and `GET /api/v1/food-security/{iso3}/nutrition-groups`.
       Loaded in production 2026-12-19 (18,828 rows, 0 errors)
 - [x] Age-group breakdowns (2026-12-21, `unicef-jme/1.2.0`): 0-5 to 48-59 months, one non-overlapping
-      partition, in the same table; production load to run after the deploy
+      partition, in the same table; loaded in production 2026-12-21 (53 countries)
 - [ ] Population-weighted regional child-nutrition figure (the under-five population is loaded for it)
 - [x] Mali and Burkina Faso in the admin-1 view (2026-12-19, `m1-subnational/1.1.0`): former cercles and
       provinces placed in the region that wholly contains them (`scripts/build_reform_crosswalk.py`). Burkina
