@@ -354,7 +354,7 @@ def overview(s: Session, today: date | None = None) -> dict:
     minutes per process and data fingerprint (the page asks for it on every country change)."""
     today = today or date.today()
     value_ids = _value_ids()
-    wanted = value_ids + list(ACUTE) + ["population_total"]
+    wanted = value_ids + list(ACUTE) + ["population_total", "population_under5"]
     key = (today, _fingerprint(s, wanted))
     hit = _OVERVIEW.get(key)
     if hit and time.monotonic() - hit[0] < OVERVIEW_TTL_S:
@@ -394,6 +394,9 @@ def overview(s: Session, today: date | None = None) -> dict:
     # group estimates: the latest value and its year
     population = {iso3: {"v": _r(obs[-1].value), "y": obs[-1].period_start.year}
                   for (ind, iso3), obs in sorted(by.items()) if ind == "population_total" and obs}
+    # under-five population by year (UN WPP via UNICEF DM), the weight for the modelled child-nutrition series
+    population_under5 = {iso3: {str(o.period_start.year): _r(o.value) for o in obs}
+                         for (ind, iso3), obs in sorted(by.items()) if ind == "population_under5" and obs}
     datasets: dict[str, set[str]] = {}
     for (ind, _), obs in by.items():
         datasets.setdefault(ind, set()).update(o.dataset_id for o in obs)
@@ -409,7 +412,8 @@ def overview(s: Session, today: date | None = None) -> dict:
         (m["expire_after_days"] for m in measures if m["id"] == mid), None), today)
         for iso3, v in per.items() if v} for mid, per in points.items()}
     out = {"as_of": today.isoformat(), "countries": countries, "measures": measures, "series": series,
-           "acute": acute, "population": population, "validity_policy": V.POLICY, "freshness": fresh, "_points": points,
+           "acute": acute, "population": population, "population_under5": population_under5,
+           "validity_policy": V.POLICY, "freshness": fresh, "_points": points,
            "findings_rules": F.FINDINGS_RULES}
     _OVERVIEW.clear()
     _OVERVIEW[key] = (time.monotonic(), out)

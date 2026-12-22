@@ -14,6 +14,8 @@ import {
   fill,
   GROUP_COVERAGE_MIN_PCT,
   groupEstimates,
+  UNDER5_WEIGHT_MAX_LAG,
+  WEIGHT_BASE,
   median,
   WEIGHTABLE,
   yearsOf,
@@ -143,11 +145,11 @@ export function RegionalTrends({ ov, measure: m, members, names, selected, group
   const est = useMemo(() => groupEstimates(ov, m.id, members), [ov, m.id, members]);
   const weighted = WEIGHTABLE.includes(m.id) && est.points.length > 0;
   const ref = useMemo(() => {
-    if (weighted) return est.points.map((p) => ({ y: p.y, v: p.v }));
+    if (weighted) return est.points.map((p) => ({ y: p.y, v: p.v, wy: p.weightYear }));
     return years.flatMap((y) => {
       const vs = members.map((c) => lines[c]?.find((p) => p.y === y)?.c).filter((c): c is Cell => !!c && comparable(c)).map((c) => c.v);
       const md = vs.length >= 3 ? median(vs) : null;
-      return md === null ? [] : [{ y, v: md }];
+      return md === null ? [] : [{ y, v: md, wy: undefined as number | undefined }];
     });
   }, [weighted, est, years, members, lines]);
   const f = fmtFor(m.id);
@@ -250,13 +252,18 @@ export function RegionalTrends({ ov, measure: m, members, names, selected, group
             {at.ref ? (
               <div>
                 <span className="chart__tooltip-key m1-key m1-k2" /> {refLabel}: <strong>{f(at.ref.v)}</strong>
+                {at.ref.wy ? <div className="muted">{fill(t("m1.pt.weightYear"), { y: at.ref.wy })}</div> : null}
               </div>
             ) : null}
             <div className="muted">{fill(t("m1.pt.withValue"), { n: at.n, of: members.length })}</div>
           </Tip>
         ) : null}
       </div>
-      <p className="small muted">{weighted ? fill(t("m1.pt.estimateNote"), { min: GROUP_COVERAGE_MIN_PCT }) : t("m1.pt.medianNote")}</p>
+      <p className="small muted">
+        {weighted
+          ? fill(t(WEIGHT_BASE[m.id] === "under5" ? "m1.pt.estimateNoteU5" : "m1.pt.estimateNote"), { min: GROUP_COVERAGE_MIN_PCT, lag: UNDER5_WEIGHT_MAX_LAG })
+          : t("m1.pt.medianNote")}
+      </p>
     </figure>
   );
 }
@@ -267,21 +274,25 @@ export function GroupEstimateNote({ ov, measure: m, members, groupName, fmtFor }
   const { locale, t } = useI18n();
   const mName = t(`m1.m.${m.id}` as MessageKey);
   if (!WEIGHTABLE.includes(m.id)) return <p className="small m1-estimate m1-estimate--none">{fill(t(`m1.pt.notWeightable.${m.domain}` as MessageKey), { measure: mName })}</p>;
-  if (!ov.population) return <p className="small m1-estimate m1-estimate--none">{t("m1.pt.noPopulation")}</p>;
+  const u5 = WEIGHT_BASE[m.id] === "under5";
+  if (u5 ? !ov.population_under5 : !ov.population)
+    return <p className="small m1-estimate m1-estimate--none">{t(u5 ? "m1.pt.noPopulationU5" : "m1.pt.noPopulation")}</p>;
+  const pop = t(u5 ? "m1.pt.pop.under5" : "m1.pt.pop.total");
   const { points, skipped } = groupEstimates(ov, m.id, members);
   const last = points.at(-1);
   const lastSkipped = skipped.at(-1);
   if (!last)
     return (
       <p className="small m1-estimate m1-estimate--none">
-        {fill(t("m1.pt.estimateNone"), { measure: mName, group: groupName, min: GROUP_COVERAGE_MIN_PCT, cov: lastSkipped ? fmtNumber(lastSkipped.coveragePct, locale, 0) : "0" })}
+        {fill(t("m1.pt.estimateNone"), { measure: mName, group: groupName, pop, min: GROUP_COVERAGE_MIN_PCT, cov: lastSkipped ? fmtNumber(lastSkipped.coveragePct, locale, 0) : "0" })}
       </p>
     );
   return (
     <p className="small m1-estimate">
       <strong>{fill(t("m1.pt.estimateTitle"), { group: groupName })}:</strong> {fmtFor(m.id)(last.v)} ({last.y}) ·{" "}
-      {fill(t("m1.pt.estimateCov"), { cov: fmtNumber(last.coveragePct, locale, 0), n: fmtInt(last.n, locale), of: fmtInt(last.of, locale) })}
-      {lastSkipped && lastSkipped.y > last.y ? ` ${fill(t("m1.pt.estimateLater"), { y: lastSkipped.y, cov: fmtNumber(lastSkipped.coveragePct, locale, 0), min: GROUP_COVERAGE_MIN_PCT })}` : ""}
+      {fill(t("m1.pt.estimateCov"), { cov: fmtNumber(last.coveragePct, locale, 0), n: fmtInt(last.n, locale), of: fmtInt(last.of, locale), pop })}
+      {last.weightYear ? ` · ${fill(t("m1.pt.weightYear"), { y: last.weightYear })}` : ""}
+      {lastSkipped && lastSkipped.y > last.y ? ` ${fill(t("m1.pt.estimateLater"), { y: lastSkipped.y, cov: fmtNumber(lastSkipped.coveragePct, locale, 0), min: GROUP_COVERAGE_MIN_PCT, pop })}` : ""}
     </p>
   );
 }

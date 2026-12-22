@@ -311,8 +311,9 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
     child is counted in two rows. Any other band in a response is refused. Some older surveys have no 0-5
     band; their table then starts at 6-11.
   - Under-five population (`population_under5`, persons): UNICEF DM dataflow `DM_POP_U5`, from UN World
-    Population Prospects (UNIT_MULTIPLIER applied; projected years flagged `dm_pred`). The weight for a later
-    population-weighted regional child-nutrition figure; that figure is not computed yet.
+    Population Prospects (UNIT_MULTIPLIER applied; projected years flagged `dm_pred`). The weight of the
+    population-weighted group estimate of the modelled stunting and overweight series (M1 dashboard, below).
+    UNICEF DM publishes it up to 2023, a year behind the modelled series.
   - Licence: CC BY 3.0 IGO per UNICEF's HDX mirror; data.unicef.org refuses automated reads of its terms, so
     redistribution stays `unknown` until confirmed (B5).
 - **UNHCR.**
@@ -768,12 +769,27 @@ publication in `services/review.py`).
   - *not tested* when either value has no interval. Non-overlap is a conservative reading, not a formal test.
 - **Reference period and expiry.** Every card and acute value names its reference period; acute assessments add
   the days since the period ended (or until it ends), counted from the overview's `as_of` date.
-- **Population-weighted group estimates.** Only for PoU, FIES moderate or severe, FIES severe and healthy diet
-  unaffordable (shares of the whole population), weighted by each country's latest total population (World Bank
-  WDI `population_total`, served in the overview as `population`), and only
-  in a year where the countries with a value hold at least 80% of the group's population. Not computed for child
-  nutrition (needs the under-five population), CH/IPC (analyses cover different areas and periods) or the diet
-  cost (a price, not a share). Elsewhere the group line is the median, labelled as such.
+- **Population-weighted group estimates.** Only where every value is a share of one population, and only in a
+  year where the countries with a value hold at least 80% of the group's share of that population:
+  - PoU, FIES moderate or severe, FIES severe and healthy diet unaffordable (shares of the whole population):
+    weighted by each country's latest total population (World Bank WDI `population_total`, served in the overview
+    as `population`).
+  - Modelled stunting and overweight (shares of children under five, one JME estimate per country and year,
+    since 2026-12-21): weighted by the under-five population of the same year (`population_under5`, served by
+    year). A year with no under-five population yet is weighted by the latest earlier year, at most two years
+    back, and the chart names the weight year (2024 is weighted by 2023 today).
+  - Not computed for survey stunting, wasting and overweight (surveys fall in different years by country, so each
+    year would average a different set of countries; the JME publishes regional wasting from its own model),
+    CH/IPC (analyses cover different areas and periods) or the diet cost (a price, not a share). Elsewhere the
+    group line is the median, labelled as such.
+  - Checked on 2026-12-21 against UNICEF's own figures for the ECA groups (`SDGRC_ECA_*` in the NUTRITION
+    dataflow): stunting 2012 and 2024 within 0.15 points for every group with a UNICEF figure, except ECOWAS
+    (UNICEF counts 12 members after the withdrawals of Burkina Faso, Mali and Niger; without them the Hub gets 29.37
+    against 29.34; the Hub keeps the ECAStats snapshot of 15 and its note) and mineral-rich (membership differs:
+    32.85 against 32.07). Overweight 2024 agrees within 0.15 except where North Africa is included: UNICEF's
+    regional figure (8.3 for North Africa, 9.3 for AMU) is lower than the weighted mean of its own published
+    country estimates (9.1, 11.6); UNICEF's regional figures are dated April 2026, later than the March 2025
+    country estimates the Hub holds. Africa 2024: stunting 30.2 (UNICEF 30.3), overweight 4.6 (4.5).
 - **Country × year heatmap, regional trends, scatter, small multiple maps.** Each uses the map's classes; the
   scatter pairs each country's latest value of a food-access and a nutrition measure (the two periods can differ)
   and states it shows an association, not a cause. Every map keeps the UN disclaimer; every chart has a table.

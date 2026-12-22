@@ -83,6 +83,9 @@ def test_breakdowns_have_their_own_ids_and_never_mix_with_totals(client, db):
     empty = client.get(f"{API}/food-security/KEN/nutrition-groups").json()
     assert empty["surveys"] == [] and empty["modelled_by_sex"] == []
     assert client.get(f"{API}/food-security/GBR/nutrition-groups").status_code == 404
+    # the overview carries the under-five population by year: the weight of the regional child-nutrition estimate
+    ov = client.get(f"{API}/food-security/overview").json()
+    assert ov["population_under5"]["NGA"] == {"2023": 33526624}
 
 
 def test_requests_fix_every_other_dimension_at_its_total():

@@ -89,6 +89,8 @@ export interface M1Overview {
   findings_rules: string;
   /** Latest national population of every member State (World Bank WDI), for population-weighted group estimates. */
   population?: Record<string, { v: number; y: number }>;
+  /** Under-five population by year (UN WPP via UNICEF DM), persons: the weight of the modelled child-nutrition series. */
+  population_under5?: Record<string, Record<string, number>>;
 }
 
 export interface M1Finding {
@@ -385,12 +387,26 @@ export function changeSignificance(then: M1Pt | null | undefined, now: M1Pt | nu
 }
 
 // ------------------------------------------------------------------ population-weighted group estimates
-/** Measures whose value is a share of the whole population, so a group estimate weighted by total population is
- * valid. Child nutrition needs the under-five population (not held); CH/IPC periods and areas differ by country;
- * a cost in PPP dollars is not a share. */
-export const WEIGHTABLE = ["undernourishment_prevalence", "fies_moderate_severe_prevalence", "fies_severe_prevalence", "healthy_diet_unaffordable_pct"];
+/** The population a measure is a share of, so a group estimate weighted by it is valid:
+ * - "total": shares of the whole population, weighted by the latest national population (WDI);
+ * - "under5": the modelled child-nutrition series (one estimate per country and year), weighted by the under-five
+ *   population of the same year (UN WPP via UNICEF DM).
+ * Not weighted: survey child nutrition (surveys fall in different years by country, so each year would be a
+ * different set of countries), CH/IPC (periods and areas differ by country), a cost in PPP dollars (not a share). */
+export const WEIGHT_BASE: Record<string, "total" | "under5"> = {
+  undernourishment_prevalence: "total",
+  fies_moderate_severe_prevalence: "total",
+  fies_severe_prevalence: "total",
+  healthy_diet_unaffordable_pct: "total",
+  stunting_prevalence_modelled: "under5",
+  overweight_prevalence_modelled: "under5",
+};
+export const WEIGHTABLE = Object.keys(WEIGHT_BASE);
 /** A group estimate is computed only when the countries with a value hold at least this share of its population. */
 export const GROUP_COVERAGE_MIN_PCT = 80;
+/** A year with no under-five population yet (UNICEF DM ends before the modelled series) is weighted by the latest
+ * earlier year, at most this many years back; the estimate names the weight year. */
+export const UNDER5_WEIGHT_MAX_LAG = 2;
 
 export interface GroupEstimate {
   y: number;
@@ -399,25 +415,52 @@ export interface GroupEstimate {
   coveragePct: number;
   n: number;
   of: number;
+  /** Under-five weights only: the year of the weights when earlier than `y` (the latest population available). */
+  weightYear?: number;
 }
+
+/** The under-five population of a country for year `y`, or of the latest earlier year within UNDER5_WEIGHT_MAX_LAG. */
+export function under5Weight(ov: M1Overview, iso3: string, y: number): { w: number; y: number } | null {
+  const by = ov.population_under5?.[iso3];
+  if (!by) return null;
+  for (let k = 0; k <= UNDER5_WEIGHT_MAX_LAG; k++) {
+    const w = by[String(y - k)];
+    if (typeof w === "number" && w > 0) return { w, y: y - k };
+  }
+  return null;
+}
+
 /** Population-weighted estimate of a measure for a group, per year shown, where the countries with a value hold at
- * least GROUP_COVERAGE_MIN_PCT of the group's population; other years are left out (returned with `v` NaN in
- * `skipped`). Weights are the latest national populations (WDI). */
+ * least GROUP_COVERAGE_MIN_PCT of the group's population (that year's, for under-five weights); other years are
+ * returned in `skipped`. */
 export function groupEstimates(ov: M1Overview, measure: string, members: string[]): { points: GroupEstimate[]; skipped: GroupEstimate[] } {
+  const base = WEIGHT_BASE[measure];
+  if (!base) return { points: [], skipped: [] };
   const pop = ov.population ?? {};
-  const total = members.reduce((s, c) => s + (pop[c]?.v ?? 0), 0);
-  if (!WEIGHTABLE.includes(measure) || total <= 0) return { points: [], skipped: [] };
+  const weight = (c: string, y: number): { w: number; y: number } | null =>
+    base === "under5" ? under5Weight(ov, c, y) : pop[c] ? { w: pop[c].v, y } : null;
   const byYear = new Map<number, { c: string; v: number }[]>();
   for (const c of members) for (const p of ov.series[measure]?.[c] ?? []) {
-    if (!pop[c]) continue;
     const row = byYear.get(p.y) ?? [];
     row.push({ c, v: p.v });
     byYear.set(p.y, row);
   }
   const points: GroupEstimate[] = [], skipped: GroupEstimate[] = [];
   for (const [y, rows] of [...byYear.entries()].sort((a, b) => a[0] - b[0])) {
-    const w = rows.reduce((s, r) => s + pop[r.c].v, 0);
-    const est = { y, v: rows.reduce((s, r) => s + r.v * pop[r.c].v, 0) / w, coveragePct: (100 * w) / total, n: rows.length, of: members.length };
+    // the group's population that year: every member with a weight, valued or not
+    const total = members.reduce((s, c) => s + (weight(c, y)?.w ?? 0), 0);
+    let w = 0, sum = 0, n = 0, wy = y;
+    for (const r of rows) {
+      const k = weight(r.c, y);
+      if (!k) continue;
+      w += k.w;
+      sum += r.v * k.w;
+      n += 1;
+      wy = Math.min(wy, k.y);
+    }
+    if (total <= 0 || w <= 0) continue;
+    const est: GroupEstimate = { y, v: sum / w, coveragePct: (100 * w) / total, n, of: members.length };
+    if (wy < y) est.weightYear = wy;
     (est.coveragePct >= GROUP_COVERAGE_MIN_PCT ? points : skipped).push(est);
   }
   return { points, skipped };
@@ -425,8 +468,7 @@ export function groupEstimates(ov: M1Overview, measure: string, members: string[
 
 // ------------------------------------------------------------------ SDG progress
 /** Targets for 2030 that a prevalence can be read against. Stunting's target is in numbers of children (WHA,
- * extended to 2030: half the 2012 number); with no under-five population held, the chart uses half the 2012
- * prevalence as a proxy and says so. */
+ * extended to 2030: half the 2012 number); the chart uses half the 2012 prevalence as a proxy and says so. */
 export interface SdgTarget {
   measure: string;
   sdg: string;

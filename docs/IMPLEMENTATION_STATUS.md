@@ -187,7 +187,11 @@ admin-1, nutrition by group).
       Loaded in production 2026-12-19 (18,828 rows, 0 errors)
 - [x] Age-group breakdowns (2026-12-21, `unicef-jme/1.2.0`): 0-5 to 48-59 months, one non-overlapping
       partition, in the same table; loaded in production 2026-12-21 (53 countries)
-- [ ] Population-weighted regional child-nutrition figure (the under-five population is loaded for it)
+- [x] Population-weighted regional child-nutrition figure (2026-12-21): modelled stunting and overweight
+      weighted by the under-five population of the same year (2024 by 2023, the latest published), drawn only
+      where the countries with a value hold at least 80% of the group's children under five. Matches UNICEF's own
+      ECA group figures within 0.15 points for stunting (ECOWAS and mineral-rich differ by membership); survey
+      series keep the median
 - [x] Mali and Burkina Faso in the admin-1 view (2026-12-19, `m1-subnational/1.1.0`): former cercles and
       provinces placed in the region that wholly contains them (`scripts/build_reform_crosswalk.py`). Burkina
       Faso 17 of 17 regions, all areas; Mali 20 of 20, five marked incomplete because Bla, Kati and Tenenkou were

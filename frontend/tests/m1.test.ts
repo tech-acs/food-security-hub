@@ -109,6 +109,26 @@ test("a group estimate is population-weighted and needs 80% of the group's popul
   assert.equal(groupEstimates(ov, "stunting_prevalence_modelled", ["AAA"]).points.length, 0); // needs the under-five population
 });
 
+test("modelled child nutrition is weighted by the under-five population of the same year", () => {
+  const s = (pts: [number, number][]) => pts.map(([y, v]) => ({ y, v, p: String(y) }));
+  const ov = {
+    series: {
+      stunting_prevalence_modelled: { AAA: s([[2023, 20], [2024, 18], [2027, 15]]), BBB: s([[2023, 40], [2024, 38]]), CCC: s([[2023, 10]]) },
+      wasting_prevalence: { AAA: s([[2023, 5]]), BBB: s([[2023, 9]]) },
+    },
+    population: { AAA: { v: 1000, y: 2025 }, BBB: { v: 1000, y: 2025 }, CCC: { v: 1000, y: 2025 } },
+    population_under5: { AAA: { "2023": 100 }, BBB: { "2023": 300 }, CCC: { "2022": 50, "2023": 100 } },
+  } as unknown as M1Overview;
+  const { points } = groupEstimates(ov, "stunting_prevalence_modelled", ["AAA", "BBB", "CCC"]);
+  assert.deepEqual(points.map((p) => p.y), [2023, 2024]); // 2027 is beyond the two-year weight lag: not estimated
+  assert.equal(points[0].v, 30); // (20*100 + 40*300 + 10*100) / 500, not the total-population weights
+  assert.equal(points[0].weightYear, undefined);
+  assert.equal(points[1].v, 33); // (18*100 + 38*300) / 400, weighted by 2023
+  assert.equal(points[1].weightYear, 2023);
+  assert.equal(points[1].coveragePct, 80); // 400 of the group's 500 children under five
+  assert.equal(groupEstimates(ov, "wasting_prevalence", ["AAA", "BBB"]).points.length, 0); // survey years differ: not weighted
+});
+
 test("SDG reading: path from the baseline to the 2030 target", () => {
   const pou = SDG_TARGETS.find((x) => x.measure === "undernourishment_prevalence")!;
   const s = (pts: [number, number][]) => pts.map(([y, v]) => ({ y, v, p: String(y) }));

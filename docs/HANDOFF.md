@@ -188,7 +188,15 @@ adapter notes).
     5,892 inserted, 18,828 metadata refreshed, 0 revised, 139 s (same checksum as the local pull). Checked over
     public HTTP: all 53 countries with a survey table show the six age bands (Nigeria DHS 2018 stunting 18.7% at
     0-5 months, 47.2% at 24-35); the web bundle carries the age note.
-  - Still not built: the population-weighted regional child-nutrition figure.
+- **Regional child-nutrition estimate** (2026-12-21). In *Regional patterns*, modelled stunting and overweight
+  now get a population-weighted group line, weighted by the under-five population of the same year (the
+  overview serves `population_under5` by year). UNICEF DM ends at 2023, so 2024 is weighted by 2023; the chart
+  and the note name the weight year (at most two years back). Survey series keep the median: their years
+  differ by country. Checked against UNICEF's published ECA group figures (`SDGRC_ECA_*`): stunting within 0.15
+  points for every group but ECOWAS (UNICEF's 12 members against the snapshot's 15) and mineral-rich;
+  overweight in groups with North Africa runs above UNICEF's (whose regional figures are a later release).
+  Frontend only plus one overview field: `frontend/lib/m1.ts` (`WEIGHT_BASE`, `under5Weight`),
+  `components/foodsec/m1/Patterns.tsx`, `lib/i18n-m1.ts`; `backend/app/services/food_security.py`.
 - **Tests.** `tests/test_jme_groups.py` (breakdowns under their own ids, cross-tabulations and overlapping age
   bands refused, totals untouched, population multiplier, endpoint), three new tests in `tests/test_m1_subnational.py` (the table,
   Mali placement with splits and the Tombouctou condition, Burkina Faso with sub-areas and IDP groups).
