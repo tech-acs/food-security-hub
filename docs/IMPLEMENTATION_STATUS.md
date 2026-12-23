@@ -176,7 +176,8 @@ admin-1, nutrition by group).
         track, off track, insufficient data)
 - [x] SDG 2.2.1 by number of children (2026-12-23, `unicef-jme/1.3.0`): read against JME's modelled numbers of
       stunted children (half the 2012 number by 2030) instead of the prevalence proxy; the 54 countries sum to
-      UNICEF's ECA total within 0.01 million. Production JME load pending
+      UNICEF's ECA total within 0.01 million. Loaded in production 2026-12-23 from a workstation (1,350 rows, 0
+      errors): the full JME load restarted the 512 MB API container when run on Render
 - [x] SDG status table (2026-12-23, `3579d1f`, `a21d822`): collapsed to the group's status counts and the selected
       country, with a button to show every member of the comparison group; counts shown as icon and number with a
       key (words kept for screen readers); headers wrap, so the French table fits the page. Checked in production
@@ -213,7 +214,7 @@ admin-1, nutrition by group).
 - [ ] Confirm the JME licence in a browser (B5); ECA map clearance for the UN boundaries and the COD-AB
       admin-1 use
 - [ ] AI interpretation of M1 (deferred by decision on 2026-12-17; findings stay rule-based)
-- [ ] Capacity: watch the API (512 MB) for restarts; one unexplained 21 s overview rebuild after the
+- [ ] Capacity: the full JME load no longer fits beside the API on Render (512 MB, 2026-12-23); watch the API for restarts; one unexplained 21 s overview rebuild after the
       2026-12-18 deploy
 
 ### M7 AI, operations and handoff: done (operator follow-ups: email, off-site backup routine)

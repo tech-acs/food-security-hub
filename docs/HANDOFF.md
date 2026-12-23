@@ -211,7 +211,18 @@ adapter notes).
   Local pull: 26,070 rows, 0 errors, 1,350 new (54 countries, 2000-2024). Africa: 46 off track, 6 on track, 2
   met (with the proxy 46, 7, 1); Cabo Verde moves to met, Eswatini to on track, the Gambia to off track. The sum
   of the 54 countries equals UNICEF's ECA total within 0.01 million (61.66 M in 2012, 64.77 M in 2024). The
-  French page now says "ODD" for SDG. Needs the JME load in production after the deploy.
+  French page now says "ODD" for SDG.
+  - **In production (`d1b135a`, 2026-12-23):** the API deployed in 158 s. The JME load over SSH failed three
+    times: each run restarted the API container (512 MB limit, most likely out of memory; the same load
+    succeeded on 2026-12-21), about a minute down each time. It was then run from the operator's workstation
+    against the production database (an inbound PostgreSQL rule for that IP added in Render for the run):
+    succeeded, 26,070 rows, 0 errors, 1,350 inserted, 24,720 metadata refreshed, 0 revised, 368 s, same checksum
+    as the local pull; it also closed the 4 runs the restarts had left interrupted. The raw file was already in
+    `/data/objects` (saved by the first SSH attempt, same checksum). Checked over public HTTP: numbers for all 54
+    countries, 2000-2024; statuses and totals as local (46 off track, 6 on track, 2 met; 61.66 M and 64.77 M). In
+    the browser: Nigeria's 2.2.1 chart and table in children, English with Africa and French with West Africa
+    ("ODD"), no console errors. **Before the next JME load on Render**, give it more memory or run it from a
+    workstation again: the full load no longer fits beside the API.
 - **Tests.** `tests/test_jme_groups.py` (breakdowns under their own ids, cross-tabulations and overlapping age
   bands refused, totals untouched, population multiplier, endpoint), three new tests in `tests/test_m1_subnational.py` (the table,
   Mali placement with splits and the Tombouctou condition, Burkina Faso with sub-areas and IDP groups).
