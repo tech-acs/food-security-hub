@@ -197,6 +197,11 @@ adapter notes).
   overweight in groups with North Africa runs above UNICEF's (whose regional figures are a later release).
   Frontend only plus one overview field: `frontend/lib/m1.ts` (`WEIGHT_BASE`, `under5Weight`),
   `components/foodsec/m1/Patterns.tsx`, `lib/i18n-m1.ts`; `backend/app/services/food_security.py`.
+  - **In production (`e8916b6`, 2026-12-22):** deployed in about a minute; no data load needed. Checked over
+    public HTTP: the overview serves under-five populations for all 54 countries (2000-2023); estimates
+    recomputed from it match the local ones (Africa stunting 34.03 in 2012, 30.21 in 2024; West Africa overweight
+    2.23 in 2024). In the browser: Africa stunting (English) and West Africa overweight (French) draw the
+    weighted line with the 2023 weight year named; survey wasting keeps the median; no console errors.
 - **Tests.** `tests/test_jme_groups.py` (breakdowns under their own ids, cross-tabulations and overlapping age
   bands refused, totals untouched, population multiplier, endpoint), three new tests in `tests/test_m1_subnational.py` (the table,
   Mali placement with splits and the Tombouctou condition, Burkina Faso with sub-areas and IDP groups).
