@@ -297,7 +297,7 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
   that share the same WPP origin.
 - **PIP.** Poverty headcount at the API's default line (US$3.00/day, 2021 PPP), stored as %, plus the Gini index
   (0-100). Interpolated or extrapolated rows are stored as modelled estimates.
-- **JME** (`unicef-jme/1.2.0`, 2026-12-21; breakdowns since 1.1.0, 2026-12-19).
+- **JME** (`unicef-jme/1.3.0`, 2026-12-23; breakdowns since 1.1.0, 2026-12-19; numbers since 1.3.0).
   - Survey and modelled series use separate indicator ids and are never mixed.
   - National totals, with their published 95% intervals, under the original ids.
   - Breakdowns under their own ids, so a group is never read as a national total: survey estimates by sex,
@@ -314,6 +314,11 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
     Population Prospects (UNIT_MULTIPLIER applied; projected years flagged `dm_pred`). The weight of the
     population-weighted group estimate of the modelled stunting and overweight series (M1 dashboard, below).
     UNICEF DM publishes it up to 2023, a year behind the modelled series.
+  - Number of stunted children (`stunted_children_modelled`, since 1.3.0): JME modelled
+    `NT_ANT_HAZ_NE2_MOD_NUMTH`, national totals only, published in thousands with 95% bounds and stored in
+    children (UNIT_MULTIPLIER applied). The series SDG 2.2.1 is read against (below). The sum of the 54 member
+    States matches UNICEF's own ECA total (`SDGRC_ECA_ALL`): 61.66 million in 2012 and 64.77 million in 2024,
+    within 0.01 million.
   - Licence: CC BY 3.0 IGO per UNICEF's HDX mirror; data.unicef.org refuses automated reads of its terms, so
     redistribution stays `unknown` until confirmed (B5).
 - **UNHCR.**
@@ -795,8 +800,10 @@ publication in `services/review.py`).
   and states it shows an association, not a cause. Every map keeps the UN disclaimer; every chart has a table.
 - **SDG 2 progress.** Targets for 2030:
   - 2.1.1 undernourishment below 2.5% (FAO reports lower values as "<2.5"), baseline 2015;
-  - 2.2.1 stunting: half the 2012 prevalence, a proxy for the WHA target on the *number* of stunted children
-    that assumes a constant child population;
+  - 2.2.1 stunting: half the 2012 *number* of stunted children under five (WHA target, extended to 2030), read
+    against the JME modelled numbers with their 95% bounds. A country whose prevalence falls while its child
+    population grows can stay off track. Where the numbers are not loaded, half the 2012 prevalence stands in
+    and says it assumes a constant child population;
   - 2.2.2 wasting and overweight below 3%, baseline 2012.
   - Status: *target met* (latest at or below the target), *on track* (at or below the straight line from the
     baseline to the target, at the latest year), *off track*, or *insufficient data* (no baseline and later

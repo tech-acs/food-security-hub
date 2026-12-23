@@ -4,14 +4,25 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { fmtNumber } from "@/lib/format";
-import type { MessageKey } from "@/lib/i18n";
-import { fill, SDG_TARGETS, SDG_YEAR, sdgReading, type M1Overview, type M1Pt, type SdgReading, type SdgStatus, type SdgTarget } from "@/lib/m1";
+import type { Locale, MessageKey } from "@/lib/i18n";
+import { activeSdgTargets, fill, SDG_YEAR, sdgReading, sdgSeries, type M1Overview, type M1Pt, type SdgReading, type SdgStatus, type SdgTarget } from "@/lib/m1";
 import { Tip, useWidth, zeroDomain } from "./chartKit";
 
 const H = 220;
 const M = { top: 12, right: 18, bottom: 30, left: 44 };
 const ICON: Record<SdgStatus, string> = { achieved: "✓", on_track: "↗", off_track: "!", insufficient: "?" };
 const STATUSES = ["achieved", "on_track", "off_track", "insufficient"] as const;
+
+/** A count of children, short: 11.44 M, 512 k. `axis` keeps fewer digits for tick labels. */
+function children(v: number, locale: Locale, axis = false): string {
+  if (Math.abs(v) >= 1e6) return `${fmtNumber(v / 1e6, locale, axis ? 1 : 2)} M`;
+  if (Math.abs(v) >= 1e3) return `${fmtNumber(v / 1e3, locale, 0)} k`;
+  return fmtNumber(v, locale, 0);
+}
+/** How a target's values read: a prevalence in % or a number of children. */
+function formatter(tg: SdgTarget, locale: Locale, axis = false): (v: number) => string {
+  return tg.unit === "number" ? (v) => children(v, locale, axis) : axis ? (v) => fmtNumber(v, locale, 0) : (v) => `${fmtNumber(v, locale, 1)}%`;
+}
 
 /** The status of a series against its 2030 target, as an icon and words (never colour alone). */
 export function SdgBadge({ status }: { status: SdgStatus }) {
@@ -35,7 +46,7 @@ function SdgChart({ pts, tg, r, title }: { pts: M1Pt[]; tg: SdgTarget; r: SdgRea
   const iw = Math.max(140, W - M.left - M.right), ih = H - M.top - M.bottom;
   const x = (y: number) => M.left + ((y - x0) / (x1 - x0)) * iw;
   const yy = (v: number) => M.top + ih - (v / dom.hi) * ih;
-  const pct = (v: number) => `${fmtNumber(v, locale, 1)}%`;
+  const pct = formatter(tg, locale), tick = formatter(tg, locale, true);
   const years = pts.map((p) => p.y);
   const at = hy === null ? null : pts.find((p) => p.y === hy);
   const pathAt = (y: number) => (r.baseline && r.target !== null ? r.baseline.v + ((r.target - r.baseline.v) * (y - r.baseline.y)) / (SDG_YEAR - r.baseline.y) : null);
@@ -70,7 +81,7 @@ function SdgChart({ pts, tg, r, title }: { pts: M1Pt[]; tg: SdgTarget; r: SdgRea
             <g key={v}>
               <line x1={M.left} x2={M.left + iw} y1={yy(v)} y2={yy(v)} className="chart__grid" />
               <text x={M.left - 6} y={yy(v) + 4} textAnchor="end" className="chart__tick">
-                {fmtNumber(v, locale, 0)}
+                {tick(v)}
               </text>
             </g>
           ))}
@@ -101,6 +112,11 @@ function SdgChart({ pts, tg, r, title }: { pts: M1Pt[]; tg: SdgTarget; r: SdgRea
             <div>
               <span className="chart__tooltip-key m1-key m1-k1" /> <strong>{at.f?.includes("below_threshold") ? `< ${pct(at.v)}` : pct(at.v)}</strong>
             </div>
+            {at.lo !== undefined && at.hi !== undefined ? (
+              <div className="muted">
+                {fill(t("m1.sdg.interval"), { lo: pct(at.lo), hi: pct(at.hi) })}
+              </div>
+            ) : null}
             {pathAt(at.y) !== null && r.baseline && at.y >= r.baseline.y ? (
               <div>
                 <span className="chart__tooltip-key m1-key m1-k2" /> {t("m1.sdg.path")}: {pct(pathAt(at.y)!)}
@@ -121,23 +137,25 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
   const [showAll, setShowAll] = useState(false);
   const mName = (id: string) => t(`m1.m.${id}` as MessageKey);
   const rows = showAll ? [...members].sort((a, b) => (names[a] ?? a).localeCompare(names[b] ?? b)) : [selected];
-  const tgs = SDG_TARGETS.filter((tg) => Object.keys(ov.series[tg.measure] ?? {}).length || series(tg.measure).length);
+  // the selected country's prevalence series come from its summary (full points); numbers from the overview
+  const ptsOf = (tg: SdgTarget, c: string) => (tg.unit !== "number" && c === selected ? series(tg.measure) : sdgSeries(ov, tg, c));
+  const tgs = activeSdgTargets(ov, (tg) => tg.unit !== "number" && series(tg.measure).length > 0);
   const targetText = (tg: SdgTarget, r: SdgReading) =>
-    fill(t(`m1.sdg.tg.${tg.measure}` as MessageKey), { target: r.target === null ? "–" : `${fmtNumber(r.target, locale, 1)}%`, base: r.baseline ? String(r.baseline.y) : String(tg.baselineYear) });
+    fill(t(`m1.sdg.tg.${tg.measure}` as MessageKey), { target: r.target === null ? "–" : formatter(tg, locale)(r.target), base: r.baseline ? String(r.baseline.y) : String(tg.baselineYear) });
   const counts = tgs.map((tg) => {
     const c: Record<SdgStatus, number> = { achieved: 0, on_track: 0, off_track: 0, insufficient: 0 };
-    for (const m of members) c[sdgReading(ov.series[tg.measure]?.[m] ?? [], tg).status] += 1;
+    for (const m of members) c[sdgReading(sdgSeries(ov, tg, m), tg).status] += 1;
     return c;
   });
   return (
     <>
       <div className="small-multiples">
         {tgs.map((tg) => {
-          const pts = series(tg.measure);
+          const pts = ptsOf(tg, selected);
           const r = sdgReading(pts, tg);
           return (
             <div key={tg.measure}>
-              <SdgChart pts={pts} tg={tg} r={r} title={`SDG ${tg.sdg} · ${mName(tg.measure)} · ${names[selected] ?? selected}`} />
+              <SdgChart pts={pts} tg={tg} r={r} title={`${fill(t("m1.sdg.code"), { n: tg.sdg })} · ${mName(tg.measure)} · ${names[selected] ?? selected}`} />
               <p className="small muted">{targetText(tg, r)}</p>
             </div>
           );
@@ -152,7 +170,7 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
               <th scope="col">{t("m1.f.country")}</th>
               {tgs.map((tg) => (
                 <th key={tg.measure} scope="col">
-                  SDG {tg.sdg}
+                  {fill(t("m1.sdg.code"), { n: tg.sdg })}
                   <div className="small muted">{mName(tg.measure)}</div>
                 </th>
               ))}
@@ -183,11 +201,11 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
                   </Link>
                 </th>
                 {tgs.map((tg) => {
-                  const r = sdgReading(ov.series[tg.measure]?.[c] ?? [], tg);
+                  const r = sdgReading(sdgSeries(ov, tg, c), tg);
                   return (
                     <td key={tg.measure} className="small">
                       <SdgBadge status={r.status} />
-                      {r.latest && r.status !== "insufficient" ? <span className="muted"> {fmtNumber(r.latest.v, locale, 1)}% ({r.latest.p})</span> : null}
+                      {r.latest && r.status !== "insufficient" ? <span className="muted"> {formatter(tg, locale)(r.latest.v)} ({r.latest.p})</span> : null}
                     </td>
                   );
                 })}

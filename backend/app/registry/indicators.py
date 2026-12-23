@@ -106,6 +106,12 @@ INDICATORS: list[dict] = [
          evidence_type="modelled_estimate",
          definition="JME country-level modelled annual stunting estimate; not a survey result.",
          standard_unit="% of children under 5", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="stunted_children_modelled", name="Stunted children under 5, number (JME modelled)", module_id="M1",
+         evidence_type="modelled_estimate",
+         definition="JME country-level modelled number of children 0-59 months with height-for-age below -2 SD "
+                    "(published in thousands, stored in persons); the series the WHA and SDG 2.2 stunting target "
+                    "(half the 2012 number by 2030) is read against.",
+         standard_unit="children under 5", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
     dict(id="overweight_prevalence_modelled", name="Overweight prevalence, under 5 (JME modelled)", module_id="M1",
          evidence_type="modelled_estimate",
          definition="JME country-level modelled annual overweight estimate; not a survey result.",
@@ -280,6 +286,7 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "overweight_prevalence": ["unicef-jme-nutrition"],
     "stunting_prevalence_modelled": ["unicef-jme-nutrition"],
     "overweight_prevalence_modelled": ["unicef-jme-nutrition"],
+    "stunted_children_modelled": ["unicef-jme-nutrition"],
     "stunting_prevalence_by_group": ["unicef-jme-nutrition"],
     "wasting_prevalence_by_group": ["unicef-jme-nutrition"],
     "overweight_prevalence_by_group": ["unicef-jme-nutrition"],

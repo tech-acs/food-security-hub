@@ -85,7 +85,7 @@ test("csv quoting, templates and short links", () => {
   );
 });
 
-import { changeSignificance, groupEstimates, periodDays, sdgReading, SDG_TARGETS } from "../lib/m1.ts";
+import { activeSdgTargets, changeSignificance, groupEstimates, periodDays, sdgReading, sdgSeries, SDG_TARGETS } from "../lib/m1.ts";
 
 test("a change is significant only when the published intervals do not overlap", () => {
   const p = (v: number, lo?: number, hi?: number) => ({ y: 2020, v, p: "2020", lo, hi });
@@ -139,6 +139,20 @@ test("SDG reading: path from the baseline to the 2030 target", () => {
   assert.equal(sdgReading(s([[2023, 20]]), pou).status, "insufficient");
   const st = SDG_TARGETS.find((x) => x.measure === "stunting_prevalence_modelled")!;
   assert.equal(sdgReading(s([[2012, 40], [2024, 30]]), st).target, 20);
+});
+
+test("SDG 2.2.1 is read in numbers of stunted children where the JME numbers are held", () => {
+  const s = (pts: [number, number][]) => pts.map(([y, v]) => ({ y, v, p: String(y) }));
+  // prevalence fell from 36.9% to 33.8% but the number barely moved: off track against half the 2012 number
+  const prev = { series: { stunting_prevalence_modelled: { NGA: s([[2012, 36.9], [2024, 33.8]]) } } } as unknown as M1Overview;
+  const withNum = { ...prev, sdg_numbers: { stunted_children_modelled: { NGA: s([[2012, 11_515_621], [2024, 11_438_079]]) } } } as M1Overview;
+  assert.deepEqual(activeSdgTargets(prev).map((t) => t.measure), ["stunting_prevalence_modelled"]); // numbers not loaded: the proxy stands in
+  const tgs = activeSdgTargets(withNum);
+  assert.deepEqual(tgs.map((t) => t.measure), ["stunted_children_modelled"]);
+  const r = sdgReading(sdgSeries(withNum, tgs[0], "NGA"), tgs[0]);
+  assert.equal(r.target, 11_515_621 * 0.5);
+  assert.equal(r.status, "off_track"); // the path for 2024 is 11.52 M - 5.76 M x 12/18 = 7.68 M
+  assert.equal(sdgSeries(withNum, tgs[0], "KEN").length, 0);
 });
 
 test("reference period status counts days from the as-of date", () => {

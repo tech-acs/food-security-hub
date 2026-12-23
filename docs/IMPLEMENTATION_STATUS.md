@@ -174,6 +174,9 @@ admin-1, nutrition by group).
         population), food access vs nutrition scatter, four small maps;
       - SDG 2 progress (2.1.1, 2.2.1, 2.2.2): chart per measure and a status per country (target met, on
         track, off track, insufficient data)
+- [x] SDG 2.2.1 by number of children (2026-12-23, `unicef-jme/1.3.0`): read against JME's modelled numbers of
+      stunted children (half the 2012 number by 2030) instead of the prevalence proxy; the 54 countries sum to
+      UNICEF's ECA total within 0.01 million. Production JME load pending
 - [x] SDG status table (2026-12-23, `3579d1f`, `a21d822`): collapsed to the group's status counts and the selected
       country, with a button to show every member of the comparison group; counts shown as icon and number with a
       key (words kept for screen readers); headers wrap, so the French table fits the page. Checked in production

@@ -19,6 +19,11 @@ survey only.
 Under-five population (UNICEF DM dataflow, DM_POP_U5, from UN World Population Prospects): the weight for a
 population-weighted regional child-nutrition figure; `population_under5`, persons.
 
+Number of stunted children (since 1.3.0; NT_ANT_HAZ_NE2_MOD_NUMTH, JME modelled, published in thousands with
+95% bounds): national totals only, stored in persons as `stunted_children_modelled`. The WHA stunting target, and
+so SDG target 2.2, is a number of children (half the 2012 number by 2030), so the SDG reading uses this series
+rather than the prevalence.
+
 UNHCR (scope 'AFRICA'): stocks hosted in each country of asylum (refugees, asylum-seekers, IDPs of concern to
 UNHCR, stateless). Requests always use `cf_type=ISO`: UNHCR's own codes differ from ISO3 (e.g. Chad = CHD).
 """
@@ -72,6 +77,8 @@ JME_DIMENSIONS = {
 }
 SURVEY_CODES = ["NT_ANT_HAZ_NE2", "NT_ANT_WHZ_NE2", "NT_ANT_WHZ_PO2"]
 MODELLED_CODES = ["NT_ANT_HAZ_NE2_MOD", "NT_ANT_WHZ_PO2_MOD"]
+# numbers affected (JME modelled), national totals: SDMX code -> indicator id
+NUMBER_CODES = {"NT_ANT_HAZ_NE2_MOD_NUMTH": "stunted_children_modelled"}
 DIM_COLUMNS = {"SEX", "AGE", "WEALTH_QUINTILE", "RESIDENCE", "MATERNAL_EDU_LVL", "HEAD_OF_HOUSE"}
 TOTAL_CODES = {"_T", "Y0T4", "M0T59", ""}  # the totals of each dimension as the SDMX CSV labels them
 DM = "https://sdmx.data.unicef.org/ws/public/sdmxapi/rest/data/UNICEF,DM,1.0/"
@@ -83,7 +90,7 @@ JME_REQUIRED = ["REF_AREA", "INDICATOR", "SEX", "TIME_PERIOD", "OBS_VALUE"]
 class UnicefJme:
     dataset_id = "unicef-jme-nutrition"
     scope_kind = "AFRICA"
-    method_version = "unicef-jme/1.2.0"
+    method_version = "unicef-jme/1.3.0"
 
     @staticmethod
     def requests() -> list[tuple[str | None, str]]:
@@ -96,6 +103,7 @@ class UnicefJme:
             key[pos] = "+".join(groups)
             out.append((dim, f"{SDMX}{area}.{'+'.join(SURVEY_CODES)}.{'.'.join(key)}"))
         out.append(("sex", f"{SDMX}{area}.{'+'.join(MODELLED_CODES)}.{'+'.join(JME_DIMENSIONS['sex'][2])}"))
+        out.append(("numbers", f"{SDMX}{area}.{'+'.join(NUMBER_CODES)}._T"))
         out.append(("population_under5", f"{DM}{area}.DM_POP_U5._T._T._T"))
         return out
 
@@ -125,6 +133,9 @@ class UnicefJme:
             dim = part.get("dimension")
             if dim == "population_under5":
                 rows += self._population(df, issues)
+                continue
+            if dim == "numbers":
+                rows += self._numbers(df, issues)
                 continue
             missing = [c for c in JME_REQUIRED if c not in df.columns]
             if missing:
@@ -190,6 +201,57 @@ class UnicefJme:
                         "dimension": "population_under5", "group": None})
         return out
 
+    @staticmethod
+    def _numbers(df: pd.DataFrame, issues: list) -> list[dict]:
+        """Numbers of children affected (JME modelled, national totals), in persons with the bounds."""
+        out = []
+        for c in JME_REQUIRED:
+            if c not in df.columns:
+                issues.append(Issue("error", "schema_change", f"JME numbers: missing {c}", None))
+                return out
+        for r in df.to_dict("records"):
+            iso3 = r["REF_AREA"].split(":")[0].strip()
+            code = r["INDICATOR"].split(":")[0].strip()
+            if iso3 not in AFRICA or code not in NUMBER_CODES:
+                continue
+            if any(str(r.get(c, "_T")).split(":")[0].strip() not in TOTAL_CODES for c in DIM_COLUMNS):
+                continue
+            try:
+                mult = 10 ** int(str(r.get("UNIT_MULTIPLIER") or "0").split(":")[0].strip() or 0)
+                num = lambda x: round(float(x) * mult) if x not in (None, "") else None  # noqa: E731
+                v, lo, hi = num(r["OBS_VALUE"]), num(r.get("LOWER_BOUND")), num(r.get("UPPER_BOUND"))
+                year = int(r["TIME_PERIOD"][:4])
+            except ValueError as e:
+                issues.append(Issue("error", "non_numeric_value", str(e), f"{iso3} {code}"))
+                continue
+            if v is not None and v < 0:
+                issues.append(Issue("error", "out_of_range", f"number {v}", f"{iso3} {code} {year}"))
+                continue
+            out.append({"iso3": iso3, "code": code, "year": year, "period": r["TIME_PERIOD"], "value": v,
+                        "lower": lo, "upper": hi, "source": r.get("DATA_SOURCE", ""),
+                        "footnote": r.get("SERIES_FOOTNOTE", ""), "dimension": "numbers", "group": None})
+        return out
+
+    def _number_obs(self, r: dict) -> tuple[str, dict]:
+        k = _key(self.dataset_id, r["iso3"], r["code"], r["period"])
+        return k, dict(
+            record_key=k, source_record_id=f"{r['code']}/{r['iso3']}/{r['period']}",
+            original_provider=r["source"] or "UNICEF/WHO/World Bank Joint Malnutrition Estimates",
+            upstream_key=f"jme:{r['iso3']}:{r['code']}:{r['period']}", indicator_id=NUMBER_CODES[r["code"]],
+            evidence_type="modelled_estimate", iso3=r["iso3"], geography_level="country", geography_label=r["iso3"],
+            original_value=r["value"], original_unit="children under 5", value=r["value"], unit="children under 5",
+            transformation="thousands to persons (UNIT_MULTIPLIER applied)",
+            period_start=date(r["year"], 1, 1), period_end=date(r["year"], 12, 31),
+            availability="available" if r["value"] is not None else "missing",
+            missing_reason=None if r["value"] is not None else "No value in the JME release",
+            validation_status="provisional", quality_flags=[], method_version=self.method_version,
+            uncertainty={"lower_bound": r["lower"], "upper_bound": r["upper"], "type": "95% interval as published"}
+            if r["lower"] is not None else None,
+            attrs={"data_source": r["source"], "time_period": r["period"], "jme_edition": r["footnote"][:200],
+                   "population": "children aged 0-59 months",
+                   "note": "JME modelled number of stunted children; the WHA and SDG 2.2 stunting target is set in "
+                           "these numbers (half the 2012 number by 2030)."})
+
     def _population_obs(self, r: dict) -> tuple[str, dict]:
         k = _key(self.dataset_id, r["iso3"], "DM_POP_U5", r["period"])
         return k, dict(
@@ -212,6 +274,10 @@ class UnicefJme:
         for r in rows:
             if r.get("dimension") == "population_under5":
                 k, o = self._population_obs(r)
+                out[k] = o
+                continue
+            if r.get("dimension") == "numbers":
+                k, o = self._number_obs(r)
                 out[k] = o
                 continue
             ind, ev = JME_INDICATORS[r["code"]]

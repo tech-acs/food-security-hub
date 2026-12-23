@@ -91,6 +91,8 @@ export interface M1Overview {
   population?: Record<string, { v: number; y: number }>;
   /** Under-five population by year (UN WPP via UNICEF DM), persons: the weight of the modelled child-nutrition series. */
   population_under5?: Record<string, Record<string, number>>;
+  /** Numbers of children affected (JME modelled), per measure and country, for the SDG 2.2 reading. */
+  sdg_numbers?: Record<string, Record<string, M1Pt[]>>;
 }
 
 export interface M1Finding {
@@ -467,8 +469,8 @@ export function groupEstimates(ov: M1Overview, measure: string, members: string[
 }
 
 // ------------------------------------------------------------------ SDG progress
-/** Targets for 2030 that a prevalence can be read against. Stunting's target is in numbers of children (WHA,
- * extended to 2030: half the 2012 number); the chart uses half the 2012 prevalence as a proxy and says so. */
+/** Targets for 2030. Stunting's target is a number of children (WHA, extended to 2030: half the 2012 number), read
+ * against the JME modelled numbers; where they are not loaded, half the 2012 prevalence stands in and says so. */
 export interface SdgTarget {
   measure: string;
   sdg: string;
@@ -476,14 +478,30 @@ export interface SdgTarget {
   kind: "absolute" | "relative";
   value: number;
   baselineYear: number;
+  /** "number": a count of children, from `sdg_numbers`; otherwise a prevalence (%) from `series`. */
+  unit?: "pct" | "number";
+  /** A number target replaces this prevalence target wherever its numbers are held. */
+  replaces?: string;
 }
 export const SDG_TARGETS: SdgTarget[] = [
   { measure: "undernourishment_prevalence", sdg: "2.1.1", kind: "absolute", value: 2.5, baselineYear: 2015 },
+  { measure: "stunted_children_modelled", sdg: "2.2.1", kind: "relative", value: 0.5, baselineYear: 2012, unit: "number", replaces: "stunting_prevalence_modelled" },
   { measure: "stunting_prevalence_modelled", sdg: "2.2.1", kind: "relative", value: 0.5, baselineYear: 2012 },
   { measure: "wasting_prevalence", sdg: "2.2.2", kind: "absolute", value: 3, baselineYear: 2012 },
   { measure: "overweight_prevalence_modelled", sdg: "2.2.2", kind: "absolute", value: 3, baselineYear: 2012 },
 ];
 export const SDG_YEAR = 2030;
+/** One country's series for a target: numbers of children, or the prevalence. */
+export function sdgSeries(ov: M1Overview, tg: SdgTarget, iso3: string): M1Pt[] {
+  return (tg.unit === "number" ? ov.sdg_numbers?.[tg.measure]?.[iso3] : ov.series[tg.measure]?.[iso3]) ?? [];
+}
+/** The targets that have data, a number target taking the place of the prevalence target it replaces. */
+export function activeSdgTargets(ov: M1Overview, has: (tg: SdgTarget) => boolean = () => false): SdgTarget[] {
+  const held = (tg: SdgTarget) => has(tg) || Object.keys((tg.unit === "number" ? ov.sdg_numbers?.[tg.measure] : ov.series[tg.measure]) ?? {}).length > 0;
+  const on = SDG_TARGETS.filter(held);
+  const replaced = new Set(on.map((tg) => tg.replaces).filter(Boolean));
+  return on.filter((tg) => !replaced.has(tg.measure));
+}
 export type SdgStatus = "achieved" | "on_track" | "off_track" | "insufficient";
 export interface SdgReading {
   status: SdgStatus;

@@ -1,4 +1,4 @@
-"""JME breakdowns (unicef-jme/1.2.0): survey groups by sex, age band, residence, wealth quintile and mother's education, the
+"""JME breakdowns (unicef-jme/1.2.0, numbers of stunted children since 1.3.0): survey groups by sex, age band, residence, wealth quintile and mother's education, the
 modelled series by sex and the under-five population, each under its own indicator id so a group is never read
 as a national total; and the nutrition-groups endpoint."""
 import json
@@ -39,8 +39,15 @@ def _content():
     pop = ("REF_AREA,INDICATOR,RESIDENCE,SEX,AGE,TIME_PERIOD,OBS_VALUE,UNIT_MULTIPLIER,OBS_STATUS,DATA_SOURCE\n"
            "NGA,DM_POP_U5,_T,_T,_T,2023,33526.624,3,PRED,UN WPP 2024\n"
            "NGA,DM_POP_U5,_T,F,_T,2023,16500.1,3,PRED,UN WPP 2024\n")
+    # numbers of stunted children, in thousands; a by-sex row is never read as the national number
+    nums = ("REF_AREA,INDICATOR,SEX,AGE,TIME_PERIOD,OBS_VALUE,UNIT_MULTIPLIER,LOWER_BOUND,UPPER_BOUND,DATA_SOURCE,"
+            "SERIES_FOOTNOTE\n"
+            "NGA,NT_ANT_HAZ_NE2_MOD_NUMTH,_T,_T,2012,11515.6211,3,10965.5557,12076.8018,JME,JME March 2025\n"
+            "NGA,NT_ANT_HAZ_NE2_MOD_NUMTH,_T,_T,2024,11438.0791,3,10520.0176,12393.6602,JME,JME March 2025\n"
+            "NGA,NT_ANT_HAZ_NE2_MOD_NUMTH,M,_T,2024,6100.5,3,,,JME,JME March 2025\n"
+            "SDGRC_ECA_ALL,NT_ANT_HAZ_NE2_MOD_NUMTH,_T,_T,2024,58000,3,,,JME,JME March 2025\n")
     parts = [(None, totals), (None, modelled), ("sex", sex), ("wealth_quintile", wealth), ("residence", res),
-             ("maternal_education", edu), ("sex", msex), ("age", age), ("population_under5", pop)]
+             ("maternal_education", edu), ("sex", msex), ("age", age), ("numbers", nums), ("population_under5", pop)]
     return json.dumps([{"url": f"u{i}", "dimension": d, "csv": c} for i, (d, c) in enumerate(parts)]).encode()
 
 
@@ -51,7 +58,12 @@ def test_breakdowns_have_their_own_ids_and_never_mix_with_totals(client, db):
         n = dict(s.execute(select(Observation.indicator_id, func.count()).where(
             Observation.dataset_id == "unicef-jme-nutrition").group_by(Observation.indicator_id)).all())
         assert n == {"stunting_prevalence": 2, "stunting_prevalence_modelled": 1, "stunting_prevalence_by_group": 12,
-                     "stunting_prevalence_modelled_by_sex": 2, "population_under5": 1}
+                     "stunting_prevalence_modelled_by_sex": 2, "population_under5": 1, "stunted_children_modelled": 2}
+        num = s.scalar(select(Observation).where(Observation.indicator_id == "stunted_children_modelled",
+                                                 Observation.value == 11438079))
+        assert num.unit == "children under 5" and num.evidence_type == "modelled_estimate"
+        assert num.uncertainty["lower_bound"] == 10520018 and num.uncertainty["upper_bound"] == 12393660
+        assert num.method_version == "unicef-jme/1.3.0"
         q1 = s.scalar(select(Observation).where(Observation.indicator_id == "stunting_prevalence_by_group",
                                                 Observation.value == 55.4))
         assert q1.attrs["dimension"] == "wealth_quintile" and q1.attrs["group"] == "Q1"
@@ -61,7 +73,7 @@ def test_breakdowns_have_their_own_ids_and_never_mix_with_totals(client, db):
         a = s.scalar(select(Observation).where(Observation.indicator_id == "stunting_prevalence_by_group",
                                                Observation.value == 21.3))
         assert a.attrs["dimension"] == "age" and a.attrs["group"] == "M0T5" and a.attrs["group_label"] == "0-5 months"
-        assert a.source_record_id.endswith("/age=M0T5") and a.method_version == "unicef-jme/1.2.0"
+        assert a.source_record_id.endswith("/age=M0T5") and a.method_version == "unicef-jme/1.3.0"
         pop = s.scalar(select(Observation).where(Observation.indicator_id == "population_under5"))
         assert pop.value == 33526624 and pop.unit == "persons" and pop.evidence_type == "modelled_estimate"
         assert pop.quality_flags == ["dm_pred"]
@@ -86,6 +98,11 @@ def test_breakdowns_have_their_own_ids_and_never_mix_with_totals(client, db):
     # the overview carries the under-five population by year: the weight of the regional child-nutrition estimate
     ov = client.get(f"{API}/food-security/overview").json()
     assert ov["population_under5"]["NGA"] == {"2023": 33526624}
+    # and the numbers of stunted children, with their bounds, for the SDG 2.2 reading (never a map measure)
+    assert ov["sdg_numbers"]["stunted_children_modelled"]["NGA"] == [
+        {"y": 2012, "v": 11515621, "p": "2012", "lo": 10965556, "hi": 12076802},
+        {"y": 2024, "v": 11438079, "p": "2024", "lo": 10520018, "hi": 12393660}]
+    assert "stunted_children_modelled" not in ov["series"]
 
 
 def test_requests_fix_every_other_dimension_at_its_total():
@@ -97,3 +114,5 @@ def test_requests_fix_every_other_dimension_at_its_total():
     age = dict((d, u) for d, u in UnicefJme.requests() if d == "age")["age"]
     assert age.endswith(".NT_ANT_HAZ_NE2+NT_ANT_WHZ_NE2+NT_ANT_WHZ_PO2._T.M0T5+M6T11+M12T23+M24T35+M36T47+M48T59._T._T._T._T")
     assert UnicefJme.requests()[-1][1].split("/")[-1].endswith(".DM_POP_U5._T._T._T")
+    nums = dict((d, u) for d, u in UnicefJme.requests() if d == "numbers")["numbers"]
+    assert nums.endswith(".NT_ANT_HAZ_NE2_MOD_NUMTH._T")

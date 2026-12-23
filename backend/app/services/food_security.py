@@ -337,6 +337,18 @@ def _compact(p: F.Point, full: bool = True) -> dict:
     return d
 
 
+SDG_NUMBERS = ("stunted_children_modelled",)
+
+
+def _number_point(o: Observation) -> dict:
+    """A number-of-children point for the SDG reading: year, value, period label and the published bounds."""
+    d = {"y": o.period_start.year, "v": _r(o.value), "p": str(o.period_start.year)}
+    u = o.uncertainty or {}
+    if isinstance(u.get("lower_bound"), (int, float)) and isinstance(u.get("upper_bound"), (int, float)):
+        d["lo"], d["hi"] = _r(u["lower_bound"]), _r(u["upper_bound"])
+    return d
+
+
 def _value_ids() -> list[str]:
     return [m for m in F.MEASURE_IDS if not m.startswith("acute_")]
 
@@ -354,7 +366,7 @@ def overview(s: Session, today: date | None = None) -> dict:
     minutes per process and data fingerprint (the page asks for it on every country change)."""
     today = today or date.today()
     value_ids = _value_ids()
-    wanted = value_ids + list(ACUTE) + ["population_total", "population_under5"]
+    wanted = value_ids + list(ACUTE) + ["population_total", "population_under5", *SDG_NUMBERS]
     key = (today, _fingerprint(s, wanted))
     hit = _OVERVIEW.get(key)
     if hit and time.monotonic() - hit[0] < OVERVIEW_TTL_S:
@@ -397,6 +409,10 @@ def overview(s: Session, today: date | None = None) -> dict:
     # under-five population by year (UN WPP via UNICEF DM), the weight for the modelled child-nutrition series
     population_under5 = {iso3: {str(o.period_start.year): _r(o.value) for o in obs}
                          for (ind, iso3), obs in sorted(by.items()) if ind == "population_under5" and obs}
+    # numbers of children affected, for the SDG 2.2 reading (the WHA stunting target is a number): year, value,
+    # period label and the published bounds; kept out of `series` so they are never a map or ranking measure
+    sdg_numbers = {ind: {iso3: [_number_point(o) for o in obs] for (i2, iso3), obs in sorted(by.items())
+                         if i2 == ind and obs} for ind in SDG_NUMBERS}
     datasets: dict[str, set[str]] = {}
     for (ind, _), obs in by.items():
         datasets.setdefault(ind, set()).update(o.dataset_id for o in obs)
@@ -413,6 +429,7 @@ def overview(s: Session, today: date | None = None) -> dict:
         for iso3, v in per.items() if v} for mid, per in points.items()}
     out = {"as_of": today.isoformat(), "countries": countries, "measures": measures, "series": series,
            "acute": acute, "population": population, "population_under5": population_under5,
+           "sdg_numbers": sdg_numbers,
            "validity_policy": V.POLICY, "freshness": fresh, "_points": points,
            "findings_rules": F.FINDINGS_RULES}
     _OVERVIEW.clear()

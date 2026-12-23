@@ -202,6 +202,16 @@ adapter notes).
     recomputed from it match the local ones (Africa stunting 34.03 in 2012, 30.21 in 2024; West Africa overweight
     2.23 in 2024). In the browser: Africa stunting (English) and West Africa overweight (French) draw the
     weighted line with the 2023 weight year named; survey wasting keeps the median; no console errors.
+- **SDG 2.2.1 by number of children** (`unicef-jme/1.3.0`, 2026-12-23). The stunting target is a number (half
+  the 2012 number by 2030), so 2.2.1 is now read against JME's own modelled numbers
+  (`NT_ANT_HAZ_NE2_MOD_NUMTH`, thousands, 95% bounds; `stunted_children_modelled`, in children), not half the
+  2012 prevalence. The overview serves them as `sdg_numbers`, kept out of `series` so they are never a map,
+  ranking or findings measure. The chart's axis and table read in children (Nigeria 11.52 M in 2012, 11.44 M in
+  2024, target 5.76 M: off track); the prevalence target stays as a fallback where the numbers are not loaded.
+  Local pull: 26,070 rows, 0 errors, 1,350 new (54 countries, 2000-2024). Africa: 46 off track, 6 on track, 2
+  met (with the proxy 46, 7, 1); Cabo Verde moves to met, Eswatini to on track, the Gambia to off track. The sum
+  of the 54 countries equals UNICEF's ECA total within 0.01 million (61.66 M in 2012, 64.77 M in 2024). The
+  French page now says "ODD" for SDG. Needs the JME load in production after the deploy.
 - **Tests.** `tests/test_jme_groups.py` (breakdowns under their own ids, cross-tabulations and overlapping age
   bands refused, totals untouched, population multiplier, endpoint), three new tests in `tests/test_m1_subnational.py` (the table,
   Mali placement with splits and the Tombouctou condition, Burkina Faso with sub-areas and IDP groups).
