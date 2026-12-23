@@ -105,7 +105,7 @@ def list_observations(
          "unit": o.unit, "original_value": o.original_value, "original_unit": o.original_unit,
          "period_start": o.period_start, "period_end": o.period_end, "evidence_type": o.evidence_type,
          "availability": o.availability, "validation_status": o.validation_status,
-         "quality_flags": o.quality_flags, "dataset_id": o.dataset_id} for o in rows]}
+         "quality_flags": o.quality_flags, "uncertainty": o.uncertainty, "dataset_id": o.dataset_id} for o in rows]}
 
 
 @router.get("/observations/{obs_id}")

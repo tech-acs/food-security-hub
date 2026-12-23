@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useI18n } from "@/components/Providers";
 import { CountryGroupOptions } from "@/components/CountryGroupOptions";
 import { StatusChip, Tag } from "@/components/StatusChip";
@@ -38,6 +38,7 @@ import { CsvButton, TableTwin } from "./chartKit";
 import { AcuteBreakdown } from "./AcuteBreakdown";
 import { ConflictChart } from "./ConflictChart";
 import { M1BriefBox } from "./M1BriefBox";
+import { AcuteCounts } from "./AcuteCounts";
 import { M1MapSection } from "./M1MapSection";
 import { GroupEstimateNote, Heatmap, RegionalTrends, Scatter, SmallMaps, type PatternProps } from "./Patterns";
 import { PhaseChanges, PhaseHistory } from "./PhaseHistory";
@@ -101,9 +102,13 @@ export function M1Dashboard({
   };
   const q = { country: iso3, group, measure, year: yearShown, situation, partial: withPartial, ...mapState };
 
+  // While a country or group change is loading, the URL is left to that navigation: replacing it now would cancel
+  // the navigation (the new group was lost when the year changed straight after it). Once it lands, this runs
+  // again with the new group and the year chosen meanwhile.
   useEffect(() => {
+    if (pending) return;
     window.history.replaceState(null, "", m1Href({ country: iso3, group, measure, year: yearShown, situation, partial: withPartial, ...mapState }));
-  }, [iso3, group, measure, yearShown, situation, withPartial, mapState]);
+  }, [pending, iso3, group, measure, yearShown, situation, withPartial, mapState]);
 
   const names = useMemo(() => Object.fromEntries((ov?.countries ?? []).map((c) => [c.iso3, locale === "fr" ? c.name_fr : c.name_en])), [ov, locale]);
   const countryList = useMemo(() => Object.entries(names).sort((a, b) => a[1].localeCompare(b[1], locale)), [names, locale]);
@@ -113,7 +118,13 @@ export function M1Dashboard({
   const memberList = grp?.members ?? Object.keys(names);
   const name = names[iso3] ?? iso3;
   const mName = (id: string) => t(`m1.m.${id}` as MessageKey);
-  const go = (next: Partial<typeof q>) => start(() => router.push(m1Href({ ...q, ...next }), { scroll: false }));
+  // the URL of a navigation is built from the filters as they are when it runs, so a year or switch changed while
+  // a country or group change is still loading is not lost (the effect above then writes the URL again)
+  const qRef = useRef(q);
+  useEffect(() => {
+    qRef.current = q;
+  });
+  const go = (next: Partial<typeof q>) => start(() => router.push(m1Href({ ...qRef.current, ...next }), { scroll: false }));
   const hrefFor = (c: string) => m1Href({ ...q, country: c });
 
   /** A value in its unit; FAO "<2.5" (flag below_threshold) reads "below 2.5". */
@@ -243,6 +254,12 @@ export function M1Dashboard({
   const freshness = (id: string) => ov?.freshness?.[id]?.[iso3];
   const findings = sm?.findings;
   const missing = (findings?.items.find((i) => i.code === "missing")?.params.measures as string[] | undefined) ?? [];
+  // why a measure has no value for this country, from what the Hub holds
+  const whyMissing = (id: string): string => {
+    const dom = measures.find((x) => x.id === id)?.domain;
+    if (dom === "acute") return t(ov?.acute[iso3]?.analyses.length ? "m1.k.why.acutePartial" : "m1.k.why.acuteNone");
+    return t(`m1.k.why.${dom === "food_access" || dom === "nutrition" || dom === "diet_cost" ? dom : "other"}` as MessageKey);
+  };
   const span2 = (a: { period_start: string; period_end: string }) => `${fmtMonth(a.period_start, locale)} – ${fmtMonth(a.period_end, locale)}`;
   // The three attributes of an assessment, kept apart: what it is, whether its reference period applies today,
   // and how much of the country it covers.
@@ -375,6 +392,7 @@ export function M1Dashboard({
           {validLine}
         </p>
       ) : null}
+      {ov ? <AcuteCounts ov={ov} members={memberList} scope={groupName} withPartial={withPartial} /> : null}
       {findings ? (
         <div className="m1-counts">
           {(["concern", "finding", "limitation"] as const).map((k) => (
@@ -384,17 +402,28 @@ export function M1Dashboard({
           ))}
         </div>
       ) : null}
+      {/* built from the data shown: each measure without a value gets its reason; "not loaded" lists only what the
+          Hub does not hold for this country */}
       <div className="m1-gaps small">
         <p className="m1-gaps__line">
-          <strong>{t("m1.k.gaps")}:</strong> {missing.length ? `${t("m1.k.noValue")}: ${missing.map(mName).join(" · ")}.` : t("m1.k.gapsNone")}
+          <strong>{t("m1.k.gaps")}:</strong> {missing.length ? null : t("m1.k.gapsNone")}
         </p>
+        {missing.length ? (
+          <ul>
+            {missing.map((id) => (
+              <li key={id}>
+                <strong>{mName(id)}</strong>: {whyMissing(id)}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <p className="m1-gaps__line">{t("m1.k.notLoaded")}</p>
         <ul>
-          <li>{t("m1.a.phaseNote")}</li>
+          {!ov?.acute[iso3] ? <li>{t("m1.k.ipcNotLoaded")}</li> : null}
           <li>{t("m1.x.gap")}</li>
-          <li>{t("m1.n.gap")}</li>
-          <li>{t("m1.f.levelNote")}</li>
+          <li>{t("m1.k.adm2NotLoaded")}</li>
         </ul>
+        <p className="m1-gaps__line muted">{t("m1.f.levelNote")}</p>
       </div>
     </Section>
   );
@@ -552,7 +581,11 @@ export function M1Dashboard({
       ) : (
         <>
           <p className="small muted">
-            {l12 ? span(l12.start, l12.end) : fmtMonth(cf.month!, locale)} · {t("m1.cf.release")} {cf.release}
+            {l12
+              ? // a calendar year is named as one: "January–December 2025: the latest year available"
+                fill(t(l12.start.slice(5, 7) === "01" && l12.end.slice(5, 7) === "12" && l12.start.slice(0, 4) === l12.end.slice(0, 4) ? "m1.cf.latestYear" : "m1.cf.latest12"), { period: span(l12.start, l12.end) })
+              : fmtMonth(cf.month!, locale)}{" "}
+            · {t("m1.cf.release")} {cf.release}
             {l12?.months_candidate ? (
               <>
                 {" "}
@@ -731,7 +764,6 @@ export function M1Dashboard({
         />
       </div>
       <NutritionGroups iso3={iso3} name={name} />
-      <p className="small m1-gap-note">{t("m1.n.gap")}</p>
     </Section>
   );
   const diets = (
@@ -776,7 +808,7 @@ export function M1Dashboard({
         </p>
         <p className="small muted">{t("m1.c.periodSync")}</p>
         <div className="small-multiples">
-          <RankedBars rows={rank} selected={iso3} median={med} fmt={fmtFor(m.id)} title={fill(t("m1.c.ranked"), { measure: mName(m.id), group: groupName })} />
+          <RankedBars rows={rank} selected={iso3} median={med} fmt={fmtFor(m.id)} title={yearShown !== null ? fill(t("m1.c.rankedYear"), { measure: mName(m.id), group: groupName, year: yearShown }) : fill(t("m1.c.ranked"), { measure: mName(m.id), group: groupName })} />
           {isAcute(m.id) ? null : <Dumbbell rows={pairs} selected={iso3} fmt={(v) => fmtFor(m.id)(v)} title={`${t("m1.c.dumbbell")} · ${groupName}`} worse={m.worse} />}
         </div>
       </Section>
@@ -928,13 +960,13 @@ export function M1Dashboard({
   // ------------------------------------------------------------------ 10. data and methodology
   const countryCsv = () =>
     toCsv([
-      ["iso3", "measure", "year_shown", "period", "period_start", "period_end", "value", "lower_bound", "upper_bound", "flags", "dataset", "evidence_type", "observation_id", "validity", "coverage"],
+      ["iso3", "measure", "year_shown", "period", "period_start", "period_end", "value", "lower_bound", "upper_bound", "flags", "dataset", "evidence_type", "observation_id", "validity", "coverage", "population_analysed", "share_of_population_analysed_pct"],
       ...Object.entries(sm?.series ?? {}).flatMap(([mid, pts]) => pts.map((p) => [iso3, mid, p.y, p.p, p.s, p.e, p.v, p.lo, p.hi, (p.f ?? []).join(";"), p.d, p.t, p.id])),
       ...(sm?.conflict?.series ?? []).flatMap((p) => [
         [iso3, "conflict_fatalities", p.month.slice(0, 4), p.month.slice(0, 7), p.month, null, p.deaths, p.deaths_low, p.deaths_high, p.candidate ? "candidate" : "", "ucdp-ged", "observation", null],
         [iso3, "conflict_events", p.month.slice(0, 4), p.month.slice(0, 7), p.month, null, p.events, null, null, p.candidate ? "candidate" : "", "ucdp-ged", "observation", null],
       ]),
-      ...periods.map((a) => [iso3, `acute_fi_phase3plus (${a.situation})`, a.period_start.slice(0, 4), `${a.period_start}/${a.period_end}`, a.period_start, a.period_end, a.phase3plus, null, null, a.flags.join(";"), a.classification_system, a.situation === "current" ? "consensus_classification" : "projection", null, a.validity ?? "", a.coverage ?? ""]),
+      ...periods.map((a) => [iso3, `acute_fi_phase3plus (${a.situation})`, a.period_start.slice(0, 4), `${a.period_start}/${a.period_end}`, a.period_start, a.period_end, a.phase3plus, null, null, a.flags.join(";"), a.classification_system, a.situation === "current" ? "consensus_classification" : "projection", null, a.validity ?? "", a.coverage ?? "", a.population_analysed, a.share_phase3plus_pct]),
     ]);
   const methods = (
     <Section id="methods">
@@ -972,8 +1004,18 @@ export function M1Dashboard({
                   <div className="muted">{t(`m1.basis.${x.basis}` as MessageKey)}</div>
                 </td>
                 <td className="small">
-                  {x.stale_after_days ? fill(t("m1.mt.staleAfter"), { n: x.stale_after_days }) : "–"}
-                  {x.expire_after_days ? `; ${fill(t("m1.mt.expireAfter"), { n: x.expire_after_days })}` : ""}
+                  {isAcute(x.id) ? (
+                    // CH/IPC: the reference period decides applicability; the registry's day cutoffs do not apply
+                    fill(t("m1.mt.refPeriod"), { v: ov?.validity_policy?.version ?? "m1-validity" })
+                  ) : x.stale_after_days ? (
+                    <>
+                      {t("m1.mt.dataAge")}
+                      {fill(t("m1.mt.staleAfter"), { n: x.stale_after_days })}
+                      {x.expire_after_days ? `; ${fill(t("m1.mt.expireAfter"), { n: x.expire_after_days })}` : ""}
+                    </>
+                  ) : (
+                    "–"
+                  )}
                 </td>
               </tr>
             ))}

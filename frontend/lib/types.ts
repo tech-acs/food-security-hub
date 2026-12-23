@@ -349,6 +349,8 @@ export interface ObservationRow {
   availability: Availability;
   validation_status: Validation;
   quality_flags: string[];
+  /** The published interval, as on the observation itself (the same values in every table and export). */
+  uncertainty?: { lower_bound?: number | null; upper_bound?: number | null; type?: string } | null;
   dataset_id: string;
   market_name?: string | null;
   commodity_name?: string | null;

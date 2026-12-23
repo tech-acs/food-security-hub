@@ -202,6 +202,35 @@ adapter notes).
     recomputed from it match the local ones (Africa stunting 34.03 in 2012, 30.21 in 2024; West Africa overweight
     2.23 in 2024). In the browser: Africa stunting (English) and West Africa overweight (French) draw the
     weighted line with the 2023 weight year named; survey wasting keeps the median; no console errors.
+- **M1 implementation review of 2026-12-23** (reviewer's checklist; done the same day, local checks below):
+  - *Nutrition targets corrected (P0).* WHO's adopted 2030 targets (WHA78, 2025, 2012 baseline; checked on
+    data.who.int): stunting −40% in the *number* of children (was −50%), wasting and overweight below 5% (was
+    3%, the 2019 discussion paper's values). "Below" is strict; a country without JME numbers reads insufficient
+    data (the prevalence stand-in is gone). The straight-line path is labelled a Hub method. Every status carries
+    its year; a met target says one estimate does not show it is maintained; an interval that contains the target
+    is stated (Ethiopia overweight 2024, 3.3% [2.0–5.6]); a survey past its stale age says "as of" (Ethiopia
+    wasting 2019). Africa now: stunting numbers 4 met, 5 on track, 45 off track; wasting 19, 7, 16, 12
+    insufficient; overweight 33, 1, 20.
+  - *History apart from applicability (P0).* The summary and every acute map layer state, for the comparison
+    group, the countries with CH/IPC assessments, those the map shows by default and those with an assessment in
+    force on the as-of date (Africa on 23 Dec 2026: 19, 17, 0).
+  - *One validity policy (P0).* Section 13 reads acute measures by their reference period; the 400- and 1,095-day
+    cutoffs are shown for other measures only, labelled data age. New `tests/test_m1_validity_boundaries.py`:
+    the day before, first day, last day and day after a period, current and projected.
+  - *Availability notices (P1)* are built from the data: each measure without a value gets its reason; "not
+    loaded" lists IPC outside the CH countries (only where the country has no CH analysis), WFP consumption and
+    coping, and admin-2 boundaries. The stale "age groups and weighted figure not shown yet" line is gone.
+  - *Uncertainty (P1).* The observations list now carries `uncertainty`, so the Nutrition baseline (M1) table and
+    chart show the same interval as the card (Ethiopia modelled stunting 2024: 35.5, 31.1–40.2).
+  - *Labels and filters (P1).* The ranking names the selected year; UCDP tiles read "latest 12 months available"
+    and a calendar year is named as "the latest year available". Changing group then year in quick succession
+    lost the group: the URL sync replaced the URL while the group navigation was pending, which cancelled it; it
+    now waits for the navigation (checked at 50, 150 and 400 ms, then after a reload).
+  - *Exports (P1).* Both CSVs gain the population analysed (the acute denominator); map PNG and PDF already carry
+    the period, validity, coverage, source and UN disclaimer. Not tested here: the PDF and PNG files themselves,
+    and the signed-in review workflow with a test brief (needs a reviewer account in production).
+  - *Not done, blocked:* direct IPC ingestion (no key, B1); FEWS NET outlooks, WFP consumption and coping, DIEM,
+    official admin-2 polygons (licences and boundaries).
 - **SDG 2.2.1 by number of children** (`unicef-jme/1.3.0`, 2026-12-23). The stunting target is a number (half
   the 2012 number by 2030), so 2.2.1 is now read against JME's own modelled numbers
   (`NT_ANT_HAZ_NE2_MOD_NUMTH`, thousands, 95% bounds; `stunted_children_modelled`, in children), not half the

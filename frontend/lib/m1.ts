@@ -176,6 +176,29 @@ function acuteFields(a: M1Analysis) {
   };
 }
 
+/** Usable history kept apart from applicability: how many countries have CH/IPC analyses at all, how many the default
+ * map shows (current analyses of full coverage, or partial ones too when included), and how many have an analysis
+ * whose reference period covers the as-of date (in force) or is still to come. An expired assessment is never a zero. */
+export interface AcuteEvidenceCounts {
+  withEvidence: number;
+  shown: number;
+  active: number;
+  upcoming: number;
+  of: number;
+}
+export function acuteEvidenceCounts(ov: M1Overview, members: string[], withPartial = false): AcuteEvidenceCounts {
+  const out: AcuteEvidenceCounts = { withEvidence: 0, shown: 0, active: 0, upcoming: 0, of: members.length };
+  for (const c of members) {
+    const an = (ov.acute[c]?.analyses ?? []).filter((a) => a.population_analysed);
+    if (!an.length) continue;
+    out.withEvidence += 1;
+    if (cellFor(ov, "acute_fi_phase3plus_share", c, null, "current", withPartial)) out.shown += 1;
+    if (an.some((a) => a.validity === "active")) out.active += 1;
+    else if (an.some((a) => a.validity === "upcoming")) out.upcoming += 1;
+  }
+  return out;
+}
+
 export function cellFor(ov: M1Overview, measure: string, iso3: string, year: number | null, situation: Situation, withPartial = false): Cell | null {
   if (isAcute(measure)) {
     const a = pickAnalysis(ov.acute[iso3]?.analyses ?? [], situation, year, withPartial);
@@ -469,8 +492,9 @@ export function groupEstimates(ov: M1Overview, measure: string, members: string[
 }
 
 // ------------------------------------------------------------------ SDG progress
-/** Targets for 2030. Stunting's target is a number of children (WHA, extended to 2030: half the 2012 number), read
- * against the JME modelled numbers; where they are not loaded, half the 2012 prevalence stands in and says so. */
+/** The global nutrition targets for 2030 as WHO adopted them (WHA78, 2025; 2012 baseline): a 40% reduction in the
+ * *number* of stunted children under five, read against the JME modelled numbers; wasting and overweight below 5%.
+ * Undernourishment is read against FAO's "<2.5" floor. The straight-line path to the target is a Hub method. */
 export interface SdgTarget {
   measure: string;
   sdg: string;
@@ -480,27 +504,24 @@ export interface SdgTarget {
   baselineYear: number;
   /** "number": a count of children, from `sdg_numbers`; otherwise a prevalence (%) from `series`. */
   unit?: "pct" | "number";
-  /** A number target replaces this prevalence target wherever its numbers are held. */
-  replaces?: string;
+  /** "lt": the value must be strictly below the target ("below 5%": 5% itself does not meet it); "le": at or below
+   * (reaching the reduced number meets it). */
+  cmp: "lt" | "le";
 }
 export const SDG_TARGETS: SdgTarget[] = [
-  { measure: "undernourishment_prevalence", sdg: "2.1.1", kind: "absolute", value: 2.5, baselineYear: 2015 },
-  { measure: "stunted_children_modelled", sdg: "2.2.1", kind: "relative", value: 0.5, baselineYear: 2012, unit: "number", replaces: "stunting_prevalence_modelled" },
-  { measure: "stunting_prevalence_modelled", sdg: "2.2.1", kind: "relative", value: 0.5, baselineYear: 2012 },
-  { measure: "wasting_prevalence", sdg: "2.2.2", kind: "absolute", value: 3, baselineYear: 2012 },
-  { measure: "overweight_prevalence_modelled", sdg: "2.2.2", kind: "absolute", value: 3, baselineYear: 2012 },
+  { measure: "undernourishment_prevalence", sdg: "2.1.1", kind: "absolute", value: 2.5, baselineYear: 2015, cmp: "lt" },
+  { measure: "stunted_children_modelled", sdg: "2.2.1", kind: "relative", value: 0.6, baselineYear: 2012, unit: "number", cmp: "le" },
+  { measure: "wasting_prevalence", sdg: "2.2.2", kind: "absolute", value: 5, baselineYear: 2012, cmp: "lt" },
+  { measure: "overweight_prevalence_modelled", sdg: "2.2.2", kind: "absolute", value: 5, baselineYear: 2012, cmp: "lt" },
 ];
 export const SDG_YEAR = 2030;
 /** One country's series for a target: numbers of children, or the prevalence. */
 export function sdgSeries(ov: M1Overview, tg: SdgTarget, iso3: string): M1Pt[] {
   return (tg.unit === "number" ? ov.sdg_numbers?.[tg.measure]?.[iso3] : ov.series[tg.measure]?.[iso3]) ?? [];
 }
-/** The targets that have data, a number target taking the place of the prevalence target it replaces. */
+/** The targets with data for at least one country (a country without data for one reads "insufficient data"). */
 export function activeSdgTargets(ov: M1Overview, has: (tg: SdgTarget) => boolean = () => false): SdgTarget[] {
-  const held = (tg: SdgTarget) => has(tg) || Object.keys((tg.unit === "number" ? ov.sdg_numbers?.[tg.measure] : ov.series[tg.measure]) ?? {}).length > 0;
-  const on = SDG_TARGETS.filter(held);
-  const replaced = new Set(on.map((tg) => tg.replaces).filter(Boolean));
-  return on.filter((tg) => !replaced.has(tg.measure));
+  return SDG_TARGETS.filter((tg) => has(tg) || Object.keys((tg.unit === "number" ? ov.sdg_numbers?.[tg.measure] : ov.series[tg.measure]) ?? {}).length > 0);
 }
 export type SdgStatus = "achieved" | "on_track" | "off_track" | "insufficient";
 export interface SdgReading {
@@ -510,20 +531,24 @@ export interface SdgReading {
   target: number | null;
   /** The value the straight-line path from the baseline to the target gives for the latest year. */
   pathAtLatest: number | null;
+  /** The latest value's published 95% interval contains the target: the point estimate alone decides the status. */
+  intervalCrosses: boolean;
 }
+const meets = (v: number, target: number, cmp: "lt" | "le") => (cmp === "lt" ? v < target : v <= target);
 /** Reads a series against its 2030 target: the baseline is the first point at or after the target's baseline year;
- * the required path is a straight line from it to the target in 2030; "on track" when the latest value is at or
- * below the path for its year; "achieved" when it is at or below the target; "insufficient" without a baseline and a
- * later point. */
+ * the required path (a Hub method) is a straight line from it to the target in 2030; "achieved" when the latest
+ * value meets the target ("below" is strict); "on track" when it is at or below the path for its year; "insufficient"
+ * without a baseline and a later point. One estimate shows where the latest year stands, not that a level is kept. */
 export function sdgReading(pts: M1Pt[], tg: SdgTarget): SdgReading {
   const baseline = pts.find((p) => p.y >= tg.baselineYear) ?? null;
   const latest = pts.at(-1) ?? null;
-  if (!baseline || !latest || latest.y <= baseline.y) return { status: "insufficient", baseline, latest, target: null, pathAtLatest: null };
+  if (!baseline || !latest || latest.y <= baseline.y) return { status: "insufficient", baseline, latest, target: null, pathAtLatest: null, intervalCrosses: false };
   const target = tg.kind === "absolute" ? tg.value : baseline.v * tg.value;
   const pathAtLatest = baseline.v + ((target - baseline.v) * (latest.y - baseline.y)) / (SDG_YEAR - baseline.y);
   const below = latest.f?.includes("below_threshold");
-  const status: SdgStatus = below || latest.v <= target ? "achieved" : latest.v <= pathAtLatest ? "on_track" : "off_track";
-  return { status, baseline, latest, target, pathAtLatest };
+  const status: SdgStatus = below || meets(latest.v, target, tg.cmp) ? "achieved" : latest.v <= pathAtLatest ? "on_track" : "off_track";
+  const intervalCrosses = latest.lo !== undefined && latest.hi !== undefined && latest.lo < target && latest.hi >= target;
+  return { status, baseline, latest, target, pathAtLatest, intervalCrosses };
 }
 
 // ------------------------------------------------------------------ acute: reference period status

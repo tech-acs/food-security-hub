@@ -137,22 +137,38 @@ test("SDG reading: path from the baseline to the 2030 target", () => {
   assert.equal(sdgReading(s([[2015, 22.5], [2023, 20]]), pou).status, "off_track");
   assert.equal(sdgReading(s([[2015, 22.5], [2023, 2.0]]), pou).status, "achieved");
   assert.equal(sdgReading(s([[2023, 20]]), pou).status, "insufficient");
-  const st = SDG_TARGETS.find((x) => x.measure === "stunting_prevalence_modelled")!;
-  assert.equal(sdgReading(s([[2012, 40], [2024, 30]]), st).target, 20);
 });
 
-test("SDG 2.2.1 is read in numbers of stunted children where the JME numbers are held", () => {
+test("SDG 2.2 targets are WHO's 2030 targets: 40% fewer stunted children, wasting and overweight strictly below 5%", () => {
+  const s = (pts: [number, number, number?, number?][]) => pts.map(([y, v, lo, hi]) => ({ y, v, p: String(y), ...(lo !== undefined ? { lo, hi } : {}) }));
+  const ow = SDG_TARGETS.find((x) => x.measure === "overweight_prevalence_modelled")!;
+  const wa = SDG_TARGETS.find((x) => x.measure === "wasting_prevalence")!;
+  const st = SDG_TARGETS.find((x) => x.measure === "stunted_children_modelled")!;
+  assert.equal(st.unit, "number");
+  assert.equal(sdgReading(s([[2012, 100_000], [2024, 70_000]]), st).target, 60_000); // a 40% reduction from 2012
+  assert.equal(sdgReading(s([[2012, 100_000], [2024, 60_000]]), st).status, "achieved"); // reaching the reduced number meets it
+  assert.equal(sdgReading(s([[2012, 8], [2024, 5]]), wa).target, 5);
+  assert.notEqual(sdgReading(s([[2012, 8], [2024, 5]]), wa).status, "achieved"); // exactly 5% is not below 5%
+  assert.equal(sdgReading(s([[2012, 8], [2024, 4.99]]), wa).status, "achieved");
+  // Ethiopia's 2024 overweight: 3.3% [2.0-5.6]: below 5%, but the interval crosses it
+  const eth = sdgReading(s([[2012, 4.4], [2024, 3.3, 2.0, 5.6]]), ow);
+  assert.equal(eth.status, "achieved");
+  assert.equal(eth.intervalCrosses, true);
+  assert.equal(sdgReading(s([[2012, 4.4], [2024, 3.3, 2.0, 4.6]]), ow).intervalCrosses, false);
+  assert.equal(SDG_TARGETS.some((x) => x.measure === "stunting_prevalence_modelled"), false); // no prevalence proxy
+});
+
+test("SDG 2.2.1 is read in numbers of stunted children; a country without them has insufficient data", () => {
   const s = (pts: [number, number][]) => pts.map(([y, v]) => ({ y, v, p: String(y) }));
-  // prevalence fell from 36.9% to 33.8% but the number barely moved: off track against half the 2012 number
   const prev = { series: { stunting_prevalence_modelled: { NGA: s([[2012, 36.9], [2024, 33.8]]) } } } as unknown as M1Overview;
   const withNum = { ...prev, sdg_numbers: { stunted_children_modelled: { NGA: s([[2012, 11_515_621], [2024, 11_438_079]]) } } } as M1Overview;
-  assert.deepEqual(activeSdgTargets(prev).map((t) => t.measure), ["stunting_prevalence_modelled"]); // numbers not loaded: the proxy stands in
+  assert.deepEqual(activeSdgTargets(prev).map((t) => t.measure), []); // no numbers: no count target, never a prevalence stand-in
   const tgs = activeSdgTargets(withNum);
   assert.deepEqual(tgs.map((t) => t.measure), ["stunted_children_modelled"]);
   const r = sdgReading(sdgSeries(withNum, tgs[0], "NGA"), tgs[0]);
-  assert.equal(r.target, 11_515_621 * 0.5);
-  assert.equal(r.status, "off_track"); // the path for 2024 is 11.52 M - 5.76 M x 12/18 = 7.68 M
-  assert.equal(sdgSeries(withNum, tgs[0], "KEN").length, 0);
+  assert.equal(r.target, 11_515_621 * 0.6);
+  assert.equal(r.status, "off_track"); // the path for 2024 is 11.52 M - 4.61 M x 12/18 = 8.44 M
+  assert.equal(sdgReading(sdgSeries(withNum, tgs[0], "KEN"), tgs[0]).status, "insufficient");
 });
 
 test("reference period status counts days from the as-of date", () => {

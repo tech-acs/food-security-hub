@@ -174,6 +174,15 @@ admin-1, nutrition by group).
         population), food access vs nutrition scatter, four small maps;
       - SDG 2 progress (2.1.1, 2.2.1, 2.2.2): chart per measure and a status per country (target met, on
         track, off track, insufficient data)
+- [x] Implementation review of 2026-12-23: SDG 2.2 targets corrected to WHO's adopted 2030 targets (−40% stunted
+      children, wasting and overweight below 5%, strict), statuses with their year, interval and stale-survey
+      qualifiers; acute history kept apart from applicability (assessments, shown, in force on the as-of date);
+      one validity policy in section 13; availability notices built from the data; one interval in every
+      table; ranking names the year; UCDP "latest available"; group and year persist through quick changes;
+      CSVs carry the population analysed
+- [ ] From that review, still to do: test the PDF and PNG exports' contents and the signed-in review workflow with
+      a test brief; IPC direct ingestion (B1); FEWS NET outlooks, WFP consumption and coping, FAO DIEM, official
+      admin-2 polygons (licences)
 - [x] SDG 2.2.1 by number of children (2026-12-23, `unicef-jme/1.3.0`): read against JME's modelled numbers of
       stunted children (half the 2012 number by 2030) instead of the prevalence proxy; the 54 countries sum to
       UNICEF's ECA total within 0.01 million. Loaded in production 2026-12-23 from a workstation (1,350 rows, 0

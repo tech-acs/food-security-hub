@@ -51,7 +51,8 @@ async function load(iso3: string, indicator: string, detailCount: number): Promi
   return { rows, total: list.data.total, details: map };
 }
 
-function interval(d?: ObservationDetail): UncertaintyInterval | null {
+/** The published interval of an observation, from its detail or from its list row (which carries it too). */
+function interval(d?: { uncertainty?: unknown } | null): UncertaintyInterval | null {
   const u = d?.uncertainty as UncertaintyInterval | null | undefined;
   return u && (typeof u.lower_bound === "number" || typeof u.upper_bound === "number") ? u : null;
 }
@@ -205,7 +206,7 @@ function NutritionCard({ g, prof, data, locale, t, iso3, S }: CardProps<Extract<
       key: "survey",
       label: t("base.survey"),
       shape: "filled",
-      points: sd.rows.map((r) => ({ x: year(r.period_start), y: r.value, interval: interval(sd.details.get(r.id)), id: r.id })),
+      points: sd.rows.map((r) => ({ x: year(r.period_start), y: r.value, interval: interval(sd.details.get(r.id) ?? r), id: r.id })),
     },
   ];
   if (md && md.rows.length) {
@@ -213,7 +214,7 @@ function NutritionCard({ g, prof, data, locale, t, iso3, S }: CardProps<Extract<
       key: "modelled",
       label: t("base.modelled"),
       shape: "hollow",
-      points: md.rows.map((r) => ({ x: year(r.period_start), y: r.value, interval: null, id: r.id })),
+      points: md.rows.map((r) => ({ x: year(r.period_start), y: r.value, interval: interval(md.details.get(r.id) ?? r), id: r.id })),
     });
   }
   const hasAny = sd.rows.length > 0 || (md?.rows.length ?? 0) > 0;
@@ -236,7 +237,7 @@ function NutritionCard({ g, prof, data, locale, t, iso3, S }: CardProps<Extract<
                   {fmtVal(sLatest.value, sLatest.unit, locale)} {sLatest.unit}
                 </strong>{" "}
                 · {year(sLatest.period_start)}
-                <IntervalText u={interval(sDet)} locale={locale} t={t} />
+                <IntervalText u={interval(sDet ?? sLatest)} locale={locale} t={t} />
                 {sDet?.source.original_provider ? <div className="small muted">{sDet.source.original_provider}</div> : null}
               </>
             ) : (
@@ -257,7 +258,7 @@ function NutritionCard({ g, prof, data, locale, t, iso3, S }: CardProps<Extract<
                     {fmtVal(mLatest.value, mLatest.unit, locale)} {mLatest.unit}
                   </strong>{" "}
                   · {year(mLatest.period_start)}
-                  <IntervalText u={interval(mDet)} locale={locale} t={t} />
+                  <IntervalText u={interval(mDet ?? mLatest)} locale={locale} t={t} />
                   <div className="small muted">{t("base.modelledNote")}</div>
                 </>
               ) : (
@@ -321,7 +322,7 @@ function SingleCard({ g, prof, data, locale, t, iso3, S }: CardProps<Extract<Gro
               id={`${id}-chart`}
               title={`${t(g.key)} · ${t("base.chartTitle")}`}
               unit={latest.unit}
-              series={[{ key: "survey", label: t("base.survey"), shape: "filled", points: d.rows.map((r) => ({ x: year(r.period_start), y: r.value, interval: null, id: r.id })) }]}
+              series={[{ key: "survey", label: t("base.survey"), shape: "filled", points: d.rows.map((r) => ({ x: year(r.period_start), y: r.value, interval: interval(r), id: r.id })) }]}
               locale={locale}
               t={t}
             />

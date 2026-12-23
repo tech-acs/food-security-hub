@@ -798,16 +798,29 @@ publication in `services/review.py`).
 - **Country × year heatmap, regional trends, scatter, small multiple maps.** Each uses the map's classes; the
   scatter pairs each country's latest value of a food-access and a nutrition measure (the two periods can differ)
   and states it shows an association, not a cause. Every map keeps the UN disclaimer; every chart has a table.
-- **SDG 2 progress.** Targets for 2030:
+- **SDG 2 progress.** The global nutrition targets for 2030 as WHO adopted them (WHA78, 2025; 2012 baseline), and
+  SDG 2.1 (corrected on 2026-12-23: the Hub had used the 2019 WHO-UNICEF discussion paper's −50% and <3%):
   - 2.1.1 undernourishment below 2.5% (FAO reports lower values as "<2.5"), baseline 2015;
-  - 2.2.1 stunting: half the 2012 *number* of stunted children under five (WHA target, extended to 2030), read
-    against the JME modelled numbers with their 95% bounds. A country whose prevalence falls while its child
-    population grows can stay off track. Where the numbers are not loaded, half the 2012 prevalence stands in
-    and says it assumes a constant child population;
-  - 2.2.2 wasting and overweight below 3%, baseline 2012.
-  - Status: *target met* (latest at or below the target), *on track* (at or below the straight line from the
-    baseline to the target, at the latest year), *off track*, or *insufficient data* (no baseline and later
-    point). A reading of the series, not an official SDG assessment.
+  - 2.2.1 stunting: a 40% reduction in the *number* of stunted children under five from 2012, read against the
+    JME modelled numbers with their 95% bounds (a baseline of 100,000 gives 60,000). A country whose prevalence
+    falls while its child population grows can stay off track. A country without JME numbers reads
+    *insufficient data*: the prevalence is never used in their place;
+  - 2.2.2 wasting and overweight: reduce and maintain below 5%, baseline 2012. "Below" is strict: 5.0% does not
+    meet it.
+  - Status: *target met* (the latest value meets the target), *on track* (at or below the required path for its
+    year), *off track*, or *insufficient data* (no baseline and later point). The required path, a straight line
+    from the baseline to the target in 2030, is a Hub method. Every status carries the year of the observation it
+    rests on. Where the latest value's 95% interval contains the target, the page says the status rests on the
+    point estimate (Ethiopia's 2024 overweight, 3.3% [2.0–5.6]); a met target says one estimate does not show the
+    level has been maintained; a survey series past its indicator's stale age (Ethiopia's 2019 wasting survey)
+    says the status holds as of that year and progress since cannot be assessed. A reading of the series, not
+    an official SDG assessment.
+- **Acute evidence counts.** The executive summary and every acute map layer state, for the comparison group,
+  how many countries have CH/IPC assessments (usable as history), how many the map shows by default (full
+  coverage, or partial ones when included) and how many have an assessment whose reference period covers the
+  as-of date. An expired or missing assessment is never shown as a zero. In the definitions table (section 13),
+  acute measures read "applies during its published reference period" (the validity policy); the registry's day
+  cutoffs are shown for the other measures only, as data age.
 - **Map tools.** Zoom (buttons, Ctrl or Cmd and the wheel), drag to pan, reset, zoom to the selected country, and
   a second indicator beside the first, each map on its own classes. A coverage warning names how many member
   States have no value for the layer and period.

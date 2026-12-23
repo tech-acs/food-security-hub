@@ -33,6 +33,7 @@ import {
   type Situation,
 } from "@/lib/m1";
 import { CsvButton, TableTwin } from "./chartKit";
+import { AcuteCounts } from "./AcuteCounts";
 import { M1Map, SYMBOL_MAX_R, type MapLegendItem } from "./M1Map";
 
 const DIVERGING = ["map-dn2", "map-dn1", "map-mid", "map-up1", "map-up2"];
@@ -389,8 +390,8 @@ export function M1MapSection({
     .sort((a, b) => b[1].v - a[1].v);
   const csv = () =>
     toCsv([
-      ["iso3", "country", "layer", "phase", "value", "period", "validity", "coverage", "analysed_share_of_national_pct", "flags", "system", "datasets", "in_group", "note"],
-      ...rows.map(([c, v]) => [c, names[c], layer.id, layer.phased ? phase : "", v.v, v.p, v.validity ?? "", v.coverage ?? "", v.analysedShareOfNational ?? "", v.flags.join(";"), v.system ?? "", A.datasets.join(";"), members?.has(c) ? groupName : "", layer.kind === "phase" ? t("m1.ly.contextOnly") : ""]),
+      ["iso3", "country", "layer", "phase", "value", "period", "validity", "coverage", "population_analysed", "analysed_share_of_national_pct", "flags", "system", "datasets", "in_group", "note"],
+      ...rows.map(([c, v]) => [c, names[c], layer.id, layer.phased ? phase : "", v.v, v.p, v.validity ?? "", v.coverage ?? "", v.analysed ?? "", v.analysedShareOfNational ?? "", v.flags.join(";"), v.system ?? "", A.datasets.join(";"), members?.has(c) ? groupName : "", layer.kind === "phase" ? t("m1.ly.contextOnly") : ""]),
     ]);
 
   return (
@@ -486,6 +487,7 @@ export function M1MapSection({
         </div>
       </div>
       {acuteLayer ? <p className="small muted m1-layer-order">{t("m1.ly.order")}</p> : null}
+      {acuteLayer ? <AcuteCounts ov={ov} members={members ? [...members] : Object.keys(names)} scope={groupName} withPartial={withPartial} /> : null}
       {layer.kind === "phase" ? (
         <p className="small m1-layer-warn" role="note">
           <strong>{t("m1.ly.contextOnly")}.</strong> {t("m1.ly.areaWarn")}

@@ -24,12 +24,14 @@ function formatter(tg: SdgTarget, locale: Locale, axis = false): (v: number) => 
   return tg.unit === "number" ? (v) => children(v, locale, axis) : axis ? (v) => fmtNumber(v, locale, 0) : (v) => `${fmtNumber(v, locale, 1)}%`;
 }
 
-/** The status of a series against its 2030 target, as an icon and words (never colour alone). */
-export function SdgBadge({ status }: { status: SdgStatus }) {
+/** The status of a series against its 2030 target, as an icon and words (never colour alone), with the year of the
+ * observation it rests on when given. */
+export function SdgBadge({ status, year }: { status: SdgStatus; year?: number }) {
   const { t } = useI18n();
   return (
     <span className={`m1-sdg-badge m1-sdg-badge--${status}`}>
       <span aria-hidden="true">{ICON[status]}</span> {t(`m1.sdg.st.${status}` as MessageKey)}
+      {year !== undefined && status !== "insufficient" ? <> · {year}</> : null}
     </span>
   );
 }
@@ -53,7 +55,7 @@ function SdgChart({ pts, tg, r, title }: { pts: M1Pt[]; tg: SdgTarget; r: SdgRea
   return (
     <figure className="chart m1-chart" aria-labelledby={`${uid}-t`}>
       <figcaption id={`${uid}-t`} className="chart__title">
-        {title} <SdgBadge status={r.status} />
+        {title} <SdgBadge status={r.status} year={r.latest?.y} />
       </figcaption>
       <div className="chart__wrap" ref={wrap} onMouseLeave={() => setHy(null)}>
         <svg
@@ -142,6 +144,18 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
   const tgs = activeSdgTargets(ov, (tg) => tg.unit !== "number" && series(tg.measure).length > 0);
   const targetText = (tg: SdgTarget, r: SdgReading) =>
     fill(t(`m1.sdg.tg.${tg.measure}` as MessageKey), { target: r.target === null ? "–" : formatter(tg, locale)(r.target), base: r.baseline ? String(r.baseline.y) : String(tg.baselineYear) });
+  // survey series whose latest value is past its indicator's stale age: the status holds as of that year only
+  const stale = (tg: SdgTarget, c: string) => tg.unit !== "number" && ["stale", "expired"].includes(ov.freshness?.[tg.measure]?.[c] ?? "");
+  const notes = (tg: SdgTarget, r: SdgReading, c: string): string[] => {
+    const out: string[] = [];
+    const f = formatter(tg, locale);
+    if (r.status !== "insufficient" && r.intervalCrosses && r.latest && r.target !== null)
+      out.push(fill(t(r.status === "achieved" ? "m1.sdg.crossesMet" : "m1.sdg.crosses"), { v: f(r.latest.v), lo: f(r.latest.lo!), hi: f(r.latest.hi!), target: f(r.target) }));
+    if (r.status === "achieved") out.push(fill(t("m1.sdg.oneEstimate"), { y: r.latest!.y }));
+    if (r.latest && stale(tg, c)) out.push(fill(t("m1.sdg.stale"), { y: r.latest.y }));
+    if (tg.unit === "number" && r.status === "insufficient") out.push(t("m1.sdg.noNumbers"));
+    return out;
+  };
   const counts = tgs.map((tg) => {
     const c: Record<SdgStatus, number> = { achieved: 0, on_track: 0, off_track: 0, insufficient: 0 };
     for (const m of members) c[sdgReading(sdgSeries(ov, tg, m), tg).status] += 1;
@@ -156,6 +170,11 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
           return (
             <div key={tg.measure}>
               <SdgChart pts={pts} tg={tg} r={r} title={`${fill(t("m1.sdg.code"), { n: tg.sdg })} · ${mName(tg.measure)} · ${names[selected] ?? selected}`} />
+              {notes(tg, r, selected).map((n) => (
+                <p key={n} className="small m1-warn">
+                  {n}
+                </p>
+              ))}
               <p className="small muted">{targetText(tg, r)}</p>
             </div>
           );
@@ -201,11 +220,13 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
                   </Link>
                 </th>
                 {tgs.map((tg) => {
-                  const r = sdgReading(sdgSeries(ov, tg, c), tg);
+                  const r = sdgReading(ptsOf(tg, c), tg);
                   return (
                     <td key={tg.measure} className="small">
-                      <SdgBadge status={r.status} />
+                      <SdgBadge status={r.status} year={r.latest?.y} />
                       {r.latest && r.status !== "insufficient" ? <span className="muted"> {formatter(tg, locale)(r.latest.v)} ({r.latest.p})</span> : null}
+                      {r.latest && stale(tg, c) ? <div className="m1-warn">{fill(t("m1.sdg.staleShort"), { y: r.latest.y })}</div> : null}
+                      {r.intervalCrosses && r.status !== "insufficient" ? <div className="m1-warn">{t("m1.sdg.crossesShort")}</div> : null}
                     </td>
                   );
                 })}
