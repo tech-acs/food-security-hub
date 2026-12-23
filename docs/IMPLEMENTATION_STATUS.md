@@ -122,7 +122,7 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       VHI and WorldPop rasters (no raster store)
 - [ ] Watch-rule evaluation against outcomes (needs a reference event set)
 
-### Module 1 food security and nutrition (phase A 2026-12-15; review fixes and features to 2026-12-18)
+### Module 1 food security and nutrition (phase A 2026-12-15; review fixes and features to 2026-12-23)
 Method: METHODS.md, *M1 food security and nutrition products* and the sections after it. Changes by date:
 HANDOFF.md. Screenshots `22`–`22zl`, `m5`, `m6` (`22zd`–`22zg`: review and publication; `22zh`–`22zl`: Mali and Burkina Faso
 admin-1, nutrition by group).
@@ -174,6 +174,10 @@ admin-1, nutrition by group).
         population), food access vs nutrition scatter, four small maps;
       - SDG 2 progress (2.1.1, 2.2.1, 2.2.2): chart per measure and a status per country (target met, on
         track, off track, insufficient data)
+- [x] SDG status table (2026-12-23, `3579d1f`, `a21d822`): collapsed to the group's status counts and the selected
+      country, with a button to show every member of the comparison group; counts shown as icon and number with a
+      key (words kept for screen readers); headers wrap, so the French table fits the page. Checked in production
+      (Nigeria with Africa in English and with West Africa in French)
 - [ ] IPC outside the CH countries (B1): request `FSH_IPC_API_KEY`, then build the adapter. Until then eastern
       and southern Africa have no acute figures and the admin-1 view covers the 19 CH countries only
 - [x] UCDP reload (2026-12-18): GED 2010–2025 reloaded; a pipeline bug (revisions kept the old method label)
