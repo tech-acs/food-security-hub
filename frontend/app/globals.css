@@ -4328,6 +4328,9 @@ section[tabindex="-1"]:focus {
 .m1-sdg-badge--insufficient { color: var(--text-secondary); }
 .m1-sdg-target { fill: var(--series-2); stroke: var(--surface); stroke-width: 2; }
 .m1-sdg-counts th, .m1-sdg-counts td { background: var(--surface-2); }
+.m1-sdg-counts__list { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+table.data.m1-sdg-table thead th { white-space: normal; min-width: 8rem; } /* long measure names (FR) wrap instead of widening the table */
+.m1-sdg-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
 @media (forced-colors: active) {
   .m1-bg-s1, .m1-bg-s2, .m1-bg-s3, .m1-bg-s4, .m1-bg-s5, .m1-heat__c { forced-color-adjust: none; }
   .m1-spark__line, .m1-ctx-line { stroke: CanvasText; }

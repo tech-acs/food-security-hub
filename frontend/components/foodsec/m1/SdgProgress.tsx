@@ -11,6 +11,7 @@ import { Tip, useWidth, zeroDomain } from "./chartKit";
 const H = 220;
 const M = { top: 12, right: 18, bottom: 30, left: 44 };
 const ICON: Record<SdgStatus, string> = { achieved: "✓", on_track: "↗", off_track: "!", insufficient: "?" };
+const STATUSES = ["achieved", "on_track", "off_track", "insufficient"] as const;
 
 /** The status of a series against its 2030 target, as an icon and words (never colour alone). */
 export function SdgBadge({ status }: { status: SdgStatus }) {
@@ -145,7 +146,7 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
       <p className="small muted">{t("m1.sdg.rule")}</p>
       <h3 className="chart__title">{fill(t("m1.sdg.groupTitle"), { group: groupName })}</h3>
       <div id={tableId} className="table-wrap" tabIndex={0} role="region" aria-label={fill(t("m1.sdg.groupTitle"), { group: groupName })}>
-        <table className="data data--compact">
+        <table className="data data--compact m1-sdg-table">
           <thead>
             <tr>
               <th scope="col">{t("m1.f.country")}</th>
@@ -162,7 +163,15 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
               <th scope="row">{t("m1.sdg.counts")}</th>
               {counts.map((c, i) => (
                 <td key={i} className="small">
-                  {(["achieved", "on_track", "off_track", "insufficient"] as const).map((k) => `${t(`m1.sdg.st.${k}` as MessageKey)} ${c[k]}`).join(" · ")}
+                  {/* icon and number, the words in the key below the table and for screen readers */}
+                  <span className="m1-sdg-counts__list">
+                    {STATUSES.map((k) => (
+                      <span key={k} className={`m1-sdg-badge m1-sdg-badge--${k}`} title={`${t(`m1.sdg.st.${k}` as MessageKey)}: ${c[k]}`}>
+                        <span aria-hidden="true">{ICON[k]}</span> {c[k]}
+                        <span className="visually-hidden"> {t(`m1.sdg.st.${k}` as MessageKey)}</span>
+                      </span>
+                    ))}
+                  </span>
                 </td>
               ))}
             </tr>
@@ -187,6 +196,12 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
           </tbody>
         </table>
       </div>
+      <p className="small muted m1-sdg-key">
+        {t("m1.sdg.key")}:{" "}
+        {STATUSES.map((k) => (
+          <SdgBadge key={k} status={k} />
+        ))}
+      </p>
       {members.length > 1 ? (
         <p>
           <button type="button" className="btn btn--secondary btn--small" aria-expanded={showAll} aria-controls={tableId} onClick={() => setShowAll((s) => !s)}>
