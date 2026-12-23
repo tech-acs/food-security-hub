@@ -115,7 +115,11 @@ function SdgChart({ pts, tg, r, title }: { pts: M1Pt[]; tg: SdgTarget; r: SdgRea
 /** Long-term progress against the 2030 targets: the selected country's charts, then each member's status. */
 export function SdgProgress({ ov, series, members, names, selected, hrefFor, groupName }: { ov: M1Overview; series: (id: string) => M1Pt[]; members: string[]; names: Record<string, string>; selected: string; hrefFor: (c: string) => string; groupName: string }) {
   const { locale, t } = useI18n();
+  const tableId = useId();
+  // Collapsed by default: the counts and the selected country's row; the full group list opens on request.
+  const [showAll, setShowAll] = useState(false);
   const mName = (id: string) => t(`m1.m.${id}` as MessageKey);
+  const rows = showAll ? [...members].sort((a, b) => (names[a] ?? a).localeCompare(names[b] ?? b)) : [selected];
   const tgs = SDG_TARGETS.filter((tg) => Object.keys(ov.series[tg.measure] ?? {}).length || series(tg.measure).length);
   const targetText = (tg: SdgTarget, r: SdgReading) =>
     fill(t(`m1.sdg.tg.${tg.measure}` as MessageKey), { target: r.target === null ? "–" : `${fmtNumber(r.target, locale, 1)}%`, base: r.baseline ? String(r.baseline.y) : String(tg.baselineYear) });
@@ -140,7 +144,7 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
       </div>
       <p className="small muted">{t("m1.sdg.rule")}</p>
       <h3 className="chart__title">{fill(t("m1.sdg.groupTitle"), { group: groupName })}</h3>
-      <div className="table-wrap" tabIndex={0} role="region" aria-label={fill(t("m1.sdg.groupTitle"), { group: groupName })}>
+      <div id={tableId} className="table-wrap" tabIndex={0} role="region" aria-label={fill(t("m1.sdg.groupTitle"), { group: groupName })}>
         <table className="data data--compact">
           <thead>
             <tr>
@@ -162,29 +166,34 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
                 </td>
               ))}
             </tr>
-            {[...members]
-              .sort((a, b) => (names[a] ?? a).localeCompare(names[b] ?? b))
-              .map((c) => (
-                <tr key={c} className={c === selected ? "m1-row--sel" : undefined}>
-                  <th scope="row">
-                    <Link href={hrefFor(c)} scroll={false}>
-                      {names[c] ?? c}
-                    </Link>
-                  </th>
-                  {tgs.map((tg) => {
-                    const r = sdgReading(ov.series[tg.measure]?.[c] ?? [], tg);
-                    return (
-                      <td key={tg.measure} className="small">
-                        <SdgBadge status={r.status} />
-                        {r.latest && r.status !== "insufficient" ? <span className="muted"> {fmtNumber(r.latest.v, locale, 1)}% ({r.latest.p})</span> : null}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+            {rows.map((c) => (
+              <tr key={c} className={c === selected ? "m1-row--sel" : undefined}>
+                <th scope="row">
+                  <Link href={hrefFor(c)} scroll={false}>
+                    {names[c] ?? c}
+                  </Link>
+                </th>
+                {tgs.map((tg) => {
+                  const r = sdgReading(ov.series[tg.measure]?.[c] ?? [], tg);
+                  return (
+                    <td key={tg.measure} className="small">
+                      <SdgBadge status={r.status} />
+                      {r.latest && r.status !== "insufficient" ? <span className="muted"> {fmtNumber(r.latest.v, locale, 1)}% ({r.latest.p})</span> : null}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
+      {members.length > 1 ? (
+        <p>
+          <button type="button" className="btn btn--secondary btn--small" aria-expanded={showAll} aria-controls={tableId} onClick={() => setShowAll((s) => !s)}>
+            {showAll ? fill(t("m1.sdg.showSelected"), { country: names[selected] ?? selected }) : fill(t("m1.sdg.showAll"), { n: String(members.length) })}
+          </button>
+        </p>
+      ) : null}
     </>
   );
 }
