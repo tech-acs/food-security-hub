@@ -24,7 +24,7 @@ router = APIRouter(prefix="/api/v1", tags=["system monitor"])
 admin = require_role(Role.admin)
 ISSUE_STATUSES_SETTABLE = ("open", "investigating", "resolved", "ignored")  # "regression" is set by the system only
 RANK = {"healthy": 0, "unknown": 1, "degraded": 2, "down": 3}
-FRESH = {"ok": "fresh", "late": "lagging", "overdue": "stale", "never": "unknown", "unknown": "unknown"}
+FRESH = {"ok": "fresh", "behind": "lagging", "late": "lagging", "overdue": "stale", "never": "unknown", "unknown": "unknown"}
 
 
 def _now() -> datetime:
@@ -74,6 +74,8 @@ def freshness(db: Session) -> list[dict]:
             reason = "Never acquired successfully."
         elif x["state"] == "unknown":
             reason = "No expected cadence declared for this dataset."
+        elif x["scopes_behind"]:
+            reason = monitor.behind_text(x)
         rows.append({**x, "freshness": state, "reason": reason})
     order = {"stale": 0, "lagging": 1, "unknown": 2, "fresh": 3}
     return sorted(rows, key=lambda r: (order[r["freshness"]], r["dataset_id"]))

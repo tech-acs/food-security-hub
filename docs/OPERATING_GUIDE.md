@@ -106,7 +106,9 @@ one 403, and a key over its hourly limit 429 with `Retry-After`. **Revoke** keep
 
 ## 2c. System Monitor
 - **Overview:** technical health (checks, errors in the last hour, regressions), data freshness (each
-  operational source against its cadence) and the worse of the two. Unhandled server errors and 5xx answers
+  operational source against its cadence, and each country against the Hub's own refresh interval) and the
+  worse of the two. A source where some countries missed their refresh is *lagging*, with the countries named;
+  the public `/health` gives the same as counts (`sources_behind`, `behind`). Unhandled server errors and 5xx answers
   are recorded with a request id (also returned to the browser as `X-Request-ID`); deliberate refusals (4xx)
   are not. The web app reports its own failed API calls (5xx and network failures only).
 - **Issues** group errors by kind and route. Set *investigating*, *resolved* or *ignored*; an issue that

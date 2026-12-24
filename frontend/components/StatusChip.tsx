@@ -79,7 +79,7 @@ const TONES: Record<StatusKind, Record<string, Tone>> = {
   connection: { connected: "good", partial: "warning", "sample-verified": "warning", blocked: "critical", planned: "neutral" },
   stage: { published: "good", eligible_result: "good", inputs_available: "warning", method_implemented: "neutral", not_implemented: "neutral" },
   missing: { no_value_returned: "serious", failed_retrieval: "critical", not_acquired: "neutral", blocked: "critical", no_source: "neutral" },
-  ops: { ok: "good", warning: "warning", critical: "critical", late: "warning", overdue: "critical", never: "serious", unknown: "neutral" },
+  ops: { ok: "good", warning: "warning", critical: "critical", late: "warning", behind: "warning", overdue: "critical", never: "serious", unknown: "neutral" },
 };
 
 export function toneFor(kind: StatusKind, value: string): Tone {

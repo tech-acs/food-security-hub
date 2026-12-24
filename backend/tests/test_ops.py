@@ -141,6 +141,48 @@ def test_source_lag_and_schema_change_suspects(client, backup_dir):
     assert st["overall"] == "critical" and {"source", "schema", "backup"} <= areas
 
 
+
+def test_partly_refreshed_source_is_reported(client, backup_dir):
+    """One country succeeding must not hide the others: found in production when 42 of 46 countries were stale."""
+    ingest(BASE)
+    now = datetime.now(UTC)
+
+    def ran(s, scope, days, status="succeeded"):
+        at = now - timedelta(days=days)
+        s.add(IngestionRun(dataset_id=WFP, scope=scope, status=status, started_at=at, finished_at=at))
+
+    def wfp():
+        with session_scope() as s:
+            return next(x for x in monitor.source_lag(s) if x["dataset_id"] == WFP)
+    with session_scope() as s:
+        s.get(Dataset, WFP).expected_cadence_days = 35  # refreshed every 8 days
+        ran(s, "KEN", 8.5)  # due, within the day of grace
+        ran(s, "TUN", 20, "unavailable")  # never loaded: not expected to refresh
+    x = wfp()
+    assert (x["state"], x["scopes"], x["scopes_behind"]) == ("ok", 2, 0)
+    assert client.get("/health").json()["monitoring"]["sources_behind"] == 0
+    with session_scope() as s:
+        ran(s, "NGA", 15)
+        ran(s, "NGA", 1, "failed")  # an attempt that failed does not count as a refresh
+        ran(s, "UGA", 12)
+    x = wfp()
+    assert (x["state"], x["scopes"], x["behind"]) == ("behind", 4, ["NGA", "UGA"])
+    m = client.get("/health").json()["monitoring"]
+    assert m["sources_late"] == 0 and m["sources_behind"] == 1
+    b = m["behind"][0]
+    assert (b["dataset_id"], b["scopes_behind"], b["scopes"]) == (WFP, 2, 4)
+    assert "behind" not in b  # the public endpoint gives counts, not country names
+    with session_scope() as s:
+        issue = next(i for i in monitor.ops_status(s)["issues"] if i["subject"] == WFP)
+        assert issue["severity"] == "warning" and "2 of 4" in issue["message"] and "NGA, UGA" in issue["message"]
+        from app.api.system import freshness
+        row = next(r for r in freshness(s) if r["dataset_id"] == WFP)
+        assert row["freshness"] == "lagging" and "2 of 4" in row["reason"]
+        ran(s, "NGA", 0)
+        ran(s, "UGA", 0, "no_change")
+    assert wfp()["state"] == "ok"
+
+
 def test_ops_api_is_admin_only_and_queues_jobs(client, monkeypatch, backup_dir):
     make_user("analyst")
     make_user("admin")

@@ -18,10 +18,48 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def source_lag(s, now: datetime | None = None) -> list[dict]:
-    """Per operational dataset: days since the last successful acquisition against its expected cadence,
-    and how old the newest observation period is."""
+REFRESH_GRACE = timedelta(days=1)  # a refresh due today, and its retries, get a day before a scope counts as behind
+
+
+def scope_lag(s, now: datetime | None = None) -> dict[str, dict]:
+    """Per dataset: how many scopes (countries, or one file) that loaded before have missed their scheduled refresh.
+
+    `last_success_at` moves when any one scope succeeds, so it hides a refresh that stops part-way. The yardstick
+    here is the Hub's own refresh interval, not the provider's cadence: a country missed by one refresh round shows
+    up soon after it, long before the source as a whole would count as late."""
+    from app.adapters.base import implemented_adapters
     now = now or _now()
+    adapters = set(implemented_adapters())
+    limit = {d.id: jobs.refresh_interval(d.expected_cadence_days) + REFRESH_GRACE
+             for d in s.scalars(select(Dataset).where(Dataset.adapter_status == "operational")) if d.id in adapters}
+    out = {k: {"scopes": 0, "scopes_behind": 0, "behind": [], "oldest_scope_success_at": None} for k in limit}
+    last_ok = func.max(func.coalesce(IngestionRun.finished_at, IngestionRun.started_at))
+    for ds, scope, at in s.execute(select(IngestionRun.dataset_id, IngestionRun.scope, last_ok)
+                                   .where(IngestionRun.status.in_(jobs.OK_RUN_STATUSES))
+                                   .group_by(IngestionRun.dataset_id, IngestionRun.scope)
+                                   .order_by(last_ok, IngestionRun.scope)):
+        if ds not in limit:
+            continue
+        x = out[ds]
+        x["scopes"] += 1
+        x["oldest_scope_success_at"] = x["oldest_scope_success_at"] or at
+        if now - at > limit[ds]:
+            x["scopes_behind"] += 1
+            x["behind"].append(scope)
+    return out
+
+
+def behind_text(x: dict) -> str:
+    names = ", ".join(x["behind"][:10]) + (f" and {len(x['behind']) - 10} more" if len(x["behind"]) > 10 else "")
+    return (f"{x['scopes_behind']} of {x['scopes']} countries or files missed their scheduled refresh; "
+            f"the oldest was last refreshed on {x['oldest_scope_success_at']:%Y-%m-%d} ({names}).")
+
+
+def source_lag(s, now: datetime | None = None) -> list[dict]:
+    """Per operational dataset: days since the last successful acquisition against its expected cadence, the
+    scopes that missed their scheduled refresh, and how old the newest observation period is."""
+    now = now or _now()
+    scopes = scope_lag(s, now)
     factor = get_settings().source_overdue_factor
     latest = dict(s.execute(text("select dataset_id, max(last_period) from observation_coverage group by 1")).all())
     out = []
@@ -33,10 +71,13 @@ def source_lag(s, now: datetime | None = None) -> list[dict]:
             days = (now - d.last_success_at).total_seconds() / 86400
             state = ("unknown" if not cadence else "overdue" if days > cadence * factor
                      else "late" if days > cadence else "ok")
+        sc = scopes.get(d.id) or {"scopes": 0, "scopes_behind": 0, "behind": [], "oldest_scope_success_at": None}
+        if state == "ok" and sc["scopes_behind"]:
+            state = "behind"
         last_period = latest.get(d.id)
         out.append({"dataset_id": d.id, "name": d.name, "expected_cadence_days": cadence,
                     "last_success_at": d.last_success_at, "days_since_success": round(days, 1) if days else days,
-                    "state": state, "latest_period_end": last_period,
+                    "state": state, **sc, "latest_period_end": last_period,
                     "data_age_days": (now.date() - last_period).days if isinstance(last_period, date) else None})
     return out
 
@@ -120,6 +161,9 @@ def issues(lag, failures, suspects, store, bk, restore, schedule, scheduler_stat
                         "message": "Never acquired successfully." if x["state"] == "never" else
                         f"Last successful acquisition {x['days_since_success']:.0f} days ago "
                         f"(expected every {x['expected_cadence_days']})."})
+        elif x["scopes_behind"]:
+            out.append({"severity": "warning", "area": "source", "subject": x["dataset_id"],
+                        "message": behind_text(x)})
     for j in failures["jobs"][:5]:
         out.append({"severity": "critical" if j["status"] == "failed" else "warning", "area": "job",
                     "subject": j["job"], "message": f"{j['status']}: {j['error'] or 'see job detail'}"})
@@ -174,7 +218,8 @@ def ops_status(s) -> dict:
 
 
 def health_summary(s) -> dict:
-    """Cheap counts for the public health endpoint (no detail)."""
+    """Cheap counts for the public health endpoint. `sources_behind` counts sources with at least one country (or
+    file) that missed its scheduled refresh; `behind` says how many of each, without naming them."""
     from app.ops.scheduler import scheduler_state
     lag = source_lag(s)
     since = _now() - timedelta(days=1)
@@ -182,4 +227,7 @@ def health_summary(s) -> dict:
         JobRun.started_at >= since, JobRun.status == "failed"))
     return {"sources_late": sum(x["state"] in ("late", "never") for x in lag),
             "sources_overdue": sum(x["state"] == "overdue" for x in lag),
+            "sources_behind": sum(x["scopes_behind"] > 0 for x in lag),
+            "behind": [{"dataset_id": x["dataset_id"], "scopes_behind": x["scopes_behind"], "scopes": x["scopes"],
+                        "oldest_success_at": x["oldest_scope_success_at"]} for x in lag if x["scopes_behind"]],
             "failed_jobs_24h": failed_jobs, "scheduler": scheduler_state(s)}

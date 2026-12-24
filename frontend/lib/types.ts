@@ -1246,6 +1246,9 @@ export interface OpsSource {
   last_success_at: string | null;
   days_since_success: number | null;
   state: string;
+  /** Countries (or files) loaded before, and how many missed their scheduled refresh. */
+  scopes: number;
+  scopes_behind: number;
   latest_period_end: string | null;
   data_age_days: number | null;
 }

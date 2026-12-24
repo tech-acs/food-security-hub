@@ -160,7 +160,10 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   the API if memory runs out. Parser output is identical to the previous code on nine real releases.
   Peak under the same 230 MB limit, one load per process: CAF prices 167 MB, DZA rainfall 170, JME 182, GMB prices
   (165,844 rows, the largest file) 211, so GMB is close to the limit.
-- **Open.** `/health` does not yet report a source whose countries are only partly refreshed.
+- **Partly refreshed sources.** `/health` now gives `sources_behind` and, per source, how many countries (or files)
+  missed their refresh. A country is behind when its last success is older than the refresh interval plus one day
+  (food prices 9 days, FAO ASI and rainfall 6); the provider's cadence alone (35 days for prices) would have hidden this
+  for weeks. System Monitor shows such a source as *lagging* and names the countries.
 
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME
