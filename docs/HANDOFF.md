@@ -135,7 +135,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    - UCDP: done 2026-12-18 (2010–2025, GED 26.1; all 54 member States shown after migration `0016`). Check
      that the 2026 Candidate months arrive with the next scheduled run (about 2026-12-25).
 6. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
-7. Request the IPC API key (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
+7. Build the IPC adapter on its open HDX file (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
 8. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
    permission (B9), HungerMap LIVE (B10), JRC ASAP (B2).
 9. Ask ECA's map clearance to confirm the UN boundaries as drawn, in particular the Morocco - Western Sahara
@@ -143,6 +143,26 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 10. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
    briefs follows the same relay (the public Atom feeds cover it until then).
 11. Then P3: load test, accessibility audit, Arabic and Portuguese.
+
+## Changes on 2026-12-24, later (M1 release review, Nigeria)
+- **November 2026 Cadre Harmonisé.** No structured file holds it, so M1 shows a source notice: rounded figures and links
+  to the CILSS documents, public only after a reviewer approves it. Also listed: NDHS 2024, IPC acute malnutrition and
+  FEWS NET. The state tables of the CILSS booklet could not be read as text and were not reconciled. The IPC AMN figures
+  come from the review itself; ipcinfo.org refuses automated access.
+- **Availability and validity are separate.** The page says "No active assessment is loaded in M1" and gives the source
+  file's date, the last import and the period held. The System Monitor reports a listed cycle that is not loaded.
+- **Nutrition.** One versioned target definition; the number of stunted children is shown beside the SDG 2.2.1
+  prevalence; NDHS 2024 stays apart from the JME (March 2025 edition, latest Nigerian survey 2021); acute malnutrition
+  has its own subsection.
+- **Wording and exports.** "Broad coverage", selected-year counts, and interval overlap described as not a formal test.
+  CSV files carry unit, denominator, availability, status and missing rows; PDF and PNG state the denominator, the
+  number of countries without a value and that the map is not a reviewed publication.
+- **New source.** FAO DIEM food consumption and reduced coping per surveyed area (six Nigerian states, September 2025).
+  The scheduler loads it after the deploy.
+- **Migration** `0017` adds one small table (`source_notice_reviews`).
+- **Checked locally**: the review's acceptance figures, the approval flow, English, French and phone views, the exports,
+  and a Nigeria brief from draft through review to publication on a copy of the data.
+- **To do after the deploy**: a reviewer compares each notice with its document and approves it.
 
 ## Changes on 2026-12-24 (refresh jobs stopped the production API)
 - **Found.** Since about 2026-12-17 the food-price refresh stopped at CAF and, since 2026-12-19, the rainfall (CHIRPS v2)
@@ -164,6 +184,9 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
   missed their refresh. A country is behind when its last success is older than the refresh interval plus one day
   (food prices 9 days, FAO ASI and rainfall 6); the provider's cadence alone (35 days for prices) would have hidden this
   for weeks. System Monitor shows such a source as *lagging* and names the countries.
+- **Food prices after the fix.** The scheduled refresh of 14:02 UTC went through all 46 countries (10 with new data,
+  36 unchanged) with no memory kill. CAF, where it used to stop, was among them. The container stood at about 485 of
+  512 MB during the job.
 
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME

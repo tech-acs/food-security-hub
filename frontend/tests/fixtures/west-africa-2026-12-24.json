@@ -1,0 +1,932 @@
+{
+"source": "FSNWG consolidated Cadre Harmonisé file on HDX (CC BY), modified 2026-08-07; totals computed by the Hub, read on 2026-12-24",
+"members": [
+"BEN",
+"BFA",
+"CIV",
+"CPV",
+"GHA",
+"GIN",
+"GMB",
+"GNB",
+"LBR",
+"MLI",
+"NER",
+"NGA",
+"SEN",
+"SLE",
+"TGO"
+],
+"acute": {
+"BEN": {
+"national_population": 14814460.0,
+"analyses": [
+{
+"situation": "current",
+"period_start": "2025-01-01",
+"period_end": "2025-05-31",
+"phase3plus": 410430.0,
+"population_analysed": 13090287.0,
+"share_phase3plus_pct": 3.1354,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 88.4,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 308307.0,
+"population_analysed": 13090287.0,
+"share_phase3plus_pct": 2.3552,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 88.4,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 191107.56,
+"population_analysed": 2771518.0,
+"share_phase3plus_pct": 6.8954,
+"classification_system": "Cadre Harmonisé",
+"flags": [
+"partial_area_coverage",
+"areas_without_population"
+],
+"analysed_share_of_national_pct": 18.7,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "partial"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 201225.97,
+"population_analysed": 2771518.0,
+"share_phase3plus_pct": 7.2605,
+"classification_system": "Cadre Harmonisé",
+"flags": [
+"partial_area_coverage",
+"areas_without_population"
+],
+"analysed_share_of_national_pct": 18.7,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "partial"
+}
+]
+},
+"BFA": {
+"national_population": 24074580.0,
+"analyses": [
+{
+"situation": "projected",
+"period_start": "2024-06-01",
+"period_end": "2024-08-31",
+"phase3plus": 2734195.0,
+"population_analysed": 22969083.0,
+"share_phase3plus_pct": 11.9038,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 95.4,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"CPV": {
+"national_population": 527326.0,
+"analyses": [
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 35292.0,
+"population_analysed": 510243.0,
+"share_phase3plus_pct": 6.9167,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 96.8,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 37751.51,
+"population_analysed": 513997.0,
+"share_phase3plus_pct": 7.3447,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 97.5,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 33537.55,
+"population_analysed": 513997.0,
+"share_phase3plus_pct": 6.5249,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 97.5,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"CIV": {
+"national_population": 32711547.0,
+"analyses": [
+{
+"situation": "current",
+"period_start": "2025-01-01",
+"period_end": "2025-05-31",
+"phase3plus": 1240413.0,
+"population_analysed": 24601202.0,
+"share_phase3plus_pct": 5.0421,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 75.2,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "partial"
+},
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 1433888.0,
+"population_analysed": 24601202.0,
+"share_phase3plus_pct": 5.8285,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 75.2,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "partial"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 1033335.0899993444,
+"population_analysed": 24801516.33332844,
+"share_phase3plus_pct": 4.1664,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 75.8,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "partial"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 1326912.3899990502,
+"population_analysed": 24801516.33332844,
+"share_phase3plus_pct": 5.3501,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 75.8,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "partial"
+}
+]
+},
+"GMB": {
+"national_population": 2822093.0,
+"analyses": [
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 243937.0,
+"population_analysed": 2422712.0,
+"share_phase3plus_pct": 10.0688,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 85.8,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2026-01-01",
+"period_end": "2026-05-31",
+"phase3plus": 167941.36,
+"population_analysed": 2422712.0,
+"share_phase3plus_pct": 6.932,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 85.8,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 262167.25,
+"population_analysed": 2422712.0,
+"share_phase3plus_pct": 10.8212,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 85.8,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"GHA": {
+"national_population": 35064272.0,
+"analyses": [
+{
+"situation": "current",
+"period_start": "2025-01-01",
+"period_end": "2025-05-31",
+"phase3plus": 2378585.0,
+"population_analysed": 32274261.0,
+"share_phase3plus_pct": 7.3699,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 92.0,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 2018671.0,
+"population_analysed": 32274261.0,
+"share_phase3plus_pct": 6.2547,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 92.0,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 1561222.59,
+"population_analysed": 34378759.0,
+"share_phase3plus_pct": 4.5412,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 98.0,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 1502143.35,
+"population_analysed": 34378759.0,
+"share_phase3plus_pct": 4.3694,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 98.0,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"GIN": {
+"national_population": 15099727.0,
+"analyses": [
+{
+"situation": "current",
+"period_start": "2025-01-01",
+"period_end": "2025-05-31",
+"phase3plus": 1821316.0,
+"population_analysed": 14048921.0,
+"share_phase3plus_pct": 12.9641,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 93.0,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 1766368.0,
+"population_analysed": 14048921.0,
+"share_phase3plus_pct": 12.573,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 93.0,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 1480655.8,
+"population_analysed": 12414765.0,
+"share_phase3plus_pct": 11.9266,
+"classification_system": "Cadre Harmonisé",
+"flags": [
+"areas_without_population"
+],
+"analysed_share_of_national_pct": 82.2,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 1668032.73,
+"population_analysed": 12414765.0,
+"share_phase3plus_pct": 13.4359,
+"classification_system": "Cadre Harmonisé",
+"flags": [
+"areas_without_population"
+],
+"analysed_share_of_national_pct": 82.2,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"GNB": {
+"national_population": 2249515.0,
+"analyses": [
+{
+"situation": "current",
+"period_start": "2025-01-01",
+"period_end": "2025-05-31",
+"phase3plus": 121694.0,
+"population_analysed": 1816450.0,
+"share_phase3plus_pct": 6.6996,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 80.7,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 146034.0,
+"population_analysed": 1816450.0,
+"share_phase3plus_pct": 8.0395,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 80.7,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"LBR": {
+"national_population": 5731206.0,
+"analyses": [
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 418213.18,
+"population_analysed": 5625874.0,
+"share_phase3plus_pct": 7.4337,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 98.2,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 506288.62,
+"population_analysed": 5625874.0,
+"share_phase3plus_pct": 8.9993,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 98.2,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"MLI": {
+"national_population": 25198821.0,
+"analyses": [
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 1518032.0,
+"population_analysed": 23519321.0,
+"share_phase3plus_pct": 6.4544,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 93.3,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 855639.89,
+"population_analysed": 25568962.0,
+"share_phase3plus_pct": 3.3464,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 101.5,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 1560189.14,
+"population_analysed": 25568962.0,
+"share_phase3plus_pct": 6.1019,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 101.5,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"NER": {
+"national_population": 27917831.0,
+"analyses": [
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 2220925.0,
+"population_analysed": 27320165.0,
+"share_phase3plus_pct": 8.1293,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 97.9,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 1855774.3750187901,
+"population_analysed": 28095487.262667324,
+"share_phase3plus_pct": 6.6052,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 100.6,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 2420879.422693297,
+"population_analysed": 28095487.262667324,
+"share_phase3plus_pct": 8.6166,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 100.6,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"NGA": {
+"national_population": 237527782.0,
+"analyses": [
+{
+"situation": "current",
+"period_start": "2025-01-01",
+"period_end": "2025-05-31",
+"phase3plus": 24896120.0,
+"population_analysed": 206466479.0,
+"share_phase3plus_pct": 12.0582,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 86.9,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 30624505.0,
+"population_analysed": 206466479.0,
+"share_phase3plus_pct": 14.8327,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 86.9,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 27212933.074905474,
+"population_analysed": 217933704.4791021,
+"share_phase3plus_pct": 12.4868,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 91.8,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2026-01-01",
+"period_end": "2026-05-31",
+"phase3plus": 2020145.4521090502,
+"population_analysed": 4833521.712353766,
+"share_phase3plus_pct": 41.7945,
+"classification_system": "Cadre Harmonisé",
+"flags": [
+"partial_area_coverage",
+"areas_without_population"
+],
+"analysed_share_of_national_pct": 2.0,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "partial"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 36120304.46783313,
+"population_analysed": 216706857.08549306,
+"share_phase3plus_pct": 16.6678,
+"classification_system": "Cadre Harmonisé",
+"flags": [
+"areas_without_population"
+],
+"analysed_share_of_national_pct": 91.2,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"SEN": {
+"national_population": 18931966.0,
+"analyses": [
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 1313642.0,
+"population_analysed": 19075965.0,
+"share_phase3plus_pct": 6.8864,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 100.8,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 504385.79000000004,
+"population_analysed": 19573989.0,
+"share_phase3plus_pct": 2.5768,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 103.4,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2026-01-01",
+"period_end": "2026-05-31",
+"phase3plus": 490587.9,
+"population_analysed": 19575062.0,
+"share_phase3plus_pct": 2.5062,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 103.4,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 836786.745,
+"population_analysed": 19575062.0,
+"share_phase3plus_pct": 4.2748,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 103.4,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"SLE": {
+"national_population": 8819794.0,
+"analyses": [
+{
+"situation": "current",
+"period_start": "2025-01-01",
+"period_end": "2025-05-31",
+"phase3plus": 911605.0,
+"population_analysed": 8739886.0,
+"share_phase3plus_pct": 10.4304,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 99.1,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 1222306.0,
+"population_analysed": 8739886.0,
+"share_phase3plus_pct": 13.9854,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 99.1,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 998607.55,
+"population_analysed": 9077691.0,
+"share_phase3plus_pct": 11.0007,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 102.9,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "full"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 1333471.59,
+"population_analysed": 9077691.0,
+"share_phase3plus_pct": 14.6895,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 102.9,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "full"
+}
+]
+},
+"TGO": {
+"national_population": 8591626.0,
+"analyses": [
+{
+"situation": "projected",
+"period_start": "2025-06-01",
+"period_end": "2025-08-31",
+"phase3plus": 624562.0,
+"population_analysed": 6324164.0,
+"share_phase3plus_pct": 9.8758,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 73.6,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "partial"
+},
+{
+"situation": "current",
+"period_start": "2025-09-01",
+"period_end": "2025-12-31",
+"phase3plus": 288382.7,
+"population_analysed": 6469612.0,
+"share_phase3plus_pct": 4.4575,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 75.3,
+"assessment_type": "current_analysis",
+"validity": "historical",
+"coverage": "partial"
+},
+{
+"situation": "projected",
+"period_start": "2026-06-01",
+"period_end": "2026-08-31",
+"phase3plus": 332147.14,
+"population_analysed": 6469612.0,
+"share_phase3plus_pct": 5.134,
+"classification_system": "Cadre Harmonisé",
+"analysed_share_of_national_pct": 75.3,
+"assessment_type": "projection",
+"validity": "expired_projection",
+"coverage": "partial"
+}
+]
+}
+},
+"stunted_children_modelled_NGA": [
+{
+"y": 2000,
+"v": 9286574.0,
+"p": "2000",
+"lo": 8519083,
+"hi": 10072424
+},
+{
+"y": 2001,
+"v": 9549902.0,
+"p": "2001",
+"lo": 8831562,
+"hi": 10284009
+},
+{
+"y": 2002,
+"v": 9822936.0,
+"p": "2002",
+"lo": 9168856,
+"hi": 10489885
+},
+{
+"y": 2003,
+"v": 10093672.0,
+"p": "2003",
+"lo": 9434022,
+"hi": 10766354
+},
+{
+"y": 2004,
+"v": 10344650.0,
+"p": "2004",
+"lo": 9712062,
+"hi": 10989280
+},
+{
+"y": 2005,
+"v": 10570577.0,
+"p": "2005",
+"lo": 9964383,
+"hi": 11187934
+},
+{
+"y": 2006,
+"v": 10781564.0,
+"p": "2006",
+"lo": 10184055,
+"hi": 11390038
+},
+{
+"y": 2007,
+"v": 10950138.0,
+"p": "2007",
+"lo": 10350005,
+"hi": 11561612
+},
+{
+"y": 2008,
+"v": 11097336.0,
+"p": "2008",
+"lo": 10482310,
+"hi": 11724638
+},
+{
+"y": 2009,
+"v": 11224315.0,
+"p": "2009",
+"lo": 10610694,
+"hi": 11850569
+},
+{
+"y": 2010,
+"v": 11322665.0,
+"p": "2010",
+"lo": 10741148,
+"hi": 11915942
+},
+{
+"y": 2011,
+"v": 11416720.0,
+"p": "2011",
+"lo": 10830880,
+"hi": 12014884
+},
+{
+"y": 2012,
+"v": 11515621.0,
+"p": "2012",
+"lo": 10965556,
+"hi": 12076802
+},
+{
+"y": 2013,
+"v": 11617265.0,
+"p": "2013",
+"lo": 11108602,
+"hi": 12135562
+},
+{
+"y": 2014,
+"v": 11699695.0,
+"p": "2014",
+"lo": 11269668,
+"hi": 12136688
+},
+{
+"y": 2015,
+"v": 11748718.0,
+"p": "2015",
+"lo": 11346285,
+"hi": 12157342
+},
+{
+"y": 2016,
+"v": 11735308.0,
+"p": "2016",
+"lo": 11356859,
+"hi": 12119350
+},
+{
+"y": 2017,
+"v": 11644639.0,
+"p": "2017",
+"lo": 11265015,
+"hi": 12030082
+},
+{
+"y": 2018,
+"v": 11501138.0,
+"p": "2018",
+"lo": 11111557,
+"hi": 11897094
+},
+{
+"y": 2019,
+"v": 11323413.0,
+"p": "2019",
+"lo": 10878620,
+"hi": 11776883
+},
+{
+"y": 2020,
+"v": 11163762.0,
+"p": "2020",
+"lo": 10639162,
+"hi": 11700871
+},
+{
+"y": 2021,
+"v": 11091919.0,
+"p": "2021",
+"lo": 10508659,
+"hi": 11690908
+},
+{
+"y": 2022,
+"v": 11176088.0,
+"p": "2022",
+"lo": 10501291,
+"hi": 11871692
+},
+{
+"y": 2023,
+"v": 11280934.0,
+"p": "2023",
+"lo": 10475506,
+"hi": 12115739
+},
+{
+"y": 2024,
+"v": 11438079.0,
+"p": "2024",
+"lo": 10520018,
+"hi": 12393660
+}
+]
+}

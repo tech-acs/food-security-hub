@@ -68,7 +68,7 @@ test("coverage: partial under 80% of the national population; in force or histor
   // the latest analysis has ended, but the projection after it is still to come
   const proj = { ...full, situation: "projected" as const, period_start: "2027-06-01", period_end: "2027-08-31", validity: "upcoming" as const };
   const both = coverageOf(ov([full, proj]), "NGA", null);
-  assert.equal(both?.cls, "in_force");
+  assert.equal(both?.cls, "upcoming"); // not in force: its period has not started
   assert.equal(both?.analysis.situation, "projected");
   // a projection whose period has ended keeps nothing in force
   assert.equal(coverageOf(ov([full, { ...proj, validity: "expired_projection" }]), "NGA", null)?.cls, "historical");

@@ -153,7 +153,37 @@ DATASETS: list[dict] = [
         distributing_platform="IPC API", docs_url="https://www.ipcinfo.org/ipc-country-analysis/api/",
         modules=["M1", "M7"], access_mode="automated_api", auth_required=True,
         adapter_status="blocked", blocked_reason="API returned HTTP 401 without a key (tested 2026-12-09).",
-        next_step="Request an IPC API key (FSH_IPC_API_KEY). Cadre Harmonisé results come from fsnwg-cadre-harmonise.",
+        next_step="No key is needed for the published totals: IPC posts them on HDX (global-acute-food-insecurity-"
+                  "country-data, CC0, seen 2026-12-24). Build an adapter on that file for countries outside the Cadre "
+                  "Harmonisé. Cadre Harmonisé results stay with fsnwg-cadre-harmonise: the IPC copy gives other totals "
+                  "for some Nigerian periods, so the two are never merged. A key (FSH_IPC_API_KEY) is still needed for "
+                  "acute malnutrition (IPC AMN).",
+    ),
+    dict(
+        id="fewsnet-hdx-classification", family_id="P02", name="FEWS NET acute food insecurity classification (HDX)",
+        description="FEWS NET's own area classifications: current, near-term and medium-term, IPC-compatible.",
+        original_provider="FEWS NET", distributing_platform="Humanitarian Data Exchange (HDX)",
+        docs_url="https://data.humdata.org/organization/fews-net", modules=["M1", "M7"], access_mode="bulk_download",
+        auth_required=False, license="CC BY", redistribution="attribution", cadence="monthly to three times a year",
+        expected_cadence_days=120, adapter_status="planned",
+        verification_evidence="2026-12-24: the Nigeria package answered without a key (GeoJSON and CSV, November 2026 "
+                              "to May 2027 projections).",
+        next_step="Build an adapter that keeps FEWS NET as its own layer: it is an analyst's classification, not a "
+                  "Cadre Harmonisé result, and its shapes are never used as Cadre Harmonisé boundaries.",
+    ),
+    dict(
+        id="fao-diem-food-security", family_id="P03",
+        name="FAO DIEM household surveys: food consumption and coping (aggregated)",
+        description="Households with poor and borderline food consumption, and the mean reduced Coping Strategies "
+                    "Index, per surveyed admin-1 or admin-2 unit and survey round. No national figure is published.",
+        original_provider="FAO Data in Emergencies (DIEM)", distributing_platform="Humanitarian Data Exchange (HDX)",
+        docs_url="https://data-in-emergencies.fao.org/", modules=["M1"], access_mode="bulk_download",
+        auth_required=False, license="CC BY 4.0 (FAO Statistical Database Terms of Use)", redistribution="attribution",
+        cadence="one to three survey rounds a year per country", expected_cadence_days=120,
+        adapter_status="sample-verified",
+        verification_evidence="2026-12-24: the food security CSV answered without a key (5.8 MB, 2,741 rows); Nigeria "
+                              "rounds 4 to 8, the latest in September 2025 for six states.",
+        next_step="Loads by itself on the scheduler (scope AFRICA).",
     ),
     dict(
         id="fsnwg-cadre-harmonise", family_id="P04",

@@ -1568,6 +1568,33 @@ export interface FoodSecuritySummary {
   conflict?: ConflictContext;
   /** The latest published country brief (reviewed); null when none is published. */
   brief?: M1CountryBrief | null;
+  /** What M1 holds and when it was imported: kept apart from whether an assessment applies today. */
+  availability?: { dataset_id: string; source_published_at: string | null; last_import_at: string | null; last_checked_at: string | null; latest_period: { start: string; end: string } | null };
+  /** Approved notices of published releases the Hub does not hold as data. */
+  notices?: SourceNotice[];
+}
+
+type Bilingual = Record<"en" | "fr", string>;
+/** A published release M1 does not hold as data (app/registry/source_notices.py). `fingerprint` and `transcribed_from`
+ * come only to staff. */
+export interface SourceNotice {
+  id: string;
+  iso3: string;
+  kind: "acute_food_insecurity" | "survey" | "acute_malnutrition" | "outlook";
+  title: Bilingual;
+  publisher: string;
+  document_date: string | null;
+  links: { label: Bilingual; url: string }[];
+  scope: Bilingual;
+  caveat: Bilingual;
+  periods?: { situation: "current" | "projected"; start: string; end: string; phase3plus: number; population_analysed: number; validity: string; loaded: boolean; reconciliation: { agrees: boolean } | null }[];
+  loaded?: boolean;
+  survey?: { year: number; fieldwork: { start: string; end: string }; interval: string; estimates: { measure: string; value: number; lower: number; upper: number; n: number }[] };
+  jme?: { included: boolean; latest_survey_year: number | null; edition: string | null };
+  areas?: { start: string; end: string; unit: string; analysed: number; serious_or_worse: number };
+  review: { state: "pending" | "approved" | "withdrawn"; reviewed_at: string | null };
+  fingerprint?: string;
+  transcribed_from?: "document" | "secondary";
 }
 
 /** An M1 country brief (GET /food-security/{iso3}/briefs): every state for analysts, published ones for the public. */

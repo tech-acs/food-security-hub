@@ -85,7 +85,16 @@ test("csv quoting, templates and short links", () => {
   );
 });
 
-import { activeSdgTargets, changeSignificance, groupEstimates, periodDays, sdgReading, sdgSeries, SDG_TARGETS } from "../lib/m1.ts";
+import { activeSdgTargets, changeSignificance, groupEstimates, periodDays, sdgReading, sdgSeries, type SdgTarget } from "../lib/m1.ts";
+
+// as the API serves them (app/registry/nutrition_targets.py; backend/tests/test_m1_release_review.py pins the values)
+const SDG_TARGETS: SdgTarget[] = [
+  { measure: "undernourishment_prevalence", sdg: "2.1.1", kind: "absolute", value: 2.5, baselineYear: 2015, cmp: "lt" },
+  { measure: "stunted_children_modelled", sdg: "2.2.1", kind: "relative", value: 0.6, baselineYear: 2012, unit: "number", cmp: "le", prevalence_measure: "stunting_prevalence_modelled" },
+  { measure: "wasting_prevalence", sdg: "2.2.2", kind: "absolute", value: 5, baselineYear: 2012, cmp: "lt" },
+  { measure: "overweight_prevalence_modelled", sdg: "2.2.2", kind: "absolute", value: 5, baselineYear: 2012, cmp: "lt" },
+];
+const sdg_targets = { version: "t", target_year: 2030, source: "", source_url: "", targets: SDG_TARGETS };
 
 test("a change is significant only when the published intervals do not overlap", () => {
   const p = (v: number, lo?: number, hi?: number) => ({ y: 2020, v, p: "2020", lo, hi });
@@ -160,7 +169,7 @@ test("SDG 2.2 targets are WHO's 2030 targets: 40% fewer stunted children, wastin
 
 test("SDG 2.2.1 is read in numbers of stunted children; a country without them has insufficient data", () => {
   const s = (pts: [number, number][]) => pts.map(([y, v]) => ({ y, v, p: String(y) }));
-  const prev = { series: { stunting_prevalence_modelled: { NGA: s([[2012, 36.9], [2024, 33.8]]) } } } as unknown as M1Overview;
+  const prev = { sdg_targets, series: { stunting_prevalence_modelled: { NGA: s([[2012, 36.9], [2024, 33.8]]) } } } as unknown as M1Overview;
   const withNum = { ...prev, sdg_numbers: { stunted_children_modelled: { NGA: s([[2012, 11_515_621], [2024, 11_438_079]]) } } } as M1Overview;
   assert.deepEqual(activeSdgTargets(prev).map((t) => t.measure), []); // no numbers: no count target, never a prevalence stand-in
   const tgs = activeSdgTargets(withNum);

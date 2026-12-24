@@ -199,8 +199,20 @@ def issues(lag, failures, suspects, store, bk, restore, schedule, scheduler_stat
     return out
 
 
+def release_gap_issues(gaps: list[dict]) -> list[dict]:
+    """A registered release that is not loaded, or whose loaded totals disagree with the published ones."""
+    out = []
+    for g in gaps:
+        parts = ([f"not loaded: {', '.join(g['missing'])}"] if g["missing"] else []) + \
+                ([f"loaded totals differ from the published ones: {', '.join(g['differ'])}"] if g["differ"] else [])
+        out.append({"severity": "warning", "area": "source", "subject": g["dataset_id"],
+                    "message": f"{g['title']}: {'; '.join(parts)}."})
+    return out
+
+
 def ops_status(s) -> dict:
     from app.ops.scheduler import scheduler_state
+    from app.services import notices
     lag = source_lag(s)
     failures = recent_failures(s)
     suspects = schema_change_suspects(s)
@@ -210,6 +222,7 @@ def ops_status(s) -> dict:
     schedule = jobs.schedule_overview(s)
     state = scheduler_state(s)
     found = issues(lag, failures, suspects, store, bk, restore, schedule, state)
+    found += release_gap_issues(notices.release_gaps(s))
     overall = "critical" if any(i["severity"] == "critical" for i in found) else "warning" if found else "ok"
     return {"overall": overall, "issues": found, "scheduler": state, "jobs": schedule, "sources": lag,
             "failures": failures, "schema_change_suspects": suspects, "storage": store, "backups": bk,

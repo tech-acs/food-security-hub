@@ -1,7 +1,7 @@
 """Source registry, releases (immutable snapshots), ingestion runs and quarantine."""
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -103,3 +103,18 @@ class QuarantineItem(Base):
     resolved_by: Mapped[str | None] = mapped_column(String(64))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = created_at()
+
+
+class SourceNoticeReview(Base):
+    """A reviewer's decision on one entry of the source-notice register (app.registry.source_notices), tied to the
+    entry's content by its fingerprint. Decisions are appended, never edited; the newest one applies."""
+    __tablename__ = "source_notice_reviews"
+    __table_args__ = (CheckConstraint("decision in ('approved', 'withdrawn')",
+                                      name="ck_source_notice_reviews_decision"),)
+    id: Mapped[str] = pk()
+    notice_id: Mapped[str] = mapped_column(String(80), index=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    decision: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str | None] = mapped_column(Text)
+    reviewer_id: Mapped[str] = mapped_column(String(64))
+    decided_at: Mapped[datetime] = created_at()

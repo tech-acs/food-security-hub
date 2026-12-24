@@ -106,6 +106,7 @@ class Point:
     observation_id: str
     uncertainty: dict | None = None
     flags: list[str] = field(default_factory=list)
+    validation: str | None = None  # the observation's validation status
 
     @property
     def label(self) -> str:
@@ -138,7 +139,9 @@ def acute_fi_situation(analyses: list[Analysis], *, today: date, national_popula
     # The latest analysis covering the country's usual area; a later partial analysis (a few areas re-analysed)
     # is listed beside it, never presented as the country's situation.
     full = [a for a in current if V.PARTIAL_FLAG not in a.flags]
-    cur = full[-1] if full else current[-1]
+    # one whose period has not started is given as `upcoming`, not as the latest evidence
+    usable = full or current
+    cur = next((a for a in reversed(usable) if a.period_start <= today), usable[-1])
     checks.append(_check("area_coverage", V.PARTIAL_FLAG not in cur.flags,
                          "latest current analysis covers the usual analysed area" if full else
                          "only partial-area analyses on record"))
@@ -164,7 +167,7 @@ def acute_fi_situation(analyses: list[Analysis], *, today: date, national_popula
     checks.append(_check("validity", valid is not None,
                          f"in force today: {valid['assessment_type']} {valid['period_start']} to "
                          f"{valid['period_end']}" if valid else
-                         f"no assessment in force on {today}: the latest current period ended {cur.period_end}"
+                         f"no active assessment loaded in M1 on {today}: the latest current period ended {cur.period_end}"
                          + (f", the next projection's period ({nxt.period_start} to {nxt.period_end}) "
                             f"{'has ended' if nxt.period_end < today else 'has not started'}" if nxt else "")))
     c_out = out(cur)
@@ -469,7 +472,7 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
             people=cur["phase3plus"], share=cur["share_phase3plus_pct"], period_start=cur["period_start"],
             period_end=cur["period_end"], system=cur["classification_system"], validity=cur.get("validity"),
             coverage=cur.get("coverage"))
-        if proj and not V.in_force(proj):
+        if proj and V.ended(proj):
             # a projection whose period has ended forecasts nothing: never a concern, and no rise or fall
             add("limitation", "acute_projection_expired", "acute_fi_phase3plus", projected=proj["phase3plus"],
                 period_start=proj["period_start"], period_end=proj["period_end"])

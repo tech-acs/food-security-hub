@@ -149,6 +149,16 @@ process, guarded by a database lock so a second instance never runs jobs twice.
 - Comtrade's public preview is quota-limited; a free subscription key in `FSH_COMTRADE_API_KEY` removes most
   limits. The IPC API needs `FSH_IPC_API_KEY`. See [SOURCE_ACCESS_MATRIX.md](SOURCE_ACCESS_MATRIX.md).
 
+### Source notices (releases published before a structured file exists)
+- **Approve**: sign in as a reviewer, open Module 1 for the country, open the linked document, compare every figure and
+  date, then choose *I compared it with the document: approve*. *Withdraw* hides it again. Both are in the audit log.
+  A reviewer with a country scope can act only on those countries.
+- A notice marked as taken from a secondary source has not been checked against its document by anyone yet.
+- **Add a release**: add an entry to `backend/app/registry/source_notices.py` (publisher, document date, links, periods,
+  rounded figures, scope in English and French) and deploy. It stays hidden until approved.
+- The System Monitor raises an issue when a listed cycle is newer than the one loaded. It can only know of listed
+  cycles: check CILSS and national pages in March-April and November.
+
 ## 5. Briefs: review and publication
 Draft (analyst) → review (reviewer; technical, optionally statistical and policy stages) → publish
 (publisher). Each version records its evidence pack. Publication freezes the version and its exports.

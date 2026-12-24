@@ -14,8 +14,10 @@ import {
   cellFor,
   changeSignificance,
   comparable,
+  coverageCode,
   DEFAULT_MEASURE,
   earlierPoint,
+  ended,
   fill,
   inForce,
   isAcute,
@@ -42,9 +44,11 @@ import { AcuteCounts } from "./AcuteCounts";
 import { M1MapSection } from "./M1MapSection";
 import { GroupEstimateNote, Heatmap, RegionalTrends, Scatter, SmallMaps, type PatternProps } from "./Patterns";
 import { PhaseChanges, PhaseHistory } from "./PhaseHistory";
+import { HouseholdSurveys } from "./HouseholdSurveys";
 import { NutritionGroups } from "./NutritionGroups";
 import { SdgProgress } from "./SdgProgress";
 import { SubnationalMap } from "./SubnationalMap";
+import { SourceNotices, useSourceNotices } from "./SourceNotices";
 import { InfoTip, Sparkline } from "./Sparkline";
 import { TrendChart } from "./TrendChart";
 
@@ -117,6 +121,7 @@ export function M1Dashboard({
   const members = useMemo(() => (grp && group !== "africa" ? new Set(grp.members) : null), [grp, group]);
   const memberList = grp?.members ?? Object.keys(names);
   const name = names[iso3] ?? iso3;
+  const [notices, updateNotice] = useSourceNotices(iso3, sm?.notices);
   const mName = (id: string) => t(`m1.m.${id}` as MessageKey);
   // the URL of a navigation is built from the filters as they are when it runs, so a year or switch changed while
   // a country or group change is still loading is not lost (the effect above then writes the URL again)
@@ -267,7 +272,7 @@ export function M1Dashboard({
     <>
       <Tag>{t(`m1.at.${a.assessment_type ?? (a.situation === "current" ? "current_analysis" : "projection")}` as MessageKey)}</Tag>{" "}
       {a.validity ? (
-        <StatusChip kind="freshness" value={inForce(a.validity) ? "current" : "stale"} locale={locale} label={t(`m1.va.${a.validity}` as MessageKey)} />
+        <StatusChip kind="freshness" value={inForce(a.validity) ? "current" : ended(a.validity) ? "stale" : "unknown"} locale={locale} label={t(`m1.va.${a.validity}` as MessageKey)} />
       ) : null}{" "}
       {a.coverage ? (
         <Tag flag={a.coverage !== "full"}>
@@ -287,7 +292,7 @@ export function M1Dashboard({
     const parts = [fill(t("m1.k.noValid"), { people: people(ao.current), period: span2(ao.current) })];
     if (ao.projected) {
       parts.push(fill(t("m1.k.noValidProj"), { people: people(ao.projected), period: span2(ao.projected) }));
-      parts.push(t(inForce(ao.projected.validity) ? "m1.k.projAhead" : "m1.k.bothEnded"));
+      parts.push(t(ended(ao.projected.validity) ? "m1.k.bothEnded" : inForce(ao.projected.validity) ? "m1.k.projRunning" : "m1.k.projAhead"));
     } else parts.push(t("m1.k.oneEnded"));
     return parts.join(" ");
   })();
@@ -331,7 +336,7 @@ export function M1Dashboard({
               <Sparkline pts={acutePts} label={acutePts.length > 1 ? fill(t("m1.k.sparkAcute"), { n: acutePts.length }) : ""} />
               <p className="stat__meta">{attrs(ao.current)}</p>
               <p className="stat__meta small">{expiryEl(ao.current)}</p>
-              {ao.projected && ao.change_phase3plus !== null && inForce(ao.projected.validity) ? (
+              {ao.projected && ao.change_phase3plus !== null && !ended(ao.projected.validity) ? (
                 <Delta d={ao.change_phase3plus} text={`${ao.change_phase3plus > 0 ? "+" : ""}${fmtInt(ao.change_phase3plus, locale)}`} sub={fill(t("m1.k.projectedTo"), { p: span2(ao.projected) })} tn={tone("up", ao.change_phase3plus, 0.05 * (ao.current.phase3plus ?? 0))} />
               ) : ao.projected ? (
                 // an expired projection forecasts nothing: its figure is history, with no direction
@@ -392,7 +397,20 @@ export function M1Dashboard({
           {validLine}
         </p>
       ) : null}
-      {ov ? <AcuteCounts ov={ov} members={memberList} scope={groupName} withPartial={withPartial} /> : null}
+      {sm?.availability ? (
+        <p className="small muted">
+          {sm.availability.latest_period
+            ? fill(t("m1.av.line"), {
+                published: sm.availability.source_published_at ? fmtDate(sm.availability.source_published_at, locale) : "–",
+                imported: sm.availability.last_import_at ? fmtDate(sm.availability.last_import_at, locale) : "–",
+                checked: sm.availability.last_checked_at ? fmtDate(sm.availability.last_checked_at, locale) : "–",
+                period: `${fmtMonth(sm.availability.latest_period.start, locale)} – ${fmtMonth(sm.availability.latest_period.end, locale)}`,
+              })
+            : t("m1.av.none")}
+        </p>
+      ) : null}
+      <SourceNotices notices={notices} kinds={["acute_food_insecurity"]} onChange={updateNotice} />
+      {ov ? <AcuteCounts ov={ov} members={memberList} scope={groupName} withPartial={withPartial} year={yearShown} /> : null}
       {findings ? (
         <div className="m1-counts">
           {(["concern", "finding", "limitation"] as const).map((k) => (
@@ -438,7 +456,7 @@ export function M1Dashboard({
           <p className="m1-map__focus-value">{f(c)}</p>
           <p className="small muted">{periodText(c)}</p>
           {sameAsIndicator && rankOf >= 0 && m && cells[iso3] ? <p className="small">{fill(t("m1.map.rank"), { rank: rankOf + 1, n: ranked.length, group: groupName })} · {mName(m.id)}</p> : null}
-          {c.validity ? <p className={`small${inForce(c.validity) ? "" : " m1-warn"}`}>{t(`m1.va.${c.validity}` as MessageKey)}</p> : null}
+          {c.validity ? <p className={`small${ended(c.validity) ? " m1-warn" : ""}`}>{t(`m1.va.${c.validity}` as MessageKey)}</p> : null}
           {c.coverage && c.coverage !== "full" ? <p className="small m1-warn">{t(`m1.co.${c.coverage}` as MessageKey)}</p> : null}
         </>
       ) : (
@@ -564,6 +582,7 @@ export function M1Dashboard({
       ) : (
         <p className="small">{t("fs.noAcute")}</p>
       )}
+      <SourceNotices notices={notices} kinds={["outlook"]} onChange={updateNotice} />
     </Section>
   );
 
@@ -729,6 +748,7 @@ export function M1Dashboard({
         />
         <TrendChart title={`${t("m1.x.pou")} · ${name}`} fmt={pct} series={[{ key: "pou", label: mName("undernourishment_prevalence"), kind: "line", slot: 1, pts: series("undernourishment_prevalence") }]} note={t("m1.x.window")} />
       </div>
+      <HouseholdSurveys iso3={iso3} name={name} />
       <p className="small m1-gap-note">{t("m1.x.gap")}</p>
     </Section>
   );
@@ -763,7 +783,12 @@ export function M1Dashboard({
           ]}
         />
       </div>
+      <SourceNotices notices={notices} kinds={["survey"]} onChange={updateNotice} />
       <NutritionGroups iso3={iso3} name={name} />
+      <h3>{t("m1.am.title")}</h3>
+      <p className="small muted">{t("m1.am.rule")}</p>
+      {notices.some((n) => n.kind === "acute_malnutrition") ? null : <p className="small">{t("m1.am.none")}</p>}
+      <SourceNotices notices={notices} kinds={["acute_malnutrition"]} onChange={updateNotice} />
     </Section>
   );
   const diets = (
@@ -782,7 +807,7 @@ export function M1Dashboard({
     .filter((c) => cells[c])
     .map((c) => ({ iso3: c, name: names[c] ?? c, v: cells[c]!.v, period: periodText(cells[c]!), flags: cells[c]!.flags, href: hrefFor(c), coverage: covText(cells[c]!), partial: !comparable(cells[c]!), validity: cells[c]!.validity ? t(`m1.va.${cells[c]!.validity}` as MessageKey) : undefined }));
   const newest = Math.max(...memberList.map((c) => cells[c]?.y ?? -Infinity));
-  // a median counts comparable values only: an acute value must cover the usual area (full coverage)
+  // a median counts comparable values only: an acute value must have broad coverage
   const inWindow = memberList.map((c) => cells[c]).filter((c): c is Cell => !!c && (yearShown !== null || c.y >= newest - 5));
   const medVals = inWindow.filter(comparable).map((c) => c.v);
   const leftOut = inWindow.length - medVals.length;
@@ -958,15 +983,19 @@ export function M1Dashboard({
   );
 
   // ------------------------------------------------------------------ 10. data and methodology
+  const unitOf = (id: string) => measures.find((x) => x.id === id)?.unit ?? "";
   const countryCsv = () =>
     toCsv([
-      ["iso3", "measure", "year_shown", "period", "period_start", "period_end", "value", "lower_bound", "upper_bound", "flags", "dataset", "evidence_type", "observation_id", "validity", "coverage", "population_analysed", "share_of_population_analysed_pct"],
-      ...Object.entries(sm?.series ?? {}).flatMap(([mid, pts]) => pts.map((p) => [iso3, mid, p.y, p.p, p.s, p.e, p.v, p.lo, p.hi, (p.f ?? []).join(";"), p.d, p.t, p.id])),
+      ["iso3", "measure", "year_shown", "period", "period_start", "period_end", "value", "lower_bound", "upper_bound", "flags", "dataset", "evidence_type", "observation_id", "validity", "coverage", "population_analysed", "share_of_population_analysed_pct", "unit", "denominator", "availability", "validation_status", "missing_reason", "as_of"],
+      ...Object.entries(sm?.series ?? {}).flatMap(([mid, pts]) => pts.map((p) => [iso3, mid, p.y, p.p, p.s, p.e, p.v, p.lo, p.hi, (p.f ?? []).join(";"), p.d, p.t, p.id, "", "", "", "", unitOf(mid), "", "available", p.vs ?? "", "", asOf])),
+      // a measure without a value is written as missing, never left out or shown as zero
+      ...measures.filter((x) => !isAcute(x.id) && !series(x.id).length).map((x) => [iso3, x.id, "", "", "", "", "", "", "", "", x.datasets.join(";"), "", "", "", "", "", "", x.unit, "", "missing", "", whyMissing(x.id), asOf]),
+      ...(ao ? [] : [[iso3, "acute_fi_phase3plus", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "persons", "", "missing", "", whyMissing("acute_fi_phase3plus"), asOf]]),
       ...(sm?.conflict?.series ?? []).flatMap((p) => [
-        [iso3, "conflict_fatalities", p.month.slice(0, 4), p.month.slice(0, 7), p.month, null, p.deaths, p.deaths_low, p.deaths_high, p.candidate ? "candidate" : "", "ucdp-ged", "observation", null],
-        [iso3, "conflict_events", p.month.slice(0, 4), p.month.slice(0, 7), p.month, null, p.events, null, null, p.candidate ? "candidate" : "", "ucdp-ged", "observation", null],
+        [iso3, "conflict_fatalities", p.month.slice(0, 4), p.month.slice(0, 7), p.month, null, p.deaths, p.deaths_low, p.deaths_high, p.candidate ? "candidate" : "", "ucdp-ged", "observation", null, "", "", "", "", "deaths", "", "available", "", "", asOf],
+        [iso3, "conflict_events", p.month.slice(0, 4), p.month.slice(0, 7), p.month, null, p.events, null, null, p.candidate ? "candidate" : "", "ucdp-ged", "observation", null, "", "", "", "", "events", "", "available", "", "", asOf],
       ]),
-      ...periods.map((a) => [iso3, `acute_fi_phase3plus (${a.situation})`, a.period_start.slice(0, 4), `${a.period_start}/${a.period_end}`, a.period_start, a.period_end, a.phase3plus, null, null, a.flags.join(";"), a.classification_system, a.situation === "current" ? "consensus_classification" : "projection", null, a.validity ?? "", a.coverage ?? "", a.population_analysed, a.share_phase3plus_pct]),
+      ...periods.map((a) => [iso3, `acute_fi_phase3plus (${a.situation})`, a.period_start.slice(0, 4), `${a.period_start}/${a.period_end}`, a.period_start, a.period_end, a.phase3plus, null, null, a.flags.join(";"), a.classification_system, a.situation === "current" ? "consensus_classification" : "projection", null, a.validity ?? "", coverageCode(a.coverage), a.population_analysed, a.share_phase3plus_pct, "persons", "population analysed", a.phase3plus === null ? "missing" : "available", "provisional", "", asOf]),
     ]);
   const methods = (
     <Section id="methods">

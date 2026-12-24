@@ -422,7 +422,7 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
 All four are computed from accepted observations. The dashboard computes them on request; `run_product` can
 store one as a product run with its inputs. Endpoint: `GET /api/v1/food-security/{iso3}/summary`.
 
-### M1 validity policy (`backend/app/analytics/validity.py`, `m1-validity/1.0.0`, 2026-12-17)
+### M1 validity policy (`backend/app/analytics/validity.py`, `m1-validity/1.1.0`, 2026-12-24)
 One rule set, read by every component: the map, comparisons, the executive summary, findings, products and
 exports. The overview serves it as `validity_policy`, and pages read it from there. It replaces three
 conflicting rules:
@@ -449,7 +449,7 @@ conflicting rules:
   is running, a current analysis first, then a projection. It also gives `upcoming`, the next such period to
   start, and `status` (`valid` or `none_valid`).
   - With nothing in force, the latest broadly covered analysis is shown as history, and the executive summary
-    says so. For example, Nigeria on 17 December 2026: "No currently valid assessment available. The latest
+    says so. For example, Nigeria on 24 December 2026: "No active assessment is loaded in M1. The latest
     broadly covered assessment recorded 27.2 million people in Phase 3 or above during September–December
     2025. A subsequent projection estimated 36.1 million for June–August 2026. Both reference periods have
     ended."
@@ -462,7 +462,7 @@ conflicting rules:
 - **Comparisons.**
   - The map, the ranking and the change layer leave out partial-coverage analyses by default. A filter switch
     includes them (`partial=1` in the URL), drawn dashed and marked.
-  - A median counts full-coverage values only, and the page says how many countries it uses and how many it
+  - A median counts broad-coverage values only (code `full`, written `broad` on the page and in exports), and the page says how many countries it uses and how many it
     leaves out.
   - The coverage (with the share of the national population) is written beside every acute value in the
     ranking.
@@ -479,6 +479,41 @@ conflicting rules:
   Series values and confidence bounds are sent as stored, trimmed only of float noise (6 decimals). Before, the
   trend series rounded bounds to 2 decimals and the page rounded them again: Ethiopia's 2024 modelled stunting
   bound of 31.147 showed as 31.2 in the trend table and 31.1 in the profile.
+
+- **Dates (1.1.0).** An analysis published before its period starts does not replace the latest evidence, and a
+  projection is never carried into the months between two periods.
+
+### Published releases the Hub does not hold (source notices, `backend/app/services/notices.py`, 2026-12-24)
+A published release can exist before a structured file does. `app/registry/source_notices.py` lists such releases
+as transcriptions of a public document: rounded figures, periods, scope and links.
+- A notice is never data: it enters no series, map, median, finding or export.
+- It is public only after a reviewer has compared it with its document and approved it on the page. Any edit changes
+  its fingerprint, so it needs a new review.
+- `release_gaps` compares the newest listed cycle with the loaded analyses after each Cadre Harmonisé refresh and in
+  the System Monitor. Once every period of a notice is loaded, the notice retires and the loaded totals are compared
+  with the published, rounded ones.
+- "Data held" on the page gives the source file's publication date, the last import and the period covered, apart
+  from validity. "No active assessment is loaded in M1" never means that none was published.
+- `duplicate_assessments` reports the same analysis loaded from two distributors. IPC's own file on HDX gives
+  36,927,543 people for Nigeria in June-August 2026, against 36,120,304 in the FSNWG file the Hub loads, so the two
+  are not interchangeable.
+
+### WHO 2030 nutrition targets (`backend/app/registry/nutrition_targets.py`, `who-gnt-2030/1.0.0`)
+One versioned definition, read by the indicator dictionary, the API and the page. Stunting: 40% fewer stunted children
+than in 2012, read on the number of children and shown beside the SDG 2.2.1 prevalence. Wasting and overweight:
+strictly below 5%.
+
+### Food consumption and reduced coping (`fao-diem-food-security`, `fao-diem-fs/1.0.0`, 2026-12-24)
+FAO DIEM household surveys, aggregated file on HDX (CC BY 4.0): share of households with poor and borderline food
+consumption, and the mean reduced Coping Strategies Index with FAO's interval, per surveyed admin-1 or admin-2 unit
+and round. `GET /api/v1/food-security/{iso3}/household-surveys` gives the latest round.
+- FAO publishes no national figure and the Hub computes none. Households are those of the monitored areas, mostly
+  agricultural. Rounds are not compared, because the areas change.
+- The file does not explain its group codes. They were checked against the score columns: `fcg_1` (poor) falls and
+  `fcg_3` (acceptable) rises with the mean food consumption score.
+- A blank group beside published ones is read as no household in it. A unit published twice in one round is refused.
+  Under 30 households: `small_sample`.
+- FAO's FIES columns are not loaded: they would be read as SDG 2.1.2.
 
 ### Acute food insecurity situation (`acute_fi_situation`)
 - **Input.** Cadre Harmonisé and IPC national analyses: people in Phase 3 or above and the population analysed,

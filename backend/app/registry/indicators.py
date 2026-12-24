@@ -1,4 +1,5 @@
 """Indicator definitions. IDs are stable API identifiers."""
+from app.registry import nutrition_targets as NT
 
 INDICATORS: list[dict] = [
     dict(id="market_price", name="Market price of a commodity", module_id="M3", evidence_type="observation",
@@ -109,8 +110,9 @@ INDICATORS: list[dict] = [
     dict(id="stunted_children_modelled", name="Stunted children under 5, number (JME modelled)", module_id="M1",
          evidence_type="modelled_estimate",
          definition="JME country-level modelled number of children 0-59 months with height-for-age below -2 SD "
-                    "(published in thousands, stored in persons); the series the WHA and SDG 2.2 stunting target "
-                    "(half the 2012 number by 2030) is read against.",
+                    f"(published in thousands, stored in persons); the series WHO's {NT.TARGET_YEAR} stunting target is "
+                    f"read against: {NT.STUNTING_REDUCTION_PCT}% fewer stunted children than in "
+                    f"{NT.STUNTING_BASELINE_YEAR}. SDG indicator 2.2.1 itself is the prevalence.",
          standard_unit="children under 5", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
     dict(id="overweight_prevalence_modelled", name="Overweight prevalence, under 5 (JME modelled)", module_id="M1",
          evidence_type="modelled_estimate",
@@ -198,6 +200,25 @@ INDICATORS: list[dict] = [
          definition="Share of the population in households with severe food insecurity (FIES); FAO, 3-year average "
                     "with its confidence interval.",
          standard_unit="% of population", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="food_consumption_poor_pct", name="Households with poor food consumption (DIEM)", module_id="M1",
+         evidence_type="survey_estimate",
+         definition="Share of the households interviewed whose food consumption score falls in the poor group, per "
+                    "surveyed admin unit and round (FAO DIEM). Describes the surveyed units' households, mostly "
+                    "agricultural; never a national figure and not a CH/IPC phase.",
+         standard_unit="% of households interviewed", expected_cadence_days=180, stale_after_days=365,
+         expire_after_days=1095),
+    dict(id="food_consumption_borderline_pct", name="Households with borderline food consumption (DIEM)",
+         module_id="M1", evidence_type="survey_estimate",
+         definition="Share of the households interviewed whose food consumption score falls in the borderline group, "
+                    "per surveyed admin unit and round (FAO DIEM). Same limits as the poor group.",
+         standard_unit="% of households interviewed", expected_cadence_days=180, stale_after_days=365,
+         expire_after_days=1095),
+    dict(id="rcsi_mean", name="Reduced Coping Strategies Index, mean (DIEM)", module_id="M1",
+         evidence_type="survey_estimate",
+         definition="Mean reduced Coping Strategies Index of the households interviewed, 0 to 56: how often in the last "
+                    "seven days they ate cheaper food, borrowed food, cut portions or meals, or adults ate less. "
+                    "Higher means more coping (FAO DIEM, per surveyed admin unit and round).",
+         standard_unit="rCSI score (0-56)", expected_cadence_days=180, stale_after_days=365, expire_after_days=1095),
     dict(id="healthy_diet_cost_ppp", name="Cost of a healthy diet", module_id="M1",
          evidence_type="modelled_estimate",
          definition="Cost of the least expensive locally available foods meeting the Healthy Diet Basket, in "
@@ -315,6 +336,9 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "undernourished_people": ["faostat-bulk-fs"],
     "fies_moderate_severe_prevalence": ["faostat-bulk-fs"],
     "fies_severe_prevalence": ["faostat-bulk-fs"],
+    "food_consumption_poor_pct": ["fao-diem-food-security"],
+    "food_consumption_borderline_pct": ["fao-diem-food-security"],
+    "rcsi_mean": ["fao-diem-food-security"],
     "healthy_diet_cost_ppp": ["faostat-bulk-cahd"],
     "healthy_diet_unaffordable_pct": ["faostat-bulk-cahd"],
     "healthy_diet_unaffordable_people": ["faostat-bulk-cahd"],

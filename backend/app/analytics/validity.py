@@ -12,7 +12,7 @@ does not decide applicability. Three attributes are kept apart for every assessm
 - geographic coverage: full (the source does not flag it partial and it covers at least FULL_COVERAGE_MIN_PCT of
   the national population), partial (flagged partial by the source, or under that share) or unknown (no national
   population to compare with).
-Comparisons across countries (rankings, medians) use full-coverage assessments only, unless a page offers and the
+Comparisons across countries (rankings, medians) use broad-coverage assessments (code "full") only, unless a page offers and the
 reader turns on the inclusion of partial ones; a median never includes them.
 
 Other M1 measures (survey, modelled and FAO series) keep their indicator's own freshness: stale after
@@ -21,7 +21,7 @@ states (see app.services.status.freshness).
 """
 from datetime import date
 
-POLICY_VERSION = "m1-validity/1.0.0"
+POLICY_VERSION = "m1-validity/1.1.0"  # 1.1.0: "in force" means the period is running; upcoming is separate
 FULL_COVERAGE_MIN_PCT = 80.0
 
 ASSESSMENT_TYPES = {"current": "current_analysis", "projected": "projection"}
@@ -66,7 +66,13 @@ def annotate(a: dict, today: date) -> dict:
 
 
 def in_force(a: dict) -> bool:
-    return a.get("validity") in ("active", "upcoming")
+    """Its reference period is running. An upcoming assessment is not in force: it is never carried into the months
+    before its period starts, nor an ended one into the months after."""
+    return a.get("validity") == "active"
+
+
+def ended(a: dict) -> bool:
+    return a.get("validity") in ("historical", "expired_projection")
 
 
 POLICY = {
@@ -78,7 +84,7 @@ POLICY = {
         "coverage": list(COVERAGE),
         "full_coverage_min_pct": FULL_COVERAGE_MIN_PCT,
         "partial_flag": PARTIAL_FLAG,
-        "benchmark": "full coverage only by default; partial on request; medians never include partial or unknown",
+        "benchmark": "broad coverage only by default; partial on request; medians never include partial or unknown",
         "evidence_age": "days since the reference period ended; reported, never used to decide applicability",
     },
     "measures": {

@@ -143,7 +143,14 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
   const ptsOf = (tg: SdgTarget, c: string) => (tg.unit !== "number" && c === selected ? series(tg.measure) : sdgSeries(ov, tg, c));
   const tgs = activeSdgTargets(ov, (tg) => tg.unit !== "number" && series(tg.measure).length > 0);
   const targetText = (tg: SdgTarget, r: SdgReading) =>
-    fill(t(`m1.sdg.tg.${tg.measure}` as MessageKey), { target: r.target === null ? "–" : formatter(tg, locale)(r.target), base: r.baseline ? String(r.baseline.y) : String(tg.baselineYear) });
+    fill(t(`m1.sdg.tg.${tg.measure}` as MessageKey), { target: r.target === null ? "–" : formatter(tg, locale)(r.target), base: r.baseline ? String(r.baseline.y) : String(tg.baselineYear), cut: fmtNumber(100 * (1 - tg.value), locale, 0) });
+  // the SDG indicator itself is a prevalence: shown beside the count its WHO target is set in
+  const prevalence = (tg: SdgTarget): string | null => {
+    const p = tg.prevalence_measure ? series(tg.prevalence_measure).at(-1) : undefined;
+    if (!p) return null;
+    const f = (v: number) => `${fmtNumber(v, locale, 1)}%`;
+    return fill(t("m1.sdg.prevalence"), { n: tg.sdg, v: f(p.v), ci: p.lo !== undefined && p.hi !== undefined ? ` (${f(p.lo)}–${f(p.hi)})` : "", p: p.p });
+  };
   // survey series whose latest value is past its indicator's stale age: the status holds as of that year only
   const stale = (tg: SdgTarget, c: string) => tg.unit !== "number" && ["stale", "expired"].includes(ov.freshness?.[tg.measure]?.[c] ?? "");
   const notes = (tg: SdgTarget, r: SdgReading, c: string): string[] => {
@@ -175,12 +182,20 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
                   {n}
                 </p>
               ))}
+              {prevalence(tg) ? <p className="small">{prevalence(tg)}</p> : null}
               <p className="small muted">{targetText(tg, r)}</p>
             </div>
           );
         })}
       </div>
-      <p className="small muted">{t("m1.sdg.rule")}</p>
+      <p className="small muted">
+        {t("m1.sdg.rule")}{" "}
+        {ov.sdg_targets ? (
+          <a href={ov.sdg_targets.source_url} target="_blank" rel="noopener noreferrer">
+            {fill(t("m1.sdg.version"), { v: ov.sdg_targets.version })}
+          </a>
+        ) : null}
+      </p>
       <h3 className="chart__title">{fill(t("m1.sdg.groupTitle"), { group: groupName })}</h3>
       <div id={tableId} className="table-wrap" tabIndex={0} role="region" aria-label={fill(t("m1.sdg.groupTitle"), { group: groupName })}>
         <table className="data data--compact m1-sdg-table">

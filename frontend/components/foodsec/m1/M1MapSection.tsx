@@ -14,10 +14,11 @@ import {
   changeThresholds,
   classIndex,
   COVERAGE_CLASSES,
+  coverageCode,
   coverageOf,
   divergingIndex,
   fill,
-  inForce,
+  ended,
   isAcute,
   LAYERS,
   PHASE_KEYS,
@@ -340,7 +341,7 @@ export function M1MapSection({
           {t("m1.sv.source")}: {v.datasets.join(", ")}
         </div>
         {fresh ? <div className="small muted">{t("m1.k.validity")}: {fresh}</div> : null}
-        {cell.validity ? <div className={inForce(cell.validity) ? "small" : "small m1-warn"}>{t(`m1.va.${cell.validity}` as MessageKey)}</div> : null}
+        {cell.validity ? <div className={ended(cell.validity) ? "small m1-warn" : "small"}>{t(`m1.va.${cell.validity}` as MessageKey)}</div> : null}
         {cell.coverage && cell.coverage !== "full" ? <div className="m1-warn">{t(`m1.co.${cell.coverage}` as MessageKey)}</div> : null}
         {L.kind === "phase" ? <div className="small m1-warn">{t("m1.ly.contextOnly")}</div> : null}
         {cell.flags.includes("below_threshold") ? <div className="m1-warn">{t("fs.below")}</div> : null}
@@ -353,6 +354,7 @@ export function M1MapSection({
     ...v.notes,
     fill(t("m1.map.exportSource"), { source: v.datasets.join(", ") || "–", date: fmtDate(ov.as_of, locale) }),
     `${t("m1.sv.period")}: ${v.periodNote} ${t("m1.sv.validity")}: ${v.validityNote}`,
+    `${isAcuteLayer(v.layer, pageMeasure.id) ? `${t("m1.map.exportDenominator")} ` : ""}${fill(t("m1.map.exportMissing"), { n: Object.keys(names).length - Object.values(v.cells).filter(Boolean).length, of: Object.keys(names).length })} ${t("m1.map.exportStatus")}`,
   ];
   const mapFor = (v: View, y: number | null, compact: boolean, heading?: string) => (
     <M1Map
@@ -388,10 +390,13 @@ export function M1MapSection({
   const rows = Object.entries(A.cells)
     .filter((e): e is [string, Cell] => e[1] !== null)
     .sort((a, b) => b[1].v - a[1].v);
+  const unitOf = layer.kind === "coverage" ? "class" : layer.kind === "phase" ? "area phase" : (measures.find((x) => x.id === layer.id)?.unit ?? (acuteLayer ? (layer.id === "acute_share" ? "% of population analysed" : "persons") : ""));
   const csv = () =>
     toCsv([
-      ["iso3", "country", "layer", "phase", "value", "period", "validity", "coverage", "population_analysed", "analysed_share_of_national_pct", "flags", "system", "datasets", "in_group", "note"],
-      ...rows.map(([c, v]) => [c, names[c], layer.id, layer.phased ? phase : "", v.v, v.p, v.validity ?? "", v.coverage ?? "", v.analysed ?? "", v.analysedShareOfNational ?? "", v.flags.join(";"), v.system ?? "", A.datasets.join(";"), members?.has(c) ? groupName : "", layer.kind === "phase" ? t("m1.ly.contextOnly") : ""]),
+      ["iso3", "country", "layer", "phase", "value", "period", "validity", "coverage", "population_analysed", "analysed_share_of_national_pct", "flags", "system", "datasets", "in_group", "note", "unit", "denominator", "availability", "missing_reason", "as_of"],
+      ...rows.map(([c, v]) => [c, names[c], layer.id, layer.phased ? phase : "", v.v, v.p, v.validity ?? "", coverageCode(v.coverage), v.analysed ?? "", v.analysedShareOfNational ?? "", v.flags.join(";"), v.system ?? "", A.datasets.join(";"), members?.has(c) ? groupName : "", layer.kind === "phase" ? t("m1.ly.contextOnly") : "", unitOf, acuteLayer ? "population analysed" : "", "available", "", ov.as_of]),
+      // every other country is listed as missing, with the reason: a blank on the map is never a zero
+      ...Object.keys(names).filter((c) => !A.cells[c]).map((c) => [c, names[c], layer.id, layer.phased ? phase : "", "", "", "", "", "", "", "", "", A.datasets.join(";"), members?.has(c) ? groupName : "", "", unitOf, "", "missing", partialOnly(c) ? t("m1.k.partialOnly") : t("m1.k.noValue"), ov.as_of]),
     ]);
 
   return (
@@ -487,7 +492,7 @@ export function M1MapSection({
         </div>
       </div>
       {acuteLayer ? <p className="small muted m1-layer-order">{t("m1.ly.order")}</p> : null}
-      {acuteLayer ? <AcuteCounts ov={ov} members={members ? [...members] : Object.keys(names)} scope={groupName} withPartial={withPartial} /> : null}
+      {acuteLayer ? <AcuteCounts ov={ov} members={members ? [...members] : Object.keys(names)} scope={groupName} withPartial={withPartial} year={yearShown} /> : null}
       {layer.kind === "phase" ? (
         <p className="small m1-layer-warn" role="note">
           <strong>{t("m1.ly.contextOnly")}.</strong> {t("m1.ly.areaWarn")}

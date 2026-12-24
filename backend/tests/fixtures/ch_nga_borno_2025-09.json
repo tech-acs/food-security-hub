@@ -1,0 +1,485 @@
+{
+"source": "FSNWG consolidated Cadre Harmonisé file on HDX (CC BY), modified 2026-08-07: Nigeria, Sep-Dec 2025 cycle, current, admin 1 Borno, as published",
+"areas": [
+{
+"adm1": "Borno",
+"area": "Askira/Uba",
+"pcode": "NG0802",
+"level": "adm2",
+"phase_class": 3,
+"population": 334022.97743896965,
+"phases": [
+83505.74435974241,
+133609.19097558787,
+116908.04210363937,
+0.0,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Bama",
+"pcode": "NG0803",
+"level": "adm2",
+"phase_class": 3,
+"population": 65980.32100288302,
+"phases": [
+21113.702720922563,
+25072.52198109555,
+16495.080250720755,
+3299.0160501441514,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Bayo",
+"pcode": "NG0804",
+"level": "adm2",
+"phase_class": 2,
+"population": 203715.89500226892,
+"phases": [
+91672.152751021,
+81486.35800090758,
+30557.384250340336,
+0.0,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Biu",
+"pcode": "NG0805",
+"level": "adm2",
+"phase_class": 3,
+"population": 396126.175063365,
+"phases": [
+130721.63777091049,
+146566.68477344504,
+118837.8525190095,
+0.0,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Chibok",
+"pcode": "NG0806",
+"level": "adm2",
+"phase_class": 3,
+"population": 159909.25955182585,
+"phases": [
+71959.16679832162,
+51170.963056584274,
+36779.12969691995,
+0.0,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Damboa",
+"pcode": "NG0807",
+"level": "adm2",
+"phase_class": 3,
+"population": 91337.70619037026,
+"phases": [
+27401.311857111083,
+31968.197166629587,
+27401.311857111075,
+4566.885309518513,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Dikwa",
+"pcode": "NG0808",
+"level": "adm2",
+"phase_class": 3,
+"population": 35067.057296992,
+"phases": [
+5961.399740488638,
+14026.822918796803,
+9818.776043157763,
+5260.0585945488,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Gubio",
+"pcode": "NG0809",
+"level": "adm2",
+"phase_class": 2,
+"population": 219187.77610434816,
+"phases": [
+87675.11044173925,
+98634.49924695668,
+26302.533132521778,
+6575.633283130444,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Gwoza",
+"pcode": "NG0811",
+"level": "adm2",
+"phase_class": 3,
+"population": 168307.69605728134,
+"phases": [
+38710.7700931747,
+67323.07842291254,
+50492.3088171844,
+11781.538724009695,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Hawul",
+"pcode": "NG0812",
+"level": "adm2",
+"phase_class": 3,
+"population": 306567.5429294563,
+"phases": [
+98101.61373742603,
+116495.66631319339,
+91970.26287883687,
+0.0,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Jere",
+"pcode": "NG0813",
+"level": "adm2",
+"phase_class": 3,
+"population": 885677.102219345,
+"phases": [
+212562.5045326428,
+354270.84088773804,
+247989.58862141662,
+70854.1681775476,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Kaga",
+"pcode": "NG0814",
+"level": "adm2",
+"phase_class": 3,
+"population": 152291.53186178868,
+"phases": [
+25889.560416504082,
+53302.03615162604,
+47210.37487715449,
+25889.56041650408,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Kala/Balge",
+"pcode": "NG0815",
+"level": "adm2",
+"phase_class": 4,
+"population": 101055.89556661,
+"phases": [
+12126.7074679932,
+34359.0044926474,
+32337.886581315197,
+22232.2970246542,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Konduga",
+"pcode": "NG0816",
+"level": "adm2",
+"phase_class": 3,
+"population": 194729.1569467457,
+"phases": [
+48682.289236686425,
+83733.53748710065,
+52576.872375621344,
+9736.457847337286,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Kwaya Kusar",
+"pcode": "NG0818",
+"level": "adm2",
+"phase_class": 2,
+"population": 164667.3303943511,
+"phases": [
+79040.31858928852,
+57633.56563802288,
+27993.44616703969,
+0.0,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Mafa",
+"pcode": "NG0819",
+"level": "adm2",
+"phase_class": 3,
+"population": 100873.35376031691,
+"phases": [
+35305.67381611092,
+37323.140891317256,
+23200.87136487289,
+5043.667688015846,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Magumeri",
+"pcode": "NG0820",
+"level": "adm2",
+"phase_class": 3,
+"population": 333139.09852387995,
+"phases": [
+73290.60167525362,
+116598.68448335797,
+99941.72955716398,
+43308.082808104395,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Maiduguri",
+"pcode": "NG0821",
+"level": "adm2",
+"phase_class": 3,
+"population": 1097532.905038185,
+"phases": [
+384136.5167633646,
+362185.85866260104,
+296333.88436031,
+54876.64525190925,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Mobbar",
+"pcode": "NG0823",
+"level": "adm2",
+"phase_class": 3,
+"population": 123153.92723503197,
+"phases": [
+22167.70690230576,
+45566.95307696183,
+36946.178170509585,
+18473.089085254793,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Monguno",
+"pcode": "NG0824",
+"level": "adm2",
+"phase_class": 3,
+"population": 95207.944844284,
+"phases": [
+19041.588968856806,
+33322.780695499394,
+31418.62179861372,
+11424.953381314079,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Ngala",
+"pcode": "NG0825",
+"level": "adm2",
+"phase_class": 3,
+"population": 158597.321240841,
+"phases": [
+28547.517823351387,
+57095.03564670276,
+53923.089221885944,
+19031.67854890092,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Nganzai",
+"pcode": "NG0826",
+"level": "adm2",
+"phase_class": 3,
+"population": 249873.69456921122,
+"phases": [
+59969.68669661069,
+99949.47782768449,
+69964.63447937915,
+19989.8955655369,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Shani",
+"pcode": "NG0827",
+"level": "adm2",
+"phase_class": 2,
+"population": 279335.16152994643,
+"phases": [
+153634.33884147054,
+83800.54845898393,
+41900.274229491966,
+0.0,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Bama_IDPs",
+"pcode": "NG0803_IDPs",
+"level": "adm2_5",
+"phase_class": 3,
+"population": 171239.0,
+"phases": [
+49659.30999999999,
+68495.6,
+46234.530000000006,
+6849.56,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Damboa_IDPs",
+"pcode": "NG0807_IDPs",
+"level": "adm2_5",
+"phase_class": 3,
+"population": 110182.0,
+"phases": [
+38563.69999999998,
+35258.24,
+30850.960000000003,
+5509.1,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Dikwa_IDPs",
+"pcode": "NG0808_IDPs",
+"level": "adm2_5",
+"phase_class": 3,
+"population": 107707.0,
+"phases": [
+32312.100000000006,
+37697.45,
+25849.68,
+11847.77,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Gwoza_IDPs",
+"pcode": "NG0811_IDPs",
+"level": "adm2_5",
+"phase_class": 4,
+"population": 163325.0,
+"phases": [
+34298.24999999999,
+48997.5,
+45731.00000000001,
+34298.25,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Kala/Balge_IDPs",
+"pcode": "NG0815_IDPs",
+"level": "adm2_5",
+"phase_class": 4,
+"population": 40949.0,
+"phases": [
+6961.330000000002,
+13103.68,
+12284.699999999999,
+8599.289999999999,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Konduga_IDPs",
+"pcode": "NG0816_IDPs",
+"level": "adm2_5",
+"phase_class": 3,
+"population": 93856.0,
+"phases": [
+26279.680000000004,
+41296.64,
+19709.76,
+6569.920000000001,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Mafa_IDPs",
+"pcode": "NG0819_IDPs",
+"level": "adm2_5",
+"phase_class": 3,
+"population": 42039.0,
+"phases": [
+12611.700000000003,
+14713.65,
+11350.53,
+3363.12,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Mobbar_IDPs",
+"pcode": "NG0823_IDPs",
+"level": "adm2_5",
+"phase_class": 4,
+"population": 89292.0,
+"phases": [
+14286.720000000003,
+31252.199999999997,
+25001.760000000002,
+18751.32,
+0.0
+]
+},
+{
+"adm1": "Borno",
+"area": "Monguno_IDPs",
+"pcode": "NG0824_IDPs",
+"level": "adm2_5",
+"phase_class": 3,
+"population": 162108.0,
+"phases": [
+29179.44000000001,
+51874.56,
+56737.799999999996,
+24316.2,
+0.0
+]
+}
+]
+}

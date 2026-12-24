@@ -197,7 +197,12 @@ admin-1, nutrition by group).
       hid 32 member States until migration `0016` repaired the labels. All 54 shown, checked in production
 - [ ] UCDP Candidate 2026 months: load on the next weekly run (about 2026-12-25); check they arrive
 - [ ] DTM displacement figures: adapter built, rows stored restricted until IOM's licence is recorded (B9)
-- [ ] Consumption and coping indicators, HungerMap LIVE (WFP agreement, B10)
+- [x] Food consumption and reduced coping per surveyed area (2026-12-24, FAO DIEM, `fao-diem-food-security`)
+- [ ] National food consumption and coping, HungerMap LIVE (WFP agreement, B10)
+- [x] Release review of 2026-12-24 (Nigeria): source notices with a reviewer step, release-gap check, availability
+      apart from validity, one versioned target definition, selected-year coverage counts, export columns
+- [ ] Approve the four Nigeria source notices in production (reviewer; the IPC AMN one is not yet checked against its
+      document)
 - [x] JME breakdowns (2026-12-19, `unicef-jme/1.1.0`): survey stunting, wasting and overweight by sex,
       residence, wealth quintile and mother's education, modelled series by sex, under-five population; table
       "Who is most affected" in the nutrition section and `GET /api/v1/food-security/{iso3}/nutrition-groups`.

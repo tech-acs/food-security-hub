@@ -12,7 +12,8 @@ from app.analytics.registry import PRODUCTS
 from app.models import (
     Brief, BriefVersion, Country, IngestionRun, Indicator, Observation, ProductRun, Publication, SourceRelease,
 )
-from app.registry import country_groups
+from app.registry import country_groups, nutrition_targets
+from app.services import notices
 from app.services.conflict import conflict_context
 from app.services.products import persist_run
 from app.services.status import freshness
@@ -33,7 +34,7 @@ def _available(s: Session, iso3: str, indicator: str, pre: dict | None = None) -
 
 def _point(o: Observation) -> F.Point:
     return F.Point(o.indicator_id, o.value, o.period_start, o.period_end, o.dataset_id, o.evidence_type, o.unit,
-                   o.id, o.uncertainty, list(o.quality_flags or []))
+                   o.id, o.uncertainty, list(o.quality_flags or []), o.validation_status)
 
 
 def analyses(s: Session, iso3: str, pre: dict | None = None) -> tuple[list[F.Analysis], list[Observation]]:
@@ -274,6 +275,9 @@ def country_summary(s: Session, iso3: str, today: date | None = None, group: str
     out["series"] = {mid: [_compact(p) for p in ov["_points"].get(mid, {}).get(iso3, [])] for mid in _value_ids()}
     # the latest reviewed and published country brief, if any: the figures above are not reviewed
     out["brief"] = next((b for b in country_briefs(s, iso3, internal=False) if b["publication"]), None)
+    # what M1 holds (imports), and published releases it does not hold (approved notices): apart from validity
+    out["availability"] = notices.availability(s, iso3)
+    out["notices"] = notices.for_country(s, iso3, today=today)
     return out
 
 
@@ -331,7 +335,7 @@ def _compact(p: F.Point, full: bool = True) -> dict:
         return d
     u = p.uncertainty or {}
     d.update({"s": p.period_start.isoformat(), "e": p.period_end.isoformat(), "d": p.dataset, "t": p.evidence_type,
-              "id": p.observation_id})
+              "id": p.observation_id, "vs": p.validation})
     if isinstance(u.get("lower_bound"), (int, float)) and isinstance(u.get("upper_bound"), (int, float)):
         d["lo"], d["hi"] = _r(u["lower_bound"]), _r(u["upper_bound"])
     return d
@@ -429,7 +433,7 @@ def overview(s: Session, today: date | None = None) -> dict:
         for iso3, v in per.items() if v} for mid, per in points.items()}
     out = {"as_of": today.isoformat(), "countries": countries, "measures": measures, "series": series,
            "acute": acute, "population": population, "population_under5": population_under5,
-           "sdg_numbers": sdg_numbers,
+           "sdg_numbers": sdg_numbers, "sdg_targets": nutrition_targets.out(),
            "validity_policy": V.POLICY, "freshness": fresh, "_points": points,
            "findings_rules": F.FINDINGS_RULES}
     _OVERVIEW.clear()
@@ -469,6 +473,33 @@ def _gval(o: Observation) -> dict:
     u = o.uncertainty or {}
     return {"value": o.value, "lower": u.get("lower_bound"), "upper": u.get("upper_bound"),
             "weighted_sample_size": (o.attrs or {}).get("weighted_sample_size"), "observation_id": o.id}
+
+
+SURVEY_MEASURES = {"food_consumption_poor_pct": "poor", "food_consumption_borderline_pct": "borderline",
+                   "rcsi_mean": "rcsi"}
+
+
+def household_surveys(s: Session, iso3: str) -> dict:
+    """The latest FAO DIEM round of a country: food consumption and coping per surveyed unit. No national figure is
+    given or computed, and units are not compared across rounds (the units surveyed change)."""
+    rows = [o for i in SURVEY_MEASURES for o in _available(s, iso3, i)]
+    base = {"iso3": iso3, "source": "FAO Data in Emergencies (DIEM), via HDX, CC BY 4.0"}
+    if not rows:
+        return base | {"round": None, "units": [], "earlier_rounds": 0}
+    last = max(o.attrs["round"] for o in rows)
+    now = [o for o in rows if o.attrs["round"] == last]
+    units: dict[str, dict] = {}
+    for o in now:
+        a = o.attrs
+        u = units.setdefault(o.geography_label, {"name": o.geography_label, "level": o.geography_level, "pcode": a["pcode"],
+                                                 "households": a["households"], "poor": None, "borderline": None,
+                                                 "rcsi": None, "small_sample": "small_sample" in (o.quality_flags or [])})
+        u[SURVEY_MEASURES[o.indicator_id]] = _gval(o)
+    return base | {"round": last, "period_start": min(o.period_start for o in now).isoformat(),
+                   "period_end": max(o.period_end for o in now).isoformat(),
+                   "households": sum(u["households"] for u in units.values()),
+                   "units": sorted(units.values(), key=lambda u: u["name"]),
+                   "earlier_rounds": len({o.attrs["round"] for o in rows}) - 1}
 
 
 def nutrition_groups(s: Session, iso3: str) -> dict:

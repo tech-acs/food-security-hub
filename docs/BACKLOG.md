@@ -28,6 +28,10 @@ on someone outside the team; the owner and next step are given.
 | 20 | Connect the remaining family components | Cadre Harmonisé (P04): adapter `fsnwg-cadre-harmonise` built 2026-12-12 (FSNWG file on HDX, CC BY, no key); loaded in production 2026-12-12 by the scheduler, which now does the first load of any verified single-file (scope AFRICA) source. ILOSTAT minimum wage and average earnings (`ilostat-wages`, A08) and ASPIRE coverage and adequacy (`wb-aspire`, A06) built 2026-12-12, no key; both loaded in production by the scheduler on 2026-12-12 (ILOSTAT 1,247 records, ASPIRE 541 after a retry through a World Bank API outage). Both licences still to confirm by hand (ILOSTAT terms page blocks automated fetches; ASPIRE pages state none). ILOSTAT wages are per worker and national, so they do not unblock household affordability (B3). Keys registered and set in Render (2026-12-16): ERA5-Land (Copernicus CDS token; licence CC BY since July 2025; adapter still to build) and UCDP (adapter `ucdp-ged` built 2026-12-16, CC BY 4.0; first load waits for the UCDP API, in maintenance since 2026-12-14). Need an agreement: DTM (key is self-service but public display needs IOM written permission) and HungerMap LIVE (no public API) — see B9, B10 |
 | 21 | Seasonal forecasts | No forecast source connected; early-warning outlooks stay limited to observed data |
 
+| 22 | FEWS NET layer | HDX files are CC BY and need no key (`fewsnet-hdx-classification`): build an adapter that keeps it a separate layer, never Cadre Harmonisé boundaries |
+| 23 | Cadre Harmonisé November 2026, Nigeria | No structured file on 2026-12-24 (HDX FSNWG file of 2026-08-07, IPC file). The scheduler loads it once FSNWG updates its file; until then the reviewed source notice stands in |
+| 24 | Notices in briefs | A Nigeria brief says that no active assessment is loaded, but does not mention an approved source notice |
+
 ## P3: improvements
 | # | Item | Concrete task |
 |---|---|---|
@@ -39,7 +43,7 @@ on someone outside the team; the owner and next step are given.
 ## Blocked (outside the team)
 | # | Dependency | Owner | Next step |
 |---|---|---|---|
-| B1 | IPC phases outside West and Central Africa | IPC GSU | Request an API key → `FSH_IPC_API_KEY`, then build the adapter; projections stay contextual (METHODS.md). Cadre Harmonisé (and CAR IPC) now come from the FSNWG file (P2-20) |
+| B1 | IPC phases outside West and Central Africa | Team (no longer blocked) | IPC posts its published totals on HDX without a key (`global-acute-food-insecurity-country-data`, CC0, checked 2026-12-24; 18 member States outside the Cadre Harmonisé file, among them the Democratic Republic of the Congo and Uganda with periods in force): build an adapter on it. A key is still needed for acute malnutrition (IPC AMN); projections stay contextual (METHODS.md). Cadre Harmonisé (and CAR IPC) now come from the FSNWG file (P2-20) |
 | B2 | JRC ASAP warnings | JRC | HTTP 403 from the development host; retest from Render or request access |
 | B3 | National baskets/MEBs and household resource series (A08) | NSOs, ministries, WFP | Agree baskets per country; until then affordability language stays blocked by design. Since 2026-12-11 readiness counts WFP casual-labour wages (`wage_rate`) as an alternative resource input: in those countries the product gives wage terms of trade (labour days per basket), labelled as such, never household affordability. Only an illustrative analyst basket exists (ETH) |
 | B4 | Reference event set for watch rules | Analysts | Agree past events per country and hazard to evaluate rules against |

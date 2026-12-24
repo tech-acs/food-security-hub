@@ -180,6 +180,10 @@ def _refresh(job: JobDef, record: dict) -> str:
         with get_engine().begin() as conn:
             coverage.refresh(conn)
         record["coverage_refreshed"] = True
+    if job.dataset_id == "fsnwg-cadre-harmonise":  # is the newest registered cycle the one just imported?
+        from app.services import notices
+        with session_scope() as s:
+            record["release_gaps"] = notices.release_gaps(s)
     failed = counts.get("failed", 0) + counts.get("quarantined", 0)
     if failed == 0 and not record.get("stopped"):
         return "succeeded"

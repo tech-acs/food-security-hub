@@ -10,8 +10,10 @@ from app.db import get_db, session_scope
 from app.models.common import Role
 from app.registry import country_groups
 from app.registry.countries import ISO3
+from app.registry.source_notices import NOTICES
 from app.security import Principal, current_principal, require_role
 from app.services import food_security as fs
+from app.services import notices
 from app.services import subnational as sn
 
 router = APIRouter(prefix="/api/v1", tags=["food-security"])
@@ -52,6 +54,12 @@ def nutrition_groups(iso3: str, db: Session = Depends(get_db)):
     """Child nutrition by population group: the latest survey with breakdowns per measure (sex, residence, wealth
     quintile, mother's education) against that survey's national total, and the JME modelled series by sex."""
     return fs.nutrition_groups(db, _iso3(iso3))
+
+
+@router.get("/food-security/{iso3}/household-surveys")
+def household_surveys(iso3: str, db: Session = Depends(get_db)):
+    """Food consumption and reduced coping per surveyed unit, latest FAO DIEM round. Never a national figure."""
+    return fs.household_surveys(db, _iso3(iso3))
 
 
 @router.get("/food-security/{iso3}/subnational")
@@ -99,6 +107,41 @@ def country_briefs(iso3: str, db: Session = Depends(get_db), p: Principal = Depe
     above, published briefs only for everyone else."""
     internal = p.is_authenticated and p.at_least(Role.analyst)
     return fs.country_briefs(db, _iso3(iso3), internal=internal)
+
+
+@router.get("/food-security/{iso3}/notices")
+def source_notices(iso3: str, db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
+    """Published releases the Hub does not hold as data. Public: approved entries still needed. Analysts and above:
+    every entry with its review state, and any assessment period held from more than one distributor."""
+    iso3 = _iso3(iso3)
+    internal = p.is_authenticated and p.at_least(Role.analyst)
+    out = {"iso3": iso3, "notices": notices.for_country(db, iso3, internal=internal)}
+    if internal:
+        out["duplicate_assessments"] = notices.duplicate_assessments(db, iso3)
+    return out
+
+
+class NoticeReviewIn(BaseModel):
+    decision: str = Field(pattern="^(approved|withdrawn)$")
+    fingerprint: str = Field(max_length=64)
+    note: str | None = Field(None, max_length=1000)
+
+
+@router.post("/source-notices/{notice_id}/review")
+def review_notice(notice_id: str, body: NoticeReviewIn, p: Principal = Depends(require_role(Role.reviewer))):
+    """Approve a source notice after comparing it with its document, or withdraw it. The decision applies to the
+    entry exactly as read (its fingerprint) and is recorded in the audit log."""
+    n = next((x for x in NOTICES if x["id"] == notice_id), None)
+    if n is not None and not p.can_see_country(n["iso3"]):
+        raise HTTPException(403, "This source notice is for a country outside your scope")
+    with session_scope() as s:
+        try:
+            return notices.review(s, notice_id, decision=body.decision, seen_fingerprint=body.fingerprint,
+                                  note=body.note, actor_id=p.id, actor_role=str(p.role))
+        except KeyError:
+            raise HTTPException(404, "Unknown source notice")
+        except ValueError as e:
+            raise HTTPException(409, str(e))
 
 
 class M1RunIn(BaseModel):

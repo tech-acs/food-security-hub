@@ -13,6 +13,8 @@ export interface M1Pt {
   d?: string;
   t?: string;
   id?: string;
+  /** Validation status of the observation (one country's full series only). */
+  vs?: string | null;
   lo?: number;
   hi?: number;
 }
@@ -65,7 +67,10 @@ export type AssessmentType = "current_analysis" | "projection";
 /** Applicability of a CH/IPC figure, decided by its reference period alone. */
 export type AcuteValidity = "active" | "upcoming" | "historical" | "expired_projection";
 export type AcuteCoverage = "full" | "partial" | "unknown";
-export const inForce = (v: AcuteValidity | undefined) => v === "active" || v === "upcoming";
+export const inForce = (v: AcuteValidity | undefined) => v === "active";
+/** Its period is over. An upcoming assessment is neither in force nor ended: it is never carried into the months before
+ * it starts. */
+export const ended = (v: AcuteValidity | undefined) => v === "historical" || v === "expired_projection";
 
 /** The one validity policy the API applies (and serves), read by every component. */
 export interface ValidityPolicy {
@@ -93,6 +98,8 @@ export interface M1Overview {
   population_under5?: Record<string, Record<string, number>>;
   /** Numbers of children affected (JME modelled), per measure and country, for the SDG 2.2 reading. */
   sdg_numbers?: Record<string, Record<string, M1Pt[]>>;
+  /** The 2030 targets, defined once in the API (app/registry/nutrition_targets.py). */
+  sdg_targets?: { version: string; target_year: number; source: string; source_url: string; targets: SdgTarget[] };
 }
 
 export interface M1Finding {
@@ -156,7 +163,7 @@ export function pickAnalysis(analyses: M1Analysis[], situation: Situation, year:
   return pool.length ? pool.reduce((a, b) => (b.period_start >= a.period_start ? b : a)) : null;
 }
 
-/** A value that may stand in a median: an acute value must cover the usual area (full coverage). */
+/** A value that may stand in a median: an acute value must have broad coverage. */
 export const comparable = (c: Cell) => c.coverage === undefined || c.coverage === "full";
 
 function acuteFields(a: M1Analysis) {
@@ -177,7 +184,7 @@ function acuteFields(a: M1Analysis) {
 }
 
 /** Usable history kept apart from applicability: how many countries have CH/IPC analyses at all, how many the default
- * map shows (current analyses of full coverage, or partial ones too when included), and how many have an analysis
+ * map shows (current analyses of broad coverage, or partial ones too when included), and how many have an analysis
  * whose reference period covers the as-of date (in force) or is still to come. An expired assessment is never a zero. */
 export interface AcuteEvidenceCounts {
   withEvidence: number;
@@ -185,14 +192,22 @@ export interface AcuteEvidenceCounts {
   active: number;
   upcoming: number;
   of: number;
+  /** For a chosen year: countries with a current analysis that year, and those of broad coverage. */
+  inYear: number;
+  broadInYear: number;
 }
-export function acuteEvidenceCounts(ov: M1Overview, members: string[], withPartial = false): AcuteEvidenceCounts {
-  const out: AcuteEvidenceCounts = { withEvidence: 0, shown: 0, active: 0, upcoming: 0, of: members.length };
+export function acuteEvidenceCounts(ov: M1Overview, members: string[], withPartial = false, year: number | null = null): AcuteEvidenceCounts {
+  const out: AcuteEvidenceCounts = { withEvidence: 0, shown: 0, active: 0, upcoming: 0, of: members.length, inYear: 0, broadInYear: 0 };
   for (const c of members) {
     const an = (ov.acute[c]?.analyses ?? []).filter((a) => a.population_analysed);
     if (!an.length) continue;
     out.withEvidence += 1;
     if (cellFor(ov, "acute_fi_phase3plus_share", c, null, "current", withPartial)) out.shown += 1;
+    if (year !== null) {
+      if (cellFor(ov, "acute_fi_phase3plus_share", c, year, "current", true)) out.inYear += 1;
+      const broad = cellFor(ov, "acute_fi_phase3plus_share", c, year, "current", false);
+      if (broad?.coverage === "full") out.broadInYear += 1;
+    }
     if (an.some((a) => a.validity === "active")) out.active += 1;
     else if (an.some((a) => a.validity === "upcoming")) out.upcoming += 1;
   }
@@ -381,7 +396,7 @@ export function changeOf(unit: string, now: Cell | null, then: Cell | null): num
   return now.v - then.v;
 }
 
-export type CoverageClass = "in_force" | "historical" | "partial" | "projected_only";
+export type CoverageClass = "in_force" | "upcoming" | "historical" | "partial" | "projected_only";
 /** Assessment coverage of a country by the validity policy: is an assessment of the usual area in force (its
  * reference period running or to come), has the latest one ended, or do analyses cover only part of the country? */
 export function coverageOf(ov: M1Overview, iso3: string, year: number | null): { cls: CoverageClass; analysis: M1Analysis } | null {
@@ -395,9 +410,11 @@ export function coverageOf(ov: M1Overview, iso3: string, year: number | null): {
   if (!usual.some((a) => a.situation === "current")) return { cls: "partial", analysis: cur };
   const live = usual.filter((a) => inForce(a.validity)).sort((a, b) => (a.situation === b.situation ? 0 : a.situation === "current" ? -1 : 1));
   if (live.length) return { cls: "in_force", analysis: live[0] };
+  const ahead = usual.filter((a) => a.validity === "upcoming").sort((a, b) => a.period_start.localeCompare(b.period_start));
+  if (ahead.length) return { cls: "upcoming", analysis: ahead[0] };
   return { cls: "historical", analysis: pickAnalysis(usual, "current", null) ?? cur };
 }
-export const COVERAGE_CLASSES: CoverageClass[] = ["in_force", "historical", "partial", "projected_only"];
+export const COVERAGE_CLASSES: CoverageClass[] = ["in_force", "upcoming", "historical", "partial", "projected_only"];
 
 // ------------------------------------------------------------------ change: direction and significance
 /** Whether a change between two estimates is beyond their published uncertainty. Kept apart from the direction:
@@ -492,7 +509,7 @@ export function groupEstimates(ov: M1Overview, measure: string, members: string[
 }
 
 // ------------------------------------------------------------------ SDG progress
-/** The global nutrition targets for 2030 as WHO adopted them (WHA78, 2025; 2012 baseline): a 40% reduction in the
+/** One target of `M1Overview.sdg_targets`: the global nutrition targets for 2030 as WHO adopted them (WHA78, 2025; 2012 baseline): a 40% reduction in the
  * *number* of stunted children under five, read against the JME modelled numbers; wasting and overweight below 5%.
  * Undernourishment is read against FAO's "<2.5" floor. The straight-line path to the target is a Hub method. */
 export interface SdgTarget {
@@ -507,13 +524,9 @@ export interface SdgTarget {
   /** "lt": the value must be strictly below the target ("below 5%": 5% itself does not meet it); "le": at or below
    * (reaching the reduced number meets it). */
   cmp: "lt" | "le";
+  /** A count target: the prevalence series of the same SDG indicator, shown beside it. */
+  prevalence_measure?: string;
 }
-export const SDG_TARGETS: SdgTarget[] = [
-  { measure: "undernourishment_prevalence", sdg: "2.1.1", kind: "absolute", value: 2.5, baselineYear: 2015, cmp: "lt" },
-  { measure: "stunted_children_modelled", sdg: "2.2.1", kind: "relative", value: 0.6, baselineYear: 2012, unit: "number", cmp: "le" },
-  { measure: "wasting_prevalence", sdg: "2.2.2", kind: "absolute", value: 5, baselineYear: 2012, cmp: "lt" },
-  { measure: "overweight_prevalence_modelled", sdg: "2.2.2", kind: "absolute", value: 5, baselineYear: 2012, cmp: "lt" },
-];
 export const SDG_YEAR = 2030;
 /** One country's series for a target: numbers of children, or the prevalence. */
 export function sdgSeries(ov: M1Overview, tg: SdgTarget, iso3: string): M1Pt[] {
@@ -521,7 +534,7 @@ export function sdgSeries(ov: M1Overview, tg: SdgTarget, iso3: string): M1Pt[] {
 }
 /** The targets with data for at least one country (a country without data for one reads "insufficient data"). */
 export function activeSdgTargets(ov: M1Overview, has: (tg: SdgTarget) => boolean = () => false): SdgTarget[] {
-  return SDG_TARGETS.filter((tg) => has(tg) || Object.keys((tg.unit === "number" ? ov.sdg_numbers?.[tg.measure] : ov.series[tg.measure]) ?? {}).length > 0);
+  return (ov.sdg_targets?.targets ?? []).filter((tg) => has(tg) || Object.keys((tg.unit === "number" ? ov.sdg_numbers?.[tg.measure] : ov.series[tg.measure]) ?? {}).length > 0);
 }
 export type SdgStatus = "achieved" | "on_track" | "off_track" | "insufficient";
 export interface SdgReading {
@@ -558,3 +571,6 @@ export function periodDays(a: { period_start: string; period_end: string }, asOf
   const day = 86_400_000;
   return { toEnd: Math.round((d(a.period_end) - d(asOf)) / day), toStart: Math.round((d(a.period_start) - d(asOf)) / day) };
 }
+
+/** Coverage as written in the exports: the API's code "full" means broad coverage (80% or more), not the whole country. */
+export const coverageCode = (c: string | null | undefined): string => (c === "full" ? "broad" : (c ?? ""));

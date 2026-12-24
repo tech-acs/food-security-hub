@@ -247,7 +247,7 @@ def _food_security_sections(snap: dict) -> tuple[list, list, list, list]:
                 line += f" Areas classified in Phase 4: {b.num(r, f'{p}.areas_by_phase.4', 'areas', 0)}."
             findings.append(line)
         if o.get("status") and o["status"] != "valid":
-            gaps.append(f"No CH/IPC analysis is in force on {o.get('as_of')}: the figures are the most recent analyses, "
+            gaps.append(f"No active CH/IPC assessment is loaded in M1 on {o.get('as_of')}: the figures are the most recent analyses, "
                         f"each labelled with its reference period.")
         if o.get("later_partial_analyses"):
             gaps.append(f"Later analyses that covered only part of the usual area: {len(o['later_partial_analyses'])}. "

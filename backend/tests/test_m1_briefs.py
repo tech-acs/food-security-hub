@@ -43,7 +43,7 @@ def test_country_brief_is_drafted_cited_reviewed_and_published(client, db):
     assert "(reference period ended)" in findings and "were projected to be in Phase 3 or above" in findings
     assert "Unable to afford a healthy diet" in findings or "Moderate or severe food insecurity" in findings
     gaps = next(x["body"] for x in b["sections"] if x["key"] == "gaps")
-    assert "No CH/IPC analysis is in force" in gaps and "only part of the usual area" in gaps
+    assert "No active CH/IPC assessment is loaded in M1" in gaps and "only part of the usual area" in gaps
     with session_scope() as s:  # four persisted runs with their inputs, frozen in one pack
         pack = s.get(EvidencePack, b["evidence_pack_id"])
         assert pack.status == "frozen" and len(pack.product_run_ids) == 4
