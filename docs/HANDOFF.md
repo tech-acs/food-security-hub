@@ -144,6 +144,24 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    briefs follows the same relay (the public Atom feeds cover it until then).
 11. Then P3: load test, accessibility audit, Arabic and Portuguese.
 
+## Changes on 2026-12-24 (refresh jobs stopped the production API)
+- **Found.** Since about 2026-12-17 the food-price refresh stopped at CAF and, since 2026-12-19, the rainfall (CHIRPS v2)
+  refresh at DZA. Each time the API restarted with them (8 failed jobs in 24 h), and each retry, six hours later,
+  started again from the first country. In production on 2026-12-24, food prices in 42 of 46 countries were last
+  refreshed on 2026-12-09, and rainfall from DZA onwards on 2026-12-14. `/health` still gave `sources_late: 0`,
+  because a source counts as fresh when any one country succeeds; the only sign was `failed_jobs_24h`.
+- **Cause.** Memory (no kill record was available in production, but under a 230 MB limit, about what the API leaves
+  free, the previous code is killed on the same two countries). The API uses about
+  280 of 512 MB. Parsing DZA's rainfall file alone took about 600 MB, and the upsert held every existing row of a
+  release as an object.
+- **Fix.** Price and rainfall files are read in chunks; price, rainfall and JME releases are harmonized in parts;
+  every upsert works in batches of 2,000 rows, still in one transaction. A refresh starts with the country
+  attempted longest ago, so one that fails cannot block the rest. The job process asks Linux to be stopped before
+  the API if memory runs out. Parser output is identical to the previous code on nine real releases.
+  Peak under the same 230 MB limit, one load per process: CAF prices 167 MB, DZA rainfall 170, JME 182, GMB prices
+  (165,844 rows, the largest file) 211, so GMB is close to the limit.
+- **Open.** `/health` does not yet report a source whose countries are only partly refreshed.
+
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME
 adapter notes).

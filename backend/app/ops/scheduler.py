@@ -97,7 +97,8 @@ def run_subprocess(name: str, job_run_id: str) -> int:
         jr.log_tail = tail[-4000:] if tail else None
         if jr.status in ("running", "requested"):  # the child died before recording its result
             jr.status, jr.finished_at = "failed", _now()
-            jr.error = jr.error or f"Job process exited with code {code}"
+            jr.error = jr.error or ("Job process killed (signal 9), most likely out of memory" if code == -9
+                                    else f"Job process exited with code {code}")
     return code
 
 

@@ -12,7 +12,9 @@ Guarantees
 """
 import logging
 import traceback
+from collections.abc import Iterable
 from datetime import UTC, datetime
+from itertools import batched
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
@@ -29,6 +31,7 @@ from app.pipeline import object_store
 
 log = logging.getLogger("fsh.pipeline")
 MAX_QUARANTINE_ITEMS = 500
+UPSERT_BATCH = 2000  # rows held as ORM objects at once: the API host has 512 MB for the API and the job together
 COMPARE_FIELDS = ("original_value", "original_unit", "value", "unit", "evidence_type", "price_type", "currency")
 # Metadata a provider can change without changing the value (preliminary -> final, candidate -> yearly release):
 # refreshed in place, without recording a revision or marking products stale.
@@ -117,7 +120,9 @@ def run_ingestion(dataset_id: str, scope: str, trigger: str = "manual", actor_id
         release_id = release.id
 
     # 3. Validation
-    parsed = adapter.parse(acq.content, scope)
+    content, acq = acq.content, None
+    parsed = adapter.parse(content, scope)
+    del content  # an adapter that streams its rows keeps its own reference
     errors = [i for i in parsed.issues if i.severity == "error"]
     warnings = [i for i in parsed.issues if i.severity == "warning"]
     stats = {"rows_in_file": parsed.total_rows, "rows_valid": len(parsed.rows), "row_errors": len(errors),
@@ -147,10 +152,10 @@ def run_ingestion(dataset_id: str, scope: str, trigger: str = "manual", actor_id
         with Session_() as s:
             release = s.get(SourceRelease, release_id)
             run = s.get(IngestionRun, run_id)
-            obs_rows = adapter.harmonize(s, parsed.rows, scope, release, run)
-            result = _upsert_observations(s, dataset_id, scope, release_id, run_id, obs_rows)
+            result = _upsert_observations(s, dataset_id, scope, release_id, run_id,
+                                          _harmonized(adapter, s, parsed.rows, scope, release, run))
             release.status = "accepted"
-            release.row_count = len(obs_rows)
+            release.row_count = result.pop("rows")
             ds = s.get(Dataset, dataset_id)
             ds.last_success_at = _now()
             if ds.adapter_status in ("planned", "sample-verified"):
@@ -177,27 +182,56 @@ def run_ingestion(dataset_id: str, scope: str, trigger: str = "manual", actor_id
     return finish(status="succeeded", release_id=release_id, stats=stats | result | {"stage": "complete"})
 
 
+def _harmonized(adapter, s: Session, rows, scope: str, release, run) -> Iterable[dict]:
+    """Observation dicts, one at a time. An adapter that sets `harmonize_batch` harmonizes that many rows per call,
+    so a large release is never held whole; the others harmonize the release in one call."""
+    size = getattr(adapter, "harmonize_batch", None)
+    if size is None:
+        yield from adapter.harmonize(s, rows, scope, release, run)
+        return
+    for part in batched(rows, size):
+        yield from adapter.harmonize(s, list(part), scope, release, run)
+
+
 def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: str, run_id: str,
-                         rows: list[dict]) -> dict:
-    # Look up by natural key (not by scope): multi-country scopes such as 'AFRICA' stay idempotent.
-    keys = [r["record_key"] for r in rows]
-    existing: dict[str, Observation] = {}
-    for i in range(0, len(keys), 5000):
-        existing.update({o.record_key: o for o in s.scalars(select(Observation).where(
-            Observation.dataset_id == dataset_id, Observation.record_key.in_(keys[i:i + 5000])))})
-    inserts, revised_ids, refreshed_ids = [], [], []
+                         rows: Iterable[dict]) -> dict:
+    """Upsert in batches inside the caller's transaction, so memory follows the batch and not the release."""
     now = _now()
-    incoming_keys = set()
+    incoming_keys: set[str] = set()
+    inserted_keys: set[str] = set()
+    revised_ids: list[str] = []
+    n = {"rows": 0, "unchanged": 0, "metadata_refreshed": 0}
+    for part in batched(rows, UPSERT_BATCH):
+        n["rows"] += len(part)
+        incoming_keys.update(r["record_key"] for r in part)
+        _upsert_batch(s, dataset_id, release_id, run_id, part, now, inserted_keys, revised_ids, n)
+    in_scope = s.scalar(select(func.count()).select_from(Observation).where(
+        Observation.dataset_id == dataset_id, Observation.iso3 == scope)) if len(scope) == 3 else None
+    absent = None if in_scope is None else max(in_scope - len(incoming_keys), 0)
+    stale = _invalidate_dependents(s, revised_ids)
+    return {"rows": n["rows"], "inserted": len(inserted_keys), "revised": len(revised_ids),
+            "unchanged": n["unchanged"], "metadata_refreshed": n["metadata_refreshed"],
+            "absent_from_release": absent, "product_runs_marked_stale": stale}
+
+
+def _upsert_batch(s: Session, dataset_id: str, release_id: str, run_id: str, rows: tuple[dict, ...], now: datetime,
+                  inserted_keys: set[str], revised_ids: list[str], n: dict) -> None:
+    # Look up by natural key (not by scope): multi-country scopes such as 'AFRICA' stay idempotent.
+    existing = {o.record_key: o for o in s.scalars(select(Observation).where(
+        Observation.dataset_id == dataset_id, Observation.record_key.in_([r["record_key"] for r in rows])))}
+    inserts, revisions, touched = [], [], set()
     for r in rows:
-        incoming_keys.add(r["record_key"])
+        if r["record_key"] in inserted_keys:
+            raise ValueError(f"Two new rows share the natural key {r['record_key']} ({r.get('source_record_id')})")
         cur = existing.get(r["record_key"])
         if cur is None:
+            inserted_keys.add(r["record_key"])
             inserts.append(dict(r, dataset_id=dataset_id, release_id=release_id, first_release_id=release_id,
                                 ingestion_run_id=run_id))
             continue
         changed = {f: (getattr(cur, f), r.get(f)) for f in COMPARE_FIELDS if getattr(cur, f) != r.get(f)}
         if changed:
-            s.add(ObservationRevision(
+            revisions.append(ObservationRevision(
                 observation_id=cur.id, previous_release_id=cur.release_id, new_release_id=release_id,
                 previous={f: v[0] for f, v in changed.items()}, current={f: v[1] for f, v in changed.items()}))
             for f in ("original_value", "original_unit", "value", "unit", "evidence_type", "transformation",
@@ -213,6 +247,7 @@ def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: st
             cur.release_id, cur.ingestion_run_id, cur.updated_at = release_id, run_id, now
             cur.quality_flags = list(cur.quality_flags or []) + [REVISED_FLAG]
             revised_ids.append(cur.id)
+            touched.add(cur.id)
             continue
         meta = {}
         for f in META_FIELDS:
@@ -227,26 +262,23 @@ def _upsert_observations(s: Session, dataset_id: str, scope: str, release_id: st
             for f, v in meta.items():
                 setattr(cur, f, v)
             cur.release_id, cur.ingestion_run_id, cur.updated_at = release_id, run_id, now
-            refreshed_ids.append(cur.id)
+            n["metadata_refreshed"] += 1
+            touched.add(cur.id)
     if inserts:
         # executemany needs identical keys in every row of a batch; adapters may omit optional fields
         all_keys = set().union(*(r.keys() for r in inserts))
         empty = {"quality_flags": [], "attrs": {}}
         inserts = [{k: r.get(k, empty.get(k)) for k in all_keys} for r in inserts]
-        for i in range(0, len(inserts), 5000):
-            s.execute(Observation.__table__.insert(), inserts[i:i + 5000])
-    touched = set(revised_ids) | set(refreshed_ids)
-    unchanged = [o.id for k, o in existing.items() if k in incoming_keys and o.id not in touched]
-    for i in range(0, len(unchanged), 5000):
-        s.execute(update(Observation).where(Observation.id.in_(unchanged[i:i + 5000]))
-                  .values(release_id=release_id))
-    in_scope = s.scalar(select(func.count()).select_from(Observation).where(
-        Observation.dataset_id == dataset_id, Observation.iso3 == scope)) if len(scope) == 3 else None
-    absent = None if in_scope is None else max(in_scope - len(incoming_keys), 0)
-    stale = _invalidate_dependents(s, revised_ids)
-    return {"inserted": len(inserts), "revised": len(revised_ids), "unchanged": len(unchanged),
-            "metadata_refreshed": len(refreshed_ids),
-            "absent_from_release": absent, "product_runs_marked_stale": stale}
+        s.execute(Observation.__table__.insert(), inserts)
+    s.add_all(revisions)
+    s.flush()
+    unchanged = [o.id for o in existing.values() if o.id not in touched]
+    if unchanged:
+        s.execute(update(Observation).where(Observation.id.in_(unchanged)).values(release_id=release_id),
+                  execution_options={"synchronize_session": False})
+        n["unchanged"] += len(unchanged)
+    for obj in (*existing.values(), *revisions):  # written: let the next batch reuse the memory
+        s.expunge(obj)
 
 
 def _invalidate_dependents(s: Session, observation_ids: list[str]) -> int:

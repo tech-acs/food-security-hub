@@ -1,0 +1,101 @@
+"""Large releases go through the pipeline in bounded batches (512 MB API host), with the same results."""
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import select
+
+from app.adapters.base import CsvRecords
+from app.adapters.climate import WfpHdxRainfall
+from app.adapters.wfp_hdx import WfpHdxFoodPrices
+from app.db import session_scope
+from app.models import IngestionRun, Market, Observation, ObservationRevision
+from app.pipeline import runner
+from tests.test_ingestion import HEADER, FixtureAdapter, ingest, row
+
+MONTHS = [f"2026-{m:02d}-15" for m in range(1, 8)]
+
+
+@pytest.fixture()
+def tiny_batches(monkeypatch):
+    monkeypatch.setattr(runner, "UPSERT_BATCH", 2)
+    monkeypatch.setattr(WfpHdxFoodPrices, "harmonize_batch", 3)
+
+
+def test_batches_insert_revise_and_leave_unchanged_like_one_pass(db, tiny_batches):
+    first = ingest(HEADER + "".join(row(d, 4900) for d in MONTHS))
+    assert first["status"] == "succeeded" and first["stats"]["inserted"] == 7
+    # two revisions (different batches), five unchanged, one new
+    prices = [5000 if i in (1, 5) else 4900 for i in range(7)]
+    second = ingest(HEADER + "".join(row(d, p) for d, p in zip(MONTHS, prices)) + row("2026-08-15", 4900))
+    st = second["stats"]
+    assert (st["inserted"], st["revised"], st["unchanged"], st["absent_from_release"]) == (1, 2, 5, 0)
+    with session_scope() as s:
+        obs = s.scalars(select(Observation).order_by(Observation.period_start)).all()
+        assert [o.original_value for o in obs] == [*prices, 4900]
+        assert {o.release_id for o in obs} == {second["release_id"]}
+        assert ["revised_by_provider" in o.quality_flags for o in obs] == [p == 5000 for p in prices] + [False]
+        assert {r.observation_id for r in s.scalars(select(ObservationRevision))} == {obs[1].id, obs[5].id}
+
+
+def test_first_row_of_the_release_names_the_market_across_batches(db, tiny_batches):
+    body = "".join(row(d, 4900) for d in MONTHS[:6]) + row(MONTHS[6], 4900).replace("Market 1", "Renamed")
+    assert ingest(HEADER + body)["status"] == "succeeded"
+    with session_scope() as s:
+        assert s.scalars(select(Market.name)).all() == ["Market 1"]
+
+
+def test_a_failure_in_a_later_batch_commits_nothing(db, tiny_batches, monkeypatch):
+    real, calls = runner._upsert_batch, []
+
+    def fail_third(*a, **k):
+        calls.append(1)
+        if len(calls) == 3:
+            raise RuntimeError("stop")
+        return real(*a, **k)
+    monkeypatch.setattr(runner, "_upsert_batch", fail_third)
+    assert ingest(HEADER + "".join(row(d, 4900) for d in MONTHS))["status"] == "failed"
+    with session_scope() as s:
+        assert s.scalars(select(Observation.id)).all() == []
+
+
+def test_new_rows_sharing_a_key_fail_even_in_different_batches(db, tiny_batches, monkeypatch):
+    real = FixtureAdapter.harmonize
+
+    def same_key(self, *a):
+        return [dict(o, record_key="k") if o["period_start"].month in (1, 7) else o for o in real(self, *a)]
+    monkeypatch.setattr(FixtureAdapter, "harmonize", same_key)
+    r = ingest(HEADER + "".join(row(d, 4900) for d in MONTHS))
+    assert r["status"] == "failed" and "natural key" in r["error"]
+
+
+def test_price_rows_can_be_read_twice_and_keep_line_numbers_across_chunks():
+    body = "".join(row(d, p) for d, p in zip(MONTHS, (10, 10, "x", 10, 10, 10, 1000)))
+    pr = WfpHdxFoodPrices().parse((HEADER + "#date\n" + body).encode(), "ETH")
+    assert [i.rule for i in pr.issues] == ["non_numeric_value", "range_outlier"]
+    assert len(pr.rows) == 6 and pr.total_rows == 7
+    assert [r["_line"] for r in pr.rows if r["_flags"] == ["range_outlier"]] == [8]
+    assert [r["_line"] for r in pr.rows] == [r["_line"] for r in pr.rows] == [2, 3, 5, 6, 7, 8]
+    assert [(i, r["a"]) for i, r in CsvRecords(b"a\n#x\n1\n2\n3\n", chunksize=2)] == [(2, "1"), (3, "2"), (4, "3")]
+
+
+@pytest.mark.parametrize("adapter", [WfpHdxFoodPrices, WfpHdxRainfall])
+def test_unreadable_and_changed_files_are_structural_errors(adapter):
+    assert adapter().parse(b"", "ETH").structural_error
+    changed = adapter().parse(b"date,other\n2026-01-01,1\n", "ETH")
+    assert changed.structural_error.startswith("Schema change") and changed.total_rows == 1
+
+
+def test_refresh_starts_with_the_scope_attempted_longest_ago(db, monkeypatch):
+    from app.ops import jobs
+    now = datetime.now(UTC)
+    with session_scope() as s:
+        # AGO and CAF have loaded before; CAF's latest attempt was cut off, TCD never loaded
+        for scope, status, hours in (("AGO", "succeeded", 5), ("CAF", "succeeded", 90), ("CAF", "failed", 1),
+                                     ("ZWE", "no_change", 80), ("TCD", "failed", 99)):
+            s.add(IngestionRun(dataset_id="wfp-hdx-food-prices", scope=scope, trigger="test", status=status,
+                               stats={}, log=[], started_at=now - timedelta(hours=hours)))
+    seen = []
+    monkeypatch.setattr(runner, "run_ingestion", lambda ds, scope, **k: seen.append(scope) or {
+        "status": "no_change", "run_id": "x"})
+    job = jobs.JobDef("refresh:wfp-hdx-food-prices", "refresh", timedelta(days=3), "", "wfp-hdx-food-prices")
+    assert jobs._refresh(job, {}) == "succeeded" and seen == ["ZWE", "AGO", "CAF"]

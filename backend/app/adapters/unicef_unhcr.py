@@ -91,6 +91,7 @@ class UnicefJme:
     dataset_id = "unicef-jme-nutrition"
     scope_kind = "AFRICA"
     method_version = "unicef-jme/1.3.0"
+    harmonize_batch = 2000
 
     @staticmethod
     def requests() -> list[tuple[str | None, str]]:
@@ -124,11 +125,14 @@ class UnicefJme:
     def parse(self, content: bytes, scope: str) -> ParseResult:
         try:
             parts = json.loads(content)
-            frames = [pd.read_csv(io.StringIO(p["csv"]), dtype=str, keep_default_na=False) for p in parts]
         except Exception as e:  # noqa: BLE001
             return ParseResult([], [], structural_error=f"SDMX CSV unreadable: {e}")
         rows, issues, total = [], [], 0
-        for part, df in zip(parts, frames):
+        for part in parts:  # one table in memory at a time
+            try:
+                df = pd.read_csv(io.BytesIO(part.pop("csv").encode()), dtype=str, keep_default_na=False)
+            except Exception as e:  # noqa: BLE001
+                return ParseResult([], [], structural_error=f"SDMX CSV unreadable: {e}")
             total += len(df)
             dim = part.get("dimension")
             if dim == "population_under5":
@@ -169,10 +173,10 @@ class UnicefJme:
                              "status": r.get("OBS_STATUS", "").split(":")[0].strip(),
                              "footnote": r.get("SERIES_FOOTNOTE", ""), "n": r.get("WGTD_SAMPL_SIZE") or None,
                              "dimension": dim, "group": group})
-        keys = [(r["iso3"], r["code"], r["period"], r.get("dimension"), r.get("group")) for r in rows]
-        if len(keys) != len(set(keys)):
+        unique = {(r["iso3"], r["code"], r["period"], r.get("dimension"), r.get("group")): r for r in rows}
+        if len(unique) != len(rows):
             issues.append(Issue("warning", "duplicate_key", "Repeated country/indicator/period rows; last kept", None))
-        return ParseResult(rows, issues, total_rows=total)
+        return ParseResult(list(unique.values()), issues, total_rows=total)
 
     @staticmethod
     def _population(df: pd.DataFrame, issues: list) -> list[dict]:

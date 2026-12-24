@@ -66,7 +66,8 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
 
     if a.cmd == "run-job":
-        from app.ops.jobs import run_job
+        from app.ops.jobs import run_job, yield_to_api_when_out_of_memory
+        yield_to_api_when_out_of_memory()
         res = run_job(a.name, trigger=a.trigger, job_run_id=a.job_run_id)
         print(json.dumps(res, default=str), flush=True)
         return 0 if res["status"] in ("succeeded", "skipped") else 1

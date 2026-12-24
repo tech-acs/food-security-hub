@@ -5,14 +5,13 @@ Resolution: HDX CKAN package_search (groups:<iso3>, organization:wfp) -> package
 """
 import calendar
 import hashlib
-import io
 import re
+from array import array
 from datetime import date, datetime
 
-import pandas as pd
 from sqlalchemy.orm import Session
 
-from app.adapters.base import Acquired, Issue, ParseResult, register
+from app.adapters.base import Acquired, CsvRecords, Issue, ParseResult, register
 from app.adapters.http import AcquisitionError, fetch
 from app.models import Commodity, Market
 from app.pipeline.units import standardize_price
@@ -44,6 +43,8 @@ def record_key(*parts) -> str:
 class WfpHdxFoodPrices:
     dataset_id = "wfp-hdx-food-prices"
     method_version = "wfp-hdx/1.0.0"
+    harmonize_batch = 2000
+    _written: tuple[str | None, set[str]] = (None, set())  # (run, its markets and commodities); replaced per run
 
     def acquire(self, scope: str) -> Acquired:
         iso = scope.lower()
@@ -74,61 +75,47 @@ class WfpHdxFoodPrices:
         )
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
-        try:
-            df = pd.read_csv(io.BytesIO(content), dtype=str, keep_default_na=False)
-        except Exception as e:  # noqa: BLE001
-            return ParseResult([], [], structural_error=f"CSV could not be parsed: {e}")
-        if len(df) and str(df.iloc[0, 0]).startswith("#"):
-            df = df.iloc[1:]  # HXL hashtag row
-        missing = [c for c in REQUIRED if c not in df.columns]
-        if missing:
-            return ParseResult([], [], structural_error=f"Schema change: missing columns {missing}",
-                               total_rows=len(df))
+        """Validates in one pass that keeps no rows; `rows` then reads the release again as it is harmonized. The
+        largest country files (180,000 rows) do not fit the API host as Python objects."""
         issues: list[Issue] = []
-        rows: list[dict] = []
-        seen: set[str] = set()
-        for i, r in enumerate(df.to_dict("records"), start=2):
-            ref = f"line {i}"
-            try:
-                d = date.fromisoformat(r["date"][:10])
-            except ValueError:
-                issues.append(Issue("error", "invalid_date", f"Unparseable date '{r['date']}'", ref, r))
-                continue
-            try:
-                price = float(r["price"])
-            except ValueError:
-                issues.append(Issue("error", "non_numeric_value", f"Non-numeric price '{r['price']}'", ref, r))
-                continue
-            if price < 0:
-                issues.append(Issue("error", "negative_value", f"Negative price {price}", ref, r))
-                continue
-            if not r["market_id"] or not r["commodity_id"]:
-                issues.append(Issue("error", "missing_identifier", "market_id or commodity_id missing", ref, r))
-                continue
-            if not re.fullmatch(r"[A-Z]{3}", r["currency"] or ""):
-                issues.append(Issue("error", "invalid_currency", f"Currency '{r['currency']}' is not ISO 4217", ref, r))
-                continue
-            if not r["unit"]:
-                issues.append(Issue("error", "missing_unit", "Unit missing", ref, r))
-                continue
-            key = record_key(self.dataset_id, scope, r["market_id"], r["commodity_id"], r["unit"], r["pricetype"],
-                             r["currency"], r["priceflag"], d.isoformat())
-            if key in seen:
-                issues.append(Issue("error", "duplicate_record", "Duplicate natural key within release", ref, r))
-                continue
-            seen.add(key)
-            flags = []
-            lat, lon = _float(r["latitude"]), _float(r["longitude"])
-            if lat is not None and not (-40 <= lat <= 40) or lon is not None and not (-30 <= lon <= 60):
-                issues.append(Issue("warning", "geography_out_of_africa", "Coordinates outside Africa bbox", ref))
-                lat = lon = None
-                flags.append("coordinates_rejected")
-            if price == 0:
-                flags.append("zero_value_reported")
-                issues.append(Issue("warning", "zero_value", "Zero price retained as reported", ref))
-            rows.append(dict(r, _date=d, _price=price, _lat=lat, _lon=lon, _flags=flags, _key=key, _line=i))
-        _flag_outliers(rows, issues)
-        return ParseResult(rows, issues, total_rows=len(df))
+        rejected: set[int] = set()
+        seen: set[bytes] = set()
+        series: dict[tuple, tuple[array, array]] = {}
+        total = 0
+        try:
+            records = CsvRecords(content)
+            missing = [c for c in REQUIRED if c not in records.columns]
+            for i, r in records:
+                total += 1
+                if missing:
+                    continue
+                ref = f"line {i}"
+                try:
+                    d, price = _validate(r)
+                    key = bytes.fromhex(_row_key(self.dataset_id, scope, r, d))
+                    if key in seen:
+                        raise RowError("duplicate_record", "Duplicate natural key within release")
+                except RowError as e:
+                    issues.append(Issue("error", e.rule, str(e), ref, r))
+                    rejected.add(i)
+                    continue
+                seen.add(key)
+                if _coordinates(r)[2]:
+                    issues.append(Issue("warning", "geography_out_of_africa", "Coordinates outside Africa bbox", ref))
+                if price == 0:
+                    issues.append(Issue("warning", "zero_value", "Zero price retained as reported", ref))
+                lines, prices = series.setdefault(
+                    (r["market_id"], r["commodity_id"], r["unit"], r["pricetype"], r["currency"]),
+                    (array("l"), array("d")))
+                lines.append(i)
+                prices.append(price)
+        except ValueError as e:  # pandas parser, empty-file and decoding errors are all ValueErrors
+            return ParseResult([], [], structural_error=f"CSV could not be parsed: {e}")
+        if missing:
+            return ParseResult([], [], structural_error=f"Schema change: missing columns {missing}", total_rows=total)
+        outliers = _outlier_lines(series, issues)
+        return ParseResult(PriceRows(records, self.dataset_id, scope, rejected, outliers, len(seen)), issues,
+                           total_rows=total)
 
     def harmonize(self, s: Session, rows: list[dict], scope: str, release, run) -> list[dict]:
         markets: dict[str, dict] = {}
@@ -176,8 +163,13 @@ class WfpHdxFoodPrices:
                 attrs={"priceflag": pflag, "reported_date": d.isoformat(), "usdprice": _float(r.get("usdprice")),
                        "category": r["category"], "source_line": r["_line"]},
             ))
-        _upsert_many(s, Market, markets)
-        _upsert_many(s, Commodity, commodities)
+        # The first row of a release names its market and commodity, across batches too.
+        if self._written[0] != run.id:
+            self._written = (run.id, set())
+        written = self._written[1]
+        for model, items in ((Market, markets), (Commodity, commodities)):
+            _upsert_many(s, model, {k: v for k, v in items.items() if k not in written})
+            written.update(items)
         return out
 
 
@@ -188,21 +180,83 @@ def _float(v) -> float | None:
         return None
 
 
-def _flag_outliers(rows: list[dict], issues: list[Issue], factor: float = 20.0) -> None:
+class RowError(ValueError):
+    def __init__(self, rule: str, message: str):
+        super().__init__(message)
+        self.rule = rule
+
+
+def _validate(r: dict) -> tuple[date, float]:
+    """The row's date and price, or a RowError naming the first rule it breaks."""
+    try:
+        d = date.fromisoformat(r["date"][:10])
+    except ValueError:
+        raise RowError("invalid_date", f"Unparseable date '{r['date']}'") from None
+    try:
+        price = float(r["price"])
+    except ValueError:
+        raise RowError("non_numeric_value", f"Non-numeric price '{r['price']}'") from None
+    if price < 0:
+        raise RowError("negative_value", f"Negative price {price}")
+    if not r["market_id"] or not r["commodity_id"]:
+        raise RowError("missing_identifier", "market_id or commodity_id missing")
+    if not re.fullmatch(r"[A-Z]{3}", r["currency"] or ""):
+        raise RowError("invalid_currency", f"Currency '{r['currency']}' is not ISO 4217")
+    if not r["unit"]:
+        raise RowError("missing_unit", "Unit missing")
+    return d, price
+
+
+def _row_key(dataset_id: str, scope: str, r: dict, d: date) -> str:
+    return record_key(dataset_id, scope, r["market_id"], r["commodity_id"], r["unit"], r["pricetype"], r["currency"],
+                      r["priceflag"], d.isoformat())
+
+
+def _coordinates(r: dict) -> tuple[float | None, float | None, bool]:
+    """(latitude, longitude, rejected): both are dropped when either falls outside Africa."""
+    lat, lon = _float(r["latitude"]), _float(r["longitude"])
+    if lat is not None and not (-40 <= lat <= 40) or lon is not None and not (-30 <= lon <= 60):
+        return None, None, True
+    return lat, lon, False
+
+
+class PriceRows:
+    """The accepted rows of a price release, read from the file again on each iteration."""
+
+    def __init__(self, records: CsvRecords, dataset_id: str, scope: str, rejected: set[int], outliers: set[int],
+                 size: int):
+        self._records, self._dataset_id, self._scope = records, dataset_id, scope
+        self._rejected, self._outliers, self._size = rejected, outliers, size
+
+    def __len__(self) -> int:
+        return self._size
+
+    def __iter__(self):
+        for i, r in self._records:
+            if i in self._rejected:
+                continue
+            d, price = _validate(r)
+            lat, lon, out_of_africa = _coordinates(r)
+            flags = [f for f, on in (("coordinates_rejected", out_of_africa), ("zero_value_reported", price == 0),
+                                     ("range_outlier", i in self._outliers)) if on]
+            yield dict(r, _date=d, _price=price, _lat=lat, _lon=lon, _flags=flags,
+                       _key=_row_key(self._dataset_id, self._scope, r, d), _line=i)
+
+
+def _outlier_lines(series: dict[tuple, tuple[array, array]], issues: list[Issue], factor: float = 20.0) -> set[int]:
     """Expected-range check: flag (never drop) values >factor x or <1/factor x the series median."""
-    by_series: dict[tuple, list[dict]] = {}
-    for r in rows:
-        by_series.setdefault((r["market_id"], r["commodity_id"], r["unit"], r["pricetype"], r["currency"]), []).append(r)
-    for series in by_series.values():
-        vals = sorted(x["_price"] for x in series if x["_price"] > 0)
+    out = set()
+    for lines, prices in series.values():
+        vals = sorted(p for p in prices if p > 0)
         if len(vals) < 6:
             continue
         med = vals[len(vals) // 2]
-        for x in series:
-            if x["_price"] > 0 and (x["_price"] > med * factor or x["_price"] < med / factor):
-                x["_flags"].append("range_outlier")
+        for line, p in zip(lines, prices):
+            if p > 0 and (p > med * factor or p < med / factor):
+                out.add(line)
                 issues.append(Issue("warning", "range_outlier",
-                                    f"Value {x['_price']} is >{factor:g}x from series median {med}", f"line {x['_line']}"))
+                                    f"Value {p} is >{factor:g}x from series median {med}", f"line {line}"))
+    return out
 
 
 def _upsert_many(s: Session, model, items: dict[str, dict]) -> None:

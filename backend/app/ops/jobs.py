@@ -13,6 +13,7 @@ Every execution is recorded as a JobRun. The scheduler runs each job in a subpro
 """
 from __future__ import annotations
 
+import ctypes
 import gc
 import logging
 import os
@@ -112,13 +113,34 @@ def next_due(s, d: JobDef, now: datetime | None = None) -> datetime | None:
 
 
 # ------------------------------------------------------------------------------------------ job bodies
+def _release_memory() -> None:
+    """Drop the finished scope's objects and hand the freed heap back to the system (glibc keeps it otherwise)."""
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass  # not glibc
+
+
+def yield_to_api_when_out_of_memory() -> None:
+    """Ask Linux to stop this process, not the API beside it, if the container runs out of memory."""
+    try:
+        Path("/proc/self/oom_score_adj").write_text("1000")
+    except OSError:
+        pass
+
+
 def _refresh(job: JobDef, record: dict) -> str:
     from app.pipeline.runner import reap_interrupted_runs, run_ingestion
     from app.services import coverage
     reap_interrupted_runs()
     with session_scope() as s:
-        scopes = sorted(s.scalars(select(IngestionRun.scope).where(
-            IngestionRun.dataset_id == job.dataset_id, IngestionRun.status.in_(OK_RUN_STATUSES)).distinct()))
+        # Longest since the last attempt first: a scope that stops the process goes to the back of the queue, so
+        # it cannot keep the countries after it from being refreshed.
+        scopes = list(s.scalars(select(IngestionRun.scope).where(IngestionRun.dataset_id == job.dataset_id)
+                                .group_by(IngestionRun.scope)
+                                .having(func.bool_or(IngestionRun.status.in_(OK_RUN_STATUSES)))
+                                .order_by(func.max(IngestionRun.started_at), IngestionRun.scope)))
     if not scopes:
         from app.adapters.base import uses_africa_scope
         if uses_africa_scope(job.dataset_id):
@@ -138,11 +160,12 @@ def _refresh(job: JobDef, record: dict) -> str:
         while res["status"] == "succeeded" and catch_up < getattr(adapter, "max_catch_up_runs", 0) \
                 and adapter.more_to_load():
             counts[res["status"]] = counts.get(res["status"], 0) + 1
-            gc.collect()  # release the previous chunk's rows and ORM objects before the next one
+            _release_memory()  # release the previous chunk's rows and ORM objects before the next one
             res = run_ingestion(job.dataset_id, scope, trigger="schedule", refresh_coverage=False)
             catch_up += 1
         if catch_up:
             record["catch_up_runs"] = record.get("catch_up_runs", 0) + catch_up
+        _release_memory()
         counts[res["status"]] = counts.get(res["status"], 0) + 1
         if res["status"] in ("failed", "quarantined"):
             problems.append({"scope": scope, "status": res["status"], "error": (res.get("error") or "")[:300],

@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 import pandas as pd
 from sqlalchemy.orm import Session
 
-from app.adapters.base import Acquired, Issue, ParseResult, register
+from app.adapters.base import Acquired, CsvRecords, Issue, ParseResult, register
 from app.adapters.http import AcquisitionError, fetch
 from app.registry.countries import COUNTRIES
 
@@ -56,6 +56,7 @@ def _country(scope: str) -> str:
 class WfpHdxRainfall:
     dataset_id = "wfp-hdx-rainfall"
     method_version = "wfp-hdx-rainfall/1.0.0"
+    harmonize_batch = 1000  # three observations per row
 
     def acquire(self, scope: str) -> Acquired:
         iso = _country(scope).lower()
@@ -85,16 +86,20 @@ class WfpHdxRainfall:
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
         try:
-            df = pd.read_csv(io.BytesIO(content), dtype=str, keep_default_na=False)
-        except Exception as e:  # noqa: BLE001
+            return self._parse(CsvRecords(content, usecols=lambda c: c in RAIN_REQUIRED))
+        except ValueError as e:  # pandas parser, empty-file and decoding errors are all ValueErrors
             return ParseResult([], [], structural_error=f"CSV unreadable: {e}")
-        if len(df) and str(df.iloc[0, 0]).startswith("#"):
-            df = df.iloc[1:]
-        missing = [c for c in RAIN_REQUIRED if c not in df.columns]
+
+    @staticmethod
+    def _parse(records: CsvRecords) -> ParseResult:
+        """Most rows are finer admin levels: read in chunks, only the levels kept become Python rows."""
+        missing = [c for c in RAIN_REQUIRED if c not in records.columns]
         if missing:
-            return ParseResult([], [], structural_error=f"Schema change: missing {missing}", total_rows=len(df))
-        rows, issues, forecasts = [], [], 0
-        for i, r in enumerate(df.to_dict("records"), start=2):
+            return ParseResult([], [], structural_error=f"Schema change: missing {missing}",
+                               total_rows=sum(1 for _ in records))
+        rows, issues, forecasts, total = [], [], 0, 0
+        for i, r in records:
+            total += 1
             if r["version"] == "forecast":
                 forecasts += 1
                 continue
@@ -130,7 +135,7 @@ class WfpHdxRainfall:
         if shared:
             issues.append(Issue("warning", "shared_pcode", f"PCODE(s) {shared[:10]} cover several WFP units; "
                                                            "labelled PCODE:adm_id", None))
-        return ParseResult(rows, issues, total_rows=len(df))
+        return ParseResult(rows, issues, total_rows=total)
 
     def harmonize(self, s: Session, rows: list[dict], scope: str, release, run) -> list[dict]:
         out = []

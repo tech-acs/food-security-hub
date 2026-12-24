@@ -1,8 +1,11 @@
 """Adapter contract. Adapters acquire and parse; the shared pipeline stores, validates and harmonizes."""
+import io
+from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Protocol
 
+import pandas as pd
 from sqlalchemy.orm import Session
 
 
@@ -29,13 +32,38 @@ class Issue:
 
 @dataclass
 class ParseResult:
-    rows: list[dict]
+    rows: Collection[dict]  # a list, or a sized view that reads the release again on each iteration
     issues: list[Issue]
     structural_error: str | None = None  # set => whole release quarantined
     total_rows: int = 0
 
 
+class CsvRecords:
+    """(line, record) pairs of a CSV release, read in chunks: one Python string per cell of a whole file does not
+    fit the API host (WFP's rainfall file for Algeria, 270,000 rows, needed about 470 MB). Every value is a string,
+    empty cells are "" and an HXL hashtag row after the header is dropped. Raises on an unreadable file."""
+
+    def __init__(self, content: bytes, usecols: Callable[[str], bool] | None = None, chunksize: int = 10_000):
+        self._content, self._usecols, self._chunksize = content, usecols, chunksize
+        self.columns = list(self._read(nrows=0).columns)
+
+    def _read(self, **kw):
+        return pd.read_csv(io.BytesIO(self._content), dtype=str, keep_default_na=False, usecols=self._usecols, **kw)
+
+    def __iter__(self) -> Iterator[tuple[int, dict]]:
+        line = 2
+        with self._read(chunksize=self._chunksize) as reader:
+            for n, df in enumerate(reader):
+                if n == 0 and len(df) and str(df.iloc[0, 0]).startswith("#"):
+                    df = df.iloc[1:]
+                for r in df.to_dict("records"):
+                    yield line, r
+                    line += 1
+
+
 class Adapter(Protocol):
+    """Optional: `harmonize_batch` (int), for an adapter whose `harmonize` can be called on consecutive parts of the
+    release instead of on all its rows at once."""
     dataset_id: str
     method_version: str
 
