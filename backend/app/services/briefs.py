@@ -20,11 +20,16 @@ from app.models import (
     ProductRunInput, SourceRelease,
 )
 from app.models.common import new_id
+from app.services import notices
 
-TEMPLATE_VERSION = "deterministic-template/1.0.0"
+TEMPLATE_VERSION = "deterministic-template/1.1.0"
 AFFORD_TERMS = re.compile(r"\b(afford\w*|purchasing power|labour days|can buy|cannot buy|pouvoir d'achat|abordab\w*|"
                           r"jours de travail)\b", re.I)
 CITED_NUMBER = re.compile(r"([-\u2212]?)(\d[\d,]*(?:\.\d+)?)$")
+
+
+# In place of a run id, for a claim read from a frozen source notice; also its key in the pack's snapshot
+NOTICE_RUN = "source_notices"
 
 
 def _hash(obj) -> str:
@@ -64,6 +69,11 @@ def create_evidence_pack(s: Session, *, title: str, product_run_ids: list[str], 
                      "inputs_hash": r.inputs_hash, "created_at": r.created_at.isoformat(), "inputs": inputs})
     labels = _labels(s, runs)
     snapshot = {"frozen_at": datetime.now(UTC).isoformat(), "runs": runs, "labels": labels}
+    if runs and all(r["module_id"] == "M1" for r in runs):
+        # approved source notices, frozen beside the runs: published releases the Hub does not hold as data
+        found = notices.for_pack(s, {r["params"]["iso3"] for r in runs if r["params"].get("iso3")})
+        if found:
+            snapshot[NOTICE_RUN] = found
     restricted = any(inp["restricted"] for r in runs for inp in r["inputs"])
     pack = EvidencePack(pack_key=new_id(), version=1, question_id=question_id, title=title, status="frozen",
                         product_run_ids=product_run_ids, snapshot=snapshot, snapshot_hash=_hash(snapshot),
@@ -99,7 +109,8 @@ def _labels(s: Session, runs: list[dict]) -> dict:
 
 # ------------------------------------------------------------------ claims
 def _get(snapshot: dict, run_id: str, path: str):
-    run = next((r for r in snapshot["runs"] if r["run_id"] == run_id), None)
+    run = (snapshot.get(NOTICE_RUN) if run_id == NOTICE_RUN else
+           next((r for r in snapshot["runs"] if r["run_id"] == run_id), None))
     if run is None:
         raise KeyError(run_id)
     cur = run
@@ -212,6 +223,42 @@ def _below(p: dict) -> str:
     return "below " if "below_threshold" in (p.get("flags") or []) else ""
 
 
+SURVEY_LABELS = {"stunting_prevalence": "stunting", "wasting_prevalence": "wasting", "overweight_prevalence": "overweight"}
+
+
+def _notice_lines(snap: dict, b: _Builder) -> list[str]:
+    """Approved source notices, for the gaps section: published, not held as data, so never a finding. Each figure cites
+    the notice as frozen in the pack."""
+    out, run = [], {"run_id": NOTICE_RUN, "inputs": []}
+    for k, n in enumerate(snap.get(NOTICE_RUN) or []):
+        line = f"Published but not held as data by this platform: {n['title']['en']} ({n['publisher']})."
+        if n["kind"] == "acute_food_insecurity":
+            for j, p in enumerate(n["periods"]):
+                span = _span({"period_start": p["start"], "period_end": p["end"]})
+                line += (f" {'Current analysis' if p['situation'] == 'current' else 'Projection'} for {span} "
+                         f"({VALIDITY_WORDS.get(p.get('validity'), 'validity not recorded')}): about "
+                         f"{b.num(run, f'{k}.periods.{j}.phase3plus', 'people', 0, label=n['id'])} in Phase 3 or above, of "
+                         f"{b.num(run, f'{k}.periods.{j}.population_analysed', 'people', 0, label=n['id'])} analysed.")
+        elif n["kind"] == "survey":
+            line += " Survey estimates: " + ", ".join(
+                f"{SURVEY_LABELS.get(e['measure'], e['measure'].replace('_', ' '))} "
+                f"{b.num(run, f'{k}.survey.estimates.{j}.value', '%', label=n['id'])}"
+                for j, e in enumerate(n["survey"]["estimates"])) + "."
+        elif n["kind"] == "acute_malnutrition":
+            a = n["areas"]
+            line += (f" {b.num(run, f'{k}.areas.serious_or_worse', 'areas', 0, label=n['id'])} of "
+                     f"{b.num(run, f'{k}.areas.analysed', 'areas', 0, label=n['id'])} analysed were classified as serious or "
+                     f"worse for {_span({'period_start': a['start'], 'period_end': a['end']})}.")
+        out.append(f"{line} {n['scope']['en']} {n['caveat']['en']}")
+    return out
+
+
+def _notice_sources(snap: dict) -> list[str]:
+    return [f"{n['publisher']} - {n['title']['en']} (source notice, not held as data; "
+            + (f"document dated {n['document_date']}; " if n.get("document_date") else "")
+            + ", ".join(x["url"] for x in n["links"]) + ")" for n in snap.get(NOTICE_RUN) or []]
+
+
 def _food_security_sections(snap: dict) -> tuple[list, list, list, list]:
     """M1 country brief: acute situation, assessment timeline, nutrition and diet profile, measures side by side.
     Every figure cites the frozen pack; validity and coverage are stated in words next to each analysis."""
@@ -305,6 +352,7 @@ def _food_security_sections(snap: dict) -> tuple[list, list, list, list]:
             findings.append("Measures side by side, latest year of each (context only, never averaged or ranked): "
                             + "; ".join(parts) + ".")
         assumptions.append(o.get("language_rule"))
+    gaps += _notice_lines(snap, b)
     return findings, gaps, [a for a in dict.fromkeys(assumptions) if a], b.claims
 
 
@@ -408,7 +456,7 @@ def generate_content(workflow: str, pack: EvidencePack) -> dict:
     sources = sorted({f"{i['source']['provider']} via {i['source']['platform']} - {i['source']['dataset_name']} "
                       f"(release {i['source']['release_label']}; retrieved {str(i['source']['retrieved_at'])[:10]}; "
                       f"licence {i['source']['license'] or 'to confirm'})"
-                      for r in snap["runs"] for i in r["inputs"]})
+                      for r in snap["runs"] for i in r["inputs"]}) + _notice_sources(snap)
     sections = [
         {"key": "findings", "heading": "Findings", "body": "\n".join(findings) or "No eligible findings in this evidence pack."},
         {"key": "gaps", "heading": "Evidence gaps and limitations", "body": "\n".join(dict.fromkeys(gaps)) or "None recorded."},

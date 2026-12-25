@@ -206,6 +206,20 @@ Method in METHODS.md (*IPC analyses outside the Cadre Harmonisé*).
   analysed for part of the population, so the M1 map shows them only with "Include partial-coverage assessments".
 - **Memory.** The load adds about 80 MB at its peak (measured locally).
 
+## Changes on 2026-12-25 (notices in briefs, FEWS NET)
+Methods in METHODS.md (*source notices*; *FEWS NET's own assessment*).
+- **Briefs quote approved source notices.** They appear as cited gaps, frozen in the evidence pack. A brief cannot be
+  published once a notice it cites is withdrawn or edited.
+- **FEWS NET in M1.** A section of its own shows the phase maps (current, near term, medium term) and the monthly range of
+  people in Phase 3 or above. Nothing else on the page uses them. Both sources load by themselves after the deploy.
+- **Checked locally.** 68 maps for 23 countries match the source files in phases, assistance marks and settlement points,
+  with no errors. 3,526 monthly ranges loaded.
+- **Slow source.** FEWS NET builds each file on request, so each of the two loads takes about 11 minutes.
+- **Memory.** The map load adds about 67 MB at its peak (measured locally, download from disk).
+- **Gaps in the source.** No current estimates exist for December 2024 to October 2025. The page shows the projections
+  published for December to May and leaves June to October 2025 empty.
+- **Reviewer.** The text of the FEWS NET notice for Nigeria changed, so it needs approval in its new wording.
+
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME
 adapter notes).

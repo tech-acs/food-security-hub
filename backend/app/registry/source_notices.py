@@ -12,7 +12,8 @@ Kinds are kept apart on the page because they measure different things:
   loaded the notice retires by itself and the loaded totals are reconciled with the published, rounded ones;
 - survey: a nutrition survey, never joined to the JME survey or modelled series;
 - acute_malnutrition: an IPC AMN analysis: areas by phase, with its own periods and denominator, not people in need;
-- outlook: a link to a third party's projection (FEWS NET), never used as official CH areas.
+- outlook: a link to a third party's projection (FEWS NET), never used as official CH areas. Its data are loaded apart
+  (app.adapters.fews_net).
 """
 
 NOTICES: list[dict] = [
@@ -122,8 +123,10 @@ NOTICES: list[dict] = [
              "url": "https://fews.net/nigeria-acute-food-insecurity-classification-november-2026-may-2027"},
             {"label": {"en": "September 2026 to January 2027", "fr": "Septembre 2026 à janvier 2027"},
              "url": "https://fews.net/nigeria-acute-food-insecurity-classification-september-2026-january-2027"}],
-        "scope": {"en": "Link only: M1 shows no FEWS NET figure or map.",
-                  "fr": "Lien seulement : M1 n'affiche ni chiffre ni carte de FEWS NET."},
+        "scope": {"en": "Links to FEWS NET's own pages. M1 shows its maps and population ranges in a section "
+                        "of their own.",
+                  "fr": "Liens vers les pages de FEWS NET. M1 présente ses cartes et ses fourchettes de "
+                        "population dans une section distincte."},
         "caveat": {"en": "FEWS NET's analysis is IPC-compatible but is not the Cadre Harmonisé consensus, and its map "
                          "areas are not official CH boundaries.",
                    "fr": "L'analyse de FEWS NET est compatible avec l'IPC mais n'est pas le consensus du Cadre "

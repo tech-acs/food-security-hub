@@ -808,6 +808,8 @@ export interface Publication {
 export interface EvidenceStatus {
   updates_available: boolean;
   stale_runs: string[];
+  /** Source notices cited in the brief that were withdrawn, edited or loaded as data since. */
+  changed_notices?: string[];
   note: string | null;
 }
 

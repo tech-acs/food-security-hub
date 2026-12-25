@@ -99,3 +99,59 @@ def test_below_threshold_values_read_below():
     assert findings == ["Prevalence of undernourishment: below 2.5% [c1] in 2022-2024 (modelled estimate), "
                         "against 3.1% [c2] in 2017-2019."]
     assert check_claims([{"key": "findings", "heading": "F", "body": findings[0]}], claims, snap)["passed"]
+
+
+def _review_notice(client, h, nid, decision="approved"):
+    n = next(x for x in client.get(f"{API}/food-security/NGA/notices", headers=h["analyst"]).json()["notices"]
+             if x["id"] == nid)
+    r = client.post(f"{API}/source-notices/{nid}/review", headers=h["reviewer"],
+                    json={"decision": decision, "fingerprint": n["fingerprint"]})
+    assert r.status_code == 200, r.text
+
+
+def test_brief_quotes_approved_source_notices_as_gaps_with_citations(client, db):
+    _load()
+    h = _users(client)
+    sec = lambda b, k: next(x["body"] for x in b["sections"] if x["key"] == k)  # noqa: E731
+    draft = lambda: client.post(f"{API}/food-security/NGA/brief", headers=h["analyst"]).json()  # noqa: E731
+    assert "not held as data" not in str(draft()["sections"])  # pending notices stay out
+    ids = ("nga-ch-2026-11", "nga-ndhs-2024", "nga-ipc-amn-2026-10", "nga-fewsnet-2026-11")
+    for nid in ids:
+        _review_notice(client, h, nid)
+    b = draft()
+    assert b["claim_check"]["passed"], b["claim_check"]["problems"]
+    gaps = sec(b, "gaps")
+    assert "Cadre Harmonisé, Nigeria, November 2026 cycle" in gaps and "about 26,800,000 people [c" in gaps
+    assert "stunting 39.5% [c" in gaps and "43 areas [c" in gaps and "FEWS NET" in gaps
+    assert "26,800,000" not in sec(b, "findings") and "snapshop_Nigeria_nov26.pdf" in sec(b, "sources")
+    cited = [c for c in b["claims"] if c["refs"][0]["run_id"] == "source_notices"]
+    assert len(cited) == 9 and all(c["observation_ids"] == [] for c in cited)
+    # a changed figure fails the check like any other claim
+    bad = client.put(f"{API}/briefs/{b['id']}/sections", headers=h["analyst"], json={
+        "sections": {"gaps": gaps.replace("26,800,000", "20,800,000")}}).json()
+    assert not bad["claim_check"]["passed"]
+    assert client.put(f"{API}/briefs/{b['id']}/sections", headers=h["analyst"],
+                      json={"sections": {"gaps": gaps}}).json()["claim_check"]["passed"]
+
+    # every format exports it, marked as a notice and not as an observation
+    with session_scope() as s:
+        from app.models import Brief, BriefVersion
+        from app.services import exports
+        br = s.get(Brief, b["id"])
+        v = s.query(BriefVersion).filter_by(brief_id=br.id, version=br.current_version).one()
+        doc = exports.build_document(s, br, v, audience_scope="public")
+        rows = [e for e in doc["evidence"] if e["product_id"] == "source_notice"]
+        assert len(rows) == 9 and rows[0]["period_start"] == "2026-10-01" and rows[0]["observation_id"] is None
+        assert all(f(doc) for f in (exports.render_html, exports.render_pdf, exports.render_docx, exports.render_json,
+                                    exports.render_csv))
+
+    # withdrawn before publication: refused until redrafted
+    assert client.post(f"{API}/briefs/{b['id']}/submit", json={}, headers=h["analyst"]).status_code == 200
+    approve_all(client, h, b["id"])
+    _review_notice(client, h, ids[0], "withdrawn")
+    r = client.post(f"{API}/briefs/{b['id']}/publish", json={}, headers=h["publisher"])
+    assert r.status_code == 409 and "no longer approved" in r.text
+    st = client.get(f"{API}/briefs/{b['id']}", headers=h["analyst"]).json()["evidence_status"]
+    assert st["updates_available"] and st["changed_notices"] == [ids[0]]
+    _review_notice(client, h, ids[0])
+    assert client.post(f"{API}/briefs/{b['id']}/publish", json={}, headers=h["publisher"]).status_code == 201

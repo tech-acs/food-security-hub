@@ -200,6 +200,19 @@ INDICATORS: list[dict] = [
          definition="Share of the population in households with severe food insecurity (FIES); FAO, 3-year average "
                     "with its confidence interval.",
          standard_unit="% of population", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="fewsnet_highest_phase", name="Highest phase mapped by FEWS NET", module_id="M1",
+         evidence_type="analytical_assessment",
+         definition="Highest acute food insecurity phase (1 to 5) among the zones and settlements FEWS NET maps in the "
+                    "country, for its current, near-term or medium-term scenario. FEWS NET's own assessment, IPC-compatible: "
+                    "never a Cadre Harmonisé or IPC phase, and not the phase of the country.",
+         standard_unit="phase (1-5)", expected_cadence_days=120, stale_after_days=180, expire_after_days=365),
+    dict(id="fewsnet_phase3plus_range", name="People in Phase 3 or above, FEWS NET range (lower end)", module_id="M1",
+         evidence_type="analytical_assessment",
+         definition="People in Phase 3 or above in a month as estimated by FEWS NET and published as a range: the value is "
+                    "the lower end, the range is given with it. Never combined or compared with Cadre Harmonisé or IPC totals, which "
+                    "cover other areas, periods and methods.",
+         standard_unit="persons (lower end of a range)", expected_cadence_days=40, stale_after_days=120,
+         expire_after_days=365),
     dict(id="food_consumption_poor_pct", name="Households with poor food consumption (DIEM)", module_id="M1",
          evidence_type="survey_estimate",
          definition="Share of the households interviewed whose food consumption score falls in the poor group, per "
@@ -336,6 +349,8 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "undernourished_people": ["faostat-bulk-fs"],
     "fies_moderate_severe_prevalence": ["faostat-bulk-fs"],
     "fies_severe_prevalence": ["faostat-bulk-fs"],
+    "fewsnet_highest_phase": ["fewsnet-hdx-classification"],
+    "fewsnet_phase3plus_range": ["fewsnet-population-estimates"],
     "food_consumption_poor_pct": ["fao-diem-food-security"],
     "food_consumption_borderline_pct": ["fao-diem-food-security"],
     "rcsi_mean": ["fao-diem-food-security"],

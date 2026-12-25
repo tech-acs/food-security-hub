@@ -35,6 +35,7 @@ from app.models import (
 )
 from app.models.common import ROLE_RANK, Role
 from app.pipeline import object_store
+from app.services import notices
 from app.services.briefs import check_claims, content_hash, generate_content
 
 STAGES = ("technical", "statistical", "policy")  # fixed order; a brief uses a subset
@@ -322,7 +323,14 @@ def evidence_status(s: Session, b: Brief) -> dict:
     pack = s.get(EvidencePack, v.evidence_pack_id)
     stale = [r.id for r in s.scalars(select(ProductRun).where(ProductRun.id.in_(pack.product_run_ids)))
              if r.status == "stale"]
-    return {"updates_available": bool(stale), "stale_runs": stale,
+    moved = notices.changed_since(s, pack.snapshot.get("source_notices") or [])
+    changed = moved["withdrawn"] + moved["loaded"]
+    if changed and not stale:
+        return {"updates_available": True, "stale_runs": [], "changed_notices": changed,
+                "note": "A source notice cited in this brief was withdrawn or edited, or its release is now loaded as data. "
+                        "Published content is unchanged; re-run the products, freeze a new pack and redraft to prepare a "
+                        "new version."}
+    return {"updates_available": bool(stale), "stale_runs": stale, "changed_notices": changed,
             "note": ("A source revision affected evidence in this brief. Published content is unchanged; re-run "
                      "the products, freeze a new pack and redraft to prepare a new version.") if stale else None}
 
@@ -345,6 +353,9 @@ def publication_blockers(s: Session, b: Brief) -> list[str]:
         out.append("evidence pack is not frozen")
     elif pack.restricted:
         out.append("evidence pack contains restricted data and cannot be published")
+    gone = notices.changed_since(s, pack.snapshot.get("source_notices") or [])["withdrawn"] if pack else []
+    if gone:
+        out.append(f"a cited source notice is no longer approved as frozen ({', '.join(gone)}); freeze a new pack and redraft")
     open_vr = s.scalars(select(VerificationRequest).where(
         VerificationRequest.brief_id == b.id, VerificationRequest.blocking.is_(True),
         VerificationRequest.status.in_(("open", "disputed")))).all()

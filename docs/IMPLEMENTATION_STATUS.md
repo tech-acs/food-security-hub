@@ -181,7 +181,7 @@ admin-1, nutrition by group).
       table; ranking names the year; UCDP "latest available"; group and year persist through quick changes;
       CSVs carry the population analysed
 - [ ] From that review, still to do: test the PDF and PNG exports' contents and the signed-in review workflow with
-      a test brief; IPC direct ingestion (B1); FEWS NET outlooks, WFP consumption and coping, FAO DIEM, official
+      a test brief; IPC direct ingestion (B1); WFP consumption and coping, FAO DIEM, official
       admin-2 polygons (licences)
 - [x] SDG 2.2.1 by number of children (2026-12-23, `unicef-jme/1.3.0`): read against JME's modelled numbers of
       stunted children (half the 2012 number by 2030) instead of the prevalence proxy; the 54 countries sum to
@@ -194,6 +194,8 @@ admin-1, nutrition by group).
 - [x] IPC outside the CH countries (B1, 2026-12-24): adapter `ipc-hdx-afi` on the open HDX file, no key. 18 countries
       plus the Central African Republic. One source per country; the landing map now leaves out analyses covering under
       80% of the population or ended over 24 months ago
+- [x] Approved source notices quoted in M1 briefs (2026-12-25)
+- [x] FEWS NET phase maps and population ranges in their own M1 section, apart from CH/IPC (2026-12-25)
 - [ ] IPC acute malnutrition: request `FSH_IPC_API_KEY`. The admin-1 map covers the CH countries only (the IPC file
       has no area codes and no phase per area)
 - [x] UCDP reload (2026-12-18): GED 2010–2025 reloaded; a pipeline bug (revisions kept the old method label)

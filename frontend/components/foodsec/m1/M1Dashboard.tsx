@@ -44,6 +44,7 @@ import { AcuteCounts } from "./AcuteCounts";
 import { M1MapSection } from "./M1MapSection";
 import { GroupEstimateNote, Heatmap, RegionalTrends, Scatter, SmallMaps, type PatternProps } from "./Patterns";
 import { PhaseChanges, PhaseHistory } from "./PhaseHistory";
+import { FewsNet } from "./FewsNet";
 import { HouseholdSurveys } from "./HouseholdSurveys";
 import { NutritionGroups } from "./NutritionGroups";
 import { SdgProgress } from "./SdgProgress";
@@ -584,6 +585,7 @@ export function M1Dashboard({
       ) : (
         <p className="small">{t("fs.noAcute")}</p>
       )}
+      <FewsNet iso3={iso3} name={name} />
       <SourceNotices notices={notices} kinds={["outlook"]} onChange={updateNotice} />
     </Section>
   );

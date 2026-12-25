@@ -166,7 +166,7 @@ def evidence_payload(b: Brief, v: BriefVersion, pack: EvidencePack) -> dict:
         ref = c["refs"][0] if c.get("refs") else {}
         run = runs.get(ref.get("run_id"), {})
         claims.append({"id": c["id"], "value": c["value"], "unit": c.get("unit") or "",
-                       "product": run.get("product_id"), "path": ref.get("path"), "label": c.get("label")})
+                       "product": run.get("product_id") or ref.get("run_id"), "path": ref.get("path"), "label": c.get("label")})
     products = [{"product_id": r["product_id"], "question": PRODUCTS[r["product_id"]]["question"],
                  "method": r["method"], "status": r["status"],
                  "not_assessed": [f"{g['requirement']} ({g['status']})" for g in (r["eligibility"].get("gaps") or [])]}

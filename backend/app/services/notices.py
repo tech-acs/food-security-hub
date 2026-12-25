@@ -116,6 +116,33 @@ def for_country(s: Session, iso3: str, *, internal: bool = False, today: date | 
     return out
 
 
+def for_pack(s: Session, iso3s: set[str], today: date | None = None) -> list[dict]:
+    """The approved notices of these countries as an evidence pack freezes them: JSON values, with the fingerprint that
+    was approved, so a later change or withdrawal can be told (`changed_since`)."""
+    out = []
+    for iso3 in sorted(iso3s):
+        for n in for_country(s, iso3, today=today):
+            entry = next(x for x in NOTICES if x["id"] == n["id"])
+            out.append(json.loads(json.dumps(n | {"fingerprint": fingerprint(entry)}, default=str)))
+    return out
+
+
+def changed_since(s: Session, frozen: list[dict]) -> dict[str, list[str]]:
+    """Frozen notices that no longer stand: `withdrawn` (withdrawn, edited or removed since) and `loaded` (every period is
+    now held as data)."""
+    out: dict[str, list[str]] = {"withdrawn": [], "loaded": []}
+    if not frozen:
+        return out
+    reviews = _latest_reviews(s)
+    for f in frozen:
+        n = next((x for x in NOTICES if x["id"] == f["id"]), None)
+        if n is None or fingerprint(n) != f["fingerprint"] or _state(n, reviews.get(n["id"])) != "approved":
+            out["withdrawn"].append(f["id"])
+        elif _annotate(s, n, date.today(), _loaded_periods(s, n["iso3"])).get("loaded"):
+            out["loaded"].append(f["id"])
+    return out
+
+
 def review(s: Session, notice_id: str, *, decision: str, seen_fingerprint: str, note: str | None, actor_id: str,
            actor_role: str) -> dict:
     n = next((x for x in NOTICES if x["id"] == notice_id), None)

@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import Brief, BriefVersion, EvidencePack, Publication, User
+from app.services.briefs import NOTICE_RUN
 from app.services.review import items_for
 
 REDISTRIBUTABLE = {"attribution", "open"}
@@ -35,6 +36,20 @@ def _names(s: Session, ids: set) -> dict:
     return {u.id: u.name for u in s.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
 
 
+def _notice_evidence(c: dict, n: dict, path: str) -> dict:
+    """The evidence row of a figure cited from a source notice: a public document, never an observation of the Hub."""
+    part = n["periods"][int(path.split(".")[2])] if ".periods." in path else n.get("areas") or \
+        (n.get("survey") or {}).get("fieldwork") or {}
+    return dict.fromkeys(CSV_COLUMNS) | {
+        "claim_id": c["id"], "claim_value": c["value"], "claim_unit": c["unit"], "run_id": NOTICE_RUN,
+        "product_id": "source_notice", "method": "Transcribed from a public document and approved by a reviewer; not held "
+                                                 "as data", "role": n["kind"], "iso3": n["iso3"],
+        "period_start": part.get("start") or "", "period_end": part.get("end") or "", "value_used": c["value"],
+        "unit": c["unit"], "evidence_type": "source_notice", "quality_flags": "", "provider": n["publisher"],
+        "dataset_name": n["title"]["en"], "release_label": n.get("document_date"),
+        "source_url": n["links"][0]["url"], "licence": n["rights"]}
+
+
 def build_document(s: Session, b: Brief, v: BriefVersion, *, publication: Publication | None = None,
                    audience_scope: str = "internal", can_access_restricted: bool = False) -> dict:
     pack = s.get(EvidencePack, v.evidence_pack_id)
@@ -45,6 +60,9 @@ def build_document(s: Session, b: Brief, v: BriefVersion, *, publication: Public
     evidence, seen = [], set()
     for c in v.claims:
         for ref in c["refs"]:
+            if ref["run_id"] == NOTICE_RUN:
+                evidence.append(_notice_evidence(c, snap[NOTICE_RUN][int(ref["path"].split(".")[0])], ref["path"]))
+                continue
             run = runs[ref["run_id"]]
             for inp in run["inputs"]:
                 if (c["id"], inp["observation_id"]) in seen:

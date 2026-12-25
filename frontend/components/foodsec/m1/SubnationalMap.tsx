@@ -7,7 +7,7 @@ import { PUBLIC_API_BASE } from "@/lib/api";
 import { fmtDate, fmtInt, fmtMonth, fmtShare } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
-import { classIndex, fill, inForce, PHASE_SHARE_BREAKS, type AcuteValidity, type PhaseKey } from "@/lib/m1";
+import { boundsOf, classIndex, fill, inForce, PHASE_SHARE_BREAKS, type AcuteValidity, type PhaseKey } from "@/lib/m1";
 import { TableTwin } from "./chartKit";
 
 type Ph = "1" | "2" | "3" | "4" | "5" | "3+" | "4+";
@@ -73,24 +73,6 @@ const load = (iso3: string) => {
   }
   return p;
 };
-
-/** The bounding box of a set of SVG paths made of absolute x,y pairs (the map's own paths), padded. */
-function boundsOf(ds: string[], pad = 0.06): [number, number, number, number] {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const d of ds) {
-    const n = d.match(/-?\d+(?:\.\d+)?/g) ?? [];
-    for (let i = 0; i + 1 < n.length; i += 2) {
-      const x = Number(n[i]), y = Number(n[i + 1]);
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
-      if (y < y0) y0 = y;
-      if (y > y1) y1 = y;
-    }
-  }
-  if (!Number.isFinite(x0)) return [0, 0, 905, 740];
-  const w = x1 - x0, h = y1 - y0, p = Math.max(w, h) * pad;
-  return [x0 - p, y0 - p, w + 2 * p, h + 2 * p];
-}
 
 /** CH/IPC figures per admin-1 unit, computed by the API from the areas' figures (not an official admin-1 phase),
  * on COD-AB admin-1 boundaries clipped to the UN country polygon. Units are selectable (pointer, Enter or Space);

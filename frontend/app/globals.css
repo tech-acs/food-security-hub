@@ -4376,3 +4376,10 @@ table.data.m1-sdg-table thead th { white-space: normal; min-width: 8rem; } /* lo
 .m1-groups__bar > span { display: block; height: 100%; background: var(--series-1, #2a6f97); border-radius: 2px; }
 .m1-groups__table th[scope="row"], .m1-groups__table thead th:first-child, .m1-groups__dim th { text-align: left; }
 .m1-groups__table caption { line-height: 1.35; }
+
+/* FEWS NET section */
+/* dark borders: the light ones vanish against the white neighbours */
+.africa-map.m1-fw .unb { --unb-line: var(--text); }
+.m1-fw__full { grid-column: 1 / -1; justify-self: start; }
+.m1-fw__assist { stroke: var(--text); stroke-width: 0.5; opacity: 0.55; }
+.m1-fw__site { stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }

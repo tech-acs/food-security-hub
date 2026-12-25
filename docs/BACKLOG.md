@@ -28,9 +28,9 @@ on someone outside the team; the owner and next step are given.
 | 20 | Connect the remaining family components | Cadre Harmonisé (P04): adapter `fsnwg-cadre-harmonise` built 2026-12-12 (FSNWG file on HDX, CC BY, no key); loaded in production 2026-12-12 by the scheduler, which now does the first load of any verified single-file (scope AFRICA) source. ILOSTAT minimum wage and average earnings (`ilostat-wages`, A08) and ASPIRE coverage and adequacy (`wb-aspire`, A06) built 2026-12-12, no key; both loaded in production by the scheduler on 2026-12-12 (ILOSTAT 1,247 records, ASPIRE 541 after a retry through a World Bank API outage). Both licences still to confirm by hand (ILOSTAT terms page blocks automated fetches; ASPIRE pages state none). ILOSTAT wages are per worker and national, so they do not unblock household affordability (B3). Keys registered and set in Render (2026-12-16): ERA5-Land (Copernicus CDS token; licence CC BY since July 2025; adapter still to build) and UCDP (adapter `ucdp-ged` built 2026-12-16, CC BY 4.0; first load waits for the UCDP API, in maintenance since 2026-12-14). Need an agreement: DTM (key is self-service but public display needs IOM written permission) and HungerMap LIVE (no public API) — see B9, B10 |
 | 21 | Seasonal forecasts | No forecast source connected; early-warning outlooks stay limited to observed data |
 
-| 22 | FEWS NET layer | HDX files are CC BY and need no key (`fewsnet-hdx-classification`): build an adapter that keeps it a separate layer, never Cadre Harmonisé boundaries |
+| 22 | ~~FEWS NET layer~~ | Done 2026-12-25: phase maps and monthly population ranges in a section of their own in M1, apart from CH/IPC (METHODS) |
 | 23 | Cadre Harmonisé November 2026, Nigeria | No structured file on 2026-12-24 (HDX FSNWG file of 2026-08-07, IPC file). The scheduler loads it once FSNWG updates its file; until then the reviewed source notice stands in |
-| 24 | Notices in briefs | A Nigeria brief says that no active assessment is loaded, but does not mention an approved source notice |
+| 24 | ~~Notices in briefs~~ | Done 2026-12-25: M1 briefs quote approved source notices, cited and frozen in the evidence pack |
 
 ## P3: improvements
 | # | Item | Concrete task |

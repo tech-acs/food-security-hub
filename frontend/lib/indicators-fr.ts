@@ -47,6 +47,8 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   undernourished_people: "Nombre de personnes sous-alimentées",
   fies_moderate_severe_prevalence: "Insécurité alimentaire modérée ou grave (FIES, ODD 2.1.2)",
   fies_severe_prevalence: "Insécurité alimentaire grave (FIES, ODD 2.1.2)",
+  fewsnet_highest_phase: "Phase la plus élevée cartographiée par FEWS NET",
+  fewsnet_phase3plus_range: "Personnes en phase 3 ou plus, fourchette de FEWS NET (limite inférieure)",
   healthy_diet_cost_ppp: "Coût d'une alimentation saine",
   healthy_diet_unaffordable_pct: "Population n'ayant pas les moyens d'une alimentation saine",
   healthy_diet_unaffordable_people: "Personnes n'ayant pas les moyens d'une alimentation saine",
@@ -139,6 +141,10 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
     "Part de la population vivant dans un ménage en insécurité alimentaire modérée ou grave, mesurée par l'échelle FIES ; FAO, moyenne sur 3 ans avec son intervalle de confiance. Mesure annuelle fondée sur l'expérience vécue, pas une phase d'insécurité alimentaire aiguë.",
   fies_severe_prevalence:
     "Part de la population vivant dans un ménage en insécurité alimentaire grave (FIES) ; FAO, moyenne sur 3 ans avec son intervalle de confiance.",
+  fewsnet_highest_phase:
+    "Phase d'insécurité alimentaire aiguë la plus élevée (1 à 5) parmi les zones et les sites cartographiés par FEWS NET dans le pays, pour son scénario actuel, à court ou à moyen terme. Évaluation propre à FEWS NET, compatible avec l'IPC : ni une phase du Cadre Harmonisé ou de l'IPC, ni la phase du pays.",
+  fewsnet_phase3plus_range:
+    "Personnes en phase 3 ou plus au cours d'un mois, estimées par FEWS NET et publiées sous forme de fourchette : la valeur est la limite inférieure, accompagnée de la fourchette. Jamais combinée ni comparée aux totaux du Cadre Harmonisé ou de l'IPC, dont les zones, les périodes et les méthodes diffèrent.",
   healthy_diet_cost_ppp:
     "Coût des aliments disponibles localement les moins chers couvrant le panier d'alimentation saine, en dollars en parité de pouvoir d'achat par personne et par jour (FAO/Banque mondiale, SOFI).",
   healthy_diet_unaffordable_pct:

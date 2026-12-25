@@ -486,7 +486,11 @@ conflicting rules:
 ### Published releases the Hub does not hold (source notices, `backend/app/services/notices.py`, 2026-12-24)
 A published release can exist before a structured file does. `app/registry/source_notices.py` lists such releases
 as transcriptions of a public document: rounded figures, periods, scope and links.
-- A notice is never data: it enters no series, map, median, finding or export.
+- A notice is never data: it enters no series, map, median or finding.
+- An M1 country brief quotes the approved notices under *Evidence gaps and limitations*, as published but not held. They
+  are frozen in the evidence pack; each figure cites the notice and is marked `source_notice` in the exports. If a
+  notice is withdrawn or edited before publication, publishing is refused until the brief is redrafted. If that happens
+  later, or its release is loaded as data, the brief shows that an update is available.
 - It is public only after a reviewer has compared it with its document and approved it on the page. Any edit changes
   its fingerprint, so it needs a new review.
 - `release_gaps` compares the newest listed cycle with the loaded analyses after each Cadre Harmonisé refresh and in
@@ -532,6 +536,24 @@ Republic.
   were not analysed and are left out.
 - **Landing map.** Only analyses covering at least 80% of the national population and ended within 24 months are
   coloured.
+
+### FEWS NET's own assessment (`fewsnet-hdx-classification`, `fewsnet-population-estimates`, 2026-12-25)
+FEWS NET is an independent early warning network. Its phases are IPC-compatible, but they are not a Cadre Harmonisé or IPC
+result, so they have their own indicators and their own section in M1. No other figure, map, product or ranking reads them.
+- **Phase maps** (`fewsnet-classification/1.0.0`, indicator `fewsnet_highest_phase`): one GeoJSON per country on HDX. One
+  observation per country, scenario (current, near term, medium term) and reporting month. Its value is the highest phase
+  mapped, which is not the phase of the country; the shapes are in its attributes.
+  - Shapes are rounded to 0.02 degree and cut to the UN country outline; borders are the UN lines.
+  - Camps and settlements are kept apart from the zones. Parks and unmapped areas carry no phase.
+  - The assistance mark means the phase would likely be at least one worse without current or planned food assistance.
+  - Maps whose analysis started more than 24 months ago are not loaded. The page shows the latest report only and says
+    when a period has ended.
+- **Population ranges** (`fewsnet-population/1.0.0`, indicator `fewsnet_phase3plus_range`): people in Phase 3 or above per
+  month. The value is the lower end and the range is in `uncertainty`; an open range has no upper end. A month estimated
+  twice takes the newer report. A month shows the
+  current estimate, or the projection when no current one was published (December 2024 to May 2025, and the months ahead).
+- **Failures**: up to 3 files may fail in a run; they are named in a warning and those countries keep their earlier
+  figures. With more failures the run is refused.
 
 ### Acute food insecurity situation (`acute_fi_situation`)
 - **Input.** Cadre Harmonisé and IPC national analyses: people in Phase 3 or above and the population analysed,

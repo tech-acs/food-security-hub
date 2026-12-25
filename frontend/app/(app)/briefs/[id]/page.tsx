@@ -351,12 +351,22 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
             <p className="callout__title">{t("m5.updatesAvailable")}</p>
             <p>{t("m5.updatesBody")}</p>
             {b.evidence_status.note ? <p className="small">{b.evidence_status.note}</p> : null}
-            <p className="small">
-              {t("m5.staleRuns")}:{" "}
-              {b.evidence_status.stale_runs.map((r) => (
-                <code key={r}>{r} </code>
-              ))}
-            </p>
+            {b.evidence_status.stale_runs.length ? (
+              <p className="small">
+                {t("m5.staleRuns")}:{" "}
+                {b.evidence_status.stale_runs.map((r) => (
+                  <code key={r}>{r} </code>
+                ))}
+              </p>
+            ) : null}
+            {b.evidence_status.changed_notices?.length ? (
+              <p className="small">
+                {t("m5.changedNotices")}:{" "}
+                {b.evidence_status.changed_notices.map((r) => (
+                  <code key={r}>{r} </code>
+                ))}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}

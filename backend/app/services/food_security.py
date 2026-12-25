@@ -508,6 +508,41 @@ def household_surveys(s: Session, iso3: str) -> dict:
                    "earlier_rounds": len({o.attrs["round"] for o in rows}) - 1}
 
 
+FEWS_SCENARIOS = ("current", "near_term", "medium_term")
+FEWS_MONTHS = 24  # months given up to the last one estimated as current, before the projection
+
+
+def fews_net(s: Session, iso3: str, today: date | None = None) -> dict:
+    """FEWS NET's own assessment, apart from CH/IPC: its latest phase maps, one per scenario, and its monthly population
+    ranges. Never joined to, compared with or used in place of a consensus analysis."""
+    today = today or date.today()
+    base = {"iso3": iso3, "source": "FEWS NET, via HDX, CC BY 4.0"}
+    maps = _available(s, iso3, "fewsnet_highest_phase")
+    last = max((o.attrs["reporting_date"] for o in maps), default=None)
+    out = []
+    for o in sorted((o for o in maps if o.attrs["reporting_date"] == last),
+                    key=lambda o: FEWS_SCENARIOS.index(o.attrs["scenario"])):
+        a = o.attrs
+        out.append({"scenario": a["scenario"], "period_start": o.period_start.isoformat(),
+                    "period_end": o.period_end.isoformat(), "ended": o.period_end < today, "highest_phase": int(o.value),
+                    "zones": a["zones"], "settlements": a["settlements"], "unmapped": a["unmapped"],
+                    "observation_id": o.id})
+    rows = _available(s, iso3, "fewsnet_phase3plus_range")
+    current = [o for o in rows if o.attrs["scenario"] == "current"]
+    newest = max((o.period_start for o in current), default=None)
+    # one estimate per month: the projection only where no current one was published (December 2024 to May 2025, and ahead)
+    known = {o.period_start for o in current}
+    first = date(newest.year - FEWS_MONTHS // 12, newest.month, 1) if newest else date.min
+    shown = sorted((o for o in rows if (o.attrs["scenario"] == "current" or o.period_start not in known)
+                    and o.period_start > first), key=lambda o: o.period_start)
+    people = [{"month": o.period_start.isoformat(), "scenario": o.attrs["scenario"], "low": o.uncertainty["lower_bound"],
+               "high": o.uncertainty["upper_bound"], "reporting_date": o.attrs["reporting_date"], "observation_id": o.id}
+              for o in shown]
+    return base | {"maps": {"reporting_date": last, "scenarios": out} if out else None, "people": people,
+                   "people_last_month": people[-1]["month"] if people else None,
+                   "people_ended": bool(people) and max(o.period_end for o in shown) < today}
+
+
 def nutrition_groups(s: Session, iso3: str) -> dict:
     """The latest survey with breakdowns per nutrition measure: the survey's national total and its groups by sex,
     age in months, residence, wealth quintile and mother's education; and the modelled series by sex for their latest year."""

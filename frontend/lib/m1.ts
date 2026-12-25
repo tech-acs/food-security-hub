@@ -574,3 +574,21 @@ export function periodDays(a: { period_start: string; period_end: string }, asOf
 
 /** Coverage as written in the exports: the API's code "full" means broad coverage (80% or more), not the whole country. */
 export const coverageCode = (c: string | null | undefined): string => (c === "full" ? "broad" : (c ?? ""));
+
+/** The bounding box of a set of SVG paths made of absolute x,y pairs (the map's own paths), padded. */
+export function boundsOf(ds: string[], pad = 0.06): [number, number, number, number] {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const d of ds) {
+    const n = d.match(/-?\d+(?:\.\d+)?/g) ?? [];
+    for (let i = 0; i + 1 < n.length; i += 2) {
+      const x = Number(n[i]), y = Number(n[i + 1]);
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (!Number.isFinite(x0)) return [0, 0, 905, 740];
+  const w = x1 - x0, h = y1 - y0, p = Math.max(w, h) * pad;
+  return [x0 - p, y0 - p, w + 2 * p, h + 2 * p];
+}

@@ -171,16 +171,28 @@ DATASETS: list[dict] = [
         next_step="Loads by itself on the scheduler (scope AFRICA).",
     ),
     dict(
-        id="fewsnet-hdx-classification", family_id="P02", name="FEWS NET acute food insecurity classification (HDX)",
-        description="FEWS NET's own area classifications: current, near-term and medium-term, IPC-compatible.",
+        id="fewsnet-hdx-classification", family_id="P02", name="FEWS NET acute food insecurity phase maps (HDX)",
+        description="FEWS NET's own classification of zones by phase: current, near term and medium term, IPC-compatible. "
+                    "An analyst's assessment, not a Cadre Harmonisé or IPC result.",
         original_provider="FEWS NET", distributing_platform="Humanitarian Data Exchange (HDX)",
-        docs_url="https://data.humdata.org/organization/fews-net", modules=["M1", "M7"], access_mode="bulk_download",
-        auth_required=False, license="CC BY", redistribution="attribution", cadence="monthly to three times a year",
-        expected_cadence_days=120, adapter_status="planned",
-        verification_evidence="2026-12-24: the Nigeria package answered without a key (GeoJSON and CSV, November 2026 "
-                              "to May 2027 projections).",
-        next_step="Build an adapter that keeps FEWS NET as its own layer: it is an analyst's classification, not a "
-                  "Cadre Harmonisé result, and its shapes are never used as Cadre Harmonisé boundaries.",
+        docs_url="https://data.humdata.org/organization/fewsnet", modules=["M1", "M7"], access_mode="bulk_download",
+        auth_required=False, license="CC BY 4.0", redistribution="attribution", cadence="monthly to three times a year",
+        expected_cadence_days=60, adapter_status="sample-verified",
+        verification_evidence="2026-12-25: 23 member States with a current map (one GeoJSON per country, October 2026 to "
+                              "May 2027), read without a key.",
+        next_step="Loads by itself on the scheduler (scope AFRICA).",
+    ),
+    dict(
+        id="fewsnet-population-estimates", family_id="P02",
+        name="FEWS NET acutely food insecure population estimates (HDX)",
+        description="People in Phase 3 or above per month as a published range, current and most likely, from 2019. Not a "
+                    "Cadre Harmonisé or IPC figure.",
+        original_provider="FEWS NET", distributing_platform="Humanitarian Data Exchange (HDX)",
+        docs_url="https://data.humdata.org/organization/fewsnet", modules=["M1", "M7"], access_mode="bulk_download",
+        auth_required=False, license="CC BY 4.0", redistribution="attribution", cadence="monthly",
+        expected_cadence_days=40, adapter_status="sample-verified",
+        verification_evidence="2026-12-25: one CSV per country and scenario, read without a key; ranges up to May 2027.",
+        next_step="Loads by itself on the scheduler (scope AFRICA).",
     ),
     dict(
         id="fao-diem-food-security", family_id="P03",

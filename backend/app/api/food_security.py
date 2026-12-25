@@ -62,6 +62,13 @@ def household_surveys(iso3: str, db: Session = Depends(get_db)):
     return fs.household_surveys(db, _iso3(iso3))
 
 
+@router.get("/food-security/{iso3}/fews-net")
+def fews_net(iso3: str, db: Session = Depends(get_db)):
+    """FEWS NET's own phase maps (current, near term, medium term) and monthly population ranges. An analyst's
+    assessment, IPC-compatible: never a Cadre Harmonisé or IPC result."""
+    return fs.fews_net(db, _iso3(iso3))
+
+
 @router.get("/food-security/{iso3}/subnational")
 def subnational(iso3: str, db: Session = Depends(get_db)):
     """Every CH / IPC analysis of the country summed by COD-AB admin-1 unit (computed by the Hub from the areas'
