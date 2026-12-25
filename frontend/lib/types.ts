@@ -1539,6 +1539,8 @@ export interface FoodSecuritySummary {
     /** "valid" when an assessment of the usual area is in force today (its reference period is running). */
     status: "valid" | "none_valid";
     valid_now: FsAnalysis | null;
+    /** Running today for part of the usual area only (when nothing broader is in force). */
+    partial_now?: FsAnalysis | null;
     upcoming: FsAnalysis | null;
     as_of: string;
     validity_policy: string;

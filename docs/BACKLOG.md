@@ -43,7 +43,7 @@ on someone outside the team; the owner and next step are given.
 ## Blocked (outside the team)
 | # | Dependency | Owner | Next step |
 |---|---|---|---|
-| B1 | IPC phases outside West and Central Africa | Team (no longer blocked) | IPC posts its published totals on HDX without a key (`global-acute-food-insecurity-country-data`, CC0, checked 2026-12-24; 18 member States outside the Cadre Harmonisé file, among them the Democratic Republic of the Congo and Uganda with periods in force): build an adapter on it. A key is still needed for acute malnutrition (IPC AMN); projections stay contextual (METHODS.md). Cadre Harmonisé (and CAR IPC) now come from the FSNWG file (P2-20) |
+| B1 | IPC acute malnutrition (IPC AMN) | Team | Needs an IPC API key (`FSH_IPC_API_KEY`). IPC acute food insecurity no longer does: since 2026-12-24 the adapter `ipc-hdx-afi` reads the open HDX file (`global-acute-food-insecurity-country-data`, CC0) for 18 countries and the Central African Republic. Ethiopia and Angola have nothing in it after 2021 |
 | B2 | JRC ASAP warnings | JRC | HTTP 403 from the development host; retest from Render or request access |
 | B3 | National baskets/MEBs and household resource series (A08) | NSOs, ministries, WFP | Agree baskets per country; until then affordability language stays blocked by design. Since 2026-12-11 readiness counts WFP casual-labour wages (`wage_rate`) as an alternative resource input: in those countries the product gives wage terms of trade (labour days per basket), labelled as such, never household affordability. Only an illustrative analyst basket exists (ETH) |
 | B4 | Reference event set for watch rules | Analysts | Agree past events per country and hazard to evaluate rules against |

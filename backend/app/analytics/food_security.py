@@ -164,6 +164,10 @@ def acute_fi_situation(analyses: list[Analysis], *, today: date, national_popula
     ahead = sorted([a for a in usual if V.acute_validity(a.situation, a.period_start, a.period_end, today)
                     == "upcoming"], key=lambda a: a.period_start)
     valid = out(running[0]) if running else None
+    # running today but for part of the usual area only: said beside "none in force", never as the country's situation
+    part_now = None if valid else next((a for a in sorted(analyses, key=lambda a: (a.situation != "current", -a.period_start.toordinal()))
+                                        if a.analysed and V.PARTIAL_FLAG in a.flags and a.phase3plus is not None
+                                        and a.period_start <= today <= a.period_end), None)
     checks.append(_check("validity", valid is not None,
                          f"in force today: {valid['assessment_type']} {valid['period_start']} to "
                          f"{valid['period_end']}" if valid else
@@ -178,6 +182,7 @@ def acute_fi_situation(analyses: list[Analysis], *, today: date, national_popula
         "same_cycle": bool(nxt and nxt.cycle == cur.cycle),
         "later_partial_analyses": [out(a) for a in partial_later],
         "status": "valid" if valid else "none_valid", "valid_now": valid,
+        "partial_now": out(part_now) if part_now else None,
         "upcoming": out(ahead[0]) if ahead else None,
         "as_of": today.isoformat(), "validity_policy": V.POLICY_VERSION,
         "national_population": national_population, "national_population_year": national_population_year,

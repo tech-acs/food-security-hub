@@ -59,7 +59,8 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | World Bank ASPIRE (`wb-aspire`, API source 29, no key) | operational since 2026-12-12 (scheduler: 541 records, 48 countries, 10 s) | Social protection and social assistance coverage (all, poorest quintile) and adequacy, 37 to 48 countries, survey years 2000-2022 only. Structural benchmarks, not programme records. The first scheduled load failed with HTTP 502 during a World Bank API outage (all Indicators API queries, WDI included); the automatic retry 6 hours later succeeded. A failed refresh job now shows its first run's error in the Operations issue list. Licence not yet confirmed |
 | UCDP organized violence (`ucdp-ged`, GED 26.1 + Candidate, token `FSH_UCDP_TOKEN`) | built 2026-12-16. **First load wrong**: the scheduler loaded 2010-2025 on 2026-12-16 during UCDP's API maintenance and got events for Gambia, Mali and Senegal only; the other 51 member States were stored as zeros. Method 1.1.0 (2026-12-17) asks each country separately, refuses implausible bundles and reloads by itself once the API answers. **Reloaded 2026-12-18** (GED 26.1, 2010-2025; migration `0016` repaired the method labels): all 54 member States show figures, 26 with deaths in the last 12 months. The 2026 Candidate months load on the next weekly run | Events and best-estimate deaths per member State and month; Western Sahara and the undetermined areas counted in no country; admin-1 units with most deaths as attributes |
 | IOM DTM baseline (`iom-dtm-baseline`, DTM API v3, key `FSH_DTM_API_KEY`) | built 2026-12-16, `planned`; not loaded: the key is only on Render. **Restricted** until IOM's data-sharing licence is recorded (`FSH_DTM_PUBLIC_DISPLAY` + `FSH_DTM_LICENCE_REFERENCE`) | IDPs present per member State and DTM admin 1, latest round of each operation (never summed across operations); no returnee figure in the API; Western Sahara and Abyei/undetermined areas dropped |
-| IPC (outside CH countries), JRC ASAP, VHI and WorldPop rasters | **blocked** | key, access or raster store needed (BACKLOG B1, B2, P2-11) |
+| IPC (open file on HDX, `ipc-hdx-afi`) | built 2026-12-24, loads by itself after the first deploy | 18 member States outside the Cadre Harmonisé file plus the Central African Republic, 2021 to analyses of October 2026: 338 analyses, 319 country periods. National totals, phases 1-5 and areas, without an official phase per area |
+| IPC acute malnutrition (key), JRC ASAP, VHI and WorldPop rasters | **blocked** | key, access or raster store needed (BACKLOG B1, B2, P2-11) |
 
 ## Test and benchmark results
 - Backend: **239 passed, 1 skipped** on 2026-12-17 (after the M1 review fixes: validity policy, coverage, readiness, precision) (the skip is the local backup round trip, which needs
@@ -99,7 +100,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 
 ## Known limitations
 - Watch rules are experimental and not evaluated against past events (B4).
-- Comtrade runs in preview mode; IPC outside the Cadre Harmonisé countries and JRC ASAP are not connected; no raster products yet.
+- Comtrade runs in preview mode; IPC acute malnutrition and JRC ASAP are not connected; no raster products yet.
 - The off-site copy is manual and not yet in ECA storage: the 2026-12-14 set (`20261214T125833Z`) is on the
   operator's workstation, checksums verified against its manifest (BACKLOG P1-2).
 - Sessions live in the browser tab (sessionStorage plus a mirror cookie), not in an HTTP-only cookie.
@@ -135,7 +136,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    - UCDP: done 2026-12-18 (2010–2025, GED 26.1; all 54 member States shown after migration `0016`). Check
      that the 2026 Candidate months arrive with the next scheduled run (about 2026-12-25).
 6. Review the first AI-assisted drafts against the claim check (export with `scripts/export_ai_drafts.py`).
-7. Build the IPC adapter on its open HDX file (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
+7. Request the IPC API key for acute malnutrition (B1) and send the UNHCR query on current-year dating (B7; draft in [outreach/](outreach/2026-12-11-unhcr-current-year-figures.md)).
 8. Start the long-lead agreements now, in parallel: national baskets and household resources (B3), DTM display
    permission (B9), HungerMap LIVE (B10), JRC ASAP (B2).
 9. Ask ECA's map clearance to confirm the UN boundaries as drawn, in particular the Morocco - Western Sahara
@@ -187,6 +188,23 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 - **Food prices after the fix.** The scheduled refresh of 14:02 UTC went through all 46 countries (10 with new data,
   36 unchanged) with no memory kill. CAF, where it used to stop, was among them. The container stood at about 485 of
   512 MB during the job.
+- **Rainfall and crop stress after the fix.** Rainfall completed on 2026-12-24 at 16:44 UTC (39 countries with new data,
+  13 unchanged). The FAO crop-stress retry of 16:00 UTC was cut off when the API restarted at 16:01, as it began Uganda;
+  the cause was not recorded, so memory cannot be ruled out. The retry of 22:01 completed, Uganda included. On 2026-12-25
+  `/health` lists no source as late, overdue or behind.
+
+## Changes on 2026-12-24 and 25 (IPC adapter)
+Method in METHODS.md (*IPC analyses outside the Cadre Harmonisé*).
+- **Loaded.** `ipc-hdx-afi` brings acute food insecurity figures to 18 more countries, and newer ones to the Central
+  African Republic. All 638 values were compared with the source file; one differs on purpose (Sudan, June-September
+  2026: the population analysed was wrong in the file).
+- **Unchanged.** Cadre Harmonisé countries keep the FSNWG figures.
+- **Landing map.** Analyses covering under 80% of the population or ended over 24 months ago are no longer coloured. Côte
+  d'Ivoire and Togo leave the map for this reason, as on the M1 map.
+- **Part of a country in force.** When only such an analysis is running (Sudan), M1 says so in its own sentence.
+- **Limits.** Ethiopia and Angola have no analysis after 2021 in the file. Kenya, Uganda, Tanzania, Lesotho and others are
+  analysed for part of the population, so the M1 map shows them only with "Include partial-coverage assessments".
+- **Memory.** The load adds about 80 MB at its peak (measured locally).
 
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME

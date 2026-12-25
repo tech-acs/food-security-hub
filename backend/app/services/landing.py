@@ -5,15 +5,17 @@ the latest value per country, with its period and evidence type, so the map neve
 current analysis or a modelled series with a survey estimate. Thresholds are fixed per layer (published reference
 thresholds where they exist), never re-fitted to the data, so a colour means the same thing on every visit.
 """
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from statistics import median
 from xml.etree import ElementTree as ET
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from app.analytics import validity
 from app.models import Brief, BriefVersion, Country, Publication
 from app.services import commodities
+from app.services.acute_sources import one_distributor
 from app.services.readiness import data_version
 
 # id -> indicator, how to read the row, fixed class breaks (4 breaks = 5 classes), reading direction, source note
@@ -28,11 +30,15 @@ MAP_LAYERS: list[dict] = [
     dict(id="phase3", indicator_id="acute_fi_phase3plus", unit="% of analysed population",
          breaks=[5, 10, 20, 30], direction="higher_worse",
          breaks_note="Fixed bands",
-         source="Cadre Harmonisé (CAR: IPC), latest current analysis; share of the population in analysed areas"),
+         source="Cadre Harmonisé and IPC, latest current analysis; share of the population in analysed areas",
+         selection="Analyses covering at least 80% of the national population that ended within the last 24 months"),
     dict(id="social_assistance", indicator_id="social_assistance_coverage", unit="% of population",
          breaks=[10, 25, 50, 75], direction="higher_better",
          breaks_note="Fixed bands", source="World Bank ASPIRE, survey year"),
 ]
+
+# An acute analysis whose period ended longer ago than this is not coloured on the map (country pages still show it)
+ACUTE_MAX_AGE_DAYS = 731
 
 _CACHE: dict[str, tuple[str, object]] = {}
 
@@ -51,7 +57,7 @@ def _iso(d) -> str | None:
     return d.isoformat() if d else None
 
 
-def _pick(layer: dict, rows: list) -> dict | None:
+def _pick(layer: dict, rows: list, coverage_pct: dict | None = None, today: date | None = None) -> dict | None:
     """The latest usable row for one country and layer, or None."""
     lid = layer["id"]
     if lid == "poverty":
@@ -59,8 +65,11 @@ def _pick(layer: dict, rows: list) -> dict | None:
     if lid == "phase3":
         rows = [r for r in rows if r.evidence_type == "consensus_classification"
                 and (r.attrs or {}).get("share_phase3plus_pct") is not None]
-        full = [r for r in rows if "partial_area_coverage" not in (r.quality_flags or [])]
-        rows = full or rows  # a partial analysis is shown only when no full one exists, and is flagged
+        rows = one_distributor(rows)
+        # the M1 map's coverage rule: an analysis of part of a country is not coloured like a national one
+        oldest = (today or date.today()) - timedelta(days=ACUTE_MAX_AGE_DAYS)
+        rows = [r for r in rows if r.period_end >= oldest
+                and validity.acute_coverage(r.quality_flags, (coverage_pct or {}).get(_analysis_key(r))) != "partial"]
     if not rows:
         return None
     # newest period first; for PIP, a consumption survey before an income survey of the same year
@@ -75,24 +84,35 @@ def _pick(layer: dict, rows: list) -> dict | None:
     return out
 
 
+def _analysis_key(row) -> tuple:
+    return row.dataset_id, row.iso3, row.period_start, row.period_end, (row.attrs or {}).get("situation")
+
+
 def map_layers(s: Session) -> dict:
     def build():
-        ids = [layer["indicator_id"] for layer in MAP_LAYERS]
+        ids = [layer["indicator_id"] for layer in MAP_LAYERS] + ["acute_fi_population_analysed"]
         rows = s.execute(text("""
             SELECT id, indicator_id, iso3, value, period_start, period_end, evidence_type, quality_flags, attrs,
-                   geography_label
+                   geography_label, dataset_id
             FROM observations
             WHERE indicator_id = ANY(:ids) AND geography_level = 'country' AND availability = 'available'
               AND value IS NOT NULL AND NOT restricted"""), {"ids": ids}).all()
         grouped: dict[tuple[str, str], list] = {}
         for r in rows:
             grouped.setdefault((r.indicator_id, r.iso3), []).append(r)
+        population = dict(s.execute(text("""
+            SELECT DISTINCT ON (iso3) iso3, value FROM observations
+            WHERE indicator_id = 'population_total' AND geography_level = 'country' AND availability = 'available'
+              AND value > 0 AND NOT restricted
+            ORDER BY iso3, period_start DESC, period_end DESC""")).all())
+        coverage_pct = {_analysis_key(r): round(100 * r.value / population[r.iso3], 1) for r in rows
+                        if r.indicator_id == "acute_fi_population_analysed" and r.iso3 in population}
         layers = []
         for layer in MAP_LAYERS:
             countries = {}
             for (ind, iso3), rs in grouped.items():
                 if ind == layer["indicator_id"]:
-                    picked = _pick(layer, list(rs))
+                    picked = _pick(layer, list(rs), coverage_pct)
                     if picked:
                         countries[iso3] = picked
             layers.append({k: v for k, v in layer.items()} | {"countries": countries})

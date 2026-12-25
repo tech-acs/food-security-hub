@@ -42,6 +42,8 @@ FAMILY_COMPONENTS: dict[str, list[tuple[str, str, str, list[str]]]] = {
              ["fao-diem-food-security"]),
             ("other_themes", "FAO DIEM shocks, crops and livestock", "DIEM (FAO) : chocs, cultures et élevage", [])],
     "P04": [("ipc", "IPC analysed and classified populations", "Populations analysées et classées IPC",
+             ["ipc-hdx-afi"]),
+            ("ipc_amn", "IPC acute malnutrition (API key needed)", "Malnutrition aiguë IPC (clé d'API requise)",
              ["ipc-api-population"]),
             ("ch", "Cadre Harmonisé results", "Résultats du Cadre Harmonisé", ["fsnwg-cadre-harmonise"])],
     "P07": [("qcl_bulk", "FAOSTAT crops and livestock production (bulk download)",

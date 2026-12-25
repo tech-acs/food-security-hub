@@ -13,11 +13,12 @@ from sqlalchemy.orm import Session
 from app.models import IngestionRun, Observation, SourceNoticeReview, SourceRelease
 from app.models.products import AuditEvent
 from app.registry.source_notices import NOTICES
+from app.services.acute_sources import CH_DATASET as CH
+from app.services.acute_sources import IPC_DATASET, one_distributor
 
 DECISIONS = ("approved", "withdrawn")
 RECONCILE_TOLERANCE_PCT = 1.0  # beyond the rounding of the published figure
 OK = ("succeeded", "no_change")
-CH = "fsnwg-cadre-harmonise"
 
 
 def fingerprint(n: dict) -> str:
@@ -27,9 +28,9 @@ def fingerprint(n: dict) -> str:
 def _loaded_periods(s: Session, iso3: str) -> dict[tuple, dict]:
     """(situation, start, end) -> loaded CH/IPC totals, and the datasets that hold that period."""
     out: dict[tuple, dict] = {}
-    for o in s.scalars(select(Observation).where(
+    for o in one_distributor(list(s.scalars(select(Observation).where(
             Observation.iso3 == iso3, Observation.indicator_id == "acute_fi_phase3plus",
-            Observation.availability == "available", Observation.restricted.is_(False))):
+            Observation.availability == "available", Observation.restricted.is_(False))))):
         k = ((o.attrs or {}).get("situation"), o.period_start.isoformat(), o.period_end.isoformat())
         d = out.setdefault(k, {"datasets": set()})
         d["datasets"].add(o.dataset_id)
@@ -136,15 +137,17 @@ def review(s: Session, notice_id: str, *, decision: str, seen_fingerprint: str, 
 def availability(s: Session, iso3: str) -> dict:
     """What M1 holds, kept apart from whether an assessment applies today: when the source last published its file,
     when the Hub last imported and last checked it, and the newest reference period held."""
-    rel = s.scalar(select(SourceRelease).where(SourceRelease.dataset_id == CH, SourceRelease.status == "accepted")
-                   .order_by(SourceRelease.retrieved_at.desc()).limit(1))
-    checked = s.scalar(select(func.max(IngestionRun.finished_at)).where(
-        IngestionRun.dataset_id == CH, IngestionRun.status.in_(OK)))
-    imported = s.scalar(select(func.max(IngestionRun.finished_at)).where(
-        IngestionRun.dataset_id == CH, IngestionRun.status == "succeeded"))
     held = _loaded_periods(s, iso3)
     cur = max((k for k in held if k[0] == "current"), key=lambda k: k[1], default=None)
-    return {"dataset_id": CH, "source_published_at": rel.provider_modified_at if rel else None,
+    # the file this country's figures come from; without any, the IPC file, which covers every other country
+    ds = (CH if CH in held[cur]["datasets"] else IPC_DATASET) if cur else IPC_DATASET
+    rel = s.scalar(select(SourceRelease).where(SourceRelease.dataset_id == ds, SourceRelease.status == "accepted")
+                   .order_by(SourceRelease.retrieved_at.desc()).limit(1))
+    checked = s.scalar(select(func.max(IngestionRun.finished_at)).where(
+        IngestionRun.dataset_id == ds, IngestionRun.status.in_(OK)))
+    imported = s.scalar(select(func.max(IngestionRun.finished_at)).where(
+        IngestionRun.dataset_id == ds, IngestionRun.status == "succeeded"))
+    return {"dataset_id": ds, "source_published_at": rel.provider_modified_at if rel else None,
             "last_import_at": imported, "last_checked_at": checked,
             "latest_period": {"start": cur[1], "end": cur[2]} if cur else None}
 

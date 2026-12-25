@@ -515,6 +515,24 @@ and round. `GET /api/v1/food-security/{iso3}/household-surveys` gives the latest
   Under 30 households: `small_sample`.
 - FAO's FIES columns are not loaded: they would be read as SDG 2.1.2.
 
+### IPC analyses outside the Cadre Harmonisé (`ipc-hdx-afi`, `ipc-hdx-afi/1.0.0`, 2026-12-24)
+IPC national totals and areas since 2021, from its open file on HDX (CC0): 18 member States and the Central African
+Republic.
+- **One source per country.** Cadre Harmonisé countries are read from the FSNWG file only. The Central African Republic
+  is in both: IPC's file is read, and FSNWG's only for periods that ended before IPC's first one.
+- **National totals are IPC's own**, not sums of areas, which differ from them by up to about 4%.
+- **One correction.** Where phases 1 to 5 add up to over 2% less than the population published as analysed, their sum
+  is the population analysed. This applies to one analysis in 338: Sudan, June-September 2026, where the file repeats
+  47.5 million beside phases covering 8.3 million. The published number is kept and the load gives a warning.
+- **Several analyses of one period:** the latest, unless it covers under half the population of another one.
+- **Part of a country.** An analysis covering under half the largest population analysed within a year of it is flagged
+  `partial_area_coverage` (Uganda's refugee-hosting areas, Sudan's projections). It never stands for the country. If it
+  is the only one in force, the page says so in a separate sentence.
+- **Areas.** The file gives people by phase but no official phase, so none is shown. Areas with zeros in every phase
+  were not analysed and are left out.
+- **Landing map.** Only analyses covering at least 80% of the national population and ended within 24 months are
+  coloured.
+
 ### Acute food insecurity situation (`acute_fi_situation`)
 - **Input.** Cadre Harmonisé and IPC national analyses: people in Phase 3 or above and the population analysed,
   current and projected.
@@ -793,7 +811,7 @@ publication in `services/review.py`).
     - the latest assessment's period has ended;
     - analyses of part of the population only;
     - projection only;
-    - none loaded: most of eastern and southern Africa until the IPC API key arrives. This is a gap in the
+    - none loaded: countries in neither the Cadre Harmonisé nor the IPC file. This is a gap in the
       Hub, not an absence of food insecurity.
   - *Controls:* current or projected, a year slider (each country's latest at the right end), a comparison year
     with the two periods side by side, and a source and validity note per layer.

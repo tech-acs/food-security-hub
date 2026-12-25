@@ -14,6 +14,7 @@ from app.models import (
 )
 from app.registry import country_groups, nutrition_targets
 from app.services import notices
+from app.services.acute_sources import one_distributor
 from app.services.conflict import conflict_context
 from app.services.products import persist_run
 from app.services.status import freshness
@@ -26,10 +27,12 @@ DEFAULT_GROUP = "africa"  # the 54 member States
 
 def _available(s: Session, iso3: str, indicator: str, pre: dict | None = None) -> list[Observation]:
     if pre is not None:  # rows loaded once for every country (evaluate_products): same filter and order
-        return pre.get((indicator, iso3), [])
-    return list(s.scalars(select(Observation).where(
-        Observation.iso3 == iso3, Observation.indicator_id == indicator, Observation.availability == "available",
-        Observation.restricted.is_(False)).order_by(Observation.period_start, Observation.period_end)))
+        rows = pre.get((indicator, iso3), [])
+    else:
+        rows = list(s.scalars(select(Observation).where(
+            Observation.iso3 == iso3, Observation.indicator_id == indicator, Observation.availability == "available",
+            Observation.restricted.is_(False)).order_by(Observation.period_start, Observation.period_end)))
+    return one_distributor(rows) if indicator in ACUTE else rows
 
 
 def _point(o: Observation) -> F.Point:
@@ -303,7 +306,8 @@ def analysis_areas(s: Session, iso3: str, situation: str, start: date, end: date
                 "analysis_cycle": a.get("analysis_cycle"), "dataset_id": o.dataset_id, "observation_id": o.id,
                 "flags": list(o.quality_flags or []), "areas": areas,
                 "boundaries": None,
-                "note": "Official area classifications as published; the source publishes no area boundaries, so "
+                "note": "Areas as published, with their official phase where the source gives one (the Cadre Harmonisé file "
+                        "does, the IPC country file does not). Neither file gives area boundaries, so "
                         "the Hub does not map them. Phase 5 for an area is Famine; Phase 5 for people is "
                         "Catastrophe."}
     return None
@@ -382,6 +386,8 @@ def overview(s: Session, today: date | None = None) -> dict:
     by: dict[tuple[str, str], list[Observation]] = {}
     for o in rows:
         by.setdefault((o.indicator_id, o.iso3), []).append(o)
+    for k in [k for k in by if k[0] in ACUTE]:
+        by[k] = one_distributor(by[k])
     countries = [{"iso3": c.iso3, "name_en": c.name_en, "name_fr": c.name_fr}
                  for c in s.scalars(select(Country).order_by(Country.name_en))]
     inds = {i.id: i for i in s.scalars(select(Indicator).where(Indicator.id.in_(value_ids + list(ACUTE))))}

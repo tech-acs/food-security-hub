@@ -153,11 +153,22 @@ DATASETS: list[dict] = [
         distributing_platform="IPC API", docs_url="https://www.ipcinfo.org/ipc-country-analysis/api/",
         modules=["M1", "M7"], access_mode="automated_api", auth_required=True,
         adapter_status="blocked", blocked_reason="API returned HTTP 401 without a key (tested 2026-12-09).",
-        next_step="No key is needed for the published totals: IPC posts them on HDX (global-acute-food-insecurity-"
-                  "country-data, CC0, seen 2026-12-24). Build an adapter on that file for countries outside the Cadre "
-                  "Harmonisé. Cadre Harmonisé results stay with fsnwg-cadre-harmonise: the IPC copy gives other totals "
-                  "for some Nigerian periods, so the two are never merged. A key (FSH_IPC_API_KEY) is still needed for "
-                  "acute malnutrition (IPC AMN).",
+        next_step="Acute food insecurity totals come without a key from ipc-hdx-afi. A key (FSH_IPC_API_KEY) is still "
+                  "needed for acute malnutrition (IPC AMN) and for the phase of each area.",
+    ),
+    dict(
+        id="ipc-hdx-afi", family_id="P04", name="IPC acute food insecurity, national totals and areas (HDX)",
+        description="Population analysed and people by phase (IPC), current and projected, per country and reference "
+                    "period since 2021, outside the Cadre Harmonisé countries. National totals as published.",
+        original_provider="National IPC Technical Working Groups; IPC Global Support Unit",
+        distributing_platform="Humanitarian Data Exchange (HDX)",
+        docs_url="https://data.humdata.org/dataset/global-acute-food-insecurity-country-data", modules=["M1", "M7"],
+        access_mode="bulk_download", auth_required=False, license="CC0 (public domain)", redistribution="attribution",
+        cadence="updated when a country publishes; one to three analyses a year each", expected_cadence_days=60,
+        adapter_status="sample-verified",
+        verification_evidence="2026-12-24: package and CSV files answered without a key; 18 member States outside the "
+                              "Cadre Harmonisé file, and the Central African Republic.",
+        next_step="Loads by itself on the scheduler (scope AFRICA).",
     ),
     dict(
         id="fewsnet-hdx-classification", family_id="P02", name="FEWS NET acute food insecurity classification (HDX)",

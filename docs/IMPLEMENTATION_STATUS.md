@@ -118,7 +118,7 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       v3 units with a 1991–2020 baseline; shown in the climate panel. The WFP v2 rainfall series left the panel
 - [x] Wages and social protection context (2026-12-12): ILOSTAT minimum wage and average earnings, ASPIRE
       coverage and adequacy (per worker or per programme; they do not unblock household affordability, B3)
-- [ ] IPC API (key needed; CH and IPC national figures load from the FSNWG file), JRC ASAP warnings (HTTP 403),
+- [ ] IPC API (key needed, for acute malnutrition; CH and IPC national figures load from HDX files), JRC ASAP warnings (HTTP 403),
       VHI and WorldPop rasters (no raster store)
 - [ ] Watch-rule evaluation against outcomes (needs a reference event set)
 
@@ -191,8 +191,11 @@ admin-1, nutrition by group).
       country, with a button to show every member of the comparison group; counts shown as icon and number with a
       key (words kept for screen readers); headers wrap, so the French table fits the page. Checked in production
       (Nigeria with Africa in English and with West Africa in French)
-- [ ] IPC outside the CH countries (B1): request `FSH_IPC_API_KEY`, then build the adapter. Until then eastern
-      and southern Africa have no acute figures and the admin-1 view covers the 19 CH countries only
+- [x] IPC outside the CH countries (B1, 2026-12-24): adapter `ipc-hdx-afi` on the open HDX file, no key. 18 countries
+      plus the Central African Republic. One source per country; the landing map now leaves out analyses covering under
+      80% of the population or ended over 24 months ago
+- [ ] IPC acute malnutrition: request `FSH_IPC_API_KEY`. The admin-1 map covers the CH countries only (the IPC file
+      has no area codes and no phase per area)
 - [x] UCDP reload (2026-12-18): GED 2010–2025 reloaded; a pipeline bug (revisions kept the old method label)
       hid 32 member States until migration `0016` repaired the labels. All 54 shown, checked in production
 - [ ] UCDP Candidate 2026 months: load on the next weekly run (about 2026-12-25); check they arrive
@@ -324,7 +327,7 @@ admin-1, nutrition by group).
 | Dependency | Blocker | Next step |
 |---|---|---|
 | UN Comtrade (full) | Key set in Render 2026-12-16 | Confirm a full re-run of `refresh:comtrade-annual-bilateral` |
-| IPC API | HTTP 401 without a key | Request a key; `FSH_IPC_API_KEY` (B1). Without it eastern and southern Africa have no acute figures in M1 |
+| IPC API | HTTP 401 without a key | Only acute malnutrition still needs a key, `FSH_IPC_API_KEY` (B1). Acute food insecurity comes from the open HDX file |
 | IOM DTM display | Terms forbid redistribution without IOM's written permission | Record the licence in `FSH_DTM_PUBLIC_DISPLAY` and `FSH_DTM_LICENCE_REFERENCE` (B9) |
 | HungerMap LIVE, consumption and coping | No public API | WFP data agreement or DataBridges access (B10) |
 | FAOSTAT API | HTTP 401 without a token | Bulk downloads in use; token optional |

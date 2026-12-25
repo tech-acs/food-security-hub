@@ -237,7 +237,10 @@ def _food_security_sections(snap: dict) -> tuple[list, list, list, list]:
                     f"({b.num(r, f'{p}.population_analysed', 'people', 0)}).")
             if a.get("phase4plus") is not None:
                 line += f" Phase 4 or above: {b.num(r, f'{p}.phase4plus', 'people', 0)}."
-            if a.get("analysed_share_of_national_pct") is not None:
+            share = a.get("analysed_share_of_national_pct")
+            if share is not None and share > 100:  # the analysis uses a larger population estimate than the UN's
+                line += " The population analysed is larger than the national population estimate used by this platform."
+            elif share is not None:
                 line += (f" The analysis covered {b.num(r, f'{p}.analysed_share_of_national_pct', '%')} of the national "
                          f"population.")
             areas = a.get("areas_by_phase") or {}

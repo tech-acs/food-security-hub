@@ -40,7 +40,6 @@ import { M1Map, SYMBOL_MAX_R, type MapLegendItem } from "./M1Map";
 const DIVERGING = ["map-dn2", "map-dn1", "map-mid", "map-up1", "map-up2"];
 /** Layers that can be the second indicator of a comparison (a change layer needs its own comparison year). */
 const SECOND_KINDS: LayerDef["kind"][] = ["choropleth", "symbols", "phase", "coverage"];
-const ACUTE_DATASETS = ["fsnwg-cadre-harmonise"];
 
 /** What one layer shows for one period: a value per country, how it is drawn, and how it is explained. */
 interface View {
@@ -157,7 +156,7 @@ export function M1MapSection({
     const cells: Record<string, Cell | null> = {};
     const m = measures.find((x) => x.id === ym);
     const svNotes = {
-      datasets: acuteL ? ACUTE_DATASETS : (m?.datasets ?? []),
+      datasets: m?.datasets ?? [],
       periodNote: acuteL ? t("m1.sv.acutePeriod") : t("m1.sv.measurePeriod"),
       validityNote: acuteL ? t("m1.sv.acuteValidity") : fill(t("m1.sv.measureValidity"), { stale: m?.stale_after_days ?? "–", expire: m?.expire_after_days ?? "–" }),
     };

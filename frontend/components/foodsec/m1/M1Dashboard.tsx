@@ -289,11 +289,13 @@ export function M1Dashboard({
       const v = ao.valid_now;
       return fill(t("m1.k.inForce"), { type: t(`m1.at.${v.assessment_type ?? "current_analysis"}` as MessageKey).toLowerCase(), period: span2(v), people: people(v), share: fmtShare(v.share_phase3plus_pct, locale) });
     }
-    const parts = [fill(t("m1.k.noValid"), { people: people(ao.current), period: span2(ao.current) })];
+    const parts = [fill(t(ao.partial_now ? "m1.k.noValidUsual" : ao.current.coverage === "partial" ? "m1.k.noValidPart" : "m1.k.noValid"), { people: people(ao.current), period: span2(ao.current) })];
     if (ao.projected) {
       parts.push(fill(t("m1.k.noValidProj"), { people: people(ao.projected), period: span2(ao.projected) }));
       parts.push(t(ended(ao.projected.validity) ? "m1.k.bothEnded" : inForce(ao.projected.validity) ? "m1.k.projRunning" : "m1.k.projAhead"));
     } else parts.push(t("m1.k.oneEnded"));
+    const pn = ao.partial_now;
+    if (pn) parts.push(fill(t("m1.k.partNow"), { type: t(`m1.at.${pn.assessment_type ?? "projection"}` as MessageKey).toLowerCase(), period: span2(pn), people: people(pn), analysed: fmtInt(pn.population_analysed, locale) }));
     return parts.join(" ");
   })();
   // the reference period's status in words: running until, starting on, or ended (how long ago)
