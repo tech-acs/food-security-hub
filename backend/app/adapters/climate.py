@@ -16,7 +16,6 @@ import io
 import json
 from datetime import date, datetime, timedelta
 
-import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.adapters.base import Acquired, CsvRecords, Issue, ParseResult, register
@@ -189,6 +188,7 @@ class FaoAsisAsi:
                                            "http_last_modified": got.headers.get("last-modified")}, suffix=".csv")
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
+        import pandas as pd
         try:
             text = content.decode("utf-8")
         except UnicodeDecodeError:

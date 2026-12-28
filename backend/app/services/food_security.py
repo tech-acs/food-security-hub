@@ -15,6 +15,7 @@ from app.models import (
 from app.registry import country_groups, nutrition_targets
 from app.services import notices
 from app.services.acute_sources import one_distributor
+from app.services.builds import BUILD_LOCK
 from app.services.conflict import conflict_context
 from app.services.products import persist_run
 from app.services.status import freshness
@@ -161,8 +162,18 @@ def evaluate_products(s: Session, today: date | None = None) -> dict[str, dict]:
     today = today or date.today()
     wanted = _m1_inputs(s)
     key = (today, _fingerprint(s, wanted))
-    if key in _EVAL:
-        return _EVAL[key]
+    if (hit := _EVAL.get(key)) is not None:
+        return hit
+    with BUILD_LOCK:
+        if (hit := _EVAL.get(key)) is not None:
+            return hit
+        out = _evaluate(s, today, wanted)
+        _EVAL.clear()
+        _EVAL[key] = out
+    return out
+
+
+def _evaluate(s: Session, today: date, wanted: list[str]) -> dict[str, dict]:
     rows = s.scalars(select(Observation).where(
         Observation.indicator_id.in_(wanted), Observation.availability == "available",
         Observation.restricted.is_(False)).order_by(Observation.period_start, Observation.period_end)).all()
@@ -200,8 +211,6 @@ def evaluate_products(s: Session, today: date | None = None) -> dict[str, dict]:
                                for d, n, t in sorted(rel)],
             "review_status": REVIEW_STATUS, "publication_status": PUBLICATION_STATUS,
         }
-    _EVAL.clear()
-    _EVAL[key] = out
     return out
 
 
@@ -379,6 +388,17 @@ def overview(s: Session, today: date | None = None) -> dict:
     hit = _OVERVIEW.get(key)
     if hit and time.monotonic() - hit[0] < OVERVIEW_TTL_S:
         return hit[1]
+    with BUILD_LOCK:
+        hit = _OVERVIEW.get(key)
+        if hit and time.monotonic() - hit[0] < OVERVIEW_TTL_S:
+            return hit[1]
+        out = _overview(s, today, value_ids, wanted)
+        _OVERVIEW.clear()
+        _OVERVIEW[key] = (time.monotonic(), out)
+    return out
+
+
+def _overview(s: Session, today: date, value_ids: list[str], wanted: list[str]) -> dict:
     rows = s.scalars(select(Observation).where(
         Observation.indicator_id.in_(wanted), Observation.availability == "available",
         Observation.restricted.is_(False), Observation.value.is_not(None))
@@ -442,8 +462,6 @@ def overview(s: Session, today: date | None = None) -> dict:
            "sdg_numbers": sdg_numbers, "sdg_targets": nutrition_targets.out(),
            "validity_policy": V.POLICY, "freshness": fresh, "_points": points,
            "findings_rules": F.FINDINGS_RULES}
-    _OVERVIEW.clear()
-    _OVERVIEW[key] = (time.monotonic(), out)
     return out
 
 

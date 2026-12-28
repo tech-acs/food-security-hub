@@ -214,11 +214,27 @@ Methods in METHODS.md (*source notices*; *FEWS NET's own assessment*).
   people in Phase 3 or above. Nothing else on the page uses them. Both sources load by themselves after the deploy.
 - **Checked locally.** 68 maps for 23 countries match the source files in phases, assistance marks and settlement points,
   with no errors. 3,526 monthly ranges loaded.
-- **Slow source.** FEWS NET builds each file on request, so each of the two loads takes about 11 minutes.
+- **Load time.** In production both jobs finished in under 3 minutes each (2026-12-25). From the office connection each
+  load took about 11 minutes.
 - **Memory.** The map load adds about 67 MB at its peak (measured locally, download from disk).
 - **Gaps in the source.** No current estimates exist for December 2024 to October 2025. The page shows the projections
   published for December to May and leaves June to October 2025 empty.
 - **Reviewer.** The text of the FEWS NET notice for Nigeria changed, so it needs approval in its new wording.
+
+## Changes on 2026-12-28 (API memory)
+- **Found.** The API restarted on 2026-12-25 at 21:09 UTC, within 5 seconds of the CHIRPS v3 job starting. No kill record
+  exists, so memory is the likely cause, not a proven one. Local tests in Linux then showed a larger problem: after a
+  restart or a data load, visitors arriving together each rebuilt the same all-country results (up to about 116 MB each).
+- **Fix.** One shared build at a time (`backend/app/services/builds.py`): the first request builds, the others wait and
+  reuse it. pandas, numpy, openpyxl and rasterio are imported only where they are used. The image sets `MALLOC_ARENA_MAX=2`.
+- **Measured** (Linux container, Python 3.11, local data):
+
+  | | Before | After |
+  |---|---|---|
+  | API at start | 188 MB | 102 MB |
+  | API after 50 requests, 8 at a time | 956 MB | 302 MB |
+  | Job process at start | 150 MB | 63 MB |
+  | 115 mixed requests under a 512 MB limit | killed | all answered, 309 MB |
 
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME

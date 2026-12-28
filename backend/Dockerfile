@@ -1,6 +1,7 @@
 FROM python:3.13-slim
 WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 FSH_PDF_FONT_PATH=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+# MALLOC_ARENA_MAX: glibc otherwise keeps freed memory in one arena per thread; the API host has 512 MB in all
+ENV MALLOC_ARENA_MAX=2 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 FSH_PDF_FONT_PATH=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 # DejaVu gives PDF exports full Latin/French coverage (otherwise text is transliterated to Latin-1);
 # pg_dump/pg_restore for the backup and restore-test jobs must match the server's major version (16): Debian
 # trixie ships only v17, whose pg_restore sends settings a v16 server rejects, so add the PGDG repository.

@@ -16,6 +16,7 @@ from app.analytics import validity
 from app.models import Brief, BriefVersion, Country, Publication
 from app.services import commodities
 from app.services.acute_sources import one_distributor
+from app.services.builds import BUILD_LOCK
 from app.services.readiness import data_version
 
 # id -> indicator, how to read the row, fixed class breaks (4 breaks = 5 classes), reading direction, source note
@@ -48,9 +49,13 @@ def _cached(s: Session, key: str, build):
     hit = _CACHE.get(key)
     if hit and hit[0] == ver:
         return hit[1]
-    val = build()
-    _CACHE[key] = (ver, val)
-    return val
+    with BUILD_LOCK:
+        hit = _CACHE.get(key)
+        if hit and hit[0] == ver:
+            return hit[1]
+        val = build()
+        _CACHE[key] = (ver, val)
+        return val
 
 
 def _iso(d) -> str | None:

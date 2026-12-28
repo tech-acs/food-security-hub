@@ -24,7 +24,6 @@ import json
 import zipfile
 from datetime import date, datetime
 
-import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.adapters.base import Acquired, Issue, ParseResult, register
@@ -121,6 +120,7 @@ class FaostatFoodSecurity:
                         "https://www.fao.org/faostat/en/#data/FS")
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
+        import pandas as pd
         try:
             z = zipfile.ZipFile(io.BytesIO(content))
             name = next(n for n in z.namelist() if n.endswith("_Africa.csv"))
@@ -204,6 +204,7 @@ class FaostatHealthyDiet:
                         "https://www.fao.org/faostat/en/#data/CAHD")
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
+        import pandas as pd
         try:
             z = zipfile.ZipFile(io.BytesIO(content))
             name = next(n for n in z.namelist() if n.endswith("(Normalized).csv"))

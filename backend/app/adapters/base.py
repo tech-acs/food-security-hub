@@ -5,7 +5,6 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Protocol
 
-import pandas as pd
 from sqlalchemy.orm import Session
 
 
@@ -48,6 +47,7 @@ class CsvRecords:
         self.columns = list(self._read(nrows=0).columns)
 
     def _read(self, **kw):
+        import pandas as pd  # imported where it is used, here and in the adapters: the API never needs it
         return pd.read_csv(io.BytesIO(self._content), dtype=str, keep_default_na=False, usecols=self._usecols, **kw)
 
     def __iter__(self) -> Iterator[tuple[int, dict]]:

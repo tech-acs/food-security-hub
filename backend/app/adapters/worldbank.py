@@ -13,7 +13,6 @@ import io
 import json
 from datetime import date, datetime
 
-import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.adapters.base import Acquired, Issue, ParseResult, register
@@ -110,6 +109,7 @@ class PipPoverty:
                 "gini", "estimation_type", "survey_acronym", "survey_year", "survey_comparability"]
 
     def acquire(self, scope: str) -> Acquired:
+        import pandas as pd
         _require_africa(scope)
         version = None
         try:
@@ -126,6 +126,7 @@ class PipPoverty:
                                            "dataset_source": "World Bank Poverty and Inequality Platform"}, suffix=".csv")
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
+        import pandas as pd
         try:
             df = pd.read_csv(io.BytesIO(content), dtype=str, keep_default_na=False)
         except Exception as e:  # noqa: BLE001

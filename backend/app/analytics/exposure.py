@@ -12,10 +12,14 @@ Release conditions encoded here:
   never an official assessment denominator.
 - Environmental stress alone never establishes crop loss, yield or an official food-insecurity phase.
 """
+from __future__ import annotations
+
 from dataclasses import dataclass
 from datetime import date
+from typing import TYPE_CHECKING
 
-import numpy as np
+if TYPE_CHECKING:  # numpy is imported where it is used: the API process has no need of it
+    import numpy as np
 
 EARTH_RADIUS_KM = 6371.0088
 
@@ -26,6 +30,7 @@ def _check(name: str, ok: bool, detail: str) -> dict:
 
 def cell_areas_km2(lat_centers: np.ndarray, res_deg: float, n_cols: int) -> np.ndarray:
     """Area of regular lat/lon cells (km2), exact on the sphere: R^2 * dlon * (sin(lat_top) - sin(lat_bottom))."""
+    import numpy as np
     lat = np.asarray(lat_centers, dtype="float64")
     top, bottom = np.radians(lat + res_deg / 2), np.radians(lat - res_deg / 2)
     rows = EARTH_RADIUS_KM ** 2 * np.radians(res_deg) * np.abs(np.sin(top) - np.sin(bottom))
@@ -54,6 +59,7 @@ def agricultural_stress_exposure(layer: StressLayer, agri_mask: np.ndarray, in_s
     `agri_mask` (bool) is the crop or pasture mask; `in_season` (bool) marks cells inside the season window;
     `cell_area` gives each cell's true area so the percentage is area weighted.
     """
+    import numpy as np
     v = np.asarray(layer.values, dtype="float64")
     shapes = {a.shape for a in (v, agri_mask, in_season, cell_area)}
     checks, gaps = [_check("grids_aligned", len(shapes) == 1, f"array shapes {sorted(shapes)}")], []
@@ -107,6 +113,7 @@ def population_exposure(pop: PopulationSurface, footprint_fraction: np.ndarray, 
     `footprint_fraction` is 0..1 per cell (share of the cell inside the footprint), so aggregation is count
     preserving; resampling a density surface is not allowed here.
     """
+    import numpy as np
     checks, gaps = [], []
     unit_ok = pop.unit == "persons"
     checks.append(_check("population_counts", unit_ok, f"population unit '{pop.unit}' (counts required, not densities)"))

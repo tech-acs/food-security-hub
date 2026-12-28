@@ -31,13 +31,16 @@ import hashlib
 import io
 import json
 from datetime import date, datetime
+from typing import TYPE_CHECKING
 
-import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.adapters.base import Acquired, Issue, ParseResult, register
 from app.adapters.http import AcquisitionError, fetch
 from app.registry.countries import COUNTRIES
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 AFRICA = [c[0] for c in COUNTRIES]
 
@@ -123,6 +126,7 @@ class UnicefJme:
                                            "requests": [p["url"] for p in parts]}, suffix=".json")
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
+        import pandas as pd
         try:
             parts = json.loads(content)
         except Exception as e:  # noqa: BLE001
@@ -179,7 +183,7 @@ class UnicefJme:
         return ParseResult(list(unique.values()), issues, total_rows=total)
 
     @staticmethod
-    def _population(df: pd.DataFrame, issues: list) -> list[dict]:
+    def _population(df: "pd.DataFrame", issues: list) -> list[dict]:
         """Under-five population rows (DM_POP_U5, both sexes, all residence), in persons."""
         out = []
         for c in ("REF_AREA", "INDICATOR", "TIME_PERIOD", "OBS_VALUE"):
@@ -206,7 +210,7 @@ class UnicefJme:
         return out
 
     @staticmethod
-    def _numbers(df: pd.DataFrame, issues: list) -> list[dict]:
+    def _numbers(df: "pd.DataFrame", issues: list) -> list[dict]:
         """Numbers of children affected (JME modelled, national totals), in persons with the bounds."""
         out = []
         for c in JME_REQUIRED:

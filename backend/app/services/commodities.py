@@ -18,6 +18,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.models import Commodity, Country, Indicator
+from app.services.builds import BUILD_LOCK
 from app.services.status import freshness
 
 _CACHE: dict[tuple, tuple[str, object]] = {}
@@ -33,11 +34,15 @@ def _cached(s: Session, key: tuple, build):
     hit = _CACHE.get(key)
     if hit and hit[0] == ver:
         return hit[1]
-    val = build()
-    if len(_CACHE) > 300:
-        _CACHE.clear()
-    _CACHE[key] = (ver, val)
-    return val
+    with BUILD_LOCK:
+        hit = _CACHE.get(key)
+        if hit and hit[0] == ver:
+            return hit[1]
+        val = build()
+        if len(_CACHE) > 300:
+            _CACHE.clear()
+        _CACHE[key] = (ver, val)
+        return val
 
 
 def commodity_index(s: Session, restricted_ok: bool) -> list[dict]:

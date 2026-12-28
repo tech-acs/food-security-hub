@@ -17,7 +17,6 @@ import json
 import re
 from datetime import date
 
-import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.adapters.base import Acquired, Issue, ParseResult, register
@@ -81,6 +80,7 @@ class IlostatWages:
                                            "requests": [p["url"] for p in parts]}, suffix=".json")
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
+        import pandas as pd
         try:
             parts = json.loads(content)
         except Exception as e:  # noqa: BLE001

@@ -1,4 +1,9 @@
 """Large releases go through the pipeline in bounded batches (512 MB API host), with the same results."""
+import subprocess
+import sys
+import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -99,3 +104,45 @@ def test_refresh_starts_with_the_scope_attempted_longest_ago(db, monkeypatch):
         "status": "no_change", "run_id": "x"})
     job = jobs.JobDef("refresh:wfp-hdx-food-prices", "refresh", timedelta(days=3), "", "wfp-hdx-food-prices")
     assert jobs._refresh(job, {}) == "succeeded" and seen == ["ZWE", "AGO", "CAF"]
+
+
+def test_the_api_and_the_job_process_start_without_the_heavy_libraries():
+    """Each costs tens of MB in the API and again in every job process, which share 512 MB."""
+    code = ("import sys, app.main, app.cli, app.pipeline.runner; from app.adapters.base import implemented_adapters; "
+            "implemented_adapters(); print(sorted({'pandas', 'numpy', 'pyarrow', 'rasterio', 'openpyxl', 'anthropic'} "
+            "& set(sys.modules)))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
+    assert out.strip().splitlines()[-1] == "[]"
+
+
+def test_visitors_arriving_together_share_one_build(db, monkeypatch):
+    """Eight builds of the M1 results at once took the API to about 950 MB (2026-12-28)."""
+    from app.services import food_security as fs
+    from app.services import landing
+    calls = Counter()
+
+    def slow(name, result):
+        def build(*_, **__):
+            calls[name] += 1
+            time.sleep(0.3)
+            return result
+        return build
+
+    monkeypatch.setattr(fs, "_evaluate", slow("evaluate", {"x": 1}))
+    monkeypatch.setattr(fs, "_overview", slow("overview", {"y": 1}))
+    landing_build = slow("landing", {"z": 1})
+    for cache in (fs._EVAL, fs._OVERVIEW, landing._CACHE):
+        cache.clear()
+
+    def visit(i):
+        with session_scope() as s:
+            return [fs.evaluate_products, fs.overview, lambda s: landing._cached(s, "map", landing_build)][i % 3](s)
+
+    try:
+        with ThreadPoolExecutor(12) as pool:
+            got = list(pool.map(visit, range(12)))
+    finally:
+        for cache in (fs._EVAL, fs._OVERVIEW, landing._CACHE):
+            cache.clear()
+    assert got[:3] == [{"x": 1}, {"y": 1}, {"z": 1}] and got == got[:3] * 4
+    assert calls == {"evaluate": 1, "overview": 1, "landing": 1}

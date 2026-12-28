@@ -26,7 +26,6 @@ from collections import defaultdict
 from datetime import date, datetime
 from statistics import median
 
-from openpyxl import load_workbook
 from sqlalchemy.orm import Session
 
 from app.adapters.base import Acquired, Issue, ParseResult, register
@@ -98,6 +97,7 @@ class FsnwgCadreHarmonise:
                         suffix=".xlsx")
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
+        from openpyxl import load_workbook
         # Streamed row by row (openpyxl read-only) and reduced to the fields the totals need: a DataFrame of the
         # whole 61-column sheet needs several hundred MB, more than the API instance has to spare.
         try:
