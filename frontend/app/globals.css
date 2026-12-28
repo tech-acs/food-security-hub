@@ -2211,8 +2211,8 @@ td.cov-cell i {
     --unb-coast: #9ca3af; --unb-line: #d4d4d4;
   }
 .africa-map { margin: 0 0 1rem; }
-.africa-map svg[role="img"] { width: 100%; max-width: 640px; height: auto; display: block; }
-.africa-map--compact svg[role="img"] { max-width: 280px; }
+.africa-map svg:is([role="img"], [role="group"]) { width: 100%; max-width: 640px; height: auto; display: block; }
+.africa-map--compact svg:is([role="img"], [role="group"]) { max-width: 280px; }
 .map-shape { stroke: none; stroke-linejoin: round; }
 .map-link:hover .map-shape, .map-link:focus .map-shape { stroke: var(--map-hl); stroke-width: 2; }
 .map-link:focus { outline: none; }
@@ -4092,7 +4092,7 @@ section[tabindex="-1"]:focus {
 
 /* map */
 .m1-map__wrap { position: relative; max-width: 760px; }
-.m1-map svg[role="img"] { max-width: 760px; }
+.m1-map svg:is([role="img"], [role="group"]) { max-width: 760px; }
 .m1-map__dim .map-shape { opacity: 0.3; }
 .m1-map__sel { fill: none; stroke: var(--map-hl); stroke-width: 2.5; pointer-events: none; }
 .m1-map__tip { min-width: 190px; }
@@ -4148,7 +4148,7 @@ section[tabindex="-1"]:focus {
   .m1-map { display: grid; grid-template-columns: minmax(0, 620px) minmax(220px, 1fr); gap: 1.25rem; align-items: start; }
 }
 .m1-map__wrap { max-width: 620px; }
-.m1-map svg[role="img"] { max-width: 620px; }
+.m1-map svg:is([role="img"], [role="group"]) { max-width: 620px; }
 .m1-map__attrib { position: static; max-width: none; margin: 0.3rem 0 0; font-size: 0.75rem; }
 .m1-map__side { min-width: 0; }
 .m1-map__focus { border: 1px solid var(--border); border-left: 5px solid var(--series-2); border-radius: var(--radius); background: var(--surface); padding: 0.6rem 0.8rem; margin-bottom: 0.75rem; }
@@ -4194,7 +4194,7 @@ section[tabindex="-1"]:focus {
 .m1-maps-side { display: grid; gap: 1rem; grid-template-columns: 1fr; }
 @media (min-width: 1100px) { .m1-maps-side { grid-template-columns: 1fr 1fr; } }
 .m1-map--compact { display: block; }
-.m1-map--compact .m1-map__wrap, .m1-map--compact svg[role="img"] { max-width: 100%; }
+.m1-map--compact .m1-map__wrap, .m1-map--compact svg:is([role="img"], [role="group"]) { max-width: 100%; }
 .m1-map--compact .map-legend { flex-direction: row; }
 .m1-map__export { margin: 0.6rem 0 0; }
 .m1-sv { border-left: 4px solid var(--border); padding: 0.25rem 0.75rem; margin: 0.5rem 0; }
@@ -4383,3 +4383,15 @@ table.data.m1-sdg-table thead th { white-space: normal; min-width: 8rem; } /* lo
 .m1-fw__full { grid-column: 1 / -1; justify-self: start; }
 .m1-fw__assist { stroke: var(--text); stroke-width: 0.5; opacity: 0.55; }
 .m1-fw__site { stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+/* Links in a table's row headings: at least 24px tall, the WCAG 2.2 minimum for a target. */
+.data th[scope="row"] > a, .m1-heat__table th[scope="row"] > a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+/* A partly connected source names every component: wrap instead of widening the page. */
+.family__conn .chip {
+  max-width: 100%;
+  white-space: normal;
+}

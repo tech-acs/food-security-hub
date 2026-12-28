@@ -229,9 +229,9 @@ export function RequestDataForm({
             <div className="acct-scroll">
               {byModule.map(({ m, items }) => (
                 <div key={m.id} className="acct-group">
-                  <h3>
+                  <h2>
                     {m.id} · {modName(m)}
-                  </h3>
+                  </h2>
                   <div className="acct-choices acct-choices--flat">
                     {items.map((i) => (
                       <label key={i.id}>

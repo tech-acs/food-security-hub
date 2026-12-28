@@ -499,7 +499,7 @@ export function SmallMaps({ ov, measures, members, names, selected, hrefFor, sit
               <figcaption id={`${uid}-${id}`} className="chart__title">
                 {mName(id)}
               </figcaption>
-              <svg viewBox={G.viewBox} role="img" aria-label={`${mName(id)}: ${t("m1.pt.miniDesc")}`} preserveAspectRatio="xMidYMid meet">
+              <svg viewBox={G.viewBox} role="group" aria-label={`${mName(id)}: ${t("m1.pt.miniDesc")}`} preserveAspectRatio="xMidYMid meet">
                 <defs>
                   <pattern id={`${uid}-${id}-h`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                     <rect width="6" height="6" className="map-hatch-bg" />

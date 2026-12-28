@@ -249,6 +249,19 @@ Methods in METHODS.md (*source notices*; *FEWS NET's own assessment*).
 - Records marked restricted are now left out of the list for callers without access. No commodity record was
   restricted when this changed, so the public list is the same.
 
+## Changes on 2026-12-28, evening (automated accessibility scan)
+
+- 19 public pages were scanned with axe-core 4.14.1 (WCAG 2.2 A and AA, plus best practices), some at phone width
+  and in French. No colour-contrast failures. Signed-in pages were not scanned, and there was no screen-reader test:
+  the audit in BACKLOG 17 stays open.
+- Fixed: maps whose countries are links are now a named group instead of an image (an image hides its links from
+  screen readers); charts read by keyboard have a role; the language link's name includes the text shown; duplicate
+  region names; two heading levels; links in table row headings are at least 24px tall.
+- `/sources` no longer scrolls sideways (it was 392px too wide on a 1280px screen, 998px on a phone).
+- Country, commodity, module and REC pages carry the name in the browser title, not only the code.
+- Left: in the ranked bars, a country name cut short on screen ("Democratic Repub...") keeps its full name for
+  screen readers, which the scanner reports. Fixed page titles such as "Commodities" are still English in French.
+
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME
 adapter notes).

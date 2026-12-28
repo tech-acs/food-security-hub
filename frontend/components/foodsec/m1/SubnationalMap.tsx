@@ -212,7 +212,7 @@ export function SubnationalMap({ iso3, name, preferred }: { iso3: string; name: 
           {fill(t("m1.sn.mapTitle"), { phase: phName(phase), country: name, period: span(a) })}
         </h3>
         <div className="m1-map__wrap" ref={wrap} onMouseLeave={() => setTip(null)}>
-          <svg viewBox={vb.join(" ")} role="img" aria-labelledby={`${uid}-t`} preserveAspectRatio="xMidYMid meet">
+          <svg viewBox={vb.join(" ")} role="group" aria-labelledby={`${uid}-t`} preserveAspectRatio="xMidYMid meet">
             <title id={`${uid}-t`}>{fill(t("m1.sn.mapTitle"), { phase: phName(phase), country: name, period: span(a) })}</title>
             <defs>
               <pattern id={`${uid}-h`} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

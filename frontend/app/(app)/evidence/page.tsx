@@ -208,7 +208,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
         ) : null}
       </form>
 
-      <section aria-labelledby="ev-results">
+      <section>
         <h2 id="ev-results">{t("evidence.results")}</h2>
         {!obs.ok ? (
           <ErrorState t={t} status={obs.status} message={obs.message} retryHref={`/evidence${current}`} />
@@ -216,7 +216,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
           <EmptyState>{t("state.empty")}</EmptyState>
         ) : (
           <>
-            <Pager t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={prevHref} next={nextHref} />
+            <Pager label={t("common.page")} t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={prevHref} next={nextHref} />
             <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="ev-results">
               <table className="data">
                 <thead>
@@ -285,7 +285,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
                 </tbody>
               </table>
             </div>
-            <Pager t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={prevHref} next={nextHref} />
+            <Pager label={t("common.pageBottom")} t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={prevHref} next={nextHref} />
           </>
         )}
       </section>
@@ -302,7 +302,9 @@ function Pager({
   capped,
   prev,
   next,
+  label,
 }: {
+  label: string;
   t: (k: "common.page" | "common.of" | "common.records" | "common.previous" | "common.next") => string;
   locale: "en" | "fr";
   page: number;
@@ -313,7 +315,7 @@ function Pager({
   next: string | null;
 }) {
   return (
-    <nav className="pager" aria-label={t("common.page")}>
+    <nav className="pager" aria-label={label}>
       <span role="status">
         {t("common.page")} {fmtInt(page, locale)}
         {totalPages === null ? null : <> {t("common.of")} {fmtInt(totalPages, locale)}</>} · {fmtInt(total, locale)}

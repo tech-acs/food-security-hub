@@ -13,7 +13,7 @@ export function LocaleToggle() {
   const next = locale === "en" ? "fr" : "en";
   params.set("lang", next);
   return (
-    <a className="header-btn" href={`${pathname}?${params.toString()}`} hrefLang={next} lang={next} aria-label={t("lang.switchLabel")}>
+    <a className="header-btn" href={`${pathname}?${params.toString()}`} hrefLang={next} lang={next} aria-label={`${next.toUpperCase()} · ${t("lang.switch")}: ${t("lang.switchLabel")}`}>
       <span aria-hidden="true">{next.toUpperCase()}</span>
       <span className="header-btn__long" aria-hidden="true">
         {" "}

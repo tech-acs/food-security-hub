@@ -13,7 +13,7 @@ import { ExperimentalBadge, ExperimentalNotice } from "@/components/watch/WatchR
 import { StatusChip } from "@/components/StatusChip";
 import { ErrorState, LoadingState } from "@/components/States";
 import { TradeCoverageGrid } from "@/components/TradeCoverageGrid";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { M1Dashboard } from "@/components/foodsec/m1/M1Dashboard";
 import { findGroup, groupOptions } from "@/lib/country-groups";
 import { DEFAULT_MEASURE, type M1Overview } from "@/lib/m1";
@@ -21,9 +21,14 @@ import { moduleText } from "@/lib/modules-fr";
 
 const IDS = new Set(["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"]);
 
+// One API call shared by the page title and the page.
+const getModule = cache((id: string) => apiGet<ModuleDetail>(`/api/v1/modules/${encodeURIComponent(id)}`));
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const { id } = await params;
-  return { title: id.toUpperCase() };
+  const id = (await params).id.toUpperCase();
+  if (!IDS.has(id)) return { title: id };
+  const [{ locale }, res] = await Promise.all([getI18n(), getModule(id)]);
+  return { title: res.ok ? `${id} · ${moduleText(locale, res.data).name}` : id };
 }
 
 export default async function ModulePage({
@@ -38,7 +43,7 @@ export default async function ModulePage({
   const id = raw.toUpperCase();
   if (!IDS.has(id)) notFound();
   const { locale, t } = await getI18n();
-  const res = await apiGet<ModuleDetail>(`/api/v1/modules/${encodeURIComponent(id)}`);
+  const res = await getModule(id);
   if (!res.ok) {
     if (res.status === 404) notFound();
     return (

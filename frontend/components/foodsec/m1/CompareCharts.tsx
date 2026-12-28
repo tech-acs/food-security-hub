@@ -62,7 +62,7 @@ export function AcuteColumns({ periods, title }: { periods: FsAnalysis[]; title:
           </li>
         ) : null}
       </ul>
-      <div className="chart__plot" ref={wrap} tabIndex={0} onKeyDown={onKey} onBlur={() => setHover(null)} onPointerLeave={() => setHover(null)} aria-label={`${title}. ${t("m1.ch.keys")}`}>
+      <div className="chart__plot" ref={wrap} tabIndex={0} role="group" onKeyDown={onKey} onBlur={() => setHover(null)} onPointerLeave={() => setHover(null)} aria-label={`${title}. ${t("m1.ch.keys")}`}>
         <svg width={W} height={AH} viewBox={`0 0 ${W} ${AH}`} aria-hidden="true">
           <defs>
             <pattern id={`${uid}-hatch`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -155,7 +155,7 @@ export function RankedBars({ rows, selected, median, fmt, title }: { rows: RankR
         {title}
       </figcaption>
       <div className="chart__plot m1-scroll" ref={wrap} onPointerLeave={() => setHover(null)}>
-        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="list" aria-label={title}>
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={title}>
           {median !== null ? (
             <g aria-hidden="true">
               <line className="m1-median" x1={x(median)} x2={x(median)} y1={RM.top - 6} y2={H - RM.bottom} />
@@ -172,8 +172,7 @@ export function RankedBars({ rows, selected, median, fmt, title }: { rows: RankR
                 key={r.iso3}
                 href={r.href}
                 scroll={false}
-                role="listitem"
-                aria-label={`${r.name}: ${fmt(r.v, r.flags)} (${r.period}${r.coverage ? `; ${r.coverage}` : ""}${r.validity ? `; ${r.validity}` : ""})`}
+                aria-label={`${r.name} ${fmt(r.v, r.flags)}${r.coverage ? ` · ${r.coverage}` : ""} (${r.period}${r.validity ? `; ${r.validity}` : ""})`}
                 className="m1-rowlink"
                 onPointerEnter={() => setHover(r.iso3)}
                 onFocus={() => setHover(r.iso3)}
@@ -183,6 +182,7 @@ export function RankedBars({ rows, selected, median, fmt, title }: { rows: RankR
                 <text className={`axis-text${sel ? " m1-strong" : ""}`} x={RM.left - 8} y={y + 14} textAnchor="end">
                   {r.name.length > 18 ? `${r.name.slice(0, 17)}…` : r.name}
                 </text>
+                {" "}
                 <path d={barPath(RM.left, y + 3, x(r.v) - RM.left, RH - 6, "right")} className={`m1-bar${sel ? " m1-bar--sel" : ""}${hover === r.iso3 ? " is-active" : ""}${r.partial ? " m1-bar--partial" : ""}`} />
                 <text className={`axis-text${sel ? " m1-strong" : ""}`} x={x(r.v) + 5} y={y + 14}>
                   {fmt(r.v, r.flags)}
@@ -249,7 +249,7 @@ export function Dumbbell({ rows, selected, fmt, title, worse }: { rows: PairRow[
         </li>
       </ul>
       <div className="chart__plot m1-scroll" ref={wrap}>
-        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="list" aria-label={title}>
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={title}>
           {dom.ticks.map((v) => (
             <g key={v} aria-hidden="true">
               <line className="gridline" x1={x(v)} x2={x(v)} y1={RM.top - 4} y2={H - RM.bottom} />
@@ -269,15 +269,15 @@ export function Dumbbell({ rows, selected, fmt, title, worse }: { rows: PairRow[
                 key={r.iso3}
                 href={r.href}
                 scroll={false}
-                role="listitem"
                 className="m1-rowlink"
-                aria-label={`${r.name}: ${fmt(r.a.v)} (${r.a.p}) → ${fmt(r.b.v)} (${r.b.p}), ${sign}${fmtNumber(d, locale, 1)}`}
+                aria-label={`${r.name} ${sign}${fmtNumber(d, locale, 1)}: ${fmt(r.a.v)} (${r.a.p}) → ${fmt(r.b.v)} (${r.b.p})`}
               >
                 <title>{`${r.name}: ${fmt(r.a.v)} (${r.a.p}) → ${fmt(r.b.v)} (${r.b.p})`}</title>
                 <rect x={0} y={y - RH / 2} width={W} height={RH} fill="transparent" />
                 <text className={`axis-text${sel ? " m1-strong" : ""}`} x={RM.left - 8} y={y + 4} textAnchor="end">
                   {r.name.length > 18 ? `${r.name.slice(0, 17)}…` : r.name}
                 </text>
+                {" "}
                 <line className={`m1-stem${sel ? " m1-stem--sel" : ""}`} x1={x(r.a.v)} x2={x(r.b.v)} y1={y} y2={y} />
                 <circle className="m1-dot m1-c3 m1-dot--hollow" cx={x(r.a.v)} cy={y} r={4.5} />
                 <circle className="m1-dot m1-c2" cx={x(r.b.v)} cy={y} r={4.5} />

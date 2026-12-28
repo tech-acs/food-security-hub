@@ -98,7 +98,7 @@ export function Era5Chart({ kind, points }: { kind: "t" | "sm"; points: Era5Poin
           </li>
         ) : null}
       </ul>
-      <div className="chart__plot" ref={wrap} tabIndex={0} onKeyDown={onKey} onBlur={() => setHover(null)} aria-label={`${title}. ${t("era5.keys")}`}>
+      <div className="chart__plot" ref={wrap} tabIndex={0} role="group" onKeyDown={onKey} onBlur={() => setHover(null)} aria-label={`${title}. ${t("era5.keys")}`}>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
           {ticks.map((v) => (
             <g key={v}>

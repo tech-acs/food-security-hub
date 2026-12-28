@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import { fmtInt, fmtMonth, fmtNumber, na } from "@/lib/format";
@@ -10,9 +11,13 @@ import { ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { AfricaMap, changeFill, type MapCell } from "@/components/AfricaMap";
 
+// One API call shared by the page title and the page.
+const getOverview = cache((id: string) => apiGet<CommodityOverview>(`/api/v1/commodity-overview/${encodeURIComponent(id)}`));
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const { id } = await params;
-  return { title: decodeURIComponent(id) };
+  const id = decodeURIComponent((await params).id);
+  const res = await getOverview(id);
+  return { title: res.ok ? res.data.commodity.name : id };
 }
 
 /** The standardized unit usually already names the currency (e.g. "DZD/kg"). */
@@ -30,7 +35,7 @@ export default async function CommodityPage({ params }: { params: Promise<{ id: 
   const { id: raw } = await params;
   const id = decodeURIComponent(raw);
   const { locale, t } = await getI18n();
-  const res = await apiGet<CommodityOverview>(`/api/v1/commodity-overview/${encodeURIComponent(id)}`);
+  const res = await getOverview(id);
   if (!res.ok) {
     if (res.status === 404) notFound();
     return (
@@ -103,7 +108,7 @@ export default async function CommodityPage({ params }: { params: Promise<{ id: 
         </details>
       </section>
 
-      <section aria-labelledby="ctab-h">
+      <section>
         <h2 id="ctab-h">{t("commodities.countries")}</h2>
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="ctab-h">
           <table className="data">

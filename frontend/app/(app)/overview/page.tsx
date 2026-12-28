@@ -231,7 +231,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </Suspense>
       ) : null}
 
-      <section className="card" aria-labelledby="coverage-h">
+      <section className="card">
         <h2 id="coverage-h">
           {t("overview.gaps")}: {geoLabel}
           {filter.module ? ` · ${filter.module}` : ""}

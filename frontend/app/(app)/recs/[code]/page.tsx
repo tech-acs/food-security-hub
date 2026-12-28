@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import type { CountrySummary, RecProfile } from "@/lib/types";
@@ -9,9 +10,13 @@ import { StatusChip } from "@/components/StatusChip";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
+// One API call shared by the page title and the page.
+const getRec = cache((code: string) => apiGet<RecProfile>(`/api/v1/recs/${encodeURIComponent(code)}/profile`));
+
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
-  const { code } = await params;
-  return { title: decodeURIComponent(code).toUpperCase() };
+  const code = decodeURIComponent((await params).code).toUpperCase();
+  const [{ locale }, res] = await Promise.all([getI18n(), getRec(code)]);
+  return { title: res.ok ? `${code} · ${locale === "fr" ? res.data.rec.name_fr : res.data.rec.name_en}` : code };
 }
 
 export default async function RecPage({ params }: { params: Promise<{ code: string }>; searchParams: SP }) {
@@ -19,7 +24,7 @@ export default async function RecPage({ params }: { params: Promise<{ code: stri
   const code = decodeURIComponent(raw).toUpperCase();
   const { locale, t } = await getI18n();
   const [res, countries] = await Promise.all([
-    apiGet<RecProfile>(`/api/v1/recs/${encodeURIComponent(code)}/profile`),
+    getRec(code),
     apiGet<CountrySummary[]>("/api/v1/countries"),
   ]);
   if (!res.ok) {
@@ -69,7 +74,7 @@ export default async function RecPage({ params }: { params: Promise<{ code: stri
         <p>{note}</p>
       </div>
 
-      <section aria-labelledby="rec-cov">
+      <section>
         <h2 id="rec-cov">{t("rec.coverage")}</h2>
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="rec-cov">
           <table className="data">

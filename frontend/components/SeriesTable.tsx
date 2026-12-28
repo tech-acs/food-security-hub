@@ -68,9 +68,9 @@ export function SeriesTable({ series, locale, t, caption, moreHref }: { series: 
 
   return (
     <div>
-      <h4 style={{ marginTop: "0.75rem" }}>
+      <h3 style={{ marginTop: "0.75rem", fontSize: "1rem" }}>
         {t("chart.flagged")} ({flagged.length})
-      </h4>
+      </h3>
       {flagged.length === 0 ? <p className="muted small">{t("chart.flaggedNone")}</p> : table(flagged, `${t("chart.flagged")} · ${caption}`)}
       <details className="disclosure">
         <summary>

@@ -194,7 +194,7 @@ export function CountryExplorer({
 
       {view === "map" ? (
         <div className="cx__mapwrap" ref={wrap} onMouseLeave={() => setCard(null)}>
-          <svg className="hero-map" viewBox={G.viewBox} role="img" aria-labelledby={`${uid}-t ${uid}-d`} preserveAspectRatio="xMidYMid meet">
+          <svg className="hero-map" viewBox={G.viewBox} role="group" aria-labelledby={`${uid}-t ${uid}-d`} preserveAspectRatio="xMidYMid meet">
             <title id={`${uid}-t`}>{`${title} · ${t(LAYER_LABEL[layerId])}`}</title>
             <desc id={`${uid}-d`}>{description}</desc>
             <defs>

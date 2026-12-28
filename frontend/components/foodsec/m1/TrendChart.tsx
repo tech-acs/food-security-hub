@@ -115,7 +115,7 @@ export function TrendChart({
           ))}
         </ul>
       ) : null}
-      <div className="chart__plot" ref={wrap} tabIndex={0} onKeyDown={onKey} onBlur={() => setHover(null)} aria-label={`${title}. ${t("m1.ch.keys")}`}>
+      <div className="chart__plot" ref={wrap} tabIndex={0} role="group" onKeyDown={onKey} onBlur={() => setHover(null)} aria-label={`${title}. ${t("m1.ch.keys")}`}>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
           {dom.ticks.map((v) => (
             <g key={v}>

@@ -41,9 +41,11 @@ export function AfricaMap({
   const hatch = `${id}-hatch`;
   const shapes = Object.entries(G.countries);
   const hasMissing = shapes.some(([iso]) => (cells[iso]?.fill ?? "missing") === "missing");
+  // An image hides its content from assistive technology, so a map whose countries are links is a group.
+  const linked = shapes.some(([iso]) => cells[iso]?.href);
   return (
     <figure className={`africa-map${compact ? " africa-map--compact" : ""}`} aria-labelledby={`${id}-cap`}>
-      <svg viewBox={G.viewBox} role="img" aria-labelledby={`${id}-t ${id}-d`} preserveAspectRatio="xMidYMid meet">
+      <svg viewBox={G.viewBox} role={linked ? "group" : "img"} aria-labelledby={`${id}-t ${id}-d`} preserveAspectRatio="xMidYMid meet">
         <title id={`${id}-t`}>{title}</title>
         <desc id={`${id}-d`}>{description}</desc>
         <defs>

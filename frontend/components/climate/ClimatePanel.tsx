@@ -284,7 +284,7 @@ function RainfallCard({
               <dd>{o?.units_in_deficit?.length ? o.units_in_deficit.join(", ") : t("common.none")}</dd>
             </div>
           </dl>
-          {r.units?.length ? <UnitBars id={`${id}-units`} r={r} locale={locale} t={t} /> : null}
+          {r.units?.length ? <UnitBars id={`${id}-units`} card={id} r={r} locale={locale} t={t} /> : null}
           {o?.formula ? (
             <details className="disclosure">
               <summary>{t("climate.formula")}</summary>
@@ -298,10 +298,10 @@ function RainfallCard({
   );
 }
 
-function UnitBars({ id, r, locale, t }: { id: string; r: RainfallSummary; locale: Locale; t: Translator }) {
+function UnitBars({ id, card, r, locale, t }: { id: string; card: string; r: RainfallSummary; locale: Locale; t: Translator }) {
   const o = r.outputs;
   return (
-    <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={`${id}-cap`}>
+    <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={`${card} ${id}-cap`}>
       <table className="data data--compact unit-bars">
         <caption id={`${id}-cap`} className="small">
           {t("climate.perUnit")} <span className="muted">({t("climate.normalMark")})</span>

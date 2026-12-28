@@ -13,13 +13,18 @@ import { MarketPricePanel } from "@/components/MarketPricePanel";
 import { ClimatePanel } from "@/components/climate/ClimatePanel";
 import { BaselineIndicators } from "@/components/baseline/BaselineIndicators";
 import { FoodSecurityPanel } from "@/components/foodsec/FoodSecurityPanel";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
+// One API call shared by the page title and the page.
+const getProfile = cache((iso3: string) => apiGet<CountryProfile>(`/api/v1/countries/${iso3}/profile`));
+
 export async function generateMetadata({ params }: { params: Promise<{ iso3: string }> }): Promise<Metadata> {
-  const { iso3 } = await params;
-  return { title: iso3.toUpperCase() };
+  const iso3 = (await params).iso3.toUpperCase();
+  if (!/^[A-Z]{3}$/.test(iso3)) return { title: iso3 };
+  const [{ locale }, res] = await Promise.all([getI18n(), getProfile(iso3)]);
+  return { title: res.ok ? (locale === "fr" ? res.data.country.name_fr : res.data.country.name_en) : iso3 };
 }
 
 export default async function CountryPage({ params, searchParams }: { params: Promise<{ iso3: string }>; searchParams: SP }) {
@@ -29,7 +34,7 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
   if (!/^[A-Z]{3}$/.test(iso3)) notFound();
   const { locale, t } = await getI18n();
   const [res, list] = await Promise.all([
-    apiGet<CountryProfile>(`/api/v1/countries/${iso3}/profile`),
+    getProfile(iso3),
     apiGet<CountrySummary[]>("/api/v1/countries"),
   ]);
   if (!res.ok) {
@@ -115,7 +120,7 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
         <a href={`#climate-${iso3}`}>{t("climate.title")}</a> · <a href="#mpp-h">{t("country.marketPanel")}</a>
       </nav>
 
-      <section aria-labelledby="cov-h">
+      <section>
         <h2 id="cov-h">{t("country.coverage")}</h2>
         <p className="muted small">{t("country.coverageIntro")}</p>
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="cov-h">

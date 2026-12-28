@@ -211,7 +211,7 @@ export function M1Map({
         <svg
           ref={svgRef}
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-          role="img"
+          role="group"
           aria-labelledby={`${uid}-t ${uid}-d`}
           preserveAspectRatio="xMidYMid meet"
           className={k > 1.001 ? "m1-map__svg--zoomed" : undefined}

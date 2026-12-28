@@ -65,7 +65,7 @@ async function Matrix({ mod, view, ind, locale, t }: { mod: string; view: "grid"
   const other = view === "grid" ? "list" : "grid";
   const otherHref = `/baseline?${mod ? `module=${mod}&` : ""}view=${other}`;
   return (
-    <section aria-labelledby="cov-h">
+    <section>
       <h2 id="cov-h">
         {view === "grid" ? t("cov.gridTitle") : t("cov.listTitle")}
         {res.ok ? ` · ${res.data.countries.length} × ${res.data.indicators.length}` : ""}

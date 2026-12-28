@@ -45,7 +45,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           {t("common.apply")}
         </button>
       </form>
-      <section aria-labelledby="lib-h">
+      <section>
         <h2 id="lib-h">
           {history ? t("lib.allReleases") : t("lib.current")}
           {res.ok && offset === 0 && res.data.length < PAGE ? ` (${res.data.length})` : ""}
