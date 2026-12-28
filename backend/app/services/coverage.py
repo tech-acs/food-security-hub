@@ -5,6 +5,8 @@ observations.
 - `commodity_coverage`: market prices per commodity, country, price type, currency and unit (migration 0010).
 - `observation_flags`: quality flags carried by available records, per country, indicator and flag (migration 0014),
   so cards and profiles can repeat a provisional-basis warning without reading the records.
+- `commodity_records`: every record of every indicator that names a commodity, whatever its availability, per
+  commodity, indicator, country and market (migration 0018), for the commodity filter lists.
 
 Refreshed by the ingestion job after each successful load (off the request path). CONCURRENTLY keeps
 readers unblocked during refresh.
@@ -65,8 +67,21 @@ GROUP BY o.iso3, o.indicator_id, o.restricted, f.flag
 FLAGS_INDEX_SQL = (f"CREATE UNIQUE INDEX IF NOT EXISTS ux_{FLAGS_VIEW} ON {FLAGS_VIEW} "
                    "(iso3, indicator_id, restricted, flag)")
 FLAGS_DROP_SQL = f"DROP MATERIALIZED VIEW IF EXISTS {FLAGS_VIEW}"
-# Drops both: the commodity view must go before observations can be dropped (tests, 0003 downgrade).
-DROP_SQL = f"DROP MATERIALIZED VIEW IF EXISTS {FLAGS_VIEW}, {COMMODITY_VIEW}, {VIEW}"
+
+RECORDS_VIEW = "commodity_records"
+RECORDS_CREATE_SQL = f"""
+CREATE MATERIALIZED VIEW IF NOT EXISTS {RECORDS_VIEW} AS
+SELECT iso3, coalesce(market_id, '') AS market_id, commodity_id, indicator_id, restricted,
+       count(*) AS n_records, max(period_end) AS last_period
+FROM observations
+WHERE commodity_id IS NOT NULL
+GROUP BY iso3, coalesce(market_id, ''), commodity_id, indicator_id, restricted
+"""
+RECORDS_INDEX_SQL = (f"CREATE UNIQUE INDEX IF NOT EXISTS ux_{RECORDS_VIEW} ON {RECORDS_VIEW} "
+                     "(iso3, market_id, commodity_id, indicator_id, restricted)")
+RECORDS_DROP_SQL = f"DROP MATERIALIZED VIEW IF EXISTS {RECORDS_VIEW}"
+# Drops all: the views must go before observations can be dropped (tests, 0003 downgrade).
+DROP_SQL = f"DROP MATERIALIZED VIEW IF EXISTS {RECORDS_VIEW}, {FLAGS_VIEW}, {COMMODITY_VIEW}, {VIEW}"
 
 
 def create(conn: Connection) -> None:
@@ -76,12 +91,14 @@ def create(conn: Connection) -> None:
     conn.execute(text(COMMODITY_INDEX_SQL))
     conn.execute(text(FLAGS_CREATE_SQL))
     conn.execute(text(FLAGS_INDEX_SQL))
+    conn.execute(text(RECORDS_CREATE_SQL))
+    conn.execute(text(RECORDS_INDEX_SQL))
 
 
 def refresh(conn: Connection, concurrently: bool = True) -> None:
     mode = "CONCURRENTLY " if concurrently else ""
     conn.execute(text(f"REFRESH MATERIALIZED VIEW {mode}{VIEW}"))
-    for view in (COMMODITY_VIEW, FLAGS_VIEW):  # absent only between a code deploy and its migration
+    for view in (COMMODITY_VIEW, FLAGS_VIEW, RECORDS_VIEW):  # absent only between a code deploy and its migration
         if conn.execute(text("select to_regclass(:v)"), {"v": view}).scalar():
             conn.execute(text(f"REFRESH MATERIALIZED VIEW {mode}{view}"))
     # A refresh marker read by the response caches' version key: a scheduled load refreshes the views after its

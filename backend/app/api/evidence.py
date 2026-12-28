@@ -5,7 +5,7 @@ from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.api.serializers import evidence_panel
@@ -174,18 +174,22 @@ def markets(iso3: str, db: Session = Depends(get_db)):
 
 
 @router.get("/commodities")
-def commodities(iso3: str | None = None, market_id: str | None = None, db: Session = Depends(get_db)):
-    q = select(Observation.commodity_id, Observation.indicator_id, func.count(), func.max(Observation.period_end))
-    if iso3:
-        q = q.where(Observation.iso3 == iso3.upper())
-    if market_id:
-        q = q.where(Observation.market_id == market_id)
-    rows = db.execute(q.group_by(Observation.commodity_id, Observation.indicator_id)).all()
+def commodities(iso3: str | None = None, market_id: str | None = None, db: Session = Depends(get_db),
+                p: Principal = Depends(current_principal)):
+    """Commodities with records, per indicator. Counts every record the caller may see, reported or missing, from
+    the summary refreshed after each load; counting observations here took about 27 s in production."""
+    rows = db.execute(text("""
+        SELECT commodity_id, indicator_id, sum(n_records) AS n, max(last_period) AS latest
+        FROM commodity_records
+        WHERE (:r OR NOT restricted) AND (CAST(:iso3 AS varchar) IS NULL OR iso3 = :iso3)
+          AND (CAST(:market AS varchar) IS NULL OR market_id = :market)
+        GROUP BY commodity_id, indicator_id"""),
+        {"r": p.can_access_restricted, "iso3": iso3.upper() if iso3 else None, "market": market_id or None}).all()
     comms = {c.id: c for c in db.scalars(select(Commodity).where(Commodity.id.in_([r[0] for r in rows])))}
     return sorted([{"id": cid, "name": comms[cid].name if cid in comms else cid,
                     "category": comms[cid].category if cid in comms else None, "indicator_id": ind,
-                    "observations": n, "latest": last} for cid, ind, n, last in rows if cid],
-                  key=lambda x: (x["category"] or "", x["name"]))
+                    "observations": int(n), "latest": last} for cid, ind, n, last in rows],
+                  key=lambda x: (x["category"] or "", x["name"], x["id"], x["indicator_id"]))
 
 
 @router.get("/lineage/shared-upstream")

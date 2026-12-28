@@ -236,6 +236,19 @@ Methods in METHODS.md (*source notices*; *FEWS NET's own assessment*).
   | Job process at start | 150 MB | 63 MB |
   | 115 mixed requests under a 512 MB limit | killed | all answered, 309 MB |
 
+## Changes on 2026-12-28, later (commodity list)
+
+- `/api/v1/commodities` counted the whole observations table on every call (about 27 s in production). It now reads
+  a new summary, `commodity_records` (migration `0018`): every record that names a commodity, whatever its indicator
+  or availability, per commodity, indicator, country and market. `commodity_coverage` could not be used: it holds
+  available market prices only.
+- Old and new answers were compared on the development data (3.2 million records): the full list, 54 countries and
+  3,326 country-market pairs, no differences. The full list takes under 0.2 s there.
+- The summary is refreshed with the others after each successful load, which adds one more scan of the observations
+  to a job (4.5 s in development; expect longer in production).
+- Records marked restricted are now left out of the list for callers without access. No commodity record was
+  restricted when this changed, so the public list is the same.
+
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME
 adapter notes).
