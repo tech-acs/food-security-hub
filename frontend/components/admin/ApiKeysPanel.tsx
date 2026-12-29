@@ -53,7 +53,7 @@ export function ApiKeysPanel({ token }: { token: string }) {
 
   const dflt = q.data?.ok ? q.data.data.default_rate_limit_per_hour : null;
   return (
-    <section aria-labelledby="keys-title" className="adm-section">
+    <section className="adm-section">
       <h2 id="keys-title">{t("con.key.title")}</h2>
       <p className="muted">{t("con.key.intro")}</p>
       <p className="small">

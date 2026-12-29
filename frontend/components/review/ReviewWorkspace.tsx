@@ -108,7 +108,7 @@ export function ReviewWorkspace() {
         </div>
       </div>
 
-      <section aria-labelledby="rq-h">
+      <section>
         <h2 id="rq-h">{t("rv.queue")}</h2>
         {reviewer && queue?.res.ok ? (
           <div className="seg" role="group" aria-label={t("rv.queue")}>
@@ -320,7 +320,9 @@ function ReviewDetail({
                 <div key={item.id} className="review-row">
                   <div className="review-row__text">
                     <h4>{sec?.heading ?? key}</h4>
-                    <div className="section-text">{sec ? <BriefBody text={sec.body} claims={claims} locale={locale} linkClaims={false} /> : null}</div>
+                    <div className="section-text" tabIndex={0} role="group" aria-label={sec?.heading ?? key}>
+                      {sec ? <BriefBody text={sec.body} claims={claims} locale={locale} linkClaims={false} /> : null}
+                    </div>
                   </div>
                   <ItemCard item={item} token={token} disabledBy={reasons} onChanged={onChanged} />
                 </div>

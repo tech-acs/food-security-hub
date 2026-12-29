@@ -62,7 +62,7 @@ export function TableTwin({ summary, children, open = false }: { summary: string
   return (
     <details className="m1-twin" open={open}>
       <summary className="small">{summary}</summary>
-      <div className="table-wrap" tabIndex={0} role="region" aria-label={summary}>
+      <div className="table-wrap" tabIndex={0} role="group" aria-label={summary}>
         {children}
       </div>
     </details>

@@ -54,7 +54,7 @@ export function RequestsPanel({ token }: { token: string }) {
   ];
 
   return (
-    <section aria-labelledby="rq-title" className="adm-section">
+    <section className="adm-section">
       <h2 id="rq-title">{t("con.rq.title")}</h2>
       <p className="muted">{t("con.rq.intro")}</p>
       {!mail_configured ? (

@@ -26,7 +26,7 @@ function Card({
   const { t } = useI18n();
   return (
     <figure className="an-card">
-      <h4>{title}</h4>
+      <h3>{title}</h3>
       {sub ? <p className="chart__sub small muted">{sub}</p> : null}
       {children}
       {tip ? (

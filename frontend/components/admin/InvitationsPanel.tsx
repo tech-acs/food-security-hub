@@ -57,7 +57,7 @@ export function InvitationsPanel({ token }: { token: string }) {
 
   const mailOn = q.data?.ok ? q.data.data.mail_configured : true;
   return (
-    <section aria-labelledby="inv-title" className="adm-section">
+    <section className="adm-section">
       <h2 id="inv-title">{t("con.inv.title")}</h2>
       <p className="muted">{t("con.inv.intro")}</p>
       {!mailOn ? (

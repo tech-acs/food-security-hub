@@ -191,7 +191,7 @@
   border-radius: var(--radius);
   padding: 0.85rem 1rem;
 }
-.an-card h4 {
+.an-card h3 {
   margin: 0 0 0.2rem;
   font-size: 0.95rem;
 }

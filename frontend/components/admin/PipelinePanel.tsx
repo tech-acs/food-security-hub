@@ -18,7 +18,7 @@ export function PipelinePanel({ token }: { token: string }) {
 
   return (
     <>
-      <section aria-labelledby="adm-runs">
+      <section>
         <h2 id="adm-runs">{t("admin.runs")}</h2>
         {!runs.ok ? (
           err(runs)
@@ -70,7 +70,7 @@ export function PipelinePanel({ token }: { token: string }) {
         )}
       </section>
 
-      <section aria-labelledby="adm-q">
+      <section>
         <h2 id="adm-q">{t("admin.quarantine")}</h2>
         {!quarantine.ok ? (
           err(quarantine)

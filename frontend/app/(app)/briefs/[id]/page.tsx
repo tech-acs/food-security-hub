@@ -38,7 +38,7 @@ function SignInNeeded({ t, id }: { t: Translator; id: string }) {
 
 function ClaimsTable({ claims, t, locale }: { claims: BriefClaim[]; t: Translator; locale: Locale }) {
   return (
-    <section className="card" aria-labelledby="claims-h">
+    <section className="card">
       <h2 id="claims-h" style={{ marginTop: 0 }}>
         {t("brief.claims")} ({claims.length})
       </h2>
@@ -74,7 +74,7 @@ function ClaimsTable({ claims, t, locale }: { claims: BriefClaim[]; t: Translato
                 <td className="small">
                   {c.observation_ids.length
                     ? c.observation_ids.map((o) => (
-                        <Link key={o} href={`/evidence/${o}`} style={{ display: "block" }}>
+                        <Link key={o} href={`/evidence/${o}`} className="obs-link">
                           {o}
                         </Link>
                       ))
@@ -504,7 +504,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
         </aside>
       </div>
 
-      <section className="card" aria-labelledby="ver-h">
+      <section className="card">
         <h2 id="ver-h" style={{ marginTop: 0 }}>
           {t("m5.versions")}
         </h2>
@@ -569,7 +569,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
 
       <VerificationPanel briefId={b.id} headingId="vr-brief-h" />
 
-      <section className="card" aria-labelledby="audit-h">
+      <section className="card">
         <details className="disclosure">
           <summary>
             <h2 id="audit-h" className="summary-heading">

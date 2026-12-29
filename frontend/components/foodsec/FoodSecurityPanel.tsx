@@ -198,7 +198,7 @@ function Timeline({ id, S, d, locale, t }: Part) {
   if (!r.eligible || !o) return null;
   const rows = [...o.periods].reverse();
   const table = (list: FsAnalysis[], cap: string) => (
-    <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={cap}>
+    <div className="table-wrap" tabIndex={0} role="group" aria-labelledby={cap}>
       <table className="data data--compact">
         <caption id={cap} className="visually-hidden">
           {t("fs.timeline")}

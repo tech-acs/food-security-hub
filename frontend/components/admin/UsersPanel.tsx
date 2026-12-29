@@ -239,7 +239,7 @@ export function UsersPanel({ token, selfId }: { token: string; selfId: string })
   }
 
   return (
-    <section aria-labelledby="users-title" className="users">
+    <section className="users">
       <h2 id="users-title">{t("users.title")}</h2>
       <p className="muted">{t("users.intro")}</p>
       {temp ? <TempPassword email={temp.email} password={temp.password} onClose={() => setTemp(null)} /> : null}

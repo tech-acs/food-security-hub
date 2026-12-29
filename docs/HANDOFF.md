@@ -264,6 +264,16 @@ Methods in METHODS.md (*source notices*; *FEWS NET's own assessment*).
 - Left: in the ranked bars, a country name cut short on screen ("Democratic Repub...") keeps its full name for
   screen readers, which the scanner reports.
 
+## Changes on 2026-12-29 (accessibility scan of the signed-in pages)
+Same scanner, run locally against the development database with writes blocked: account, administration (all tabs and
+monitor views), workbench, review, decisions, early warning and briefs, as admin, analyst and reviewer; some also at
+phone width, in dark mode and in French.
+- `/early-warning` lists 25 alerts by default (was 100; up to 500 can be chosen), and builds long evidence lists, the
+  history and the review form only when opened: 21,512 page elements before, 2,762 after, in development data.
+- Sections no longer share a name with the table inside them; chart headings in user analytics follow the heading
+  order; brief text in the review workspace can be scrolled with the keyboard; evidence links are at least 24px tall.
+- Not covered: a screen-reader pass (BACKLOG 17), and forms or dialogs that only appear after a record is saved.
+
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME
 adapter notes).

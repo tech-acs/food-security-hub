@@ -43,7 +43,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       </Suspense>
 
       {token ? (
-        <section aria-labelledby="rv-list">
+        <section>
           <h2 id="rv-list">{t("rv.allBriefs")}</h2>
           <form className="filters" method="get" action="/review">
             {brief ? <input type="hidden" name="brief" value={brief} /> : null}

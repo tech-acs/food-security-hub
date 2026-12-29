@@ -17,7 +17,8 @@ import { ExperimentalBadge } from "./WatchRules";
 
 const STATUSES = ["open", "escalated", "dismissed", "resolved", "retired", "all"] as const;
 const REVIEW_STATUSES = ["open", "escalated", "dismissed", "resolved"] as const;
-const LIMITS = [50, 100, 200, 500] as const;
+const LIMITS = [25, 50, 100, 200, 500] as const;
+const DEFAULT_LIMIT = 25;
 const EVIDENCE_SHOWN = 6;
 
 export type RuleOption = { id: string; version: string; title: string; active: boolean };
@@ -38,8 +39,8 @@ export function AlertQueue({ rules, countries }: { rules: RuleOption[]; countrie
   const status = STATUSES.includes((search.get("status") ?? "") as (typeof STATUSES)[number]) ? (search.get("status") as string) : "open";
   const iso3 = (search.get("iso3") ?? "").toUpperCase();
   const ruleId = search.get("rule_id") ?? "";
-  const lRaw = Number.parseInt(search.get("limit") ?? "100", 10);
-  const limit = (LIMITS as readonly number[]).includes(lRaw) ? lRaw : 100;
+  const lRaw = Number.parseInt(search.get("limit") ?? String(DEFAULT_LIMIT), 10);
+  const limit = (LIMITS as readonly number[]).includes(lRaw) ? lRaw : DEFAULT_LIMIT;
   const token = auth?.token;
   const [tick, setTick] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -124,7 +125,7 @@ export function AlertQueue({ rules, countries }: { rules: RuleOption[]; countrie
           </div>
           <div className="field">
             <label htmlFor="ew-limit">{t("ew.limit")}</label>
-            <select id="ew-limit" value={limit} onChange={(e) => setFilter("limit", e.target.value === "100" ? "" : e.target.value)}>
+            <select id="ew-limit" value={limit} onChange={(e) => setFilter("limit", e.target.value === String(DEFAULT_LIMIT) ? "" : e.target.value)}>
               {LIMITS.map((l) => (
                 <option key={l} value={l}>
                   {l}
@@ -190,6 +191,22 @@ function CountsRow({ counts, locale, t }: { counts: Record<string, number>; loca
   );
 }
 
+/** A disclosure that builds its content the first time it is opened, so a long queue stays light to load and read. */
+function LazyDetails({ summary, children }: { summary: string; children: React.ReactNode }) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <details
+      className="disclosure"
+      onToggle={(e) => {
+        if (e.currentTarget.open) setOpened(true);
+      }}
+    >
+      <summary>{summary}</summary>
+      {opened ? children : null}
+    </details>
+  );
+}
+
 // ------------------------------------------------------------------ alert card
 function AlertCard({ alert: initial, token, countryName, questions }: { alert: WatchAlert; token: string; countryName: string; questions: DecisionQuestion[] }) {
   const { locale, t } = useI18n();
@@ -247,12 +264,9 @@ function AlertCard({ alert: initial, token, countryName, questions }: { alert: W
           </div>
         ) : null}
       </dl>
-      <details className="disclosure">
-        <summary>
-          {t("m5.history")} ({a.history.length})
-        </summary>
+      <LazyDetails summary={`${t("m5.history")} (${a.history.length})`}>
         <HistoryTimeline entries={a.history} t={t} locale={locale} />
-      </details>
+      </LazyDetails>
       <OutcomeBox outcome={notice} />
       {a.status === "retired" ? (
         <p className="small muted">{t("ew.retiredNote")}</p>
@@ -304,9 +318,9 @@ function AlertValues({ a, locale, t }: { a: WatchAlert; locale: Locale; t: Trans
           </div>
         </dl>
         {markets.length ? (
-          <div className="table-wrap" tabIndex={0} role="region" aria-label={`${t("ew.markets")} · ${a.rule_id}`}>
+          <div className="table-wrap" tabIndex={0} role="group" aria-labelledby={`alert-${a.id}-tbl alert-${a.id}`}>
             <table className="data data--compact">
-              <caption className="visually-hidden">{t("ew.markets")}</caption>
+              <caption id={`alert-${a.id}-tbl`} className="visually-hidden">{t("ew.markets")}</caption>
               <thead>
                 <tr>
                   <th scope="col">{t("common.market")}</th>
@@ -369,9 +383,9 @@ function AlertValues({ a, locale, t }: { a: WatchAlert; locale: Locale; t: Trans
           {t("ew.regionsFlagged")}: {fmtInt(num(v.regions_flagged), locale)} / {fmtInt(num(v.regions_reporting), locale)}
         </p>
         {regions.length ? (
-          <div className="table-wrap" tabIndex={0} role="region" aria-label={`${t("ew.regions")} · ${a.rule_id}`}>
+          <div className="table-wrap" tabIndex={0} role="group" aria-labelledby={`alert-${a.id}-tbl alert-${a.id}`}>
             <table className="data data--compact">
-              <caption className="visually-hidden">{t("ew.regions")}</caption>
+              <caption id={`alert-${a.id}-tbl`} className="visually-hidden">{t("ew.regions")}</caption>
               <thead>
                 <tr>
                   <th scope="col">{t("climate.region")}</th>
@@ -480,10 +494,7 @@ function EvidenceLinks({ a, t }: { a: WatchAlert; t: Translator }) {
               ))}
             </ul>
             {ids.length > EVIDENCE_SHOWN ? (
-              <details className="disclosure">
-                <summary>
-                  {t("ew.moreEvidence")} ({ids.length - EVIDENCE_SHOWN})
-                </summary>
+              <LazyDetails summary={`${t("ew.moreEvidence")} (${ids.length - EVIDENCE_SHOWN})`}>
                 <ul className="id-list">
                   {ids.slice(EVIDENCE_SHOWN).map((id) => (
                     <li key={id}>
@@ -494,7 +505,7 @@ function EvidenceLinks({ a, t }: { a: WatchAlert; t: Translator }) {
                     </li>
                   ))}
                 </ul>
-              </details>
+              </LazyDetails>
             ) : null}
           </div>
         ) : null,
@@ -548,8 +559,7 @@ function ReviewForm({
   };
 
   return (
-    <details className="disclosure">
-      <summary>{t("ew.review")}</summary>
+    <LazyDetails summary={t("ew.review")}>
       <form className="form-grid" onSubmit={submit} aria-describedby={`${base}-hint`}>
         <p id={`${base}-hint`} className="small muted">
           {t("ew.reviewHint")}
@@ -593,7 +603,7 @@ function ReviewForm({
           ) : null}
         </div>
       </form>
-    </details>
+    </LazyDetails>
   );
 }
 

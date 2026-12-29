@@ -19,7 +19,7 @@ function AuditLog({ token }: { token: string }) {
   const { locale, t } = useI18n();
   const q = useApi<AuditRow[]>("/api/v1/admin/audit", token, { limit: 200 });
   return (
-    <section aria-labelledby="audit-title" className="adm-section">
+    <section className="adm-section">
       <h2 id="audit-title">{t("con.audit.title")}</h2>
       <p className="muted small">{t("con.audit.intro")}</p>
       {!q.data ? (

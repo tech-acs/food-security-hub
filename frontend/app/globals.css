@@ -1801,6 +1801,18 @@ textarea {
   overflow-y: auto;
   font-size: 0.92rem;
 }
+/* Observation links: at least 24px tall, the WCAG 2.2 minimum for a target. */
+.obs-link {
+  display: block;
+}
+.id-list a {
+  display: inline-block;
+}
+.obs-link,
+.id-list a {
+  min-height: 24px;
+  line-height: 24px;
+}
 .section-text p {
   margin-bottom: 0.4rem;
 }

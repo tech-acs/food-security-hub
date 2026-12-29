@@ -69,7 +69,7 @@ export function PackAndBrief({
   }
 
   return (
-    <section className="card pack-card" aria-label={t("wb.sessionRuns")}>
+    <section className="card pack-card">
       <h3 style={{ marginTop: 0 }}>
         {t("wb.sessionRuns")} ({runs.length})
       </h3>

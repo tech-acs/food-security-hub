@@ -113,7 +113,7 @@ export function DecisionRegister() {
         )}
       </section>
 
-      <section className="card" aria-labelledby="reg-q-h">
+      <section className="card">
         <h2 id="reg-q-h">{t("reg.questions")}</h2>
         <p className="small muted">{t("reg.questionsIntro")}</p>
         <QuestionForm token={auth.token} onDone={reload} />

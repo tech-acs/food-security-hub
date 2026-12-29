@@ -90,7 +90,7 @@ export function ModuleView({ module: m, locale, t, hideHeader = false }: { modul
         </div>
       </div>
 
-      <section aria-labelledby="mod-ind">
+      <section>
         <h2 id="mod-ind">{t("module.indicators")}</h2>
         {m.indicators.length === 0 ? (
           <p className="muted">{k(`ws.${m.id.toLowerCase()}.noOwnIndicators`)}</p>
@@ -187,7 +187,7 @@ export function ModuleView({ module: m, locale, t, hideHeader = false }: { modul
         )}
       </section>
 
-      <section aria-labelledby="mod-ds">
+      <section>
         <h2 id="mod-ds">{t("module.datasets")}</h2>
         {m.datasets.length === 0 ? (
           <p className="muted">{t("module.datasetsNone")}</p>
