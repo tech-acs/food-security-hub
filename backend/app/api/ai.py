@@ -16,7 +16,7 @@ analyst = require_role(Role.analyst)
 
 
 class AIRunIn(BaseModel):
-    task: str = Field(pattern="^(draft|explain|translate|questions)$")
+    task: str = Field(pattern="^(draft|explain|translate|questions|framing|judgment)$")
     locale: str | None = Field(default=None, pattern="^(en|fr)$")
 
 

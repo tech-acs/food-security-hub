@@ -12,6 +12,8 @@ import { ClaimCheckBox } from "@/components/briefs/ClaimCheckBox";
 import { BriefActions } from "@/components/briefs/BriefActions";
 import { ExportLinks } from "@/components/briefs/ExportLinks";
 import { PublicationDownloads } from "@/components/PublicationDownloads";
+import { DecisionBody, OlderChecks, RecommendationList } from "@/components/policy/parts";
+import { PolicyWorkflow } from "@/components/policy/PolicyWorkflow";
 import { VerificationPanel } from "@/components/verification/VerificationPanel";
 
 export const generateMetadata = pageTitle("ev.brief", { robots: { index: false } });
@@ -33,6 +35,24 @@ function SignInNeeded({ t, id }: { t: Translator; id: string }) {
         </p>
       </div>
     </div>
+  );
+}
+
+/** A figure summed over many areas rests on hundreds of observations: a long list is folded. */
+function ObservationLinks({ ids, locale }: { ids: string[]; locale: Locale }) {
+  if (!ids.length) return na(locale);
+  const links = ids.map((o) => (
+    <Link key={o} href={`/evidence/${o}`} className="obs-link" prefetch={false}>
+      {o}
+    </Link>
+  ));
+  return ids.length <= 5 ? (
+    links
+  ) : (
+    <details className="disclosure">
+      <summary>{fmtNumber(ids.length, locale)}</summary>
+      {links}
+    </details>
   );
 }
 
@@ -72,13 +92,7 @@ function ClaimsTable({ claims, t, locale }: { claims: BriefClaim[]; t: Translato
                   ))}
                 </td>
                 <td className="small">
-                  {c.observation_ids.length
-                    ? c.observation_ids.map((o) => (
-                        <Link key={o} href={`/evidence/${o}`} className="obs-link">
-                          {o}
-                        </Link>
-                      ))
-                    : na(locale)}
+                  <ObservationLinks ids={c.observation_ids} locale={locale} />
                 </td>
               </tr>
             ))}
@@ -92,9 +106,16 @@ function ClaimsTable({ claims, t, locale }: { claims: BriefClaim[]; t: Translato
 function Sections({ b, t, locale, markChanged }: { b: Brief; t: Translator; locale: Locale; markChanged: boolean }) {
   const claims = new Map(b.claims.map((c) => [c.id, c]));
   const changed = new Set(b.changed_sections ?? []);
+  // A policy brief also has its decision, first, and its recommendations, after the implications.
+  const parts: { key: string; heading: string; content: React.ReactNode }[] = b.sections.map((s) => ({ ...s, content: <BriefBody text={s.body} claims={claims} locale={locale} /> }));
+  if (b.decision) {
+    const at = parts.findIndex((s) => s.key === "implications") + 1;
+    parts.splice(at, 0, { key: "recommendations", heading: t("pb.j.recs"), content: <RecommendationList recs={b.recommendations ?? []} claims={claims} t={t} locale={locale} /> });
+    parts.unshift({ key: "decision", heading: t("pb.s.decision"), content: <DecisionBody d={b.decision} claims={claims} t={t} locale={locale} /> });
+  }
   return (
     <>
-      {b.sections.map((s) => (
+      {parts.map((s) => (
         <section key={s.key} className="card brief-section" aria-labelledby={`sec-${s.key}`}>
           <h2 id={`sec-${s.key}`} style={{ marginTop: 0 }}>
             {s.heading}{" "}
@@ -105,7 +126,7 @@ function Sections({ b, t, locale, markChanged }: { b: Brief; t: Translator; loca
               </span>
             ) : null}
           </h2>
-          <BriefBody text={s.body} claims={claims} locale={locale} />
+          {s.content}
         </section>
       ))}
     </>
@@ -227,6 +248,7 @@ async function PublicView({ b, t, locale, header }: { b: Brief; t: Translator; l
         </div>
       ) : null}
       {pub ? <PublicationNotice pub={pub} t={t} locale={locale} latestHref={b.version !== b.published_version ? `/briefs/${b.id}` : undefined} /> : null}
+      <OlderChecks b={b} t={t} />
 
       <div className="with-panel">
         <article>
@@ -380,6 +402,9 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
         </div>
       ) : null}
       {pub ? <PublicationNotice pub={pub} t={t} locale={locale} /> : null}
+      <OlderChecks b={b} t={t} />
+
+      {b.decision && viewingCurrent ? <PolicyWorkflow briefId={b.id} version={current} state={b.state} claims={b.claims} sections={b.sections} /> : null}
 
       <BriefActions
         briefId={b.id}
@@ -389,6 +414,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
         sections={viewingCurrent ? b.sections : null}
         reviewStages={b.review_stages ?? []}
         publishedVersion={b.published_version}
+        policy={!!b.decision}
       />
 
       <div className="with-panel">
@@ -441,7 +467,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
               <PublicationDownloads pub={pub} t={t} locale={locale} compact />
             </section>
           ) : null}
-          <ExportLinks briefId={b.id} version={b.version} published={pub !== null} />
+          <ExportLinks briefId={b.id} version={b.version} published={pub !== null} policy={!!b.decision} />
 
           <section className="evidence-panel">
             <p className="evidence-panel__title">{t("brief.pack")}</p>

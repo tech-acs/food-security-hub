@@ -1,3 +1,4 @@
+import type { PolicyDecision, Recommendation } from "./policy-brief";
 // Response shapes of the FSH API (v1), derived from docs/openapi.json and live responses.
 // The OpenAPI contract does not declare response schemas, so these mirror observed payloads.
 
@@ -839,6 +840,10 @@ export interface Brief {
   superseded_by_id?: string | null;
   /** Publication of this exact version, if any. */
   publication?: Publication | null;
+  /** Policy briefs only: the framed decision, the recommendations, and checks added since the brief was cleared. */
+  decision?: PolicyDecision;
+  recommendations?: Recommendation[];
+  checks_since_clearance?: { id: string; title: string; action: string }[];
   // Staff-only fields (absent for public visitors).
   review_stages?: string[];
   evidence_status?: EvidenceStatus;

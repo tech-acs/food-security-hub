@@ -36,10 +36,13 @@ from app.models import (
 from app.models.common import ROLE_RANK, Role
 from app.pipeline import object_store
 from app.services import notices
-from app.services.briefs import check_claims, content_hash, generate_content
+from app.services.briefs import content_hash, generate_content
 
 STAGES = ("technical", "statistical", "policy")  # fixed order; a brief uses a subset
 SECTION_KEYS = ("findings", "gaps", "assumptions", "methods", "sources")
+# A policy brief (a version with a `decision`) is cleared part by part in this order
+POLICY_KEYS = ("decision", "summary", "findings", "changes", "implications", "recommendations", "gaps", "assumptions",
+               "methods", "sources")
 TRANSITIONS = {
     "draft": {"in_review"},
     "in_review": {"changes_requested", "approved", "in_review", "draft"},
@@ -98,8 +101,14 @@ def authors(s: Session, b: Brief) -> set[str]:
 def items_for(s: Session, b: Brief, version: int | None = None) -> list[ReviewItem]:
     v = version or b.current_version
     rows = s.scalars(select(ReviewItem).where(ReviewItem.brief_id == b.id, ReviewItem.brief_version == v)).all()
-    return sorted(rows, key=lambda i: (STAGES.index(i.stage), SECTION_KEYS.index(i.target)
-                                       if i.target in SECTION_KEYS else 99))
+    return sorted(rows, key=lambda i: (STAGES.index(i.stage), POLICY_KEYS.index(i.target)
+                                       if i.target in POLICY_KEYS else 99))
+
+
+def _parts(v: BriefVersion) -> dict:
+    """Everything a reviewer clears separately, by key: the sections and, in a policy brief, the framing and advice."""
+    out = {sec["key"]: sec["body"] for sec in v.sections}
+    return out if v.decision is None else out | {"decision": v.decision, "recommendations": v.recommendations or []}
 
 
 # ------------------------------------------------------------------ review items
@@ -114,13 +123,13 @@ def _create_items(s: Session, b: Brief, v: BriefVersion) -> list[ReviewItem]:
     changed = set(v.changed_sections or [])
     if ref_version and ref_version != v.parent_version:
         ref = current_version(s, b, ref_version)
-        old = {sec["key"]: sec["body"] for sec in ref.sections}
-        changed = {sec["key"] for sec in v.sections if old.get(sec["key"]) != sec["body"]}
+        old = _parts(ref)
+        changed = {k for k, x in _parts(v).items() if old.get(k) != x}
         if ref.evidence_pack_id != v.evidence_pack_id:
             changed.add("findings")
     out = []
     for stage in b.review_stages:
-        for key in SECTION_KEYS:
+        for key in (SECTION_KEYS if v.decision is None else [k for k in POLICY_KEYS if k in _parts(v)]):
             prev = prev_items.get((stage, key))
             item = ReviewItem(brief_id=b.id, brief_version=v.version, content_hash=v.content_hash, stage=stage,
                               target=key, status="pending")
@@ -150,6 +159,11 @@ def submit_for_review(s: Session, brief_id: str, actor: str, stages: list[str] |
     v = current_version(s, b)
     if not (v.claim_check or {}).get("passed"):
         raise WorkflowError("The automated claim check must pass before human review; fix the reported problems first")
+    if v.decision is not None:
+        from app.services import policy_brief
+        problems = policy_brief.submission_problems(s, b, v)
+        if problems:
+            raise WorkflowError("Not ready for review: " + "; ".join(problems))
     if any(i.status != "invalidated" for i in items_for(s, b)):
         for i in items_for(s, b):  # resubmission of the same version after requested changes: reset those items
             if i.status == "changes_requested":
@@ -204,6 +218,11 @@ def assign(s: Session, brief_id: str, *, actor: str, actor_role: str, stage: str
 def _maybe_approve(s: Session, b: Brief, actor: str | None) -> None:
     items = [i for i in items_for(s, b) if i.status != "invalidated"]
     if items and all(i.status == "approved" for i in items) and b.state == "in_review":
+        v = current_version(s, b)
+        if v.decision is not None:  # approving the text is not authorizing its release
+            from app.services import policy_brief
+            if policy_brief.clearance_for(s, v) is None:
+                return
         _transition(s, b, "approved", actor, version=b.current_version, note="all human review items approved")
 
 
@@ -260,20 +279,27 @@ def add_comment(s: Session, item_id: str, actor: str, body: str) -> ReviewCommen
 
 # ------------------------------------------------------------------ new versions
 def _new_version(s: Session, b: Brief, actor: str, *, pack: EvidencePack, sections: list, claims: list,
-                 assumptions: list, generation: dict, edit_kind: str, note: str | None) -> BriefVersion:
+                 assumptions: list, generation: dict, edit_kind: str, note: str | None, decision: dict | None = None,
+                 recommendations: list | None = None) -> BriefVersion:
     if b.state == "superseded":
         raise WorkflowError("A superseded brief cannot be changed; create a new brief")
+    from app.services.policy_brief import full_check
     prev = current_version(s, b)
-    old = {sec["key"]: sec["body"] for sec in prev.sections}
+    if decision is None:  # an edit that does not concern them keeps the decision and the recommendations
+        decision, recommendations = prev.decision, prev.recommendations
+    old = _parts(prev)
     changed = [sec["key"] for sec in sections if old.get(sec["key"]) != sec["body"]]
+    if decision is not None:
+        changed += [k for k, x in (("decision", decision), ("recommendations", recommendations or [])) if old.get(k) != x]
     if prev.evidence_pack_id != pack.id:
         changed = sorted(set(changed) | {"findings"})  # different evidence always needs fresh findings review
     if not changed and claims == prev.claims and assumptions == prev.assumptions:
         raise WorkflowError("No change from the current version", 422)
     v = BriefVersion(brief_id=b.id, version=b.current_version + 1, evidence_pack_id=pack.id, sections=sections,
                      claims=claims, assumptions=assumptions, figures=prev.figures, generation=generation,
-                     content_hash=content_hash(sections, claims, assumptions, pack.snapshot_hash),
-                     claim_check=check_claims(sections, claims, pack.snapshot), created_by=actor,
+                     content_hash=content_hash(sections, claims, assumptions, pack.snapshot_hash, decision, recommendations),
+                     claim_check=full_check(sections, claims, pack.snapshot, decision, recommendations),
+                     decision=decision, recommendations=recommendations, created_by=actor,
                      edit_kind=edit_kind, parent_version=prev.version, changed_sections=changed, note=note)
     s.add(v)
     b.current_version, b.updated_at = v.version, _now()
@@ -281,7 +307,9 @@ def _new_version(s: Session, b: Brief, actor: str, *, pack: EvidencePack, sectio
     _audit(s, actor, f"brief.{edit_kind}", b.id, version=v.version, changed_sections=changed,
            check_passed=v.claim_check["passed"])
     reviewing = b.state in ("in_review", "approved")
-    if reviewing:
+    if reviewing and decision is not None:  # the sign-off is void: back to the author, approvals carried on resubmission
+        _transition(s, b, "draft", actor, version=v.version, reason="edited after sign-off")
+    elif reviewing:
         _create_items(s, b, v)  # reopen: invalidates changed clearances, carries the rest
         _transition(s, b, "in_review", actor, version=v.version, reopened_by=edit_kind)
         if not v.claim_check["passed"]:
@@ -299,6 +327,10 @@ def edit_sections(s: Session, brief_id: str, actor: str, edits: dict[str, str], 
     unknown = set(edits) - {sec["key"] for sec in prev.sections}
     if unknown:
         raise WorkflowError(f"Unknown section(s): {sorted(unknown)}", 422)
+    if prev.decision is not None:
+        from app.services.policy_brief import SYSTEM_SECTIONS
+        if set(edits) & set(SYSTEM_SECTIONS):
+            raise WorkflowError("The comparison with the previous brief is written from the frozen evidence and cannot be edited", 422)
     sections = [dict(sec, body=edits.get(sec["key"], sec["body"])) for sec in prev.sections]
     pack = s.get(EvidencePack, prev.evidence_pack_id)
     gen = {**(prev.generation or {}), "manual_edit": {"by": actor, "at": _now().isoformat(), "sections": sorted(edits)}}
@@ -306,11 +338,22 @@ def edit_sections(s: Session, brief_id: str, actor: str, edits: dict[str, str], 
                         generation=gen, edit_kind="manual_edit", note=note)
 
 
-def redraft(s: Session, brief_id: str, actor: str, pack_id: str, note: str | None) -> BriefVersion:
+def redraft(s: Session, brief_id: str, actor: str, pack_id: str, note: str | None, decision: dict | None = None) -> BriefVersion:
     b = get_brief(s, brief_id)
     pack = s.get(EvidencePack, pack_id)
     if pack is None:
         raise WorkflowError("Evidence pack not found", 404)
+    prev = current_version(s, b)
+    decision = decision or prev.decision
+    if decision is not None:  # the author's own text stays; its citations follow the figures to the new pack
+        from app.services.policy_brief import carry_judgment
+        c = generate_content(b.workflow, pack, decision)
+        body, recs, lost = carry_judgment(prev, s.get(EvidencePack, prev.evidence_pack_id).snapshot, c["claims"], pack.snapshot)
+        c = generate_content(b.workflow, pack, decision, body, recs)
+        if lost:
+            note = f"{note or 'Redrafted'}. Citations with no counterpart in the new evidence: {', '.join(lost)}"
+        return _new_version(s, b, actor, pack=pack, sections=c["sections"], claims=c["claims"], assumptions=c["assumptions"],
+                            generation=c["generation"], edit_kind="redraft", note=note, decision=decision, recommendations=recs)
     c = generate_content(b.workflow, pack)
     return _new_version(s, b, actor, pack=pack, sections=c["sections"], claims=c["claims"],
                         assumptions=c["assumptions"], generation=c["generation"], edit_kind="redraft", note=note)
@@ -361,6 +404,11 @@ def publication_blockers(s: Session, b: Brief) -> list[str]:
         VerificationRequest.status.in_(("open", "disputed")))).all()
     if open_vr:
         out.append(f"{len(open_vr)} blocking verification request(s) are open or disputed")
+    if v.decision is not None and b.published_version != b.current_version:
+        from app.services import brief_checks, policy_brief
+        if policy_brief.clearance_for(s, v) is None:
+            out.append("a reviewer has not authorized the release of this version")
+        out += [f"check failed: {c['title']}" for c in brief_checks.run(s, b, v) if c["status"] == "fail"]
     if b.published_version == b.current_version:
         out.append("this version is already published")
     return out
@@ -392,7 +440,7 @@ def publish(s: Session, brief_id: str, *, actor: str, actor_role: str, kind: str
     s.flush()
     doc = exports.build_document(s, b, v, publication=pub, audience_scope="public")
     artifacts = {}
-    for fmt, (data, suffix, _mime) in exports.render_all(doc).items():
+    for fmt, (data, suffix, _mime) in exports.render_all(doc).items():  # a policy brief adds its shorter editions
         key, digest = object_store.put_immutable(f"publications/{b.id}/v{v.version}", data, suffix)
         artifacts[fmt] = {"key": key, "sha256": digest, "bytes": len(data)}
     pub.artifacts = artifacts

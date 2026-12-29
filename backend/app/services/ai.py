@@ -32,6 +32,7 @@ from app.services.briefs import check_claims
 
 PROMPT_VERSION = "fsh-ai/1.0.0"
 TASKS = ("draft", "explain", "translate", "questions")
+POLICY_TASKS = ("framing", "judgment")  # suggestions for a policy brief: shown to the author, never stored in the brief
 LOCALES = {"fr": "French", "en": "English"}
 FR_HEADINGS = {"findings": "Constats", "gaps": "Lacunes et limites des données", "assumptions": "Hypothèses",
                "methods": "Méthodes"}
@@ -101,7 +102,29 @@ class QuestionsOut(BaseModel):
     missing_evidence: list[str]
 
 
-OUTPUTS = {"draft": DraftOut, "explain": ExplainOut, "translate": TranslateOut, "questions": QuestionsOut}
+class FramingOut(BaseModel):
+    owner: str = Field(description="The institution that takes this decision, at most 200 characters.")
+    purpose: str = Field(description="What the decision should achieve, at most 300 characters.")
+    why_now: str = Field(description="Why the decision is due now, from the evidence only, at most 800 characters. "
+                                     "Numbers cited as 'value unit [cN]'.")
+
+
+class RecommendationOut(BaseModel):
+    actor: str = Field(description="The institution that would act, at most 200 characters.")
+    action: str = Field(description="One concrete action, at most 600 characters. Any statistic cited as 'value unit [cN]'.")
+    horizon: str = Field(description="One of: immediate, short, medium.")
+    expected_effect: str = Field(description="The intended effect, worded as an aim and not a promise, at most 400 characters.")
+    evidence: list[str] = Field(description="Ids of the claims the action rests on, such as c3; at least one, each of them "
+                                            "cited in the findings or in your implications.")
+
+
+class JudgmentOut(BaseModel):
+    implications: str = Field(description="What the findings mean for the decision question, in two to four short paragraphs. "
+                                          "Every number cited as 'value unit [cN]'.")
+    recommendations: list[RecommendationOut] = Field(description="Two to four recommendations.")
+
+
+OUTPUTS = {"framing": FramingOut, "judgment": JudgmentOut, "draft": DraftOut, "explain": ExplainOut, "translate": TranslateOut, "questions": QuestionsOut}
 
 
 class AIError(Exception):
@@ -171,7 +194,9 @@ def evidence_payload(b: Brief, v: BriefVersion, pack: EvidencePack) -> dict:
                  "method": r["method"], "status": r["status"],
                  "not_assessed": [f"{g['requirement']} ({g['status']})" for g in (r["eligibility"].get("gaps") or [])]}
                 for r in snap["runs"]]
-    return {"brief": {"title": b.title, "workflow": b.workflow, "audience": b.audience, "geography": b.geography,
+    framed = {"decision": {k: v.decision[k] for k in ("question", "owner", "purpose", "why_now", "stakes", "audience_layer",
+                                                      "edition")}, "recommendations": v.recommendations or []} if v.decision else {}
+    return {**framed, "brief": {"title": b.title, "workflow": b.workflow, "audience": b.audience, "geography": b.geography,
                       "period": b.period, "version": v.version},
             "evidence_pack": {"id": pack.id, "snapshot_hash": pack.snapshot_hash,
                               "frozen_at": pack.frozen_at.isoformat() if pack.frozen_at else None},
@@ -191,6 +216,15 @@ def _task_instruction(task: str, b: Brief, locale: str | None) -> str:
         return (f"Translate the findings, gaps, assumptions and methods sections into {LOCALES[locale]}. Keep every "
                 "[cN] marker, number and unit exactly as written in the source (do not switch to decimal commas or "
                 "reformat numbers), and keep product, market and commodity names as they are.")
+    if task == "framing":
+        return ("Suggest who takes the decision in <evidence_pack> (its `decision.question`), for what purpose, and why it is due "
+                "now. Name a type of institution when the evidence does not name one. Do not state a cause, an impact or a "
+                "deadline the evidence does not contain.")
+    if task == "judgment":
+        return ("Suggest implications and recommendations for the decision question. They are suggestions a person will rewrite. "
+                "The evidence measures the situation, not its causes: do not state a cause as fact. Say 'of the population "
+                "analysed' for Phase 3 shares, call projections projected, give the reference period of an analysis that has "
+                "ended, and name famine only if areas are classified in Phase 5.")
     return ("Suggest up to eight questions that technical, statistical or policy reviewers should ask before this "
             "brief is approved: about evidence quality, gaps, comparability, timeliness and what decision it supports.")
 
@@ -227,6 +261,8 @@ def validate(task: str, out: dict, v: BriefVersion, pack: EvidencePack) -> tuple
                                                                     f"'{sec['key']}'"})
         check["passed"] = not check["problems"]
         proposal = {"sections": sections, "untranslated": ["sources"]}
+    elif task in POLICY_TASKS:
+        return _validate_suggestion(task, out, v, pack)
     else:
         known = {c["id"] for c in claims}
         body = "\n".join(f"{q['question']} {q['why']}" for q in out["questions"])
@@ -242,6 +278,52 @@ def validate(task: str, out: dict, v: BriefVersion, pack: EvidencePack) -> tuple
     return proposal, check
 
 
+def _validate_suggestion(task: str, out: dict, v: BriefVersion, pack: EvidencePack) -> tuple[dict, dict]:
+    """A suggestion that fails its check or its length is dropped with the reason. It is never trimmed or reworded."""
+    from app.services import policy_brief as P
+    dropped: list[dict] = []
+    findings = [x for x in v.sections if x["key"] in ("summary", "findings", "changes")]
+
+    def problems(implications: str = "", recs: list | None = None, why_now: str = "") -> list[str]:
+        sections = [{"key": "implications", "heading": "", "body": implications}]
+        return [x["problem"] for x in P.full_check(sections, v.claims, pack.snapshot, {"why_now": why_now}, recs)["problems"]]
+    if task == "framing":
+        proposal = {}
+        for f in ("owner", "purpose", "why_now"):
+            try:
+                text = P._text(f, out[f], P.LIMITS)
+                bad = problems(why_now=text)
+            except review.WorkflowError as e:
+                bad = [str(e)]
+            if bad:
+                dropped.append({"item": f, "reasons": bad})
+            else:
+                proposal[f] = text
+    else:
+        body = out["implications"].strip()
+        if bad := problems(implications=body):
+            dropped.append({"item": "implications", "reasons": bad})
+            body = ""
+        carried = set(P.CITE.findall("\n".join([body, *(x["body"] for x in findings)])))
+        recs = []
+        for n, r in enumerate(out["recommendations"], start=1):
+            r = r | {"evidence": [i for i in r["evidence"] if i in carried], "ai_assisted": True}
+            try:
+                [r] = P.clean_recommendations([r], v.claims)
+                bad = problems(recs=[r]) + ([] if r["evidence"] else ["no evidence that the brief presents"])
+            except review.WorkflowError as e:
+                bad = [str(e)]
+            if bad:
+                dropped.append({"item": f"recommendation {n}", "reasons": bad})
+            else:
+                recs.append(r)
+        proposal = {"implications": body, "recommendations": recs}
+    proposal["dropped"] = dropped
+    return proposal, {"passed": not dropped, "problems": [{"claim": None, "problem": f"{x['item']}: {'; '.join(x['reasons'])}"} for x in dropped],
+                      "checked_at": datetime.now(UTC).isoformat(), "kind": "automated (AI output)",
+                      "note": "Suggestions that fail a check are left out, never reworded."}
+
+
 # ------------------------------------------------------------------ the call
 def _blocked(s: Session, base: dict, reason: str, status: int = 409) -> AIRequest:
     r = AIRequest(**base, status="blocked", error=reason)
@@ -254,8 +336,10 @@ def run(s: Session, *, brief: Brief, version: BriefVersion, pack: EvidencePack, 
         locale: str | None = None) -> AIRequest:
     """Run one AI task for a brief version and record it. Raises AIError when refused before the call."""
     cfg = get_settings()
-    if task not in TASKS:
+    if task not in TASKS + POLICY_TASKS:
         raise AIError(f"Unknown task {task!r}", 422)
+    if task in POLICY_TASKS and version.decision is None:
+        raise AIError("Suggestions are available for policy briefs only", 422)
     if task == "translate" and locale not in LOCALES:
         raise AIError("translate needs a target locale (fr or en)", 422)
     st = status()

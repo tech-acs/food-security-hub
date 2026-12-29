@@ -36,6 +36,7 @@ class FaostatQcl:
     scope_kind = "AFRICA"
     method_version = "faostat-qcl/1.0.0"
     row_error_ratio = 0.05
+    harmonize_batch = 2000
 
     def acquire(self, scope: str) -> Acquired:
         if scope != "AFRICA":
@@ -64,15 +65,31 @@ class FaostatQcl:
         try:
             z = zipfile.ZipFile(io.BytesIO(content))
             name = next(n for n in z.namelist() if n.endswith("_Africa.csv"))
-            df = pd.read_csv(z.open(name), encoding="latin-1", dtype=str, keep_default_na=False)
+            read = lambda **kw: pd.read_csv(z.open(name), encoding="latin-1", dtype=str, keep_default_na=False, **kw)  # noqa: E731
+            columns = list(read(nrows=0).columns)
         except Exception as e:  # noqa: BLE001
             return ParseResult([], [], structural_error=f"Bulk file unreadable: {e}")
-        missing = [c for c in REQUIRED if c not in df.columns]
-        years = sorted(int(c[1:]) for c in df.columns if c.startswith("Y") and c[1:].isdigit())
+        missing = [c for c in REQUIRED if c not in columns]
+        years = sorted(int(c[1:]) for c in columns if c.startswith("Y") and c[1:].isdigit())
         if missing or not years:
             return ParseResult([], [], structural_error=f"Schema change: missing {missing or 'year columns'}")
+        years = [y for y in years if y >= FAO_FIRST_YEAR]
+        wanted = {*REQUIRED, "Item Code (CPC)", *(f"Y{y}{x}" for y in years for x in ("", "F", "N"))}
+        # In chunks and without the years left out: as Python strings the whole file (all items since 1961) needs more
+        # memory than the API host has left beside the API.
+        chunks = read(usecols=lambda c: c in wanted, chunksize=2000)
         issues, rows, unmapped = [], [], set()
-        for i, r in enumerate(df.to_dict("records"), start=2):
+        try:
+            total = self._rows((r for df in chunks for r in df.to_dict("records")), years, rows, issues, unmapped)
+        except (ValueError, zipfile.BadZipFile) as e:  # a file that breaks part-way through
+            return ParseResult([], [], structural_error=f"Bulk file unreadable: {e}")
+        return ParseResult(rows, issues, total_rows=total)
+
+    @staticmethod
+    def _rows(records, years: list[int], rows: list[dict], issues: list[Issue], unmapped: set) -> int:
+        """Append the wanted rows and the problems found; returns the number of rows read."""
+        i = 1
+        for i, r in enumerate(records, start=2):
             try:
                 item, elem, m49 = int(r["Item Code"]), int(r["Element Code"]), int(r["Area Code (M49)"].strip("'"))
             except ValueError:
@@ -88,8 +105,6 @@ class FaostatQcl:
                 unmapped.add(m49)
                 continue
             for y in years:
-                if y < FAO_FIRST_YEAR:
-                    continue
                 raw, flag = r.get(f"Y{y}", ""), r.get(f"Y{y}F", "")
                 if raw == "" and flag != "M":
                     continue
@@ -104,7 +119,7 @@ class FaostatQcl:
                 rows.append(dict(iso3=iso3, item=item, item_name=r["Item"], cpc=r.get("Item Code (CPC)", "").strip("'"),
                                  elem=elem, unit=r["Unit"], year=y, value=val, flag=flag, note=r.get(f"Y{y}N", ""),
                                  line=i))
-        return ParseResult(rows, issues, total_rows=len(df))
+        return i - 1
 
     def harmonize(self, s: Session, rows: list[dict], scope: str, release, run) -> list[dict]:
         comms = {f"fao:{r['item']}": dict(id=f"fao:{r['item']}", name=r["item_name"], category="FAOSTAT crop item",

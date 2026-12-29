@@ -15,7 +15,7 @@ CONTAINER="${FSH_DB_CONTAINER:-fsh-db-1}"
 OUT="${1:-data/deploy/fsh_prod.dump}"
 mkdir -p "$(dirname "$OUT")"
 EXCLUDE=""
-for t in users briefs brief_versions review_items review_comments publications verification_requests \
+for t in users briefs brief_versions brief_signoffs brief_clearances review_items review_comments publications verification_requests \
          decision_records decision_questions action_items evidence_packs audit_events watch_alerts \
          product_runs product_run_inputs; do
   EXCLUDE="$EXCLUDE --exclude-table-data=public.$t"

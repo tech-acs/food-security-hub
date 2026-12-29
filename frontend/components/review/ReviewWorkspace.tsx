@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
 import { fmtDateTime } from "@/lib/format";
 import { statusLabel } from "@/lib/i18n";
+import { DecisionBody, RecommendationList } from "@/components/policy/parts";
 import { REVIEW_STAGES, SECTION_KEYS, roleAtLeast } from "@/lib/roles";
 import type { Brief, BriefReview, ReviewItem, ReviewQueueEntry } from "@/lib/types";
 import { useAuth, useI18n } from "../Providers";
@@ -256,6 +257,11 @@ function ReviewDetail({
         </span>
       </p>
 
+      {b.decision ? (
+        <p>
+          {t("pb.r.after")} <Link href={`/briefs/${b.id}#pb-review`}>{t("pb.r.checklist")}</Link>
+        </p>
+      ) : null}
       {!canRespondRole ? <DisabledReason id="rd-role">{t("rv.needsReviewer")}</DisabledReason> : null}
       {authorBlocked ? <DisabledReason id="rd-author">{t("rv.authorExplain")}</DisabledReason> : null}
       {notInReview ? (
@@ -310,6 +316,7 @@ function ReviewDetail({
               const item = stageItems.find((i) => i.target === key);
               if (!item) return null;
               const sec = sections.get(key);
+              const heading = key === "decision" ? t("pb.s.decision") : key === "recommendations" ? t("pb.j.recs") : (sec?.heading ?? key);
               const reasons = [
                 !canRespondRole ? "rd-role" : null,
                 authorBlocked ? "rd-author" : null,
@@ -319,9 +326,11 @@ function ReviewDetail({
               return (
                 <div key={item.id} className="review-row">
                   <div className="review-row__text">
-                    <h4>{sec?.heading ?? key}</h4>
-                    <div className="section-text" tabIndex={0} role="group" aria-label={sec?.heading ?? key}>
+                    <h4>{heading}</h4>
+                    <div className="section-text" tabIndex={0} role="group" aria-label={heading}>
                       {sec ? <BriefBody text={sec.body} claims={claims} locale={locale} linkClaims={false} /> : null}
+                      {key === "decision" && b.decision ? <DecisionBody d={b.decision} claims={claims} t={t} locale={locale} linkClaims={false} /> : null}
+                      {key === "recommendations" && b.decision ? <RecommendationList recs={b.recommendations ?? []} claims={claims} t={t} locale={locale} linkClaims={false} /> : null}
                     </div>
                   </div>
                   <ItemCard item={item} token={token} disabledBy={reasons} onChanged={onChanged} />

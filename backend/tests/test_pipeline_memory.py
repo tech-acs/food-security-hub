@@ -83,6 +83,31 @@ def test_price_rows_can_be_read_twice_and_keep_line_numbers_across_chunks():
     assert [(i, r["a"]) for i, r in CsvRecords(b"a\n#x\n1\n2\n3\n", chunksize=2)] == [(2, "1"), (3, "2"), (4, "3")]
 
 
+def test_crop_and_drought_files_keep_line_numbers_and_totals_across_chunks():
+    """Read whole, either file stopped the job process beside the API (2026-12-29)."""
+    import io
+    import zipfile
+
+    from app.adapters.climate import FaoAsisAsi
+    from app.adapters.faostat_qcl import FaostatQcl
+    n = 10_050  # more than one chunk of either loader
+    asis = FaoAsisAsi().parse(("Indicator,ADM1_CODE,Province,Land_Type,Date,Data,Unit,Extra\n" + "".join(
+        f"ASI,1,North,Cropland,2020-01-01,{'x' if i == n else 200 if i == 2 else 10},% of area with VHI below 35,unused\n"
+        for i in range(2, n + 2))).encode(), "UGA")
+    assert (len(asis.rows), asis.total_rows) == (n - 2, n)
+    assert [(i.rule, i.row_ref) for i in asis.issues] == [("out_of_range", "line 2"), ("invalid_value", f"line {n}")]
+
+    head = "Area Code (M49),Area,Item Code,Item Code (CPC),Item,Element Code,Element,Unit,Y1961,Y1961F,Y1961N,Y2020,Y2020F,Y2020N\n"
+    body = "".join(f"'231,Ethiopia,{'?' if i == n else 56},'0112,Maize (corn),5510,Production,t,1,A,,{i},A,\n" for i in range(2, n + 2))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("Production_Africa.csv", head + body)
+    qcl = FaostatQcl().parse(buf.getvalue(), "AFRICA")
+    assert (len(qcl.rows), qcl.total_rows) == (n - 1, n)
+    assert [(i.rule, i.row_ref) for i in qcl.issues] == [("invalid_identifier", f"line {n}")]
+    assert {(r["year"], r["cpc"]) for r in qcl.rows} == {(2020, "0112")} and all(r["value"] == r["line"] for r in qcl.rows)
+
+
 @pytest.mark.parametrize("adapter", [WfpHdxFoodPrices, WfpHdxRainfall])
 def test_unreadable_and_changed_files_are_structural_errors(adapter):
     assert adapter().parse(b"", "ETH").structural_error

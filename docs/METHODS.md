@@ -745,6 +745,32 @@ publication in `services/review.py`).
   brief (`brief`); the M1 page shows it, or says the figures on the page are not reviewed. Readiness counts the
   published briefs (stage "published").
 
+### M1 policy briefs (`m1-policy-brief/1.0.0`, 2026-12-30)
+A policy brief answers one decision question for one country. It is an M1 country brief with a framed decision, so its
+evidence, claim check, review and publication follow the rules above; what follows is added. The property protected is
+that the brief never says more than its evidence. Code: `registry/policy_briefs.py` (plans, checklist),
+`services/policy_brief.py` (rules), `services/brief_checks.py` (checks); page: `components/policy/`.
+- **Decide first.** Question, owner, purpose and "why now" are stored before any evidence is read. Owner, purpose and
+  "why now" are optional for the public edition and for a look back at a past period.
+- **Evidence plan.** Each subject (acute response, nutrition, healthy diets, overall situation) ranks the four M1
+  products as required, strongly recommended or optional. Lowering a required one needs a written reason.
+- **Frozen evidence.** One hashed pack; a product without a result is a named gap. The pack also freezes the comparison
+  with the previous published brief on the same country and subject. Only like is compared with like: the same unit,
+  source and evidence type, and CH/IPC analyses that are comparable. Otherwise the brief says "not compared" and why.
+- **Judgment.** Implications and up to eight recommendations are written by people. A recommendation may cite only
+  figures that the findings or implications present. AI may suggest text: it fills unsaved boxes, and a suggestion that
+  fails its check is left out with the reason. Adopted recommendations stay marked as suggested by AI.
+- **Rebuild.** New evidence keeps the judgment and moves its citations to the same measures in the new pack.
+- **Checks.** About 21, each pass, attention or to fix, with its section and what to do: figures, gaps, wording (Famine
+  only where areas are classified, projections worded as projected, an ended period not called current, "most" only above
+  half, shares of the population analysed, causes), framing, parts within wholes, and the age of the evidence (attention
+  after 45 days, to fix after 75; to fix when the last acute period ended more than 183 days ago).
+- **Sign-off and clearance.** The author confirms every section of one content hash; any edit voids it. The reviewer
+  approves each section, answers a 12-point checklist, judges each product, and then authorizes the release separately.
+  A brief cleared by its author says so in every edition.
+- **Editions.** One-page note (its length measured on the PDF), summary, full technical brief and public edition, stored
+  together at publication. A cleared brief that fails checks added later keeps its clearance and says which.
+
 ### Child nutrition by population group (`GET /api/v1/food-security/{iso3}/nutrition-groups`, 2026-12-19)
 - **What.** Per measure (stunting, wasting, overweight), one survey's national total and its groups by sex,
   age band (since 2026-12-21), residence, household wealth and mother's education; and the JME modelled series by sex for its latest year.

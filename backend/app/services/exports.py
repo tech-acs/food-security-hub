@@ -21,7 +21,8 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import Brief, BriefVersion, EvidencePack, Publication, User
-from app.services.briefs import NOTICE_RUN
+from app.registry import policy_briefs as R
+from app.services.briefs import NOTICE_RUN, PREVIOUS_RUN
 from app.services.review import items_for
 
 REDISTRIBUTABLE = {"attribution", "open"}
@@ -50,8 +51,48 @@ def _notice_evidence(c: dict, n: dict, path: str) -> dict:
         "source_url": n["links"][0]["url"], "licence": n["rights"]}
 
 
+def _previous_evidence(c: dict, prev: dict, path: str) -> dict:
+    """The evidence row of a figure from the frozen comparison with the previous policy brief."""
+    r = prev["rows"][int(path.split(".")[1])]
+    return dict.fromkeys(CSV_COLUMNS) | {
+        "claim_id": c["id"], "claim_value": c["value"], "claim_unit": c["unit"], "run_id": PREVIOUS_RUN,
+        "product_id": "previous_brief", "method": "Compared with the previous published brief, like with like", "role": r["key"],
+        "period_start": "", "period_end": "", "value_used": c["value"], "unit": c["unit"], "evidence_type": "comparison",
+        "quality_flags": "", "provider": "ECA Food Security Hub", "dataset_name": prev["title"],
+        "release_label": f"brief {prev['brief_id'][:8]} v{prev['version']}"}
+
+
+def _policy_block(s: Session, b: Brief, v: BriefVersion, snap: dict, names: dict) -> dict | None:
+    """What a policy brief adds to the document: the decision, the recommendations and who answers for the release."""
+    if v.decision is None:
+        return None
+    from app.services import policy_brief as P
+    from app.services.review import authors
+    d = v.decision
+    sign, clear = P.signoff_for(s, v), P.clearance_for(s, v)
+    names = names | _names(s, {sign.signed_by if sign else None, clear.reviewer_id if clear else None})
+    lines = []
+    if sign:
+        lines.append(f"Signed off by the author, {names.get(sign.signed_by, sign.signed_by)}, on {sign.signed_at:%Y-%m-%d}.")
+    if clear:
+        lines.append(f"Release authorized by {names.get(clear.reviewer_id, clear.reviewer_id)} on {clear.updated_at:%Y-%m-%d} "
+                     f"({clear.checklist_version}).")
+        if clear.reviewer_id in authors(s, b):
+            lines.append("Cleared by its author: not independently reviewed.")
+    waived = [f"{R.PRODUCTS[r['product_id']]['en']} ({r['waiver']['reason']})" for r in d["plan"] if r["waiver"]]
+    if waived:
+        lines.append(f"Required evidence waived: {'; '.join(waived)}.")
+    prev = snap.get(PREVIOUS_RUN) or {}
+    return {"decision": {k: d[k] for k in ("question", "domain", "owner", "purpose", "why_now", "stakes", "persona", "edition",
+                                            "audience_layer")},
+            "recommendations": v.recommendations or [], "accountability": lines, "previous_actions": prev.get("actions") or []}
+
+
 def build_document(s: Session, b: Brief, v: BriefVersion, *, publication: Publication | None = None,
-                   audience_scope: str = "internal", can_access_restricted: bool = False) -> dict:
+                   audience_scope: str = "internal", can_access_restricted: bool = False,
+                   older_checks: list[str] | None = None) -> dict:
+    """`older_checks`: titles of checks a cleared policy brief fails today, passed in by the caller: this function never
+    runs them, because one of the checks builds this document."""
     pack = s.get(EvidencePack, v.evidence_pack_id)
     snap = pack.snapshot
     runs = {r["run_id"]: r for r in snap["runs"]}
@@ -62,6 +103,9 @@ def build_document(s: Session, b: Brief, v: BriefVersion, *, publication: Public
         for ref in c["refs"]:
             if ref["run_id"] == NOTICE_RUN:
                 evidence.append(_notice_evidence(c, snap[NOTICE_RUN][int(ref["path"].split(".")[0])], ref["path"]))
+                continue
+            if ref["run_id"] == PREVIOUS_RUN:
+                evidence.append(_previous_evidence(c, snap[PREVIOUS_RUN], ref["path"]))
                 continue
             run = runs[ref["run_id"]]
             for inp in run["inputs"]:
@@ -91,8 +135,12 @@ def build_document(s: Session, b: Brief, v: BriefVersion, *, publication: Public
     review = [{"stage": i.stage, "section": i.target, "status": i.status,
                "reviewer": names.get(i.reviewer_id, i.reviewer_id), "responded_at": i.responded_at.isoformat()
                if i.responded_at else None, "carried_forward": bool(i.carried_forward_from)} for i in items]
+    policy = _policy_block(s, b, v, snap, names)
+    if policy and older_checks:
+        policy["accountability"].append(f"Cleared under the checks then in force; it fails {len(older_checks)} added or tightened "
+                                        f"since: {'; '.join(older_checks)}.")
     return {
-        "brief_id": b.id, "title": b.title, "workflow": b.workflow, "audience": b.audience,
+        "policy": policy, "brief_id": b.id, "title": b.title, "workflow": b.workflow, "audience": b.audience,
         "geography": b.geography, "period": b.period, "version": v.version, "content_hash": v.content_hash,
         "status": {"brief_state": b.state, "published": publication is not None,
                    "publication": {"id": publication.id, "kind": publication.kind, "note": publication.note,
@@ -114,10 +162,85 @@ def build_document(s: Session, b: Brief, v: BriefVersion, *, publication: Public
     }
 
 
+# ------------------------------------------------------------------ editions of a policy brief
+class DoesNotFit(ValueError):
+    """The one-page note is longer than a page after every permitted cut."""
+
+
+EDITIONS = ("L1", "L2", "L4")  # L3 is the full document itself
+EDITION_FORMATS = ("html", "pdf", "docx")
+# The cuts of the one-page note, in order: findings, recommendations, limitations, lines of the implications
+ONE_PAGE_STEPS = ((3, 2, 2, 2), (3, 1, 2, 1), (2, 1, 1, 1), (1, 1, 1, 0))
+
+
+def _sec(key: str, heading: str, lines: list[str]) -> dict:
+    return {"key": key, "heading": heading, "body": "\n".join(x for x in lines if x)}
+
+
+def _decision_section(d: dict) -> dict:
+    return _sec("decision", "Decision", [d["question"], f"For: {d['owner']}" if d["owner"] else "",
+                                         f"Purpose: {d['purpose']}" if d["purpose"] else "",
+                                         f"Why now: {d['why_now']}" if d["why_now"] else "",
+                                         f"At stake: {d['stakes']}" if d["stakes"] else ""])
+
+
+def _rec_section(recs: list[dict], heading: str = "Recommendations") -> dict:
+    return _sec("recommendations", heading, [
+        f"{r['id']}. {r['actor']}: {r['action']} ({R.HORIZONS[r['horizon']]['en']}). Expected effect: {r['expected_effect']} "
+        f"Evidence: {' '.join(f'[{i}]' for i in r['evidence']) or 'none cited'}" for r in recs])
+
+
+def edition(doc: dict, layer: str, step: int = 0) -> dict:
+    """The document of one audience edition. All editions draw on the same sections and citation numbers, and every
+    format renders the document it is given, so no edition or format can state a different fact."""
+    p = doc.get("policy")
+    if not p:
+        return doc
+    by = {x["key"]: x for x in doc["sections"]}
+    take = lambda key, n: by[key]["body"].splitlines()[:n] if key in by else []  # noqa: E731
+    recs, d = p["recommendations"], _decision_section(p["decision"])
+    if layer == "L3":
+        out = [d, *(x for k in ("summary", "findings", "changes", "implications") if (x := by.get(k)) and x["body"]), _rec_section(recs)]
+        if p["previous_actions"]:
+            out.append(_sec("previous_actions", "Recommendations of the previous brief",
+                            [f"{r['id']}. {r['actor']}: {r['action']}" for r in p["previous_actions"]]))
+        out += [by[k] for k in ("gaps", "assumptions", "methods", "sources") if k in by]
+    elif layer == "L2":
+        out = [d, by["summary"], _sec("findings", "Findings", take("findings", 5)), *([by["changes"]] if "changes" in by else []),
+               by["implications"], _rec_section(recs[:4]), by["gaps"], by["sources"]]
+    elif layer == "L1":
+        nf, nr, ng, ni = ONE_PAGE_STEPS[step]
+        out = [d, _sec("findings", "What the evidence shows", take("findings", nf)),
+               _sec("implications", "What it means", take("implications", ni)),
+               _rec_section(recs[:nr], "Recommended action"), _sec("gaps", "What the evidence does not show", take("gaps", ng))]
+    else:  # L4, the public edition: what is known and not known, without the framing or the advice
+        out = [by["summary"], by["findings"], *([by["changes"]] if "changes" in by else []), by["gaps"], by["sources"]]
+    return doc | {"sections": [x for x in out if x["body"]], "layer": layer, "layer_label": R.LAYERS[layer]["en"]}
+
+
+def one_page(doc: dict) -> dict:
+    """The L1 document, measured on the PDF and cut in stated steps until it fits. Refused if it still does not."""
+    for step in range(len(ONE_PAGE_STEPS)):
+        cut = edition(doc, "L1", step)
+        if _pdf(cut).pages_count == 1:
+            return cut
+    raise DoesNotFit("the one-page note is longer than a page even with one finding and one recommendation")
+
+
 # ------------------------------------------------------------------ renderers
 def _status_lines(doc: dict) -> list[str]:
     st = doc["status"]
     lines = []
+    if doc.get("layer") in EDITIONS:  # a short edition says who answers for it and where the full record is
+        if st["draft_notice"]:
+            lines.append(st["draft_notice"])
+        if st["publication"]:
+            lines.append(f"Published version {doc['version']} on {st['publication']['published_at'][:10]}.")
+            if st["publication"]["note"]:
+                lines.append(f"Notice: {st['publication']['note']}")
+        return lines + doc["policy"]["accountability"] + [
+            f"Numbers in brackets refer to the evidence table of the full technical brief (brief {doc['brief_id'][:8]}, "
+            f"version {doc['version']})."]
     if st["draft_notice"]:
         lines.append(st["draft_notice"])
     if st["publication"]:
@@ -130,9 +253,16 @@ def _status_lines(doc: dict) -> list[str]:
                  f"({', '.join(sorted({r['stage'] for r in st['human_review']})) or 'no stages'}).")
     lines.append(f"Automated claim check: {'passed' if st['automated_check']['passed'] else 'FAILED'} "
                  f"(automated checks never complete human review).")
+    if doc.get("policy"):
+        lines += doc["policy"]["accountability"]
     lines.append(f"Evidence pack {doc['evidence_pack']['id']} (SHA-256 {doc['evidence_pack']['snapshot_hash']}); "
                  f"content hash {doc['content_hash']}.")
     return lines
+
+
+def _meta_line(doc: dict) -> str:
+    kind = f"Edition: {doc['layer_label']}" if doc.get("layer") else f"Workflow: {doc['workflow']}"
+    return f"Audience: {doc['audience'] or 'not specified'} | Version {doc['version']} | {kind}"
 
 
 def _claim_rows(doc: dict) -> list[list[str]]:
@@ -153,12 +283,14 @@ CLAIM_HEAD = ["Claim", "Value", "Unit", "Product", "Input period", "Source datas
 
 def render_html(doc: dict) -> bytes:
     e = html.escape
+    short = doc.get("layer") in EDITIONS
 
     def body(text: str) -> str:
         out = []
         for line in text.splitlines():
             line = e(line)
-            line = CLAIM_REF.sub(lambda m: f' <sup><a href="#{m.group(1)}">[{m.group(1)}]</a></sup>', line)
+            line = CLAIM_REF.sub(lambda m: f" <sup>[{m.group(1)}]</sup>" if short else
+                                 f' <sup><a href="#{m.group(1)}">[{m.group(1)}]</a></sup>', line)
             out.append(f"<p>{line}</p>")
         return "\n".join(out)
 
@@ -169,6 +301,10 @@ def render_html(doc: dict) -> bytes:
     review = "".join(f"<tr><td>{e(r['stage'])}</td><td>{e(r['section'])}</td><td>{e(r['status'])}</td>"
                      f"<td>{e(r['reviewer'] or '')}</td><td>{e((r['responded_at'] or '')[:10])}</td></tr>"
                      for r in doc["status"]["human_review"])
+    record = "" if short else f"""<section><h2>Evidence for each claim</h2><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>
+<p class="meta">Full input records, provenance and reuse terms are in the CSV and JSON exports of this version.</p></section>
+<section><h2>Review record</h2><table><thead><tr><th scope="col">Stage</th><th scope="col">Section</th><th scope="col">Status</th>
+<th scope="col">Reviewer</th><th scope="col">Date</th></tr></thead><tbody>{review}</tbody></table></section>"""
     page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(doc['title'])}</title>
@@ -180,13 +316,10 @@ table{{border-collapse:collapse;width:100%;font-size:.85rem}} th,td{{border:1px 
 th{{background:#12305a;color:#fff}} sup a{{color:#2a5caa;text-decoration:none}} .meta{{color:#4a5a70;font-size:.9rem}}
 </style></head><body>
 <header><h1>{e(doc['title'])}</h1>
-<p class="meta">Audience: {e(doc['audience'] or 'not specified')} | Version {doc['version']} | Workflow: {e(doc['workflow'])}</p>
+<p class="meta">{e(_meta_line(doc))}</p>
 {banner}</header>
 <main>{sections}
-<section><h2>Evidence for each claim</h2><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>
-<p class="meta">Full input records, provenance and reuse terms are in the CSV and JSON exports of this version.</p></section>
-<section><h2>Review record</h2><table><thead><tr><th scope="col">Stage</th><th scope="col">Section</th><th scope="col">Status</th>
-<th scope="col">Reviewer</th><th scope="col">Date</th></tr></thead><tbody>{review}</tbody></table></section>
+{record}
 </main></body></html>"""
     return page.encode("utf-8")
 
@@ -195,7 +328,7 @@ _LATIN1 = str.maketrans({"–": "-", "—": "-", "‘": "'", "’": "'", "“": 
                          "…": "...", "≥": ">=", "≤": "<=", "→": "->", " ": " ", "•": "-"})
 
 
-def render_pdf(doc: dict) -> bytes:
+def _pdf(doc: dict):
     from fpdf import FPDF
     from fpdf.enums import XPos, YPos
 
@@ -223,7 +356,7 @@ def render_pdf(doc: dict) -> bytes:
         pdf.multi_cell(w, size * 0.5, clean(text), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     para(doc["title"], 16, "B", (18, 48, 90))
-    para(f"Audience: {doc['audience'] or 'not specified'} | Version {doc['version']} | Workflow: {doc['workflow']}", 9)
+    para(_meta_line(doc), 9)
     pdf.ln(2)
     for line in _status_lines(doc):
         para(line, 8.5, "", (0, 90, 96))
@@ -232,6 +365,8 @@ def render_pdf(doc: dict) -> bytes:
         para(sec["heading"], 12, "B", (18, 48, 90))
         for line in sec["body"].splitlines():
             para(line, 9.5)
+    if doc.get("layer") in EDITIONS:
+        return pdf
     pdf.ln(3)
     para("Evidence for each claim", 12, "B", (18, 48, 90))
     pdf.set_font(family, "", 7)
@@ -246,7 +381,11 @@ def render_pdf(doc: dict) -> bytes:
     for r in doc["status"]["human_review"]:
         para(f"{r['stage']} / {r['section']}: {r['status']}" + (f" by {r['reviewer']} on {(r['responded_at'] or '')[:10]}"
                                                                 if r["reviewer"] else ""), 8.5)
-    return bytes(pdf.output())
+    return pdf
+
+
+def render_pdf(doc: dict) -> bytes:
+    return bytes(_pdf(doc).output())
 
 
 def render_docx(doc: dict) -> bytes:
@@ -256,7 +395,7 @@ def render_docx(doc: dict) -> bytes:
     d = Document()
     d.core_properties.title = doc["title"]
     d.add_heading(doc["title"], level=0)
-    d.add_paragraph(f"Audience: {doc['audience'] or 'not specified'} | Version {doc['version']} | Workflow: {doc['workflow']}")
+    d.add_paragraph(_meta_line(doc))
     for line in _status_lines(doc):
         p = d.add_paragraph()
         run = p.add_run(line)
@@ -265,6 +404,10 @@ def render_docx(doc: dict) -> bytes:
         d.add_heading(sec["heading"], level=1)
         for line in sec["body"].splitlines():
             d.add_paragraph(line)
+    if doc.get("layer") in EDITIONS:
+        buf = io.BytesIO()
+        d.save(buf)
+        return buf.getvalue()
     d.add_heading("Evidence for each claim", level=1)
     rows = _claim_rows(doc)
     t = d.add_table(rows=1 + len(rows), cols=len(CLAIM_HEAD))
@@ -311,10 +454,24 @@ def render_csv(doc: dict) -> bytes:
 RENDERERS = {"html": render_html, "pdf": render_pdf, "docx": render_docx, "json": render_json, "csv": render_csv}
 
 
-def render(doc: dict, fmt: str) -> tuple[bytes, str, str]:
+def split_format(name: str) -> tuple[str, str]:
+    """'L1-pdf' -> ('L1', 'pdf'); 'pdf' -> ('L3', 'pdf')."""
+    layer, _, fmt = name.rpartition("-")
+    if fmt not in FORMATS or (layer and (layer not in EDITIONS or fmt not in EDITION_FORMATS)):
+        raise KeyError(name)
+    return layer or "L3", fmt
+
+
+def render(doc: dict, name: str) -> tuple[bytes, str, str]:
+    layer, fmt = split_format(name)
+    if doc.get("policy"):
+        doc = one_page(doc) if layer == "L1" else edition(doc, layer)
+    elif layer != "L3":
+        raise KeyError(name)
     suffix, mime = FORMATS[fmt]
     return RENDERERS[fmt](doc), suffix, mime
 
 
 def render_all(doc: dict) -> dict:
-    return {fmt: render(doc, fmt) for fmt in FORMATS}
+    names = list(FORMATS) + ([f"{x}-{f}" for x in EDITIONS for f in EDITION_FORMATS] if doc.get("policy") else [])
+    return {name: render(doc, name) for name in names}

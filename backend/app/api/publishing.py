@@ -65,6 +65,14 @@ def brief_out(s: Session, b: Brief, v: BriefVersion, p: Principal) -> dict:
            "generation": v.generation, "claim_check": v.claim_check, "edit_kind": v.edit_kind,
            "changed_sections": v.changed_sections, "superseded_by_id": b.superseded_by_id,
            "publication": _publication_out(pub) if pub else None}
+    if v.decision is not None:
+        from app.services import brief_checks
+        d = v.decision
+        out["decision"] = {k: d[k] for k in ("question", "domain", "owner", "purpose", "why_now", "stakes", "persona", "edition",
+                                             "audience_layer")}
+        out["recommendations"] = v.recommendations or []
+        out["checks_since_clearance"] = [{k: c[k] for k in ("id", "title", "action")} for c in brief_checks.since_clearance(s, b, v)] \
+            if b.state in ("approved", "published", "corrected") else []
     if _internal(p):
         out["review_stages"] = b.review_stages
         out["evidence_status"] = review.evidence_status(s, b)
@@ -163,7 +171,9 @@ def brief_audit(brief_id: str, db: Session = Depends(get_db), p: Principal = Dep
 def export_draft(brief_id: str, fmt: str, version: int | None = None, db: Session = Depends(get_db),
                  p: Principal = Depends(require_role(Role.analyst))):
     """Internal preview export of any version (marked DRAFT unless it is the published version)."""
-    if fmt not in exports.FORMATS:
+    try:
+        layer, _ = exports.split_format(fmt)
+    except KeyError:
         raise HTTPException(404, "Unknown format")
     b = db.get(Brief, brief_id)
     if b is None:
@@ -173,11 +183,18 @@ def export_draft(brief_id: str, fmt: str, version: int | None = None, db: Sessio
         raise HTTPException(404, "Version not found")
     _visible_pack(db, v, p)
     pub = db.scalar(select(Publication).where(Publication.brief_id == b.id, Publication.brief_version == v.version))
+    from app.services import brief_checks
+    older = [c["title"] for c in brief_checks.since_clearance(db, b, v)]
     doc = exports.build_document(db, b, v, publication=pub, audience_scope="internal",
-                                 can_access_restricted=p.can_access_restricted)
-    data, suffix, mime = exports.render(doc, fmt)
+                                 can_access_restricted=p.can_access_restricted, older_checks=older)
+    try:
+        data, suffix, mime = exports.render(doc, fmt)
+    except KeyError:
+        raise HTTPException(404, "This brief has no such edition")
+    except exports.DoesNotFit as e:
+        raise HTTPException(409, f"Export refused: {e}. Shorten the first recommendation, the implications or the decision text.")
     return Response(data, media_type=mime, headers={
-        "Content-Disposition": f'attachment; filename="brief-{b.id[:8]}-v{v.version}{"" if pub else "-draft"}{suffix}"'})
+        "Content-Disposition": f'attachment; filename="brief-{b.id[:8]}-v{v.version}{"" if layer == "L3" else f"-{layer}"}{"" if pub else "-draft"}{suffix}"'})
 
 
 # ------------------------------------------------------------------ briefs: change
@@ -393,9 +410,10 @@ def download(pub_id: str, fmt: str, db: Session = Depends(get_db)):
     data = object_store.get(art["key"])
     if object_store.sha256(data) != art["sha256"]:
         raise HTTPException(500, "Stored artifact failed its integrity check")
-    suffix, mime = exports.FORMATS[fmt]
+    layer, kind = exports.split_format(fmt)
+    suffix, mime = exports.FORMATS[kind]
     return Response(data, media_type=mime, headers={
-        "Content-Disposition": f'attachment; filename="brief-{pub.brief_id[:8]}-v{pub.brief_version}{suffix}"',
+        "Content-Disposition": f'attachment; filename="brief-{pub.brief_id[:8]}-v{pub.brief_version}{"" if layer == "L3" else f"-{layer}"}{suffix}"',
         "X-Content-SHA256": art["sha256"]})
 
 

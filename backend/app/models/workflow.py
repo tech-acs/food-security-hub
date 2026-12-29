@@ -78,7 +78,11 @@ class BriefVersion(Base):
     content_hash: Mapped[str] = mapped_column(String(64))
     generation: Mapped[dict | None] = mapped_column(JSONType)  # AI provenance or 'deterministic template'
     claim_check: Mapped[dict | None] = mapped_column(JSONType)
-    edit_kind: Mapped[str] = mapped_column(String(20), default="generated")  # generated|manual_edit|redraft|correction
+    # M1 policy briefs (services/policy_brief.py): the framed decision with its evidence plan, and the numbered
+    # recommendations. Null for a brief that was not framed.
+    decision: Mapped[dict | None] = mapped_column(JSONType)
+    recommendations: Mapped[list | None] = mapped_column(JSONType)
+    edit_kind: Mapped[str] = mapped_column(String(20), default="generated")  # generated|manual_edit|redraft|ai_draft|judgment|framing
     parent_version: Mapped[int | None] = mapped_column(Integer)
     changed_sections: Mapped[list] = mapped_column(JSONType, default=list)
     created_by: Mapped[str | None] = mapped_column(String(64))
@@ -102,6 +106,40 @@ class ReviewItem(Base):
     # approval carried from an identical section of the previous version (never from an automated check)
     carried_forward_from: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = created_at()
+
+
+class BriefSignoff(Base):
+    """The author's confirmation of every section of one exact content (its hash), with the check report they saw."""
+
+    __tablename__ = "brief_signoffs"
+    id: Mapped[str] = pk()
+    brief_id: Mapped[str] = mapped_column(ForeignKey("briefs.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    content_hash: Mapped[str] = mapped_column(String(64))
+    signed_by: Mapped[str] = mapped_column(String(64))
+    sections: Mapped[list] = mapped_column(JSONType)
+    checks: Mapped[list] = mapped_column(JSONType)
+    signed_at: Mapped[datetime] = created_at()
+
+
+class BriefClearance(Base):
+    """One reviewer's checklist answers and verdict on each evidence product for one exact content. `authorized` is the
+    separate release authorization."""
+
+    __tablename__ = "brief_clearances"
+    __table_args__ = (UniqueConstraint("brief_id", "content_hash", "reviewer_id", name="uq_brief_clearances_reviewer"),)
+    id: Mapped[str] = pk()
+    brief_id: Mapped[str] = mapped_column(ForeignKey("briefs.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    content_hash: Mapped[str] = mapped_column(String(64))
+    reviewer_id: Mapped[str] = mapped_column(String(64))
+    checklist_version: Mapped[str] = mapped_column(String(40))
+    checklist_fingerprint: Mapped[str] = mapped_column(String(64))
+    answers: Mapped[dict] = mapped_column(JSONType, default=dict)
+    suitability: Mapped[dict] = mapped_column(JSONType, default=dict)
+    note: Mapped[str | None] = mapped_column(Text)
+    authorized: Mapped[bool] = mapped_column(default=False)
+    updated_at: Mapped[datetime] = created_at()
 
 
 class ReviewAssignment(Base):

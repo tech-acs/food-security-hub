@@ -229,6 +229,8 @@ admin-1, nutrition by group).
       the four products frozen in an evidence pack (`POST /api/v1/food-security/{iso3}/brief`, button in
       section 12), every figure cited; the ordinary review and publication rules; the M1 page links the
       published brief or says the figures are not reviewed; readiness counts published M1 briefs
+- [x] M1 policy briefs (2026-12-30): decision framing, evidence plan, checks, sign-off, checklist, release authorization
+      and four editions; author, reviewer and publisher steps tested in a browser on real Nigeria data (local)
 - [ ] First M1 country briefs reviewed and published in production (needs reviewers and a publisher)
 - [ ] Confirm the JME licence in a browser (B5); ECA map clearance for the UN boundaries and the COD-AB
       admin-1 use

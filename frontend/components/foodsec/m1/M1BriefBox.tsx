@@ -58,9 +58,15 @@ export function M1BriefBox({ iso3, name, published }: { iso3: string; name: stri
       )}
       {staff ? (
         <div className="m1-brief__staff">
+          <p className="small">{fill(t("pb.box.policy"), { country: name })}</p>
+          <p className="m1-actions">
+            <Link className="btn btn--small" href={`/briefs/new?country=${iso3}`}>
+              {t("pb.new.title")}
+            </Link>
+          </p>
           <p className="small">{fill(t("m1.rv.staff"), { country: name })}</p>
           <p className="m1-actions">
-            <button type="button" className="btn btn--small" onClick={prepare} disabled={busy} aria-busy={busy}>
+            <button type="button" className="btn btn--secondary btn--small" onClick={prepare} disabled={busy} aria-busy={busy}>
               {busy ? t("m1.rv.preparing") : t("m1.rv.prepare")}
             </button>
           </p>

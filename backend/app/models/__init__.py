@@ -12,6 +12,6 @@ from app.models.sources import (  # noqa: F401
     Dataset, IngestionRun, QuarantineItem, SourceFamily, SourceNoticeReview, SourceRelease,
 )
 from app.models.workflow import (  # noqa: F401
-    ActionItem, Brief, BriefVersion, DecisionQuestion, DecisionRecord, EvidencePack, Publication,
+    ActionItem, Brief, BriefClearance, BriefSignoff, BriefVersion, DecisionQuestion, DecisionRecord, EvidencePack, Publication,
     ReviewAssignment, ReviewComment, ReviewItem, VerificationRequest, WatchAlert,
 )

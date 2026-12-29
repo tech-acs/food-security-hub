@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { apiDownload, saveBlob } from "@/lib/api";
-import { EXPORT_FORMATS } from "@/lib/roles";
+import { EDITIONS, EDITION_FORMATS, EXPORT_FORMATS } from "@/lib/roles";
 import { useAuth, useI18n } from "../Providers";
 import { OutcomeBox, type Outcome } from "../m5common";
 
 /** Internal exports (any version) fetched with the Bearer token and saved client-side. */
-export function ExportLinks({ briefId, version, published }: { briefId: string; version: number; published: boolean }) {
+export function ExportLinks({ briefId, version, published, policy = false }: { briefId: string; version: number; published: boolean; policy?: boolean }) {
   const { t } = useI18n();
   const { auth } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
@@ -26,6 +26,12 @@ export function ExportLinks({ briefId, version, published }: { briefId: string; 
     setOutcome({ ok: true, message: `${t("exp.saved")} ${res.data.filename}${res.data.sha256 ? ` · SHA-256 ${res.data.sha256}` : ""}` });
   }
 
+  const button = (name: string, f: string) => (
+    <button key={name} type="button" className="btn btn--secondary btn--small" onClick={() => get(name)} disabled={busy !== null} aria-busy={busy === name}>
+      {published ? "" : `${t("exp.draftPreview")} · `}
+      {f.toUpperCase()}
+    </button>
+  );
   return (
     <section className="card" aria-labelledby="exp-h">
       <h2 id="exp-h" style={{ marginTop: 0, fontSize: "1.05rem" }}>
@@ -35,14 +41,18 @@ export function ExportLinks({ briefId, version, published }: { briefId: string; 
       {!auth ? (
         <p className="small">{t("m5.signInTab")}</p>
       ) : (
-        <div className="btn-row">
-          {EXPORT_FORMATS.map((f) => (
-            <button key={f} type="button" className="btn btn--secondary btn--small" onClick={() => get(f)} disabled={busy !== null} aria-busy={busy === f}>
-              {published ? "" : `${t("exp.draftPreview")} · `}
-              {f.toUpperCase()}
-            </button>
-          ))}
-        </div>
+        <>
+          {policy
+            ? EDITIONS.map((e) => (
+                <div key={e} role="group" aria-label={t(`pb.ed.${e}`)}>
+                  <p className="small">{t(`pb.ed.${e}`)}</p>
+                  <div className="btn-row">{EDITION_FORMATS.map((f) => button(`${e}-${f}`, f))}</div>
+                </div>
+              ))
+            : null}
+          {policy ? <p className="small">{t("pb.ed.L3")}</p> : null}
+          <div className="btn-row">{EXPORT_FORMATS.map((f) => button(f, f))}</div>
+        </>
       )}
       <OutcomeBox outcome={outcome} />
     </section>

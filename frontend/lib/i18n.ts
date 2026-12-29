@@ -2,6 +2,7 @@
 import { ACCOUNT_EN, ACCOUNT_FR } from "./i18n-account";
 import { CONSOLE_EN, CONSOLE_FR } from "./i18n-console";
 import { M1_EN, M1_FR } from "./i18n-m1";
+import { PB_EN, PB_FR } from "./i18n-pb";
 
 export const LOCALES = ["en", "fr"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -1549,6 +1550,7 @@ const en = {
   ...ACCOUNT_EN,
   ...CONSOLE_EN,
   ...M1_EN,
+  ...PB_EN,
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -3090,6 +3092,7 @@ const fr: Record<MessageKey, string> = {
   ...ACCOUNT_FR,
   ...CONSOLE_FR,
   ...M1_FR,
+  ...PB_FR,
 };
 
 const DICTS: Record<Locale, Record<MessageKey, string>> = { en, fr };

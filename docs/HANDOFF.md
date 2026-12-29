@@ -274,6 +274,18 @@ phone width, in dark mode and in French.
   order; brief text in the review workspace can be scrolled with the keyboard; evidence links are at least 24px tall.
 - Not covered: a screen-reader pass (BACKLOG 17), and forms or dialogs that only appear after a record is saved.
 
+## Changes on 2026-12-30 (M1 policy briefs, memory of two loaders)
+- **Policy briefs** for M1: `/briefs/new?country=NGA` (linked from section 12 of the M1 page) and an eight-step workflow
+  on the brief page, in English and French. Method: METHODS, *M1 policy briefs*. Migration `0019_policy_briefs` adds
+  `brief_versions.decision` and `.recommendations`, `brief_signoffs` and `brief_clearances`; existing briefs and their
+  hashes are unchanged. The plain country brief (`POST /food-security/{iso3}/brief`) stays.
+- Submission and publication use the ordinary actions. Reviewer assignment stays advisory: any reviewer may clear.
+  The details of a check and the server's messages are in English; their titles are translated.
+- **All briefs**: a four-digit count with a unit ("5000 people") no longer passes the claim check as a year.
+- **Memory of loads.** With the API in the same 512 MB, the crop file (FAOSTAT QCL) was stopped by the system in a local
+  test. QCL and ASIS now read their files in chunks and only the columns they use, with the same rows, issues and totals
+  on seven real files. Beside the API: crops 455 MiB in total. Tightest load measured: Rwanda prices, 492 MiB.
+
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME
 adapter notes).

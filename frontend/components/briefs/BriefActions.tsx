@@ -30,6 +30,7 @@ export function BriefActions({
   sections,
   reviewStages,
   publishedVersion,
+  policy = false,
 }: {
   briefId: string;
   state: string;
@@ -39,6 +40,8 @@ export function BriefActions({
   sections: Section[] | null;
   reviewStages: string[];
   publishedVersion: number | null;
+  /** A policy brief: its evidence and its judgment are changed in its workflow, not here. */
+  policy?: boolean;
 }) {
   const { locale, t } = useI18n();
   const { auth } = useAuth();
@@ -63,7 +66,7 @@ export function BriefActions({
   const publisher = roleAtLeast(role, "publisher");
   const canSubmit = analyst && (state === "draft" || state === "changes_requested");
   const canEdit = analyst && state !== "superseded" && sections !== null;
-  const canRedraft = analyst && state !== "superseded";
+  const canRedraft = analyst && !policy && state !== "superseded";
   const canPublish = publisher && state === "approved";
   const canSupersede = publisher && (state === "published" || state === "corrected");
   const done: Done = (message, check) => {
@@ -85,7 +88,7 @@ export function BriefActions({
       {notice?.check ? <ClaimCheckBox check={notice.check} t={t} locale={locale} headingLevel={3} explain /> : null}
       {canSubmit ? <SubmitForm briefId={briefId} reviewStages={reviewStages} token={auth.token} onDone={done} /> : null}
       {canPublish ? <PublishForm briefId={briefId} hasEarlier={publishedVersion !== null} token={auth.token} onDone={done} /> : null}
-      {canEdit && sections ? <EditForm key={currentVersion} briefId={briefId} sections={sections} token={auth.token} onDone={done} /> : null}
+      {canEdit && sections ? <EditForm key={currentVersion} briefId={briefId} sections={policy ? sections.filter((s) => s.key !== "changes" && s.key !== "implications") : sections} token={auth.token} onDone={done} /> : null}
       {canEdit ? <AIAssist key={`ai-${currentVersion}`} briefId={briefId} token={auth.token} onApplied={done} /> : null}
       {canRedraft ? <RedraftForm briefId={briefId} token={auth.token} onDone={done} /> : null}
       {canSupersede ? <SupersedeForm briefId={briefId} token={auth.token} onDone={done} /> : null}
@@ -114,6 +117,7 @@ function SubmitForm({ briefId, reviewStages, token, onDone }: { briefId: string;
         stages,
         assignees: Object.fromEntries(stages.filter((s) => assignees[s]).map((s) => [s, assignees[s]])),
       },
+      timeoutMs: 60000,
     });
     setBusy(false);
     if (!res.ok) return setOutcome({ ok: false, status: res.status, message: res.message });
@@ -187,6 +191,7 @@ function PublishForm({ briefId, hasEarlier, token, onDone }: { briefId: string; 
       method: "POST",
       token,
       body: { kind: hasEarlier ? kind : null, note: note.trim() || null },
+      timeoutMs: 120000, // every edition is written, and those of a policy brief are 14 files
     });
     setBusy(false);
     if (!res.ok) return setOutcome({ ok: false, status: res.status, message: res.message });
@@ -254,7 +259,7 @@ function EditForm({ briefId, sections, token, onDone }: { briefId: string; secti
   }
 
   return (
-    <details className="disclosure action-block">
+    <details id="act-edit" className="disclosure action-block">
       <summary>{t("act.edit")}</summary>
       <form onSubmit={save}>
         <p className="small">{t("act.editIntro")}</p>

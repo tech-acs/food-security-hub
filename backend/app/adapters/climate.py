@@ -170,6 +170,7 @@ class WfpHdxRainfall:
 class FaoAsisAsi:
     dataset_id = "fao-asis-asi"
     method_version = "fao-asis-asi/1.0.0"
+    harmonize_batch = 2000
 
     def acquire(self, scope: str) -> Acquired:
         iso3 = _country(scope)
@@ -190,19 +191,28 @@ class FaoAsisAsi:
     def parse(self, content: bytes, scope: str) -> ParseResult:
         import pandas as pd
         try:
-            text = content.decode("utf-8")
+            content.decode("utf-8")
+            encoding = "utf-8"
         except UnicodeDecodeError:
-            text = content.decode("cp1252")  # some ASIS country files (e.g. CMR, CIV, MAR) are Windows-1252
+            encoding = "cp1252"  # some ASIS country files (e.g. CMR, CIV, MAR) are Windows-1252
         try:
-            df = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False, skipinitialspace=True)
+            read = lambda **kw: pd.read_csv(io.BytesIO(content), encoding=encoding, dtype=str, keep_default_na=False,  # noqa: E731
+                                            skipinitialspace=True, **kw)
+            columns = [c.strip() for c in read(nrows=0).columns]
+            missing = [c for c in ASIS_REQUIRED if c not in columns]
+            if missing:
+                return ParseResult([], [], structural_error=f"Schema change: missing {missing}",
+                                   total_rows=max(content.count(b"\n") - 1, 0))
+            # in chunks, and only the columns used: a whole country file as Python strings needs about 350 MB
+            with read(usecols=lambda c: c.strip() in ASIS_REQUIRED, chunksize=10_000) as chunks:
+                return self._rows(r for df in chunks for r in df.rename(columns=str.strip).to_dict("records"))
         except Exception as e:  # noqa: BLE001
             return ParseResult([], [], structural_error=f"CSV unreadable: {e}")
-        df.columns = [c.strip() for c in df.columns]
-        missing = [c for c in ASIS_REQUIRED if c not in df.columns]
-        if missing:
-            return ParseResult([], [], structural_error=f"Schema change: missing {missing}", total_rows=len(df))
-        rows, issues = [], []
-        for i, r in enumerate(df.to_dict("records"), start=2):
+
+    @staticmethod
+    def _rows(records) -> ParseResult:
+        rows, issues, i = [], [], 1
+        for i, r in enumerate(records, start=2):
             try:
                 d = date.fromisoformat(r["Date"].strip()[:10])
                 if d.year < ASIS_FIRST_YEAR:
@@ -219,7 +229,7 @@ class FaoAsisAsi:
                 continue
             rows.append({"date": d, "adm1": r["ADM1_CODE"].strip(), "province": r["Province"].strip(),
                          "land": r["Land_Type"].strip(), "value": v})
-        return ParseResult(rows, issues, total_rows=len(df))
+        return ParseResult(rows, issues, total_rows=i - 1)
 
     def harmonize(self, s: Session, rows: list[dict], scope: str, release, run) -> list[dict]:
         out = []

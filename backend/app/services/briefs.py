@@ -25,11 +25,15 @@ from app.services import notices
 TEMPLATE_VERSION = "deterministic-template/1.1.0"
 AFFORD_TERMS = re.compile(r"\b(afford\w*|purchasing power|labour days|can buy|cannot buy|pouvoir d'achat|abordab\w*|"
                           r"jours de travail)\b", re.I)
+# A year or a year and month, not a count: "in 2024" but not "5000 people" or "2000 households"
+YEAR = re.compile(r"\b(?:19|20)\d{2}(?:-\d{2}){0,2}\b(?!\s+(?:people|persons?|households?|children|women|men|areas?|districts?|"
+                  r"tonnes?|t|USD|personnes|ménages|enfants|femmes|zones)\b)", re.I)
 CITED_NUMBER = re.compile(r"([-\u2212]?)(\d[\d,]*(?:\.\d+)?)$")
 
 
 # In place of a run id, for a claim read from a frozen source notice; also its key in the pack's snapshot
 NOTICE_RUN = "source_notices"
+PREVIOUS_RUN = "previous_brief"  # the same, for the frozen comparison with the previous policy brief
 
 
 def _hash(obj) -> str:
@@ -54,7 +58,7 @@ def _input_record(s: Session, i: ProductRunInput, cache: dict) -> dict:
 
 
 def create_evidence_pack(s: Session, *, title: str, product_run_ids: list[str], question_id: str | None = None,
-                         actor_id: str | None = None) -> EvidencePack:
+                         actor_id: str | None = None, extend=None) -> EvidencePack:
     runs, cache = [], {}
     for rid in product_run_ids:
         r = s.get(ProductRun, rid)
@@ -74,6 +78,8 @@ def create_evidence_pack(s: Session, *, title: str, product_run_ids: list[str], 
         found = notices.for_pack(s, {r["params"]["iso3"] for r in runs if r["params"].get("iso3")})
         if found:
             snapshot[NOTICE_RUN] = found
+    if extend:  # a caller may freeze more beside the runs, before the hash is taken
+        extend(snapshot)
     restricted = any(inp["restricted"] for r in runs for inp in r["inputs"])
     pack = EvidencePack(pack_key=new_id(), version=1, question_id=question_id, title=title, status="frozen",
                         product_run_ids=product_run_ids, snapshot=snapshot, snapshot_hash=_hash(snapshot),
@@ -109,7 +115,7 @@ def _labels(s: Session, runs: list[dict]) -> dict:
 
 # ------------------------------------------------------------------ claims
 def _get(snapshot: dict, run_id: str, path: str):
-    run = (snapshot.get(NOTICE_RUN) if run_id == NOTICE_RUN else
+    run = (snapshot.get(run_id) if run_id in (NOTICE_RUN, PREVIOUS_RUN) else
            next((r for r in snapshot["runs"] if r["run_id"] == run_id), None))
     if run is None:
         raise KeyError(run_id)
@@ -413,7 +419,7 @@ def check_claims(sections: list[dict], claims: list[dict], snapshot: dict,
             for label in sorted((snapshot.get("labels") or {}).values(), key=len, reverse=True):
                 line = line.replace(label, "")
             line = re.sub(r"'[^']*'", "", line)
-            rest = re.sub(r"\b\d{4}(-\d{2}){0,2}\b", "", cited_number.sub("", line))
+            rest = YEAR.sub("", cited_number.sub("", line))
             if re.search(r"\d", rest):
                 problems.append({"claim": None, "problem": f"uncited number in findings: {line[:120]}"})
     afford_ok = any(r["product_id"] == "purchasing_power" and r["status"] == "accepted" for r in snapshot["runs"])
@@ -424,7 +430,8 @@ def check_claims(sections: list[dict], claims: list[dict], snapshot: dict,
     diet_claims = {c["id"] for c in claims if c.get("label") in DIET_MEASURES}
     if not afford_ok:
         for sec in sections:
-            if m1 and sec["key"] in ("methods", "sources"):
+            # nor are the names in a comparison, or the aims of a decision or a recommendation
+            if m1 and sec["key"] in ("methods", "sources", "changes", "decision", "recommendations"):
                 continue
             for sentence in re.split(r"(?<=\.)\s+", sec["body"]):
                 if m1 and set(re.findall(r"\[(c\d+)\]", sentence)) & diet_claims:
@@ -436,11 +443,52 @@ def check_claims(sections: list[dict], claims: list[dict], snapshot: dict,
             "kind": "automated", "note": "Automated checks never complete human review."}
 
 
-def content_hash(sections: list, claims: list, assumptions: list, pack_hash: str | None) -> str:
-    return _hash({"sections": sections, "claims": claims, "assumptions": assumptions, "pack": pack_hash})
+def content_hash(sections: list, claims: list, assumptions: list, pack_hash: str | None, decision: dict | None = None,
+                 recommendations: list | None = None) -> str:
+    framed = {"decision": decision, "recommendations": recommendations or []} if decision else {}
+    return _hash({"sections": sections, "claims": claims, "assumptions": assumptions, "pack": pack_hash, **framed})
 
 
-def generate_content(workflow: str, pack: EvidencePack) -> dict:
+def _policy_summary(snap: dict, b: "_Builder") -> str:
+    """Two to four sentences, each figure cited, to open a policy brief. The author may rewrite them."""
+    runs = {r["product_id"]: r for r in snap["runs"] if r["status"] == "accepted"}
+    out = []
+    r = runs.get("acute_fi_situation")
+    for key in ("current", "projected") if r else ():
+        a = r["outputs"].get(key)
+        if a:
+            p = f"outputs.{key}"
+            out.append(f"{b.num(r, f'{p}.phase3plus', 'people', 0)}, {b.num(r, f'{p}.share_phase3plus_pct', '%')} of the population "
+                       f"analysed, {'were' if key == 'current' else 'were projected to be'} in Phase 3 or above in {_span(a)} "
+                       f"({VALIDITY_WORDS.get(a.get('validity'), 'validity not recorded')}).")
+    r = runs.get("nutrition_diet_profile")
+    for k, row in enumerate(r["outputs"]["rows"] if r else []):
+        lat = row.get("latest")
+        if lat and row["indicator"] in ("stunting_prevalence", "undernourishment_prevalence", "healthy_diet_unaffordable_pct"):
+            out.append(f"{row['label']}: {_below(lat)}{b.num(r, f'outputs.rows.{k}.latest.value', _pct_unit(lat.get('unit')), label=row['indicator'])} "
+                       f"in {lat['period']}.")
+    return "\n".join(out) or "No eligible findings in this evidence pack."
+
+
+def _policy_changes(snap: dict, b: "_Builder") -> str | None:
+    prev = snap.get(PREVIOUS_RUN)
+    if not prev:
+        return None
+    if prev.get("refusal"):
+        return f"Not compared: {prev['refusal']}."
+    run = {"run_id": PREVIOUS_RUN, "inputs": []}
+    out = [f"Compared with the brief published on {prev['published_at'][:10]}, whose evidence was read on {prev['as_of']}."]
+    for k, r in enumerate(prev["rows"]):
+        n = lambda f, unit=r["unit"]: b.num(run, f"rows.{k}.{f}", unit, r["decimals"], label=r["key"])  # noqa: B023, E731
+        line = f"{r['label']}: {n('then')} in {r['then_period']}, {n('now')} in {r['now_period']}"
+        points = "points" if r["unit"] == "%" else r["unit"]
+        out.append(line + (f": {'up' if r['change'] > 0 else 'down'} {n('change_size', points)}." if r["change"] else ": unchanged."))
+    out += [f"Not compared: {x['label']} ({x['why']})." for x in prev["not_compared"]]
+    return "\n".join(out)
+
+
+def generate_content(workflow: str, pack: EvidencePack, decision: dict | None = None, implications: str = "",
+                     recommendations: list | None = None) -> dict:
     """Deterministic template output for a frozen pack: sections, claims, assumptions and the automated check."""
     if pack is None or pack.status != "frozen":
         raise ValueError("A frozen evidence pack is required")
@@ -465,18 +513,28 @@ def generate_content(workflow: str, pack: EvidencePack) -> dict:
                                                                           f"(v{r['product_version']})" for r in snap["runs"]}))},
         {"key": "sources", "heading": "Sources", "body": "\n".join(sources)},
     ]
-    return {"sections": sections, "claims": claims, "assumptions": assumptions,
-            "claim_check": check_claims(sections, claims, snap),
-            "content_hash": content_hash(sections, claims, assumptions, pack.snapshot_hash),
+    if decision:  # a policy brief: a summary first, what changed, and the author's own implications
+        from app.services.policy_brief import full_check
+        b = _Builder(snap)
+        b.claims, b.n = claims, len(claims)
+        summary, changes = _policy_summary(snap, b), _policy_changes(snap, b)
+        sections = [{"key": "summary", "heading": "Summary", "body": summary}, sections[0],
+                    *([{"key": "changes", "heading": "Change since the previous brief", "body": changes}] if changes else []),
+                    {"key": "implications", "heading": "Implications", "body": implications}, *sections[1:]]
+        check = full_check(sections, claims, snap, decision, recommendations)
+    else:
+        check = check_claims(sections, claims, snap)
+    return {"sections": sections, "claims": claims, "assumptions": assumptions, "claim_check": check,
+            "content_hash": content_hash(sections, claims, assumptions, pack.snapshot_hash, decision, recommendations),
             "generation": {"method": TEMPLATE_VERSION, "ai": None, "generated_at": datetime.now(UTC).isoformat()}}
 
 
 def draft_brief(s: Session, *, workflow: str, pack_id: str, title: str, audience: str | None, geography: dict,
                 period: dict, question_id: str | None = None, actor_id: str | None = None,
-                review_stages: list[str] | None = None) -> tuple[Brief, BriefVersion]:
+                review_stages: list[str] | None = None, decision: dict | None = None) -> tuple[Brief, BriefVersion]:
     from app.config import get_settings
     pack = s.get(EvidencePack, pack_id)
-    c = generate_content(workflow, pack)
+    c = generate_content(workflow, pack, decision)
     brief = Brief(question_id=question_id, workflow=workflow, title=title, audience=audience, geography=geography,
                   period=period, state="draft", current_version=1, created_by=actor_id,
                   review_stages=review_stages or list(get_settings().review_stages_default))
@@ -484,7 +542,8 @@ def draft_brief(s: Session, *, workflow: str, pack_id: str, title: str, audience
     s.flush()
     v = BriefVersion(brief_id=brief.id, version=1, evidence_pack_id=pack.id, sections=c["sections"], claims=c["claims"],
                      assumptions=c["assumptions"], figures=[], content_hash=c["content_hash"], generation=c["generation"],
-                     claim_check=c["claim_check"], created_by=actor_id, edit_kind="generated", changed_sections=[])
+                     claim_check=c["claim_check"], created_by=actor_id, edit_kind="generated", changed_sections=[],
+                     decision=decision, recommendations=[] if decision else None)
     s.add(v)
     s.add(AuditEvent(actor_id=actor_id, action="brief.drafted", entity_type="brief", entity_id=brief.id,
                      detail={"workflow": workflow, "pack": pack.id, "claims": len(c["claims"]),
