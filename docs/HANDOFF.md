@@ -259,8 +259,10 @@ Methods in METHODS.md (*source notices*; *FEWS NET's own assessment*).
   region names; two heading levels; links in table row headings are at least 24px tall.
 - `/sources` no longer scrolls sideways (it was 392px too wide on a 1280px screen, 998px on a phone).
 - Country, commodity, module and REC pages carry the name in the browser title, not only the code.
+- Every page title, the site name in it and the site description follow the reader's language (`pageTitle` in
+  `frontend/lib/locale-server.ts`); titles reuse the translated headings.
 - Left: in the ranked bars, a country name cut short on screen ("Democratic Repub...") keeps its full name for
-  screen readers, which the scanner reports. Fixed page titles such as "Commodities" are still English in French.
+  screen readers, which the scanner reports.
 
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME

@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { ReportForm } from "@/components/account/ReportForm";
 
-export const metadata: Metadata = { title: "Report a problem" };
+export const generateMetadata = pageTitle("acct.report.title");
 
 export default async function ReportPage() {
   const { t } = await getI18n();

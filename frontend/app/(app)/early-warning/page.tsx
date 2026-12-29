@@ -1,14 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { apiGet } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import type { CountrySummary, WatchRule } from "@/lib/types";
 import { ErrorState, LoadingState } from "@/components/States";
 import { ExperimentalNotice, WatchRules } from "@/components/watch/WatchRules";
 import { AlertQueue } from "@/components/watch/AlertQueue";
 
-export const metadata: Metadata = { title: "Early warning" };
+export const generateMetadata = pageTitle("ew.title");
 
 export default async function EarlyWarningPage() {
   const { locale, t } = await getI18n();

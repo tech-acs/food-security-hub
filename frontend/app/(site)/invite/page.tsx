@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { InviteForm } from "@/components/account/InviteForm";
 
-export const metadata: Metadata = { title: "Accept your invitation", referrer: "no-referrer" };
+export const generateMetadata = pageTitle("acct.inviteTitle", { referrer: "no-referrer" });
 
 export default async function InvitePage() {
   const { t } = await getI18n();

@@ -13,11 +13,10 @@ import { OpenOnHash } from "@/components/site/OpenOnHash";
 import { StepSelector, type StepItem } from "@/components/site/StepSelector";
 import { Icon, type IconName } from "@/components/shell/Icon";
 
-export const metadata: Metadata = {
-  title: { absolute: "ECA Food Security Hub" },
-  description:
-    "Prices, production, trade, climate, nutrition and vulnerability evidence for the 54 ECA member States, with every figure traceable to its source and reviewed before publication.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: { absolute: t("app.title") }, description: t("land.lede") };
+}
 
 const MODULES = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"];
 const TRADE_COMMODITIES = ["wheat", "maize", "sorghum", "rice"];

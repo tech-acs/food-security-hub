@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { SignInForm } from "@/components/SignInForm";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const generateMetadata = pageTitle("auth.signIn");
 
 export default async function SignInPage() {
   const { t } = await getI18n();

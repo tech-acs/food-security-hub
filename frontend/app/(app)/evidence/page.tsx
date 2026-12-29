@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet, qs } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { fmtInt, fmtMonth, fmtNumber, na } from "@/lib/format";
 import {
   EVIDENCE_TYPES,
@@ -15,7 +14,7 @@ import {
 import { EmptyState, ErrorState } from "@/components/States";
 import { StatusChip, Tag } from "@/components/StatusChip";
 
-export const metadata: Metadata = { title: "Evidence explorer" };
+export const generateMetadata = pageTitle("evidence.title");
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const KEYS = ["iso3", "indicator", "commodity_id", "market_id", "price_type", "evidence_type", "dataset_id", "availability", "from", "to"] as const;

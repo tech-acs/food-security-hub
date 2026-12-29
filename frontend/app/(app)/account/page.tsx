@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { AccountPanel } from "@/components/account/AccountPanel";
 
-export const metadata: Metadata = { title: "Account" };
+export const generateMetadata = pageTitle("account.title");
 
 export default async function AccountPage() {
   const { t } = await getI18n();

@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { AdminConsole } from "@/components/admin/AdminConsole";
 
-export const metadata: Metadata = { title: "Admin" };
+export const generateMetadata = pageTitle("shell.admin.title");
 
 export default async function AdminPage() {
   const { t } = await getI18n();

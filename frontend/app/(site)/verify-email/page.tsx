@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { VerifyEmail } from "@/components/account/VerifyEmail";
 
-export const metadata: Metadata = { title: "Confirm your email address", referrer: "no-referrer" };
+export const generateMetadata = pageTitle("acct.confirmTitle", { referrer: "no-referrer" });
 
 export default async function VerifyEmailPage() {
   const { t } = await getI18n();

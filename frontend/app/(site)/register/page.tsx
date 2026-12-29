@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { RegisterForm } from "@/components/account/RegisterForm";
 
-export const metadata: Metadata = { title: "Request access" };
+export const generateMetadata = pageTitle("acct.requestAccess");
 
 export default async function RegisterPage() {
   const { t } = await getI18n();

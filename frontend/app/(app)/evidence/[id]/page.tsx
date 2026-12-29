@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { fmtDate, fmtDateTime, fmtNumber, na } from "@/lib/format";
 import type { Commodity, ObservationDetail } from "@/lib/types";
 import { ErrorState } from "@/components/States";
@@ -10,7 +9,7 @@ import { StatusChip, Tag } from "@/components/StatusChip";
 import { EvidencePanel } from "@/components/EvidencePanel";
 import { indicatorDefinition } from "@/lib/indicators-fr";
 
-export const metadata: Metadata = { title: "Evidence record" };
+export const generateMetadata = pageTitle("evidence.panel");
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 

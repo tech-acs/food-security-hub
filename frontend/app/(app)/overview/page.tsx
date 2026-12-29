@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import type { Locale, MessageKey, Translator } from "@/lib/i18n";
 import { apiGet, type ApiResult } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { fmtDate, fmtDateTime, fmtInt, na } from "@/lib/format";
 import { indicatorName } from "@/lib/indicators-fr";
 import {
@@ -29,6 +29,8 @@ import { CountryGroupOptions } from "@/components/CountryGroupOptions";
 type SP = Record<string, string | string[] | undefined>;
 const EVIDENCE_MODULES = ["M1", "M2", "M3", "M4", "M5", "M6"];
 const SORTS: SortKey[] = ["missing", "with", "latest", "name"];
+
+export const generateMetadata = pageTitle("nav.overview");
 
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;

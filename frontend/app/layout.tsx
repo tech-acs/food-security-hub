@@ -7,10 +7,13 @@ import { getI18n } from "@/lib/locale-server";
 import { THEME_BOOT } from "@/lib/theme";
 import type { Health } from "@/lib/types";
 
-export const metadata: Metadata = {
-  title: { default: "ECA Food Security Hub", template: "%s · ECA Food Security Hub" },
-  description: "Evidence on food-system conditions across the 54 ECA member States.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: { default: t("app.title"), template: `%s · ${t("app.title")}` },
+    description: `${t("app.tagline")}.`,
+  };
+}
 
 /** Shell shared by the landing site, (site), and the working application, (app): each group adds its own frame. */
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { apiGet } from "@/lib/api";
 import { getServerToken } from "@/lib/auth-server";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { statusLabel } from "@/lib/i18n";
 import { fmtDateTime, na } from "@/lib/format";
 import type { BriefSummary } from "@/lib/types";
@@ -14,7 +13,7 @@ import { OffsetPager } from "@/components/OffsetPager";
 
 const PAGE = 50;
 
-export const metadata: Metadata = { title: "Review" };
+export const generateMetadata = pageTitle("shell.review.title");
 
 const STATES = ["draft", "in_review", "changes_requested", "approved", "published", "corrected", "superseded"];
 

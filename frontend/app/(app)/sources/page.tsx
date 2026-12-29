@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { fmtDate, fmtDateTime, fmtInt, na } from "@/lib/format";
 import { indicatorName } from "@/lib/indicators-fr";
 import { AcquisitionLine, ConnectionChip } from "@/components/readiness/Readiness";
@@ -10,7 +9,7 @@ import type { AdapterStatus, SourceFamily } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 
-export const metadata: Metadata = { title: "Sources" };
+export const generateMetadata = pageTitle("sources.title");
 
 const STATUS_ORDER: AdapterStatus[] = ["operational", "sample-verified", "blocked", "planned"];
 

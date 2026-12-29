@@ -1,11 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { LoadingState } from "@/components/States";
 import { DecisionRegister } from "@/components/register/DecisionRegister";
 
-export const metadata: Metadata = { title: "Decisions" };
+export const generateMetadata = pageTitle("shell.decisions.title");
 
 export default async function DecisionsPage() {
   const { t } = await getI18n();

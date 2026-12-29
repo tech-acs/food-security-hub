@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { subregionLabel } from "@/lib/i18n";
 import { fmtMonth, na } from "@/lib/format";
 import { findGroup, groupOptions } from "@/lib/country-groups";
@@ -11,7 +10,7 @@ import { EmptyState, ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
 import { AfricaMap, shareFill, type MapCell } from "@/components/AfricaMap";
 
-export const metadata: Metadata = { title: "Countries" };
+export const generateMetadata = pageTitle("countries.title");
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 

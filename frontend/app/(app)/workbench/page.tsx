@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import type { CountrySummary, RecSummary, Vocabularies } from "@/lib/types";
 import { ErrorState } from "@/components/States";
 import { Workbench } from "@/components/workbench/Workbench";
 
-export const metadata: Metadata = { title: "Workbench" };
+export const generateMetadata = pageTitle("shell.workbench.title");
 
 export default async function WorkbenchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;

@@ -1,11 +1,10 @@
-import type { Metadata } from "next";
 import { apiGet } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { groupOptions } from "@/lib/country-groups";
 import type { CountryGroups, ModuleSummary } from "@/lib/types";
 import { RequestDataForm } from "@/components/account/RequestDataForm";
 
-export const metadata: Metadata = { title: "Request data" };
+export const generateMetadata = pageTitle("acct.dr.title");
 
 export default async function RequestDataPage() {
   const { locale, t } = await getI18n();

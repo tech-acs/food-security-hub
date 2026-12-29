@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { getServerToken } from "@/lib/auth-server";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { statusLabel, type Locale, type Translator } from "@/lib/i18n";
 import { fmtDateTime, fmtNumber, na } from "@/lib/format";
 import type { AuditEvent, Brief, BriefClaim, BriefVersionSummary, EvidencePack, Publication } from "@/lib/types";
@@ -15,7 +14,7 @@ import { ExportLinks } from "@/components/briefs/ExportLinks";
 import { PublicationDownloads } from "@/components/PublicationDownloads";
 import { VerificationPanel } from "@/components/verification/VerificationPanel";
 
-export const metadata: Metadata = { title: "Brief", robots: { index: false } };
+export const generateMetadata = pageTitle("ev.brief", { robots: { index: false } });
 
 function SignInNeeded({ t, id }: { t: Translator; id: string }) {
   return (

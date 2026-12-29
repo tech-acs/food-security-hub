@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { fmtInt } from "@/lib/format";
 import type { CountryGroups, RecSummary } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
 
-export const metadata: Metadata = { title: "RECs and groupings" };
+export const generateMetadata = pageTitle("nav.recs");
 
 /**
  * The eight RECs (each with a profile) and the other ECA groupings: the five subregional offices and the other

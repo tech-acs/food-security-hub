@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { fmtDateTime, na } from "@/lib/format";
 import type { Publication } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
@@ -11,7 +10,7 @@ import { OffsetPager } from "@/components/OffsetPager";
 
 const PAGE = 50;
 
-export const metadata: Metadata = { title: "Approved product library" };
+export const generateMetadata = pageTitle("lib.title");
 
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;

@@ -1,15 +1,14 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { apiGet } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { statusLabel, type Locale, type Translator } from "@/lib/i18n";
 import type { AvailabilityMatrix, CountrySummary } from "@/lib/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { CoverageGrid, CoverageLegend, CoverageList } from "@/components/baseline/CoverageGrid";
 import { AfricaMap, type MapCell } from "@/components/AfricaMap";
 
-export const metadata: Metadata = { title: "Continental baseline" };
+export const generateMetadata = pageTitle("cov.title");
 
 const MODULES = ["M1", "M2", "M3", "M4", "M5", "M6"] as const;
 

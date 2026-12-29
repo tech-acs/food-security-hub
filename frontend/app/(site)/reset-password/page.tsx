@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { ResetPassword } from "@/components/account/ResetPassword";
 
-export const metadata: Metadata = { title: "Reset your password", referrer: "no-referrer" };
+export const generateMetadata = pageTitle("acct.resetTitle", { referrer: "no-referrer" });
 
 export default async function ResetPasswordPage() {
   const { t } = await getI18n();

@@ -1,12 +1,11 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { getI18n } from "@/lib/locale-server";
+import { getI18n, pageTitle } from "@/lib/locale-server";
 import { fmtInt, fmtMonth, na } from "@/lib/format";
 import type { CommodityIndexRow } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
 
-export const metadata: Metadata = { title: "Commodities" };
+export const generateMetadata = pageTitle("commodities.title");
 
 export default async function CommoditiesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
