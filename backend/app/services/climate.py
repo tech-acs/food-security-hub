@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.analytics.climate import UnitValue, rainfall_anomaly_summary
 from app.models import Observation, ProductRun
 from app.services.products import persist_run
+from app.services.status import freshness
 
 RAIN_INDICATORS = ("rainfall_1m_anomaly_pct", "rainfall_3m_anomaly_pct")
 # Series chosen automatically (current first). Retired series answer only when asked for by name.
@@ -99,6 +100,74 @@ def run_rainfall_summary(s: Session, *, iso3: str, dekad: date | None = None,
         res["outputs"]["dekad"] = dekad.isoformat()
         res["outputs"]["series"] = series
     return persist_run(s, "rainfall_anomaly_summary", params, res, [("unit_anomaly", o) for o in obs], actor_id)
+
+
+# ------------------------------------------------------------------ NMME seasonal outlook (M5)
+NMME_DATASET = "noaa-nmme-seasonal"
+NMME_INDICATORS = {"seasonal_rain_below_normal_prob": "rain", "seasonal_temp_above_normal_prob": "temp"}
+OUTLOOK_FAVOURED = 40.0  # %: from here NOAA's own maps colour a category
+ONE_THIRD = 100 / 3
+
+
+def outlook_category(p: dict | None) -> str | None:
+    """below | normal | above: that third reaches 40% and, for the outer thirds, the opposite one is under a third (near
+    normal: both outer ones are). Otherwise `none`: no clear signal."""
+    if p is None:
+        return None
+    if p["below"] >= OUTLOOK_FAVOURED and p["above"] < ONE_THIRD:
+        return "below"
+    if p["above"] >= OUTLOOK_FAVOURED and p["below"] < ONE_THIRD:
+        return "above"
+    if p["normal"] >= OUTLOOK_FAVOURED and max(p["below"], p["above"]) < ONE_THIRD:
+        return "normal"
+    return "none"
+
+
+def seasonal_outlook(s: Session, iso3: str) -> dict:
+    """The newest NMME issue for a country: the category of each admin-1 unit for five seasons, and the share of the
+    country's area in each. Areas are counted, not probabilities averaged: the chance for a whole country is not the
+    mean of the chances of its units."""
+    where = (Observation.dataset_id == NMME_DATASET, Observation.iso3 == iso3, Observation.restricted.is_(False))
+    last = s.scalar(select(func.max(Observation.period_start)).where(*where))
+    if last is None:
+        return {"available": False, "reason": "No seasonal outlook acquired for this country"}
+    issue = _add_months(last, -5)
+    rows = s.execute(select(Observation.id, Observation.indicator_id, Observation.geography_label, Observation.period_start,
+                            Observation.period_end, Observation.publication_date, Observation.forecast, Observation.attrs,
+                            Observation.quality_flags).where(*where, Observation.period_start > issue)).all()
+    rows = [r for r in rows if (r.forecast or {}).get("issue") == issue.isoformat()]
+    units, seasons = {}, {}
+    for r in rows:
+        var, n, a = NMME_INDICATORS[r.indicator_id], r.forecast["season"], r.attrs or {}
+        p = r.forecast.get("probabilities_pct")
+        dry = "dry_season" in (r.quality_flags or [])
+        cat = "dry" if dry and p else outlook_category(p)
+        seasons[n] = (r.period_start, r.period_end)
+        u = units.setdefault(a.get("unit_code") or r.geography_label,
+                             {"unit": r.geography_label, "code": a.get("unit_code"), "w": a.get("n_pixels") or 0, "rain": {}, "temp": {}})
+        u[var][n] = {"category": cat, "p": p, "normal_mm": a.get("normal_mm"), "observation_id": r.id}
+    out = []
+    for n in sorted(seasons):
+        block = {"season": n, "start": seasons[n][0], "end": seasons[n][1]}
+        for var in ("rain", "temp"):
+            area: dict[str, float] = {}
+            for u in units.values():
+                if n in u[var]:
+                    c = u[var][n]["category"] or "missing"
+                    area[c] = area.get(c, 0) + u["w"]
+            total = sum(area.values())
+            block[var] = {"area_pct": {c: round(100 * w / total, 1) for c, w in area.items()} if total else {},
+                          "units": {c: sum(1 for u in units.values() if n in u[var] and (u[var][n]["category"] or "missing") == c)
+                                    for c in area}}
+        out.append(block)
+    return {
+        "available": True, "issue": issue, "published": max((r.publication_date for r in rows if r.publication_date), default=None),
+        "freshness": freshness(issue, 50, 80), "dataset": NMME_DATASET, "favoured_from_pct": OUTLOOK_FAVOURED, "dry_below_mm": 30, "seasons": out,
+        "units": [{k: v for k, v in u.items() if k != "w"} for u in sorted(units.values(), key=lambda u: u["unit"] or "")],
+        "source": "NOAA Climate Prediction Center, North American Multi-Model Ensemble (NMME), calibrated probabilities",
+        "method": "Unit values: mean of NOAA's 1 degree probabilities, weighted by area. A category is favoured when its probability is 40% "
+                  "or more and the opposite one is under a third. Country: share of the area of the units in each category.",
+    }
 
 
 # ------------------------------------------------------------------ ERA5-Land temperature and soil moisture (M5)

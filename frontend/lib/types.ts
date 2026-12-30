@@ -1166,6 +1166,34 @@ export interface ClimateSummary {
   } | null;
   /** ERA5-Land temperature and soil moisture (Hub-processed), latest month and the national 24-month series. */
   temperature_soil?: Era5Summary;
+  /** NOAA NMME seasonal probabilities per admin-1 unit, newest issue. */
+  seasonal_outlook?: SeasonalOutlook;
+}
+
+export type OutlookVariable = "rain" | "temp";
+/** The favoured third, `none` (no clear signal), `dry` (a season usually dry: rainfall chances not counted) or `missing`. */
+export type OutlookCategory = "below" | "normal" | "above" | "none" | "dry" | "missing";
+export type OutlookBlock = { area_pct: Partial<Record<OutlookCategory, number>>; units: Partial<Record<OutlookCategory, number>> };
+export type OutlookCell = { category: OutlookCategory | null; p: { below: number; normal: number; above: number } | null; normal_mm: number | null; observation_id: string };
+export interface OutlookUnit {
+  unit: string;
+  code: string | null;
+  rain: Record<string, OutlookCell>;
+  temp: Record<string, OutlookCell>;
+}
+export interface SeasonalOutlook {
+  available: boolean;
+  reason?: string;
+  issue?: string;
+  published?: string | null;
+  freshness?: string;
+  dataset?: string;
+  favoured_from_pct?: number;
+  dry_below_mm?: number;
+  seasons?: { season: number; start: string; end: string; rain: OutlookBlock; temp: OutlookBlock }[];
+  units?: OutlookUnit[];
+  source?: string;
+  method?: string;
 }
 
 export interface Era5Unit {

@@ -31,6 +31,8 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   rainfall_3m_anomaly_pct: "Anomalie pluviométrique sur 3 mois (%)",
   temperature_2m_monthly_c: "Température moyenne mensuelle à 2 m (ERA5-Land)",
   temperature_2m_anomaly_c: "Anomalie mensuelle de température à 2 m (ERA5-Land)",
+  seasonal_rain_below_normal_prob: "Probabilité de pluies inférieures à la normale, prochaines saisons (NMME)",
+  seasonal_temp_above_normal_prob: "Probabilité de températures supérieures à la normale, prochaines saisons (NMME)",
   soil_moisture_l1_m3m3: "Humidité du sol en surface (ERA5-Land, 0–7 cm)",
   soil_moisture_l1_anomaly_pct: "Anomalie d'humidité du sol en surface (ERA5-Land)",
   agricultural_stress_index: "Indice de stress agricole (ASI)",
@@ -110,6 +112,10 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
     "Température moyenne de l'air à 2 m au-dessus du sol sur le mois civil, moyennée sur l'unité admin 1 (réanalyse ERA5-Land, mailles de 0,1°, traitée par le Hub).",
   temperature_2m_anomaly_c:
     "Température moyenne mensuelle à 2 m de l'unité moins sa moyenne 1991–2020 pour le même mois civil, en °C (positif = plus chaud que la normale). ERA5-Land, traité par le Hub.",
+  seasonal_rain_below_normal_prob:
+    "Probabilité multimodèle calibrée de la NOAA que les pluies d'un prochain trimestre se situent dans le tiers le plus sec des saisons passées (un tiers = pas de signal), moyennée sur l'unité admin 1. Les probabilités de pluies proches de la normale et supérieures à la normale sont conservées avec elle. Prévision, non observation ; sa fiabilité locale n'a pas été évaluée par le Hub.",
+  seasonal_temp_above_normal_prob:
+    "Probabilité multimodèle calibrée de la NOAA que la température moyenne d'un prochain trimestre se situe dans le tiers le plus chaud des saisons passées (un tiers = pas de signal), moyennée sur l'unité admin 1. Les deux autres probabilités sont conservées avec elle. Prévision, non observation.",
   soil_moisture_l1_m3m3:
     "Teneur volumique moyenne en eau de la couche superficielle du sol (0–7 cm) sur le mois, moyennée sur l'unité admin 1 (réanalyse ERA5-Land : valeur modélisée, non mesurée).",
   soil_moisture_l1_anomaly_pct:

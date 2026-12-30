@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
 import { fmtDate, fmtDateTime, fmtNumber } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
@@ -10,13 +10,14 @@ import { fill } from "@/lib/m1";
 import {
   SECTION_ANCHOR,
   changeText,
-  figureContext,
   groupChecks,
   missingWaivers,
   needsReason,
   optionsFor,
   type Answer,
   type BriefCheck,
+  type FigureCard,
+  type FixProposal,
   type PolicyMeta,
   type PolicyWorkflowState,
   type PreviousBrief,
@@ -24,34 +25,46 @@ import {
   type Tier,
   type Verdict,
 } from "@/lib/policy-brief";
+import { roleAtLeast } from "@/lib/roles";
 import type { AIStatus, BriefClaim, ClaimCheck } from "@/lib/types";
 import { useAuth, useI18n } from "../Providers";
 import { DisabledReason, OutcomeBox, type Outcome } from "../m5common";
-import { claimMarkers, claimShort } from "../briefs/BriefBody";
+import { AIAssist } from "../briefs/AIAssist";
+import { EditForm, PublishForm, SubmitForm, SupersedeForm, type Done } from "../briefs/BriefActions";
+import { BriefReviewPanel } from "../review/ReviewWorkspace";
 import { DecisionFields, OptionText, PlanFields, useHeld, type Framing } from "./fields";
+import { Figure, FigurePicker, useFigures } from "./FigurePicker";
+import { FixContext, FixReview, SettlingContext, useFixing, useSettling, type FixRun } from "./fixes";
 import { DecisionBody } from "./parts";
+import { Rail, goTo } from "./Rail";
 
 type Saved = { version: number; claim_check: ClaimCheck };
 type Dropped = { item: string; reasons: string[] }[];
-type Judgment = { implications: string; recommendations: Recommendation[] };
+type Section = { key: string; heading: string; body: string };
 type Editing<T> = { value: T; base: number; server: string };
 const MAX_RECS = 8;
 
-/** Bring a place on the page into view and move the focus there, opening it when it is folded. */
-function goTo(id: string) {
-  const el = document.getElementById(id) ?? document.getElementById("pb-workflow");
-  if (!el) return;
-  if (el instanceof HTMLDetailsElement) el.open = true;
-  if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
-  el.scrollIntoView({ block: "start" });
-  el.focus({ preventScroll: true });
-}
-
 /**
- * The numbered workflow of a policy brief, from the decision to publication, on one page. The server says which step is
- * next and what blocks it; submission and publication use the ordinary actions of the brief.
+ * The numbered workflow of a policy brief, from the decision to publication: every step is done here, on one page. The
+ * server says which step is next and what blocks it.
  */
-export function PolicyWorkflow({ briefId, version, state, claims, sections }: { briefId: string; version: number; state: string; claims: BriefClaim[]; sections: { key: string; heading: string; body: string }[] }) {
+export function PolicyWorkflow({
+  briefId,
+  version,
+  state,
+  claims,
+  sections,
+  reviewStages,
+  publishedVersion,
+}: {
+  briefId: string;
+  version: number;
+  state: string;
+  claims: BriefClaim[];
+  sections: Section[];
+  reviewStages: string[];
+  publishedVersion: number | null;
+}) {
   const { t } = useI18n();
   const { auth } = useAuth();
   const router = useRouter();
@@ -62,6 +75,7 @@ export function PolicyWorkflow({ briefId, version, state, claims, sections }: { 
   const [error, setError] = useState<Outcome | null>(null);
   const [notice, setNotice] = useState<Outcome | null>(null);
   const [tick, setTick] = useState(0);
+  const [reloading, reload] = useTransition();
   const base = `/api/v1/briefs/${encodeURIComponent(briefId)}`;
 
   useEffect(() => {
@@ -97,11 +111,15 @@ export function PolicyWorkflow({ briefId, version, state, claims, sections }: { 
     (message: string) => {
       setNotice({ ok: true, message });
       setTick((n) => n + 1);
-      router.refresh();
+      reload(() => router.refresh());
     },
     [router],
   );
   const saved = useCallback((r: Saved) => refresh(fill(t(r.claim_check.passed ? "pb.saved" : "pb.savedProblems"), { v: r.version })), [refresh, t]);
+
+  // After a save the text, the citations and the version arrive separately. Saving again waits for all of them: a save
+  // sent for the version before would be refused.
+  const settling = reloading || (wf !== null && wf.version !== version && !error);
 
   if (!token) return null;
   if (!wf || !meta)
@@ -114,52 +132,40 @@ export function PolicyWorkflow({ briefId, version, state, claims, sections }: { 
   return (
     <section className="card pb-workflow" id="pb-workflow" aria-labelledby="pb-wf-h">
       <h2 id="pb-wf-h">{t("pb.wf.title")}</h2>
-      <Rail wf={wf} />
-      <OutcomeBox outcome={error ?? notice} />
-      <Steps key={briefId} wf={wf} meta={meta} ai={ai} token={token} base={base} version={version} claims={claims} sections={sections} saved={saved} refresh={refresh} />
+      <Rail steps={wf.steps} current={wf.current} />
+      <Next wf={wf} />
+      <OutcomeBox outcome={error} />
+      <SettlingContext.Provider value={settling}>
+        <Steps key={briefId} briefId={briefId} state={state} reviewStages={reviewStages} publishedVersion={publishedVersion} wf={wf} meta={meta} ai={ai} token={token} base={base} version={version} claims={claims} sections={sections} saved={saved} refresh={refresh} />
+      </SettlingContext.Provider>
+      {notice ? (
+        <div className="pb-notice">
+          <OutcomeBox outcome={notice} />
+          <button type="button" className="btn btn--secondary btn--small" onClick={() => setNotice(null)}>
+            {t("pb.notice.close")}
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }
 
-function Rail({ wf }: { wf: PolicyWorkflowState }) {
+function Next({ wf }: { wf: PolicyWorkflowState }) {
   const { t } = useI18n();
   const now = wf.steps.find((s) => s.n === wf.current);
+  if (!now) return <p>{t("pb.wf.complete")}</p>;
   return (
-    <>
-      <ol className="pb-rail">
-        {wf.steps.map((s) => (
-          <li key={s.key} className={s.done ? "is-done" : s.n === wf.current ? "is-now" : undefined} aria-current={s.n === wf.current ? "step" : undefined}>
-            <button type="button" onClick={() => goTo(`pb-${s.key}`)}>
-              <span className="pb-rail__n" aria-hidden="true">
-                {s.done ? "✓" : s.n}
-              </span>
-              <span>
-                {t(`pb.s.${s.key}`)}
-                <span className="small muted">
-                  {" "}
-                  {t(`pb.who.${s.who}`)} · {t(s.done ? "pb.wf.done" : s.n === wf.current ? "pb.wf.now" : "pb.wf.later")}
-                </span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ol>
-      {now ? (
-        <div className="pb-next">
-          <p>
-            <strong>
-              {t("pb.wf.next")} ({t(`pb.who.${now.who}`)}): {now.n}. {t(`pb.s.${now.key}`)}.
-            </strong>{" "}
-            {now.next_action}{" "}
-            <button type="button" className="btn btn--secondary btn--small" onClick={() => goTo(`pb-${now.key}`)}>
-              {t("pb.wf.goto")} {now.n}
-            </button>
-          </p>
-        </div>
-      ) : (
-        <p>{t("pb.wf.complete")}</p>
-      )}
-    </>
+    <div className="pb-next">
+      <p>
+        <strong>
+          {t("pb.wf.next")} ({t(`pb.who.${now.who}`)}): {now.n}. {t(`pb.s.${now.key}`)}.
+        </strong>{" "}
+        {now.next_action}{" "}
+        <button type="button" className="btn btn--secondary btn--small" onClick={() => goTo(`pb-${now.key}`)}>
+          {t("pb.wf.goto")} {now.n}
+        </button>
+      </p>
+    </div>
   );
 }
 
@@ -186,6 +192,10 @@ function Step({ wf, k, children }: { wf: PolicyWorkflowState; k: PolicyWorkflowS
 }
 
 type StepProps = {
+  briefId: string;
+  state: string;
+  reviewStages: string[];
+  publishedVersion: number | null;
   wf: PolicyWorkflowState;
   meta: PolicyMeta;
   ai: boolean;
@@ -193,14 +203,16 @@ type StepProps = {
   base: string;
   version: number;
   claims: BriefClaim[];
-  sections: { key: string; heading: string; body: string }[];
+  sections: Section[];
   saved: (r: Saved) => void;
   refresh: (m: string) => void;
 };
 
 function Steps(p: StepProps) {
-  const { wf, meta, claims, version, sections } = p;
+  const { wf, meta, claims, version, sections, ai, base, token, saved, refresh } = p;
   const { locale, t } = useI18n();
+  const { auth } = useAuth();
+  const publisher = roleAtLeast(auth?.user.role, "publisher");
   const claimMap = useMemo(() => new Map(claims.map((c) => [c.id, c])), [claims]);
   const claimsKey = useMemo(() => claims.map((c) => `${c.id}=${c.value}`).join(), [claims]);
 
@@ -208,18 +220,69 @@ function Steps(p: StepProps) {
   // saved text and the numbering of the citations) is unchanged; otherwise the server refuses it and the text stays.
   const { domain: _domain, ...framing } = wf.decision;
   void _domain;
-  const savedJudgment: Judgment = { implications: wf.implications, recommendations: wf.recommendations };
   const [frameEdit, setFrameEdit] = useState<Editing<Framing> | null>(null);
-  const [judgeEdit, setJudgeEdit] = useState<Editing<Judgment> | null>(null);
+  const [implEdit, setImplEdit] = useState<Editing<string> | null>(null);
+  const [recEdit, setRecEdit] = useState<Editing<Recommendation[]> | null>(null);
   const stamp = (x: unknown) => `${claimsKey}|${JSON.stringify(x)}`;
   const baseOf = <T,>(e: Editing<T>, now: unknown) => (wf.version === version && e.server === stamp(now) ? version : e.base);
 
   const label = (list: { id: string; label: { en: string; fr: string } }[], id: string) => list.find((x) => x.id === id)?.label[locale] ?? id;
   const product = (id: string) => (id === "source_notices" ? t("pb.r.notices") : label(meta.products, id));
   const heading = (k: string) => (k === "decision" ? t("pb.s.decision") : k === "recommendations" ? t("pb.j.recs") : (sections.find((s) => s.key === k)?.heading ?? k));
+  const target = (k: string) => {
+    const [rec, part] = k.split(".");
+    if (part) return `${rec} · ${t(({ action: "pb.j.action", expected_effect: "pb.j.effect", actor: "pb.j.actor", evidence: "pb.j.evidence" } as Record<string, MessageKey>)[part] ?? "pb.j.rec")}`;
+    return ({ owner: t("pb.owner"), purpose: t("pb.purpose"), why_now: t("pb.why") } as Record<string, string>)[k] ?? heading(k);
+  };
+  const done: Done = (message, check) => refresh(check && !check.passed ? `${message} ${t("pb.checkFigures")}` : message);
+  const texts = sections.filter((s) => s.key !== "changes" && s.key !== "implications");
+
+  // Corrections of failed checks: asked for from any check line, shown in step 7, saved only when a person accepts them.
+  const editing = frameEdit !== null || implEdit !== null || recEdit !== null;
+  const [fixRun, setFixRun] = useState<FixRun | null>(null);
+  const [fixBusy, setFixBusy] = useState<string | null>(null);
+  const [fixError, setFixError] = useState<Outcome | null>(null);
+  const jump = useRef(false);
+  useEffect(() => {
+    if (jump.current && (fixRun || fixError)) {
+      jump.current = false;
+      goTo(fixRun ? "pb-fix" : "pb-fix-error");
+    }
+  }, [fixRun, fixError]);
+  const fixing = wf.can.edit
+    ? {
+        ai,
+        busy: fixBusy,
+        blocked: editing ? t("pb.ev.saveFirst") : null,
+        run: (checks: string[]) => {
+          setFixBusy(checks.join());
+          setFixRun(null);
+          setFixError(null);
+          void apiRequest<AIResult<FixProposal>>(`${base}/ai`, { method: "POST", token, body: { task: "fix", checks, locale: null }, timeoutMs: 180000 }).then((r) => {
+            setFixBusy(null);
+            jump.current = true;
+            if (!r.ok) setFixError({ ok: false, status: r.status, message: r.message });
+            else if (r.data.status !== "succeeded" || !r.data.proposal) setFixError({ ok: false, status: null, message: r.data.error ?? r.data.status });
+            else setFixRun({ request: r.data.id, proposal: r.data.proposal });
+          });
+        },
+        rebuild: () => {
+          setFixBusy("rebuild");
+          setFixError(null);
+          const tiers = Object.fromEntries(wf.evidence.map((r) => [r.product_id, r.tier]));
+          const waivers = Object.fromEntries(wf.evidence.filter((r) => r.waiver).map((r) => [r.product_id, r.waiver!.reason]));
+          void apiRequest<Saved>(`${base}/evidence`, { method: "POST", token, body: { base_version: version, tiers, waivers }, timeoutMs: 120000 }).then((r) => {
+            setFixBusy(null);
+            if (r.ok) return saved(r.data);
+            jump.current = true;
+            setFixError({ ok: false, status: r.status, message: r.message });
+          });
+        },
+      }
+    : null;
 
   return (
-    <>
+    <FixContext.Provider value={fixing}>
       <Step wf={wf} k="decision">
         {frameEdit ? (
           <FrameEditor
@@ -278,32 +341,66 @@ function Steps(p: StepProps) {
           ))}
         </ul>
         {wf.previous ? <Previous p={wf.previous} /> : null}
-        {wf.can.edit ? <Rebuild key={version} {...p} blocked={judgeEdit !== null || frameEdit !== null} /> : null}
+        {wf.can.edit ? <Rebuild key={version} {...p} blocked={editing} /> : null}
       </Step>
 
       <Step wf={wf} k="draft">
         <p className="small">{t("pb.draft.body")}</p>
         {wf.can.edit ? (
-          <button type="button" className="btn btn--secondary btn--small" onClick={() => goTo("act-edit")}>
-            {t("pb.draft.link")}
-          </button>
+          <>
+            {/* keyed by the texts themselves, so that saving another step keeps an edit in progress here */}
+            <EditForm key={texts.map((s) => s.body).join("\u0000")} briefId={p.briefId} sections={texts} token={token} onDone={done} />
+            <AIAssist key={`ai-${version}`} briefId={p.briefId} token={token} onApplied={done} />
+          </>
         ) : null}
       </Step>
 
-      <Step wf={wf} k="judgment">
-        <JudgmentEditor
+      <Step wf={wf} k="implications">
+        <ImplicationsEditor
           {...p}
-          value={judgeEdit?.value ?? savedJudgment}
-          dirty={judgeEdit !== null}
-          onChange={(value) => setJudgeEdit((e) => (e ? { ...e, value } : { value, base: version, server: stamp(savedJudgment) }))}
-          baseVersion={judgeEdit ? baseOf(judgeEdit, savedJudgment) : version}
-          close={() => setJudgeEdit(null)}
+          value={implEdit?.value ?? wf.implications}
+          dirty={implEdit !== null}
+          onChange={(value) => setImplEdit((e) => (e ? { ...e, value } : { value, base: version, server: stamp(wf.implications) }))}
+          baseVersion={implEdit ? baseOf(implEdit, wf.implications) : version}
+          close={() => setImplEdit(null)}
+        />
+      </Step>
+
+      <Step wf={wf} k="recommendations">
+        <RecommendationsEditor
+          {...p}
+          value={recEdit?.value ?? wf.recommendations}
+          dirty={recEdit !== null}
+          onChange={(value) => setRecEdit((e) => (e ? { ...e, value } : { value, base: version, server: stamp(wf.recommendations) }))}
+          baseVersion={recEdit ? baseOf(recEdit, wf.recommendations) : version}
+          close={() => setRecEdit(null)}
         />
       </Step>
 
       <Step wf={wf} k="signoff">
         <Checks checks={wf.checks} />
+        {fixError ? (
+          <div id="pb-fix-error">
+            <OutcomeBox outcome={fixError} />
+          </div>
+        ) : null}
+        {fixRun ? (
+          <FixReview
+            key={fixRun.request}
+            run={fixRun}
+            version={version}
+            base={base}
+            token={token}
+            name={target}
+            onClose={() => setFixRun(null)}
+            onSaved={(r) => {
+              setFixRun(null);
+              saved(r as Saved);
+            }}
+          />
+        ) : null}
         <SignOff key={wf.content_hash} {...p} heading={heading} />
+        {wf.signoff && wf.can.sign ? <SubmitForm briefId={p.briefId} reviewStages={p.reviewStages} token={token} onDone={done} /> : null}
       </Step>
 
       <Step wf={wf} k="review">
@@ -312,22 +409,30 @@ function Steps(p: StepProps) {
             <p>{fill(t("pb.r.by"), { name: wf.clearance.by, date: fmtDateTime(wf.clearance.at, locale) })}</p>
             {wf.clearance.self_review ? <p className="small field-warning">{t("pb.r.self")}</p> : null}
           </>
-        ) : wf.can.clear ? (
-          <Clearance key={`${wf.content_hash}-${wf.checklist.fingerprint}`} {...p} product={product} />
+        ) : p.state === "in_review" ? (
+          <>
+            <BriefReviewPanel key={version} briefId={p.briefId} onChanged={refresh} />
+            {wf.can.clear ? <Clearance key={`${wf.content_hash}-${wf.checklist.fingerprint}`} {...p} product={product} /> : null}
+          </>
         ) : (
           <p className="small muted">{t("pb.r.waiting")}</p>
         )}
       </Step>
 
       <Step wf={wf} k="publish">
-        <p className="small muted">{t("pb.p.waiting")}</p>
-        {wf.state === "approved" ? (
-          <button type="button" className="btn btn--secondary btn--small" onClick={() => goTo("act-h")}>
-            {t("act.title")}
-          </button>
+        {p.publishedVersion !== null ? <p>{fill(t("pb.p.done"), { v: p.publishedVersion })}</p> : null}
+        {p.state === "approved" ? (
+          publisher ? (
+            <PublishForm briefId={p.briefId} hasEarlier={p.publishedVersion !== null} token={token} onDone={done} />
+          ) : (
+            <p className="small">{t("pb.p.role")}</p>
+          )
+        ) : p.publishedVersion === null ? (
+          <p className="small muted">{t("pb.p.waiting")}</p>
         ) : null}
+        {publisher && (p.state === "published" || p.state === "corrected") ? <SupersedeForm briefId={p.briefId} token={token} onDone={done} /> : null}
       </Step>
-    </>
+    </FixContext.Provider>
   );
 }
 
@@ -345,10 +450,10 @@ function useSave() {
   return { busy, outcome, setOutcome, send };
 }
 
-type AIResult<T> = { status: string; error: string | null; proposal: (T & { dropped: Dropped }) | null };
+type AIResult<T> = { id: string; status: string; error: string | null; proposal: T | null };
 
 /** Asks for suggestions. They fill unsaved boxes only; one that failed its check is named with the reason. */
-function Suggest<T>({ task, base, token, onResult }: { task: "framing" | "judgment"; base: string; token: string; onResult: (p: T) => void }) {
+function Suggest<T extends { dropped: Dropped }>({ task, base, token, onResult }: { task: "framing" | "implications" | "recommendations"; base: string; token: string; onResult: (p: T) => void }) {
   const { t } = useI18n();
   const { busy, outcome, setOutcome, send } = useSave();
   const [dropped, setDropped] = useState<Dropped | null>(null);
@@ -395,6 +500,7 @@ type EditorProps<T> = StepProps & { value: T; onChange: (v: T) => void; baseVers
 function FrameEditor({ wf, meta, ai, base, token, saved, value, onChange, baseVersion, close }: EditorProps<Framing>) {
   const { t } = useI18n();
   const { busy, outcome, send } = useSave();
+  const settling = useSettling();
   const evidence = useHeld(wf.iso3, token);
   return (
     <form
@@ -406,11 +512,11 @@ function FrameEditor({ wf, meta, ai, base, token, saved, value, onChange, baseVe
         });
       }}
     >
-      {ai ? <Suggest<Partial<Framing>> task="framing" base={base} token={token} onResult={(s) => onChange({ ...value, owner: s.owner ?? value.owner, purpose: s.purpose ?? value.purpose, why_now: s.why_now ?? value.why_now })} /> : null}
+      {ai ? <Suggest<Partial<Framing> & { dropped: Dropped }> task="framing" base={base} token={token} onResult={(s) => onChange({ ...value, owner: s.owner ?? value.owner, purpose: s.purpose ?? value.purpose, why_now: s.why_now ?? value.why_now })} /> : null}
       <DecisionFields id="pbd" value={value} onChange={onChange} meta={meta} domain={wf.decision.domain} iso3={wf.iso3} evidence={evidence} cited />
       <div className="btn-row">
-        <button className="btn" type="submit" disabled={busy}>
-          {busy ? t("pb.saving") : t("pb.save")}
+        <button className="btn" type="submit" disabled={busy || settling}>
+          {busy ? t("pb.saving") : settling ? t("pb.settling") : t("pb.save")}
         </button>
         <button className="btn btn--secondary" type="button" disabled={busy} onClick={close}>
           {t("act.discard")}
@@ -489,6 +595,7 @@ function Rebuild({ wf, meta, base, token, version, saved, blocked }: StepProps &
   const { t } = useI18n();
   const { busy, outcome, send } = useSave();
   const plan = Object.fromEntries(wf.evidence.map((r) => [r.product_id, r.default_tier]));
+  const settling = useSettling();
   const [tiers, setTiers] = useState<Record<string, Tier>>(() => Object.fromEntries(wf.evidence.map((r) => [r.product_id, r.tier])));
   const [waivers, setWaivers] = useState<Record<string, string>>(() => Object.fromEntries(wf.evidence.filter((r) => r.waiver).map((r) => [r.product_id, r.waiver!.reason])));
   return (
@@ -513,7 +620,7 @@ function Rebuild({ wf, meta, base, token, version, saved, blocked }: StepProps &
             setWaivers(b);
           }}
         />
-        <button className="btn" type="submit" disabled={busy || blocked} aria-busy={busy} aria-describedby={blocked ? "pb-rebuild-why" : undefined}>
+        <button className="btn" type="submit" disabled={busy || blocked || settling} aria-busy={busy} aria-describedby={blocked ? "pb-rebuild-why" : undefined}>
           {busy ? t("pb.ev.rebuilding") : t("pb.ev.rebuild")}
         </button>
         {blocked ? <DisabledReason id="pb-rebuild-why">{t("pb.ev.saveFirst")}</DisabledReason> : null}
@@ -523,46 +630,74 @@ function Rebuild({ wf, meta, base, token, version, saved, blocked }: StepProps &
   );
 }
 
-function JudgmentEditor({ wf, meta, ai, base, token, claims, sections, saved, value, dirty, onChange, baseVersion, close }: EditorProps<Judgment> & { dirty: boolean }) {
-  const { locale, t } = useI18n();
+type Draft<T> = EditorProps<T> & { dirty: boolean };
+
+function SaveRow({ busy, dirty, close, children }: { busy: boolean; dirty: boolean; close: () => void; children?: React.ReactNode }) {
+  const { t } = useI18n();
+  const settling = useSettling();
+  return (
+    <div className="btn-row">
+      {children}
+      <button className="btn" type="submit" disabled={busy || !dirty || settling}>
+        {busy ? t("pb.saving") : dirty && settling ? t("pb.settling") : t("pb.save")}
+      </button>
+      {dirty ? (
+        <>
+          <button type="button" className="btn btn--secondary" disabled={busy} onClick={close}>
+            {t("act.discard")}
+          </button>
+          <span className="small" role="status">
+            {t("pb.j.unsaved")}
+          </span>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** The parts whose figures the author may use: a recommendation also those of the implications. */
+const PRESENTED = ["summary", "findings", "changes"];
+
+function ImplicationsEditor({ wf, ai, base, token, claims, sections, saved, value, dirty, onChange, baseVersion, close }: Draft<string>) {
+  const { t } = useI18n();
   const { busy, outcome, send } = useSave();
   const [spare, setSpare] = useState("");
-  const recs = value.recommendations;
-  // A recommendation may only rest on figures that the findings or the implications present.
-  const shown = claimMarkers([...sections.filter((s) => ["summary", "findings", "changes"].includes(s.key)).map((s) => s.body), value.implications].join("\n"));
-  const setRecs = (recommendations: Recommendation[]) => onChange({ ...value, recommendations });
-  const setRec = (i: number, change: Partial<Recommendation>) => setRecs(recs.map((r, j) => (j === i ? { ...r, ...change } : r)));
-  const texts = [...sections.map((s) => s.body), value.implications];
-  const name = (id: string) => {
-    const words = figureContext(texts, id);
-    if (words) return `${id}: ${words}`;
-    const c = claims.find((x) => x.id === id);
-    return c ? claimShort(c, locale) : id;
-  };
+  const box = useRef<HTMLTextAreaElement>(null);
+  const parts = useMemo(() => sections.filter((s) => PRESENTED.includes(s.key)), [sections]);
+  const figures = useFigures(parts, claims);
+  if (!wf.can.edit) return wf.implications ? <p className="pb-fix__before">{wf.implications}</p> : null;
 
-  if (!wf.can.edit) return null;
+  function insert(f: FigureCard) {
+    const at = box.current?.selectionEnd ?? value.length;
+    const before = value.slice(0, at);
+    const text = `${before && !/\s$/.test(before) ? " " : ""}${f.figure} [${f.id}]`;
+    onChange(before + text + value.slice(at));
+    requestAnimationFrame(() => {
+      box.current?.focus();
+      box.current?.setSelectionRange(at + text.length, at + text.length);
+    });
+  }
+
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        void send(
-          apiRequest<Saved>(`${base}/judgment`, { method: "PUT", token, body: { base_version: baseVersion, implications: value.implications, recommendations: recs }, timeoutMs: 60000 }),
-          (r) => {
-            close();
-            saved(r);
-          },
-        );
+        void send(apiRequest<Saved>(`${base}/judgment`, { method: "PUT", token, body: { base_version: baseVersion, implications: value }, timeoutMs: 60000 }), (r) => {
+          close();
+          saved(r);
+        });
       }}
     >
       {ai ? (
-        <Suggest<Judgment>
-          task="judgment"
+        <Suggest<{ implications: string; dropped: Dropped }>
+          task="implications"
           base={base}
           token={token}
           onResult={(s) => {
-            const written = value.implications.trim() !== "";
+            if (!s.implications) return;
+            const written = value.trim() !== "";
             setSpare(written ? s.implications : "");
-            onChange({ implications: written ? value.implications : s.implications, recommendations: [...recs, ...s.recommendations].slice(0, MAX_RECS) });
+            if (!written) onChange(s.implications);
           }}
         />
       ) : null}
@@ -574,11 +709,46 @@ function JudgmentEditor({ wf, meta, ai, base, token, claims, sections, saved, va
       ) : null}
       <div className="field">
         <label htmlFor="pbj-impl">{t("pb.j.implications")}</label>
-        <textarea id="pbj-impl" rows={6} value={value.implications} aria-describedby="pbj-impl-h" onChange={(e) => onChange({ ...value, implications: e.target.value })} />
+        <textarea ref={box} id="pbj-impl" rows={6} value={value} aria-describedby="pbj-impl-h" onChange={(e) => onChange(e.target.value)} />
         <p id="pbj-impl-h" className="small muted">
           {t("pb.j.implHint")}
         </p>
       </div>
+      <FigurePicker id="pbj-impl-f" figures={figures} picked={[]} onPick={insert} label={t("pb.f.insert")} action={t("pb.f.put")} />
+      <SaveRow busy={busy} dirty={dirty} close={close} />
+      <OutcomeBox outcome={outcome} />
+    </form>
+  );
+}
+
+function RecommendationsEditor({ wf, meta, ai, base, token, claims, sections, saved, value: recs, dirty, onChange: setRecs, baseVersion, close }: Draft<Recommendation[]>) {
+  const { locale, t } = useI18n();
+  const { busy, outcome, send } = useSave();
+  const setRec = (i: number, change: Partial<Recommendation>) => setRecs(recs.map((r, j) => (j === i ? { ...r, ...change } : r)));
+  // A recommendation may only rest on figures that the findings or the saved implications present.
+  const parts = useMemo(() => sections.filter((s) => PRESENTED.includes(s.key) || s.key === "implications"), [sections]);
+  const figures = useFigures(parts, claims);
+  if (!wf.can.edit) return null;
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send(apiRequest<Saved>(`${base}/judgment`, { method: "PUT", token, body: { base_version: baseVersion, recommendations: recs }, timeoutMs: 60000 }), (r) => {
+          close();
+          saved(r);
+        });
+      }}
+    >
+      {ai ? (
+        <Suggest<{ recommendations: Recommendation[]; dropped: Dropped }>
+          task="recommendations"
+          base={base}
+          token={token}
+          onResult={(s) => {
+            if (s.recommendations.length) setRecs([...recs, ...s.recommendations].slice(0, MAX_RECS));
+          }}
+        />
+      ) : null}
       {recs.map((r, i) => (
         <fieldset key={i} className="pb-rec">
           <legend>
@@ -614,32 +784,33 @@ function JudgmentEditor({ wf, meta, ai, base, token, claims, sections, saved, va
             <label htmlFor={`pbj-${i}-effect`}>{t("pb.j.effect")}</label>
             <textarea id={`pbj-${i}-effect`} rows={2} required minLength={10} maxLength={400} value={r.expected_effect} onChange={(e) => setRec(i, { expected_effect: e.target.value })} />
           </div>
-          <div className="field">
-            <label htmlFor={`pbj-${i}-ev`}>{t("pb.j.evidence")}</label>
-            {r.evidence.length ? (
-              <ul className="small pb-evidence">
-                {r.evidence.map((id) => (
+          <h4 className="pb-ev-h">{t("pb.j.evidence")}</h4>
+          {r.evidence.length ? (
+            <ul className="pb-figs" aria-label={`P${i + 1}: ${t("pb.f.chosen")}`}>
+              {r.evidence.map((id) => {
+                const f = figures.find((x) => x.id === id);
+                const remove = (
+                  <button type="button" className="btn btn--secondary btn--small" onClick={() => setRec(i, { evidence: r.evidence.filter((x) => x !== id) })}>
+                    {t("pb.j.remove")}
+                    <span className="visually-hidden"> {id}</span>
+                  </button>
+                );
+                return (
                   <li key={id}>
-                    {name(id)}{" "}
-                    <button type="button" className="btn btn--secondary btn--small" onClick={() => setRec(i, { evidence: r.evidence.filter((x) => x !== id) })}>
-                      {t("pb.j.remove")}
-                      <span className="visually-hidden"> {id}</span>
-                    </button>
+                    {f ? (
+                      <Figure f={f}>{remove}</Figure>
+                    ) : (
+                      <div className="pb-fig">
+                        <p>{id}</p>
+                        {remove}
+                      </div>
+                    )}
                   </li>
-                ))}
-              </ul>
-            ) : null}
-            <select id={`pbj-${i}-ev`} value="" onChange={(e) => e.target.value && setRec(i, { evidence: [...r.evidence, e.target.value] })}>
-              <option value="">{t("pb.j.pick")}</option>
-              {shown
-                .filter((id) => !r.evidence.includes(id) && claims.some((c) => c.id === id))
-                .map((id) => (
-                  <option key={id} value={id}>
-                    {name(id)}
-                  </option>
-                ))}
-            </select>
-          </div>
+                );
+              })}
+            </ul>
+          ) : null}
+          <FigurePicker id={`pbj-${i}-ev`} figures={figures} picked={r.evidence} onPick={(f) => setRec(i, { evidence: [...r.evidence, f.id] })} label={t("pb.f.choose")} action={t("pb.f.add")} />
           <div className="btn-row">
             {i ? (
               <button type="button" className="btn btn--secondary btn--small" onClick={() => setRecs([...recs.slice(0, i - 1), r, recs[i - 1], ...recs.slice(i + 1)])}>
@@ -654,7 +825,7 @@ function JudgmentEditor({ wf, meta, ai, base, token, claims, sections, saved, va
           </div>
         </fieldset>
       ))}
-      <div className="btn-row">
+      <SaveRow busy={busy} dirty={dirty} close={close}>
         <button
           type="button"
           className="btn btn--secondary"
@@ -663,20 +834,7 @@ function JudgmentEditor({ wf, meta, ai, base, token, claims, sections, saved, va
         >
           {t("pb.j.add")}
         </button>
-        <button className="btn" type="submit" disabled={busy || !dirty}>
-          {busy ? t("pb.saving") : t("pb.save")}
-        </button>
-        {dirty ? (
-          <>
-            <button type="button" className="btn btn--secondary" disabled={busy} onClick={close}>
-              {t("act.discard")}
-            </button>
-            <span className="small" role="status">
-              {t("pb.j.unsaved")}
-            </span>
-          </>
-        ) : null}
-      </div>
+      </SaveRow>
       <OutcomeBox outcome={outcome} />
     </form>
   );
@@ -684,8 +842,12 @@ function JudgmentEditor({ wf, meta, ai, base, token, claims, sections, saved, va
 
 function CheckLine({ c }: { c: BriefCheck }) {
   const { t } = useI18n();
+  const settling = useSettling();
   const mark = { pass: ["good", "✓"], warn: ["warning", "!"], fail: ["critical", "✕"] }[c.status];
   const target = SECTION_ANCHOR[c.section];
+  const fixing = useFixing();
+  const open = c.status !== "pass" ? fixing : null;
+  const about = <span className="visually-hidden">: {t(`pb.k.${c.id}` as MessageKey)}</span>;
   return (
     <>
       <span className={`chip chip--${mark[0]}`}>
@@ -704,11 +866,29 @@ function CheckLine({ c }: { c: BriefCheck }) {
             {t("pb.c.do")} {c.action}
           </>
         ) : null}
+        {open && c.fix === null ? (
+          <>
+            <br />
+            <span className="muted">{t("pb.fix.human")}</span>
+          </>
+        ) : null}
       </span>
+      {open?.ai && c.fix === "ai" ? (
+        <button type="button" className="btn btn--small" disabled={open.busy !== null} aria-busy={open.busy === c.id} onClick={() => open.run([c.id])}>
+          {open.busy === c.id ? t("pb.fix.running") : t("pb.fix.one")}
+          {about}
+        </button>
+      ) : null}
+      {open && c.fix === "rebuild" ? (
+        <button type="button" className="btn btn--small" disabled={open.busy !== null || open.blocked !== null || settling} title={open.blocked ?? undefined} aria-busy={open.busy === "rebuild"} onClick={open.rebuild}>
+          {open.busy === "rebuild" ? t("pb.ev.rebuilding") : t("pb.fix.rebuild")}
+          {about}
+        </button>
+      ) : null}
       {c.status !== "pass" && target ? (
         <button type="button" className="btn btn--secondary btn--small" onClick={() => goTo(target)}>
-          {t("pb.wf.goto")}
-          <span className="visually-hidden">: {t(`pb.k.${c.id}` as MessageKey)}</span>
+          {open && c.fix === "suggest" ? t("pb.fix.suggest") : t("pb.wf.goto")}
+          {about}
         </button>
       ) : null}
     </>
@@ -728,9 +908,18 @@ function Checks({ checks }: { checks: BriefCheck[] }) {
     </ul>
   );
   const fails = todo.filter((c) => c.status === "fail").length;
+  const fixing = useFixing();
+  const ids = todo.filter((c) => c.fix === "ai").map((c) => c.id);
+  const all = ids.join();
   return (
     <>
       <p>{fill(t("pb.c.summary"), { f: fails, w: todo.length - fails, p: passed.length })}</p>
+      {fixing?.ai && ids.length > 1 ? (
+        <button type="button" className="btn" disabled={fixing.busy !== null} aria-busy={fixing.busy === all} onClick={() => fixing.run(ids)}>
+          {fixing.busy === all ? t("pb.fix.running") : fill(t("pb.fix.all"), { n: ids.length })}
+        </button>
+      ) : null}
+      {fixing && !fixing.ai && ids.length ? <p className="small muted">{t("pb.fix.off")}</p> : null}
       {todo.length ? list(todo) : null}
       <details className="disclosure">
         <summary>{t("pb.c.showPassed")}</summary>
@@ -743,17 +932,13 @@ function Checks({ checks }: { checks: BriefCheck[] }) {
 function SignOff({ wf, base, token, refresh, heading }: StepProps & { heading: (k: string) => string }) {
   const { locale, t } = useI18n();
   const { busy, outcome, send } = useSave();
+  const settling = useSettling();
   const [read, setRead] = useState<string[]>([]);
   const failing = wf.checks.some((c) => c.status === "fail");
   if (wf.signoff) {
     return (
       <p>
-        {fill(t("pb.so.done"), { name: wf.signoff.by, date: fmtDateTime(wf.signoff.at, locale) })} {wf.can.sign ? t("pb.so.submit") : null}{" "}
-        {wf.can.sign ? (
-          <button type="button" className="btn btn--secondary btn--small" onClick={() => goTo("act-h")}>
-            {t("pb.so.link")}
-          </button>
-        ) : null}
+        {fill(t("pb.so.done"), { name: wf.signoff.by, date: fmtDateTime(wf.signoff.at, locale) })} {wf.can.sign ? t("pb.so.submit") : null}
       </p>
     );
   }
@@ -777,7 +962,7 @@ function SignOff({ wf, base, token, refresh, heading }: StepProps & { heading: (
           </label>
         ))}
       </fieldset>
-      <button className="btn" type="submit" disabled={busy || read.length < wf.sign_sections.length}>
+      <button className="btn" type="submit" disabled={busy || settling || read.length < wf.sign_sections.length}>
         {busy ? t("pb.saving") : t("pb.so.sign")}
       </button>
       <OutcomeBox outcome={outcome} />
@@ -810,7 +995,7 @@ function Clearance({ wf, base, token, refresh, product }: StepProps & { product:
     <div>
       {wf.open_items ? (
         <p>
-          {fill(t("pb.r.sections"), { n: wf.open_items })} <Link href={`/review?brief=${encodeURIComponent(wf.brief_id)}`}>{t("pb.r.open")}</Link>
+          {fill(t("pb.r.sections"), { n: wf.open_items })}
         </p>
       ) : null}
       <h4>{t("pb.r.checklist")}</h4>

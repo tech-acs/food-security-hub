@@ -102,6 +102,8 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       population exposure. **No operational raster input yet** (see blocked dependencies)
 - [x] Forecast gating: local numerical forecasts need evaluated, leakage-free hindcast skill; attributed
       outlooks stay contextual
+- [x] Seasonal outlook (2026-12-30): NOAA NMME rainfall and temperature probabilities per admin-1 unit for five seasons, in
+      the climate panel. Its local skill is not evaluated, so it triggers nothing
 - [x] Documented watch rules W-PRICE-01 (v1.1.0), W-TRADE-01, W-RAIN-01, W-ASI-01, all labelled experimental;
       W-FCST-01 is registered but inactive. Alerts are idempotent and older rule versions retire their open
       alerts. Current open alerts: price 367, ASI 35, rainfall 5, trade 3
@@ -231,6 +233,8 @@ admin-1, nutrition by group).
       published brief or says the figures are not reviewed; readiness counts published M1 briefs
 - [x] M1 policy briefs (2026-12-30): decision framing, evidence plan, checks, sign-off, checklist, release authorization
       and four editions; decision fields chosen from lists tied to the evidence held; author, reviewer and publisher steps tested in a browser on real Nigeria data (local)
+- [x] Policy briefs on one page (2026-12-30): nine steps, implications and recommendations apart, AI corrections of failed
+      checks accepted by a person, figure cards with a preview
 - [ ] First M1 country briefs reviewed and published in production (needs reviewers and a publisher)
 - [ ] Confirm the JME licence in a browser (B5); ECA map clearance for the UN boundaries and the COD-AB
       admin-1 use

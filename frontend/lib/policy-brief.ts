@@ -46,10 +46,22 @@ export interface BriefCheck {
   detail: string;
   section: string;
   action: string | null;
+  /** How it can be put right: a text the AI may propose, a new reading of the evidence, a first suggestion; or null. */
+  fix: "ai" | "rebuild" | "suggest" | null;
 }
+/** Corrections the AI proposes for failed checks. The server has tried them: `open` lists the checks they do not settle. */
+export interface FixProposal {
+  checks: string[];
+  changes: { target: string; text: string; before: string }[];
+  explanation: string;
+  fixed: string[];
+  open: string[];
+  dropped: { item: string; reasons: string[] }[];
+}
+export const STEP_KEYS = ["decision", "plan", "evidence", "draft", "implications", "recommendations", "signoff", "review", "publish"] as const;
 export interface WorkflowStep {
   n: number;
-  key: "decision" | "plan" | "evidence" | "draft" | "judgment" | "signoff" | "review" | "publish";
+  key: (typeof STEP_KEYS)[number];
   done: boolean;
   who: "author" | "reviewer" | "publisher";
   next_action: string | null;
@@ -99,8 +111,8 @@ export const SECTION_ANCHOR: Record<string, string> = {
   summary: "act-edit",
   findings: "act-edit",
   gaps: "act-edit",
-  implications: "pb-judgment",
-  recommendations: "pb-judgment",
+  implications: "pb-implications",
+  recommendations: "pb-recommendations",
 };
 
 /** The ready-made answers for a subject and, for questions, the purpose of the edition. */
@@ -116,6 +128,13 @@ export function lacking(o: Option, held: Held | null): string[] {
 /** The option a stored text came from, whichever language it was chosen in. */
 export function optionOf(list: Option[], value: string): Option | undefined {
   return list.find((o) => o.label.en === value || o.label.fr === value);
+}
+
+/** Each figure once: at its first mention, or the mention already chosen. */
+export function distinctFigures(cards: FigureCard[], picked: string[]): FigureCard[] {
+  const first = new Map<string, FigureCard>();
+  for (const c of cards) if (!first.has(c.same) || (picked.includes(c.id) && !picked.includes(first.get(c.same)!.id))) first.set(c.same, c);
+  return cards.filter((c) => first.get(c.same) === c);
 }
 
 /** After another subject, purpose or country is chosen: empties the ready-made answers that no longer fit. Own words stay. */
@@ -158,18 +177,50 @@ export function groupChecks(checks: BriefCheck[]): { todo: BriefCheck[]; passed:
   };
 }
 
-/** A cited figure with the sentence it stands in, so that it can be recognised in a list. */
-export function figureContext(texts: string[], id: string, max = 150): string | null {
+export interface FigureCard {
+  id: string;
+  /** The figure as the text prints it, for example "12.5%". */
+  figure: string;
+  before: string;
+  after: string;
+  /** The heading of the part that presents it. */
+  section: string;
+  label: string | null;
+  value: number | string | null;
+  /** 0 to 100 when the figure is a percentage of a whole. */
+  share: number | null;
+  /** The same figure cited again (summary and findings) has the same key. */
+  same: string;
+}
+
+/** A cited figure and the sentence it stands in, cut around the figure. */
+export function figureParts(texts: string[], id: string): { figure: string; before: string; after: string; at: number } | null {
   const marker = `[${id}]`;
-  for (const line of texts.flatMap((x) => x.split("\n"))) {
-    const at = line.indexOf(marker);
-    if (at < 0) continue;
-    const from = line.lastIndexOf(". ", at) + 1;
-    const to = line.indexOf(". ", at);
-    const clean = (x: string) => x.replace(/\s*\[c\d+\]/g, "").replace(/\s+/g, " ").trim();
-    const figure = clean(line.slice(from, at).split(/\]|[:;,(]\s|\(/).pop() ?? "");
-    const sentence = clean(line.slice(from, to < 0 ? undefined : to));
-    return `${figure} · ${sentence.length > max ? `${sentence.slice(0, sentence.lastIndexOf(" ", max))}…` : sentence}`;
+  for (const [n, text] of texts.entries()) {
+    for (const line of text.split("\n")) {
+      const at = line.indexOf(marker);
+      if (at < 0) continue;
+      const from = line.lastIndexOf(". ", at) + 1;
+      const to = line.indexOf(". ", at);
+      const clean = (x: string) => x.replace(/\s*\[c\d+\]/g, "").replace(/\s+/g, " ").trim();
+      const lead = line.slice(from, at);
+      const figure = clean(lead.split(/\]|[:;,(]\s|\(/).pop() ?? "");
+      const before = clean(lead);
+      return { figure, before: before.endsWith(figure) ? before.slice(0, before.length - figure.length).trimEnd() : before, after: clean(`x${line.slice(at, to < 0 ? undefined : to)}`).slice(1), at: n };
+    }
   }
   return null;
+}
+
+/** Every figure the parts cite, in the order they present them. */
+export function figureCards(parts: { heading: string; body: string }[], claims: { id: string; value: number | string | null; label: string | null; refs: unknown }[]): FigureCard[] {
+  const known = new Map(claims.map((c) => [c.id, c]));
+  const texts = parts.map((p) => p.body);
+  const ids = [...new Set([...texts.join("\n").matchAll(/\[(c\d+)\]/g)].map((m) => m[1]))].filter((id) => known.has(id));
+  return ids.map((id) => {
+    const { at, ...p } = figureParts(texts, id)!;
+    const c = known.get(id)!;
+    const pct = /%$/.test(p.figure) && typeof c.value === "number" && c.value >= 0 && c.value <= 100;
+    return { id, ...p, section: parts[at].heading, label: c.label && !/^[a-z0-9_]+$/.test(c.label) ? c.label : null, value: c.value, share: pct ? (c.value as number) : null, same: JSON.stringify(c.refs) };
+  });
 }

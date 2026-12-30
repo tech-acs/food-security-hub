@@ -20,7 +20,10 @@ NEGATED = re.compile(r"\b(no|not|none|never|nor|without|aucune?|pas|sans)\b", re
 FAMINE = re.compile(r"\bfamines?\b", re.I)
 PROJECTED = re.compile(r"\b(project\w*|expected|forecast\w*|anticipated|prévu\w*|attendu\w*)\b", re.I)
 PRESENT = re.compile(r"\b(currently|now|today|at present|are facing|is facing|actuellement|aujourd'hui)\b", re.I)
-MOST = re.compile(r"(?<!at )\b(most|majority|la plupart|majorité)\b", re.I)
+# "most" as a majority ("most households"), not as a superlative ("the most recent analysis", "most affected areas")
+MOST = re.compile(r"(?<!\bat )(?<!\bthe )(?<!\bits )(?<!\btheir )\bmost\b(?!\s+(?:recent|recently|likely|probable|severe|severely|serious|"
+                  r"urgent|urgently|important|affected|vulnerable|exposed|at[- ]risk|in need|food[- ]insecure|common|commonly|effective|"
+                  r"relevant|reliable|critical|acute|pressing)\b)|\b(?:majority|la plupart|majorité)\b", re.I)
 OF_ALL = re.compile(r"\bof (?:the (?:national |total |country's )?population|the country|all people|nigerians)\b(?!\s+(?:of the areas? )?analysed)", re.I)
 CAUSE = re.compile(r"\b(?:caused by|because of|due to|driven by|result(?:s|ed|ing)? (?:of|from)|en raison de|à cause de)\b[^.]{0,60}"
                    r"\b(conflicts?|insecurity|drought|floods?|flooding|climate|prices?|inflation|displacement|conflits?|sécheresse|"
@@ -28,9 +31,22 @@ CAUSE = re.compile(r"\b(?:caused by|because of|due to|driven by|result(?:s|ed|in
 SENTENCE = re.compile(r"(?<=[.;])\s+")
 
 
+# How a check that did not pass can be put right: by a corrected text the AI may propose, by reading the evidence again,
+# or by asking for a first suggestion of a part not written yet. The others are for a person to weigh.
+FIX = {**dict.fromkeys(("wording_famine", "wording_projection", "wording_present", "wording_most", "wording_coverage", "wording_cause",
+                        "claims", "gaps_named", "framing", "rec_evidence", "evidence_chain", "summary_length", "change", "one_page",
+                        "reference_period"), "ai"),
+       **dict.fromkeys(("snapshot", "required_evidence", "evidence_age", "source_changes"), "rebuild"),
+       **dict.fromkeys(("implications", "recommendations"), "suggest")}
+# the author says that the analysis used is over: "the period ended in August 2026", "no analysis covers today"
+ENDED = re.compile(r"\b(?:(?:has|have|had)? ?ended|is over|expired|no (?:\w+ )?(?:analysis|classification|projection) covers|terminée?s?|"
+                   r"échue?s?|expirée?s?|aucune (?:analyse|projection) ne couvre)\b", re.I)
+RANK = {"pass": 0, "warn": 1, "fail": 2}
+
+
 def _check(id_, group, title, status, detail, section, action=None) -> dict:
     return {"id": id_, "group": group, "title": title, "status": status, "detail": detail, "section": section,
-            "action": action if status != "pass" else None}
+            "action": action if status != "pass" else None, "fix": FIX.get(id_) if status != "pass" else None}
 
 
 def _sentences(v: BriefVersion) -> list[tuple[str, str, str]]:
@@ -197,22 +213,40 @@ def age_checks(s: Session, b: Brief, v: BriefVersion, today: date | None = None)
     age = (today - date.fromisoformat((b.period or {}).get("as_of") or snap["frozen_at"][:10])).days
     level = "fail" if now and age > PACK_FAIL_DAYS else "warn" if now and age > PACK_WARN_DAYS else "pass"
     out = [_check("evidence_age", "freshness", "The evidence was read recently", level, f"{age} days ago", "evidence", "Rebuild the evidence.")]
+    if ref := reference_check(snap, v, today):
+        out.append(ref)
+    st = review.evidence_status(s, b) if v.version == b.current_version else {"updates_available": False}
+    out.append(_check("source_changes", "freshness", "No source changed since the evidence was frozen",
+                      "fail" if st["updates_available"] else "pass", st.get("note") or "no revision found", "evidence", "Rebuild the evidence."))
+    return out
+
+
+def reference_check(snap: dict, v: BriefVersion, today: date) -> dict | None:
+    """Does the acute analysis still cover today? A recently ended one may be used if the implications say so."""
+    d, now = v.decision, v.decision["edition"] != "retrospective"
     r = P._run(snap, "acute_fi_situation")
     cur = (r["outputs"].get("current") if r else None) or None
     if cur and next((x["tier"] for x in d["plan"] if x["product_id"] == "acute_fi_situation"), None) == R.REQUIRED:
         proj = r["outputs"].get("projected") or {}
         last = max(date.fromisoformat(x["period_end"]) for x in (cur, proj) if x)
         gone = (today - last).days
-        level = "pass" if gone <= 0 or not now else "fail" if gone > ENDED_FAIL_DAYS else "warn"
-        out.append(_check("reference_period", "freshness", "The acute analysis still applies", level,
-                          f"the latest period, projection included, ends {last.isoformat()}" + (f", {gone} days ago" if gone > 0 else ""),
-                          "decision" if level == "fail" else "findings",
-                          "Rebuild the evidence once a newer analysis is loaded, or set the edition to 'Looking back at a past period'."
-                          if level == "fail" else "State the period plainly; no analysis covers today."))
-    st = review.evidence_status(s, b) if v.version == b.current_version else {"updates_available": False}
-    out.append(_check("source_changes", "freshness", "No source changed since the evidence was frozen",
-                      "fail" if st["updates_available"] else "pass", st.get("note") or "no revision found", "evidence", "Rebuild the evidence."))
-    return out
+        body = next((x["body"] for x in v.sections if x["key"] == "implications"), "")
+        said = gone > 0 and now and bool(ENDED.search(body))
+        level = "pass" if gone <= 0 or not now else "fail" if gone > ENDED_FAIL_DAYS else "pass" if said else "warn"
+        c = _check("reference_period", "freshness", "The acute analysis still applies", level,
+                          f"the latest period, projection included, ends {last.isoformat()}" + (f", {gone} days ago" if gone > 0 else "")
+                   + ("; the implications say so" if said else ""),
+                   "decision" if level == "fail" else "implications",
+                   "Rebuild the evidence once a newer analysis is loaded, or set the edition to 'Looking back at a past period'."
+                   if level == "fail" else "Say in the implications when the analysis period ended (month and year) and that no analysis covers today.")
+        return c | {"fix": "rebuild"} if level == "fail" else c
+    return None
+
+
+def text_checks(s: Session, b: Brief, v: BriefVersion) -> list[dict]:
+    """The checks a change of the text can settle or upset, for trying a correction."""
+    ref = reference_check(s.get(EvidencePack, v.evidence_pack_id).snapshot, v, datetime.now(UTC).date())
+    return content_checks(s, b, v) + ([ref] if ref else [])
 
 
 def run(s: Session, b: Brief, v: BriefVersion, today: date | None = None) -> list[dict]:

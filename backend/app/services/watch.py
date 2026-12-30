@@ -68,13 +68,13 @@ RULES: dict[str, dict] = {
     "W-FCST-01": dict(
         version="0.1.0", module_id="M5", status="experimental", title="Seasonal forecast: below-normal rainfall",
         question="Does a seasonal forecast indicate elevated probability of below-normal rainfall?",
-        inputs=["Hub-calibrated seasonal forecast (not yet acquired) with an evaluated hindcast",
+        inputs=["seasonal forecast with an evaluated local hindcast (the loaded NMME outlook has none)",
                 "or an attributed regional outlook (contextual only)"],
         logic="watch when the below-normal tercile probability >= 50%; automated triggering only with evaluated "
               "local skill (see forecast_trigger_policy).",
         thresholds={"below_normal_prob": 0.5},
-        evaluation=None, limitations="No forecast source is operational yet; the rule is registered so its gating "
-                                     "is explicit.", inactive_reason="No forecast source acquired (A03 planned)."),
+        evaluation=None, limitations="No forecast with evaluated local skill is loaded; the rule is registered so its gating "
+                                     "is explicit.", inactive_reason="The NOAA NMME seasonal outlook is loaded, but its local skill has not been evaluated."),
 }
 
 

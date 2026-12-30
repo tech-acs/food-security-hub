@@ -275,7 +275,7 @@ phone width, in dark mode and in French.
 - Not covered: a screen-reader pass (BACKLOG 17), and forms or dialogs that only appear after a record is saved.
 
 ## Changes on 2026-12-30 (M1 policy briefs, memory of two loaders)
-- **Policy briefs** for M1: `/briefs/new?country=NGA` (linked from section 12 of the M1 page) and an eight-step workflow
+- **Policy briefs** for M1: `/briefs/new?country=NGA` (linked from section 12 of the M1 page) and a nine-step workflow
   on the brief page, in English and French. Method: METHODS, *M1 policy briefs*. Migration `0019_policy_briefs` adds
   `brief_versions.decision` and `.recommendations`, `brief_signoffs` and `brief_clearances`; existing briefs and their
   hashes are unchanged. The plain country brief (`POST /food-security/{iso3}/brief`) stays.
@@ -283,7 +283,14 @@ phone width, in dark mode and in French.
   waiver reason and "who acts" are chosen from lists that follow the subject, the purpose and what M1 holds for the
   country; own words stay possible. Two subjects added (long-term food insecurity, monitoring and data) and two purposes
   (preparing for the season, plan or budget). No migration.
-- Submission and publication use the ordinary actions. Reviewer assignment stays advisory: any reviewer may clear.
+- **One page** (later still): the nine steps are the same before and after the brief is created, and everything is done in them:
+  text editing (4), implications (5), recommendations (6), checks, corrections, sign-off and submission (7), section review and
+  release (8), publication (9). `/review` still lists the queue. "Fix with AI" proposes corrections of failed checks
+  (`POST /briefs/{id}/ai` with task `fix`, accepted with `PUT /briefs/{id}/fix`); it needs the AI settings, as before. Figures are
+  chosen from cards that show the value and its sentence. No migration.
+- **Seasonal outlook**: dataset `noaa-nmme-seasonal` (METHODS, *Seasonal outlook*), in the climate panel of the country and M5 pages.
+  The scheduler loads it by itself, without a key. Loading took 157 MB of memory at its peak in a local run.
+- Reviewer assignment stays advisory: any reviewer may clear.
   The details of a check and the server's messages are in English; their titles are translated.
 - **All briefs**: a four-digit count with a unit ("5000 people") no longer passes the claim check as a year.
 - **Memory of loads.** With the API in the same 512 MB, the crop file (FAOSTAT QCL) was stopped by the system in a local

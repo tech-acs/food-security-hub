@@ -436,6 +436,22 @@ DATASETS: list[dict] = [
                   "and refreshes the last 4 months each run).",
     ),
     dict(
+        id="noaa-nmme-seasonal", family_id="A03",
+        name="NMME seasonal outlook per admin 1 (NOAA CPC, tercile probabilities)",
+        description="Probabilities of below-, near- and above-normal rainfall and temperature for the next five overlapping "
+                    "three-month seasons, from NOAA's calibrated multi-model ensemble, averaged by the Hub over OCHA COD-AB "
+                    "admin-1 units. An outlook, not an observation: it never triggers a watch alert.",
+        original_provider="NOAA Climate Prediction Center, North American Multi-Model Ensemble (NMME)",
+        distributing_platform="NOAA CPC file server", docs_url="https://www.cpc.ncep.noaa.gov/products/NMME/",
+        modules=["M5", "M7"], access_mode="bulk_download", auth_required=False,
+        license="Public domain (US National Weather Service, https://www.weather.gov/disclaimer); NOAA asks users to cite "
+                "Kirtman et al. 2014 and to acknowledge NCEP, IRI and NCAR", redistribution="attribution",
+        cadence="monthly (about the 7th or 8th)", expected_cadence_days=31, adapter_status="sample-verified",
+        verification_evidence="2026-12-30: the December 2026 files were read; NOAA's published season 1, 2 and 5 maps match the "
+                              "file's bands 2, 3 and 6, so band 2 is January to March 2027.",
+        next_step="Loads by itself on the scheduler. Local skill has not been evaluated by the Hub.",
+    ),
+    dict(
         id="fao-asis-asi", family_id="P09", name="FAO ASIS Agricultural Stress Index (admin 1, dekadal)",
         description="Percentage of cropland area with mean Vegetation Health Index below 35 over the season to date.",
         original_provider="FAO GIEWS", distributing_platform="FAO ASIS country pages",

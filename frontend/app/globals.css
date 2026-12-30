@@ -4245,6 +4245,17 @@ section[tabindex="-1"]:focus {
 .era5-bar--active { stroke: var(--text); }
 .era5-flag { white-space: nowrap; }
 .era5-list summary { cursor: pointer; }
+.outlook__area td:nth-child(2) { min-width: 160px; }
+.outlook__bar { display: flex; height: 14px; border: 1px solid var(--border-strong, var(--text-secondary)); }
+.outlook__bar > span + span { border-left: 1px solid var(--surface, #fff); }
+.outlook__key { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--text-secondary); vertical-align: -1px; }
+/* rain: red side = drier; temperature: red side = warmer */
+.outlook--rain-below, .outlook--temp-above { background: var(--map-up2); }
+.outlook--rain-above, .outlook--temp-below { background: var(--map-dn2); }
+.outlook--rain-normal, .outlook--temp-normal { background: var(--map-mid); }
+.outlook--rain-none, .outlook--temp-none { background: transparent; }
+.outlook--rain-dry { background: repeating-linear-gradient(45deg, var(--map-mid) 0 3px, transparent 3px 6px); }
+.outlook--rain-missing, .outlook--temp-missing { background: repeating-linear-gradient(90deg, var(--text-secondary) 0 1px, transparent 1px 5px); }
 
 /* M1 conflict context (UCDP): one series, preliminary months pale with a dashed outline, never colour alone */
 .m1-cf-context { border-left: 3px solid var(--text-secondary); padding-left: 0.6rem; }
@@ -4419,7 +4430,7 @@ table.data.m1-sdg-table thead th { white-space: normal; min-width: 8rem; } /* lo
 .pb-rail .is-done .pb-rail__n { border-color: var(--status-good); }
 .pb-next { border-left: 4px solid var(--accent); padding-left: 0.75rem; }
 .pb-step { border-top: 1px solid var(--border); margin-top: 1.25rem; padding-top: 0.25rem; min-width: 0; }
-.pb-step, #act-h, #act-edit { scroll-margin-top: 5.5rem; }
+.pb-step, .pb-fix, #act-h, #act-edit { scroll-margin-top: 5.5rem; }
 .pb-step:focus { outline: none; }
 .pb-rec { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0.75rem 0; min-width: 0; }
 .pb-rec legend { font-weight: 700; padding: 0 0.3rem; }
@@ -4431,7 +4442,25 @@ table.data.m1-sdg-table thead th { white-space: normal; min-width: 8rem; } /* lo
 .pb-chosen { display: none; margin: 0.35rem 0 0; padding-left: 0.6rem; border-left: 3px solid var(--border); overflow-wrap: anywhere; }
 @media (max-width: 700px) { .pb-chosen { display: block; } }
 .stack-form + .pb-option { margin-top: 0.75rem; }
-.pb-evidence { margin: 0.25rem 0; padding-left: 1.1rem; }
+.pb-step--later { margin-top: 0.75rem; }
+.pb-step--later h3 { margin: 0.4rem 0 0; font-size: 1rem; }
+.pb-notice { position: sticky; bottom: 0.75rem; z-index: 5; display: flex; gap: 0.5rem; align-items: start; background: var(--surface); }
+.pb-notice > :first-child { flex: 1; min-width: 0; margin: 0; }
+.pb-fix { border: 2px solid var(--accent); border-radius: var(--radius); padding: 0.5rem 0.9rem 0.9rem; margin: 0.75rem 0; min-width: 0; }
+.pb-fix:focus { outline: none; }
+.pb-fix__before { white-space: pre-wrap; overflow-wrap: anywhere; border-left: 3px solid var(--border); padding-left: 0.6rem; }
+.pb-figs { list-style: none; margin: 0.5rem 0; padding: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0.6rem; }
+.pb-picker .pb-figs { max-height: 30rem; overflow-y: auto; }
+.pb-figs > li { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.7rem; min-width: 0; background: var(--surface); }
+.pb-figs > li.is-picked { border: 2px solid var(--accent); }
+.pb-fig { display: flex; flex-direction: column; gap: 0.3rem; height: 100%; overflow-wrap: anywhere; }
+.pb-fig p { margin: 0; }
+.pb-fig .btn { align-self: start; margin-top: auto; }
+.pb-fig__value { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+.pb-fig__label { font-weight: 700; }
+.pb-fig__bar { display: block; height: 8px; border: 1px solid var(--text-secondary); }
+.pb-fig__bar > span { display: block; height: 100%; background: var(--accent); }
+.pb-fig mark { background: transparent; color: inherit; font-weight: 700; text-decoration: underline; }
 .pb-check { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
 .pb-dl { margin: 0; }
 .pb-dl dt { font-weight: 700; font-size: 0.88rem; }

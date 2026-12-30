@@ -2,6 +2,7 @@
 import { ACCOUNT_EN, ACCOUNT_FR } from "./i18n-account";
 import { CONSOLE_EN, CONSOLE_FR } from "./i18n-console";
 import { M1_EN, M1_FR } from "./i18n-m1";
+import { OUTLOOK_EN, OUTLOOK_FR } from "./i18n-outlook";
 import { PB_EN, PB_FR } from "./i18n-pb";
 
 export const LOCALES = ["en", "fr"] as const;
@@ -1550,6 +1551,7 @@ const en = {
   ...ACCOUNT_EN,
   ...CONSOLE_EN,
   ...M1_EN,
+  ...OUTLOOK_EN,
   ...PB_EN,
 } as const;
 
@@ -3092,6 +3094,7 @@ const fr: Record<MessageKey, string> = {
   ...ACCOUNT_FR,
   ...CONSOLE_FR,
   ...M1_FR,
+  ...OUTLOOK_FR,
   ...PB_FR,
 };
 

@@ -404,9 +404,11 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
       {pub ? <PublicationNotice pub={pub} t={t} locale={locale} /> : null}
       <OlderChecks b={b} t={t} />
 
-      {b.decision && viewingCurrent ? <PolicyWorkflow briefId={b.id} version={current} state={b.state} claims={b.claims} sections={b.sections} /> : null}
+      {b.decision && viewingCurrent ? (
+        <PolicyWorkflow briefId={b.id} version={current} state={b.state} claims={b.claims} sections={b.sections} reviewStages={b.review_stages ?? []} publishedVersion={b.published_version} />
+      ) : null}
 
-      <BriefActions
+      {b.decision ? null : <BriefActions
         briefId={b.id}
         state={b.state}
         currentVersion={current}
@@ -414,8 +416,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
         sections={viewingCurrent ? b.sections : null}
         reviewStages={b.review_stages ?? []}
         publishedVersion={b.published_version}
-        policy={!!b.decision}
-      />
+      />}
 
       <div className="with-panel">
         <article>
@@ -453,7 +454,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
             )}
             <p className="small muted">{t("pub.blockersNote")}</p>
             <p className="small">
-              <Link href={`/review?brief=${b.id}`}>{t("rv.openReview")}</Link>
+              <Link href={b.decision ? "#pb-review" : `/review?brief=${b.id}`}>{t("rv.openReview")}</Link>
             </p>
           </section>
 

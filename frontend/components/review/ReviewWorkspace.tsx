@@ -213,18 +213,58 @@ export function ReviewWorkspace() {
   );
 }
 
+/** The section-by-section review of one brief, for use inside its own page. */
+export function BriefReviewPanel({ briefId, onChanged }: { briefId: string; onChanged: (message: string) => void }) {
+  const { t } = useI18n();
+  const { auth } = useAuth();
+  const token = auth?.token;
+  const [tick, setTick] = useState(0);
+  const [detail, setDetail] = useState<Detail | null>(null);
+  useEffect(() => {
+    if (!token) return;
+    let live = true;
+    void Promise.all([
+      apiGet<Brief>(`/api/v1/briefs/${encodeURIComponent(briefId)}`, undefined, token),
+      apiGet<BriefReview>(`/api/v1/briefs/${encodeURIComponent(briefId)}/review`, undefined, token),
+    ]).then(([brief, review]) => {
+      if (live) setDetail({ key: briefId, brief, review });
+    });
+    return () => {
+      live = false;
+    };
+  }, [briefId, token, tick]);
+  if (!auth || !token) return null;
+  if (!detail) return <LoadingState label={t("state.loading")} />;
+  return (
+    <ReviewDetail
+      detail={detail}
+      canRespondRole={roleAtLeast(auth.user.role, "reviewer")}
+      token={token}
+      selfId={auth.user.id}
+      embedded
+      onChanged={(o) => {
+        setTick((n) => n + 1);
+        onChanged(o.message);
+      }}
+    />
+  );
+}
+
 function ReviewDetail({
   detail,
   canRespondRole,
   token,
   selfId,
   onChanged,
+  embedded = false,
 }: {
   detail: Detail;
   canRespondRole: boolean;
   token: string;
   selfId: string;
   onChanged: (o: Outcome) => void;
+  /** On the brief's own page: no title, and no pointer to the checklist that follows. */
+  embedded?: boolean;
 }) {
   const { locale, t } = useI18n();
   const canAssign = detail.review.ok && detail.review.data.can_assign;
@@ -239,13 +279,16 @@ function ReviewDetail({
   const sections = new Map(b.sections.map((s) => [s.key, s]));
   const authorBlocked = r.is_author && !r.self_review_allowed;
   const notInReview = r.state !== "in_review";
+  const Wrap = embedded ? "div" : "section"; // on the brief page the step around it is already the landmark
   const stages = REVIEW_STAGES.filter((s) => r.review_stages.includes(s) || items.some((i) => i.stage === s));
 
   return (
-    <section className="card review-detail" aria-labelledby="rd-h">
-      <h2 id="rd-h" style={{ marginTop: 0 }}>
-        <Link href={`/briefs/${b.id}`}>{b.title}</Link>
-      </h2>
+    <Wrap className={embedded ? "review-detail" : "card review-detail"} aria-labelledby={embedded ? undefined : "rd-h"}>
+      {embedded ? null : (
+        <h2 id="rd-h" style={{ marginTop: 0 }}>
+          <Link href={`/briefs/${b.id}`}>{b.title}</Link>
+        </h2>
+      )}
       <p className="chip-row" style={{ alignItems: "center" }}>
         <StatusChip kind="brief" value={r.state} locale={locale} prefix={t("brief.state")} />
         <span className="tag">
@@ -257,7 +300,7 @@ function ReviewDetail({
         </span>
       </p>
 
-      {b.decision ? (
+      {b.decision && !embedded ? (
         <p>
           {t("pb.r.after")} <Link href={`/briefs/${b.id}#pb-review`}>{t("pb.r.checklist")}</Link>
         </p>
@@ -340,7 +383,7 @@ function ReviewDetail({
           </section>
         );
       })}
-    </section>
+    </Wrap>
   );
 }
 

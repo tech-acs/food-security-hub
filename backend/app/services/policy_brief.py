@@ -334,12 +334,14 @@ def _version_for_edit(s: Session, brief_id: str, base_version: int) -> tuple[Bri
     return b, v, s.get(EvidencePack, v.evidence_pack_id)
 
 
-def save_judgment(s: Session, brief_id: str, actor: str, *, base_version: int, implications: str,
-                  recommendations: list[dict]) -> BriefVersion:
+def save_judgment(s: Session, brief_id: str, actor: str, *, base_version: int, implications: str | None = None,
+                  recommendations: list[dict] | None = None) -> BriefVersion:
+    """Either part may be saved without the other: None keeps what is stored."""
     from app.services import review
     b, v, pack = _version_for_edit(s, brief_id, base_version)
-    recs = clean_recommendations(recommendations, v.claims)
-    sections = [dict(x, body=implications.strip()) if x["key"] == "implications" else x for x in v.sections]
+    recs = v.recommendations if recommendations is None else clean_recommendations(recommendations, v.claims)
+    sections = [dict(x, body=implications.strip()) if x["key"] == "implications" and implications is not None else x
+                for x in v.sections]
     return review._new_version(s, b, actor, pack=pack, sections=sections, claims=v.claims, assumptions=v.assumptions,
                                generation=v.generation, edit_kind="judgment", note=None, decision=v.decision,
                                recommendations=recs)
@@ -349,15 +351,91 @@ def save_decision(s: Session, brief_id: str, actor: str, *, base_version: int, d
     from app.services import review
     b, v, pack = _version_for_edit(s, brief_id, base_version)
     d = frame(data | {"domain": v.decision["domain"]}, actor, previous=v.decision)
+    _follow_question(s, b, d, actor)
+    nv = review._new_version(s, b, actor, pack=pack, sections=v.sections, claims=v.claims, assumptions=v.assumptions,
+                             generation=v.generation, edit_kind="framing", note=None, decision=d,
+                             recommendations=v.recommendations)
+    b.audience = d["persona"] or d["owner"] or None
+    return nv
+
+
+def _follow_question(s: Session, b: Brief, d: dict, actor: str) -> None:
+    """The decision question on record follows the framing; what it said before is kept in its history."""
     q = s.get(DecisionQuestion, b.question_id) if b.question_id else None
     if q and (q.question, q.owner_institution or "") != (d["question"], d["owner"]):
         q.history = [*(q.history or []), {"question": q.question, "owner_institution": q.owner_institution, "by": actor,
                                           "at": _now().isoformat()}]
         q.question, q.owner_institution = d["question"], d["owner"] or None
-    nv = review._new_version(s, b, actor, pack=pack, sections=v.sections, claims=v.claims, assumptions=v.assumptions,
-                             generation=v.generation, edit_kind="framing", note=None, decision=d,
-                             recommendations=v.recommendations)
-    b.audience = d["persona"] or d["owner"] or None
+
+
+# ------------------------------------------------------------------ corrections proposed for failed checks
+FIX_SECTIONS = ("summary", "findings", "gaps", "implications")
+FIX_DECISION = ("owner", "purpose", "why_now")
+
+
+def fix_targets(v: BriefVersion) -> dict[str, str]:
+    """What a correction may replace, and its present text. `P1.evidence` is a list of claim ids."""
+    out = {x["key"]: x["body"] for x in v.sections if x["key"] in FIX_SECTIONS}
+    out |= {k: v.decision.get(k, "") for k in FIX_DECISION}
+    for r in v.recommendations or []:
+        out |= {f"{r['id']}.{k}": r[k] for k in REC_LIMITS} | {f"{r['id']}.evidence": ", ".join(r["evidence"])}
+    return out
+
+
+def corrected(v: BriefVersion, changes: list[dict], actor: str | None) -> tuple[list, dict, list]:
+    """(sections, decision, recommendations) of `v` with the changes made, by the rules of an ordinary edit."""
+    known = fix_targets(v)
+    new = {}
+    for c in changes:
+        if c["target"] not in known:
+            raise _error(f"Unknown part of the brief: {c['target']}")
+        new[c["target"]] = str(c["text"]).strip()
+    empty = [k for k, x in new.items() if not x and k in FIX_SECTIONS]
+    if empty:
+        raise _error(f"A correction cannot empty a section: {', '.join(empty)}")
+    sections = [dict(x, body=new[x["key"]]) if x["key"] in new else x for x in v.sections]
+    framing = {k: new[k] for k in FIX_DECISION if k in new}
+    decision = frame(v.decision | framing, actor, previous=v.decision) if framing else v.decision
+    recs = []
+    for r in v.recommendations or []:
+        mine = {k.split(".")[1]: x for k, x in new.items() if k.startswith(f"{r['id']}.")}
+        if "evidence" in mine:
+            mine["evidence"] = re.findall(r"c\d+", mine["evidence"])
+        recs.append(r | mine | {"ai_assisted": True} if any(r[k] != x for k, x in mine.items()) else r)
+    return sections, decision, clean_recommendations(recs, v.claims)
+
+
+def as_version(v: BriefVersion, pack: EvidencePack, sections: list, decision: dict, recs: list) -> BriefVersion:
+    """The version these texts would make, for checking only: never added to the session."""
+    from app.services.briefs import content_hash
+    return BriefVersion(brief_id=v.brief_id, version=v.version, evidence_pack_id=pack.id, sections=sections, claims=v.claims,
+                        assumptions=v.assumptions, figures=v.figures, generation=v.generation, created_by=v.created_by,
+                        content_hash=content_hash(sections, v.claims, v.assumptions, pack.snapshot_hash, decision, recs),
+                        decision=decision, recommendations=recs)
+
+
+def save_fix(s: Session, brief_id: str, actor: str, *, base_version: int, changes: list[dict],
+             request_id: str | None = None) -> BriefVersion:
+    """A person accepts corrections, as proposed or reworded. They become an ordinary new version."""
+    from app.models import AIRequest
+    from app.services import review
+    b, v, pack = _version_for_edit(s, brief_id, base_version)
+    r = s.get(AIRequest, request_id) if request_id else None
+    if request_id and (r is None or r.brief_id != b.id or r.task != "fix" or r.status != "succeeded"):
+        raise _error("The AI suggestion was not found for this brief", 404)
+    sections, decision, recs = corrected(v, changes, actor)
+    if decision is not v.decision:
+        _follow_question(s, b, decision, actor)
+    gen = v.generation or {}
+    if r:
+        gen = gen | {"ai_fixes": [*gen.get("ai_fixes", []), {
+            "request_id": r.id, "model": r.served_model or r.model, "checks": (r.output or {}).get("checks"),
+            "targets": [c["target"] for c in changes], "applied_by": actor, "applied_at": _now().isoformat()}]}
+    nv = review._new_version(s, b, actor, pack=pack, sections=sections, claims=v.claims, assumptions=v.assumptions, generation=gen,
+                             edit_kind="ai_fix", note=None, decision=decision, recommendations=recs)
+    b.audience = decision["persona"] or decision["owner"] or None
+    if r:
+        r.applied_version, r.applied_by, r.applied_at = nv.version, actor, _now()
     return nv
 
 

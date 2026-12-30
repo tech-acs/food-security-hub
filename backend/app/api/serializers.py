@@ -1,6 +1,6 @@
 """Shared response shaping, including the concise evidence panel every metric exposes."""
 from app.models import Dataset, Indicator, Observation, SourceRelease
-from app.services.status import freshness
+from app.services.status import record_freshness
 
 
 def evidence_panel(o: Observation, ind: Indicator, ds: Dataset, rel: SourceRelease) -> dict:
@@ -16,7 +16,7 @@ def evidence_panel(o: Observation, ind: Indicator, ds: Dataset, rel: SourceRelea
                       "market_id": o.market_id, "boundary_version": o.boundary_version},
         "commodity_id": o.commodity_id, "price_type": o.price_type, "currency": o.currency, "grade": o.grade,
         "status": {"evidence_type": o.evidence_type, "availability": o.availability,
-                   "freshness": freshness(o.period_end, ind.stale_after_days, ind.expire_after_days),
+                   "freshness": record_freshness(o, ind),
                    "validation": o.validation_status, "missing_reason": o.missing_reason,
                    "suppression_reason": o.suppression_reason},
         "quality_flags": o.quality_flags or [], "uncertainty": o.uncertainty,

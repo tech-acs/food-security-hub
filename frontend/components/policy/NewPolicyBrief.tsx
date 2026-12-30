@@ -3,16 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { dropStale, missingWaivers, optionOf, type Option, type PolicyMeta, type Tier } from "@/lib/policy-brief";
+import { STEP_KEYS, dropStale, missingWaivers, optionOf, type Option, type PolicyMeta, type Tier } from "@/lib/policy-brief";
 import { roleAtLeast } from "@/lib/roles";
 import type { Brief } from "@/lib/types";
 import { useAuth, useI18n } from "../Providers";
 import { OutcomeBox, RoleCallout, SignInCallout, type Outcome } from "../m5common";
 import { LoadingState } from "../States";
 import { fill } from "@/lib/m1";
+import { FIRST_STEPS, Rail } from "./Rail";
 import { Choice, DecisionFields, EMPTY_FRAMING, OptionText, PlanFields, useHeld } from "./fields";
 
-/** Steps 1 and 2 of a policy brief: the decision and the evidence plan, recorded before any evidence is read. */
+/**
+ * The page of a policy brief before it exists. Steps 1 and 2 are recorded before any evidence is read; the other seven then
+ * open under the same numbered list, on the brief's own address.
+ */
 export function NewPolicyBrief({ countries, initial }: { countries: { iso3: string; name: string }[]; initial: string }) {
   const { locale, t } = useI18n();
   const { auth } = useAuth();
@@ -69,9 +73,11 @@ export function NewPolicyBrief({ countries, initial }: { countries: { iso3: stri
   }
 
   return (
-    <form onSubmit={create}>
-      <section className="card" id="pb-decision" aria-labelledby="pb-new-1">
-        <h2 id="pb-new-1">1. {t("pb.s.decision")}</h2>
+    <form onSubmit={create} className="card pb-workflow" id="pb-workflow" aria-labelledby="pb-wf-h">
+      <h2 id="pb-wf-h">{t("pb.wf.title")}</h2>
+      <Rail steps={FIRST_STEPS} current={1} />
+      <section className="pb-step" id="pb-decision" aria-labelledby="pb-new-1" tabIndex={-1}>
+        <h3 id="pb-new-1">1. {t("pb.s.decision")}</h3>
         <div className="pb-pair">
           <div className="field">
             <label htmlFor="pb-country">
@@ -113,8 +119,8 @@ export function NewPolicyBrief({ countries, initial }: { countries: { iso3: stri
           empty={t("pb.opt.autoTitle")}
         />
       </section>
-      <section className="card" aria-labelledby="pb-new-2">
-        <h2 id="pb-new-2">2. {t("pb.s.plan")}</h2>
+      <section className="pb-step" id="pb-plan" aria-labelledby="pb-new-2" tabIndex={-1}>
+        <h3 id="pb-new-2">2. {t("pb.s.plan")}</h3>
         <PlanFields
           id="pbn-plan"
           meta={meta}
@@ -131,6 +137,15 @@ export function NewPolicyBrief({ countries, initial }: { countries: { iso3: stri
         {busy ? t("pb.new.creating") : t("pb.new.create")}
       </button>
       <OutcomeBox outcome={outcome} />
+      <p className="small muted">{t("pb.first.rest")}:</p>
+      {STEP_KEYS.slice(2).map((k, i) => (
+        <section key={k} className="pb-step pb-step--later" id={`pb-${k}`} aria-labelledby={`pb-new-${i + 3}`} tabIndex={-1}>
+          <h3 id={`pb-new-${i + 3}`}>
+            {i + 3}. {t(`pb.s.${k}`)} <span className="tag">{t("pb.wf.later")}</span>
+          </h3>
+          <p className="small muted">{t(`pb.first.${k as Exclude<typeof k, "decision" | "plan">}`)}</p>
+        </section>
+      ))}
     </form>
   );
 }

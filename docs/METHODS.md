@@ -237,6 +237,32 @@ Drought and heat context next to CHIRPS v3 rainfall. Rainfall stays with CHIRPS;
     tooltip and table. The CC BY attribution line ("Contains modified Copernicus Climate Change Service
     information 2026") is shown under the panel whenever ERA5-Land values are.
 
+### Seasonal outlook (`noaa-nmme-seasonal`, method `noaa-nmme-seasonal/1.0.0`, A03, 2026-12-30)
+NOAA's forecast, averaged per admin-1 unit. The Hub neither makes nor corrects it.
+- **Source.** NOAA Climate Prediction Center, North American Multi-Model Ensemble (NMME): one netCDF file per variable and
+  issue month (`{prate|tmp2m}.{YYYYMM}.prob.adj.seas.nc`), no key, about the 7th or 8th of the month. US National Weather
+  Service information is in the public domain; NOAA asks users to cite Kirtman et al. 2014.
+- **What it gives.** The probability that a three-month season falls in the lower, middle or upper third of the models' past
+  forecasts, for rainfall and temperature. One third each means no signal.
+- **Which season a band is.** Measured, because NOAA's pages do not say. The file's `target` counts months since January 1960
+  and is the first month of the season. Its first band starts in the issue month; NOAA's own "season 1" map agrees with the
+  second band (99% of the coloured cells, against 79% for the first), and its seasons 2 and 5 with the third and sixth. The
+  Hub stores those five seasons only. A file whose months, grid or sums differ is refused.
+- **Calibrated files.** The `adj` files are the ones NOAA maps as "PAC calibrated"; the uncalibrated ones are not read.
+- **Units.** The mean of the 1° cells (about 110 km) a unit lies in, weighted by its CHIRPS 0.05° cells in each; the grids
+  nest exactly. Small neighbouring units share the same forecast. A unit with a value on less than half of its area is
+  missing with the reason: 1 to 8 desert units a season for rainfall, 68 mostly coastal units for temperature (December 2026).
+- **Categories.** A third is favoured from 40% (where NOAA's maps start to colour) when the opposite one is under a third;
+  "near normal" when it reaches 40% and both outer ones are under a third; otherwise "no clear signal".
+- **Dry seasons.** Rainfall chances are not counted where the unit's 1991-2020 rainfall for the season is under 30 mm.
+- **Country figures** are shares of area per category. Probabilities are not averaged over a country: the chance for the
+  whole is not the mean of the chances of its parts.
+- **Storage.** 7,770 records a month (777 units × 5 seasons × 2 variables), evidence type `forecast`. The value is the chance
+  of below-normal rainfall or of above-normal temperature; all three chances, the issue and the season are in `forecast`.
+  Each issue adds records and keeps the earlier ones. Freshness follows the issue: stale after 50 days, expired after 80.
+- **Limits.** The Hub has not evaluated the forecast's skill in any country, says so in the panel, and never lets it trigger an
+  alert (W-FCST-01 stays inactive). It is not used in M1 briefs.
+
 ### Agricultural stress (FAO ASIS, attributed)
 - **What it is.** The percentage of cropland with mean VHI below 35 (season 1, admin 1).
 - **How it is stored.** As an attributed modelled estimate.
@@ -261,7 +287,7 @@ raster input yet (VHI and WorldPop tiles are not loaded).
   - calibration is separated from evaluation (no leakage);
   - the hindcast does not overlap the initialization year;
   - skill meets the minimum.
-- **Attributed outlooks** (IPC/CH projections, FEWS NET, RCOFs) stay contextual and are never suppressed.
+- **Attributed outlooks** (IPC/CH projections, FEWS NET, RCOFs, NOAA's NMME) stay contextual and are never suppressed.
 
 ### Watch rules (M7, `backend/app/services/watch.py`)
 The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, logic, thresholds and limitations.
@@ -285,7 +311,7 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
   1989–2018 average; warning when ≥ 50%. It does not check whether the window falls in the cropping season.
 - **W-ASI-01 v1.0.0, cropland stress.** FAO ASIS season 1, latest dekad within 45 days. Watch when ASI ≥ 25% of
   cropland in at least one admin-1 region; warning when ≥ 50%.
-- **W-FCST-01 v0.1.0.** Registered but inactive: no forecast source is acquired yet.
+- **W-FCST-01 v0.1.0.** Registered but inactive: the NMME outlook is loaded, but its local skill has not been evaluated.
 - **Status.** All rules are experimental until evaluated. They prompt analyst review only and never trigger
   automatically.
 - **Alerts.**
@@ -769,12 +795,19 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
   source and evidence type, and CH/IPC analyses that are comparable. Otherwise the brief says "not compared" and why.
 - **Judgment.** Implications and up to eight recommendations are written by people. A recommendation may cite only
   figures that the findings or implications present. AI may suggest text: it fills unsaved boxes, and a suggestion that
-  fails its check is left out with the reason. Adopted recommendations stay marked as suggested by AI.
+  fails its check is left out with the reason. Adopted recommendations stay marked as suggested by AI. Implications and
+  recommendations are separate steps and are saved separately.
+- **Corrections by AI.** For a check that a change of wording can settle, AI proposes complete new texts for the parts
+  concerned. The server first tries them on the brief: a text that would make any check worse is left out with the reason, and
+  the checks still open afterwards are named. The author sees each correction beside the present text, may change it, and
+  accepts it; only then is a version saved (`ai_fix`, with the request and the checks on record). Checks on the evidence or
+  its age offer a rebuild instead. A waived product and a part larger than its whole have no automatic correction.
 - **Rebuild.** New evidence keeps the judgment and moves its citations to the same measures in the new pack.
 - **Checks.** About 21, each pass, attention or to fix, with its section and what to do: figures, gaps, wording (Famine
   only where areas are classified, projections worded as projected, an ended period not called current, "most" only above
   half, shares of the population analysed, causes), framing, parts within wholes, and the age of the evidence (attention
-  after 45 days, to fix after 75; to fix when the last acute period ended more than 183 days ago).
+  after 45 days, to fix after 75). When the last acute period has ended, the implications must say so (attention until
+  they do); more than 183 days after its end no wording helps. "Most" is a majority only: "the most recent analysis" passes.
 - **Sign-off and clearance.** The author confirms every section of one content hash; any edit voids it. The reviewer
   approves each section, answers a 12-point checklist, judges each product, and then authorizes the release separately.
   A brief cleared by its author says so in every edition.
@@ -970,7 +1003,7 @@ on 2026-12-16.
 
 ## Freshness
 Computed at read time from the indicator's `stale_after_days` / `expire_after_days` and the
-observation's period end: `current`, `stale`, `expired`, or `unknown`. Expired evidence stays
+observation's period end (for a seasonal outlook, from its issue month): `current`, `stale`, `expired`, or `unknown`. Expired evidence stays
 available as history.
 
 ## Validation (WFP adapter)

@@ -16,8 +16,9 @@ analyst = require_role(Role.analyst)
 
 
 class AIRunIn(BaseModel):
-    task: str = Field(pattern="^(draft|explain|translate|questions|framing|judgment)$")
+    task: str = Field(pattern="^(draft|explain|translate|questions|framing|implications|recommendations|fix)$")
     locale: str | None = Field(default=None, pattern="^(en|fr)$")
+    checks: list[str] = Field(default_factory=list, max_length=30)  # task `fix`: the checks to put right
 
 
 class ApplyIn(BaseModel):
@@ -47,7 +48,7 @@ def run_ai(brief_id: str, body: AIRunIn, p: Principal = Depends(analyst)):
     with session_scope() as s:
         b, v, pack = _visible(s, brief_id, p)
         try:
-            r = ai.run(s, brief=b, version=v, pack=pack, task=body.task, actor_id=p.id, locale=body.locale)
+            r = ai.run(s, brief=b, version=v, pack=pack, task=body.task, actor_id=p.id, locale=body.locale, checks=body.checks)
             result = ai.out(r)
         except ai.AIError as e:
             err = e  # the blocked attempt stays recorded: leave the block so the session commits

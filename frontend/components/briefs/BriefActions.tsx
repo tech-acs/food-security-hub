@@ -15,11 +15,12 @@ import { ClaimCheckBox } from "./ClaimCheckBox";
 import { claimMarkers } from "./BriefBody";
 
 type Section = { key: string; heading: string; body: string };
-type Done = (message: string, check?: ClaimCheck) => void;
+export type Done = (message: string, check?: ClaimCheck) => void;
 type VersionResult = { id: string; state: string; version: number; changed_sections: string[]; claim_check: ClaimCheck };
 
 /**
- * Workflow actions for staff. Controls are offered only when the signed-in role and the brief state allow them;
+ * Workflow actions for staff, for briefs without a decision: a policy brief has its forms in the steps of PolicyWorkflow.
+ * Controls are offered only when the signed-in role and the brief state allow them;
  * the API enforces every rule and its refusal message is shown verbatim.
  */
 export function BriefActions({
@@ -30,7 +31,6 @@ export function BriefActions({
   sections,
   reviewStages,
   publishedVersion,
-  policy = false,
 }: {
   briefId: string;
   state: string;
@@ -40,8 +40,6 @@ export function BriefActions({
   sections: Section[] | null;
   reviewStages: string[];
   publishedVersion: number | null;
-  /** A policy brief: its evidence and its judgment are changed in its workflow, not here. */
-  policy?: boolean;
 }) {
   const { locale, t } = useI18n();
   const { auth } = useAuth();
@@ -66,7 +64,7 @@ export function BriefActions({
   const publisher = roleAtLeast(role, "publisher");
   const canSubmit = analyst && (state === "draft" || state === "changes_requested");
   const canEdit = analyst && state !== "superseded" && sections !== null;
-  const canRedraft = analyst && !policy && state !== "superseded";
+  const canRedraft = analyst && state !== "superseded";
   const canPublish = publisher && state === "approved";
   const canSupersede = publisher && (state === "published" || state === "corrected");
   const done: Done = (message, check) => {
@@ -88,7 +86,7 @@ export function BriefActions({
       {notice?.check ? <ClaimCheckBox check={notice.check} t={t} locale={locale} headingLevel={3} explain /> : null}
       {canSubmit ? <SubmitForm briefId={briefId} reviewStages={reviewStages} token={auth.token} onDone={done} /> : null}
       {canPublish ? <PublishForm briefId={briefId} hasEarlier={publishedVersion !== null} token={auth.token} onDone={done} /> : null}
-      {canEdit && sections ? <EditForm key={currentVersion} briefId={briefId} sections={policy ? sections.filter((s) => s.key !== "changes" && s.key !== "implications") : sections} token={auth.token} onDone={done} /> : null}
+      {canEdit && sections ? <EditForm key={currentVersion} briefId={briefId} sections={sections} token={auth.token} onDone={done} /> : null}
       {canEdit ? <AIAssist key={`ai-${currentVersion}`} briefId={briefId} token={auth.token} onApplied={done} /> : null}
       {canRedraft ? <RedraftForm briefId={briefId} token={auth.token} onDone={done} /> : null}
       {canSupersede ? <SupersedeForm briefId={briefId} token={auth.token} onDone={done} /> : null}
@@ -97,7 +95,7 @@ export function BriefActions({
   );
 }
 
-function SubmitForm({ briefId, reviewStages, token, onDone }: { briefId: string; reviewStages: string[]; token: string; onDone: Done }) {
+export function SubmitForm({ briefId, reviewStages, token, onDone }: { briefId: string; reviewStages: string[]; token: string; onDone: Done }) {
   const { locale, t } = useI18n();
   const { auth } = useAuth();
   const [stages, setStages] = useState<string[]>(reviewStages.length ? reviewStages : ["technical"]);
@@ -171,7 +169,7 @@ function SubmitForm({ briefId, reviewStages, token, onDone }: { briefId: string;
   );
 }
 
-function PublishForm({ briefId, hasEarlier, token, onDone }: { briefId: string; hasEarlier: boolean; token: string; onDone: Done }) {
+export function PublishForm({ briefId, hasEarlier, token, onDone }: { briefId: string; hasEarlier: boolean; token: string; onDone: Done }) {
   const { t } = useI18n();
   const [kind, setKind] = useState<"update" | "correction">("update");
   const [note, setNote] = useState("");
@@ -232,7 +230,7 @@ function PublishForm({ briefId, hasEarlier, token, onDone }: { briefId: string; 
   );
 }
 
-function EditForm({ briefId, sections, token, onDone }: { briefId: string; sections: Section[]; token: string; onDone: Done }) {
+export function EditForm({ briefId, sections, token, onDone }: { briefId: string; sections: Section[]; token: string; onDone: Done }) {
   const { locale, t } = useI18n();
   const [bodies, setBodies] = useState<Record<string, string>>(() => Object.fromEntries(sections.map((s) => [s.key, s.body])));
   const [note, setNote] = useState("");
@@ -361,7 +359,7 @@ function RedraftForm({ briefId, token, onDone }: { briefId: string; token: strin
   );
 }
 
-function SupersedeForm({ briefId, token, onDone }: { briefId: string; token: string; onDone: Done }) {
+export function SupersedeForm({ briefId, token, onDone }: { briefId: string; token: string; onDone: Done }) {
   const { t } = useI18n();
   const [pubs, setPubs] = useState<Publication[] | null>(null);
   const [by, setBy] = useState("");

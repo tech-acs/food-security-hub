@@ -55,8 +55,19 @@ class RecommendationIn(BaseModel):
 
 class JudgmentIn(BaseModel):
     base_version: int
-    implications: str = Field("", max_length=20_000)
-    recommendations: list[RecommendationIn] = Field(default_factory=list, max_length=20)
+    implications: str | None = Field(None, max_length=20_000)  # None: keep what is stored
+    recommendations: list[RecommendationIn] | None = Field(None, max_length=20)
+
+
+class ChangeIn(BaseModel):
+    target: str = Field(max_length=60)
+    text: str = Field(max_length=20_000)
+
+
+class FixIn(BaseModel):
+    base_version: int
+    request_id: str | None = Field(None, max_length=64)
+    changes: list[ChangeIn] = Field(min_length=1, max_length=40)
 
 
 class EvidenceIn(BaseModel):
@@ -150,10 +161,17 @@ def edit_decision(brief_id: str, body: DecisionEditIn, p: Principal = Depends(an
 
 @router.put("/briefs/{brief_id}/judgment")
 def edit_judgment(brief_id: str, body: JudgmentIn, p: Principal = Depends(analyst)):
-    """Implications and all recommendations in one save: they are numbered P1..Pn as listed."""
+    """Implications, or all recommendations (numbered P1..Pn as listed), or both in one save."""
     return _edited(brief_id, p, lambda s: P.save_judgment(
         s, brief_id, p.id, base_version=body.base_version, implications=body.implications,
-        recommendations=[r.model_dump() for r in body.recommendations]))
+        recommendations=None if body.recommendations is None else [r.model_dump() for r in body.recommendations]))
+
+
+@router.put("/briefs/{brief_id}/fix")
+def fix(brief_id: str, body: FixIn, p: Principal = Depends(analyst)):
+    """Accept corrections of failed checks (POST /briefs/{id}/ai with task `fix` proposes them), as given or reworded."""
+    return _edited(brief_id, p, lambda s: P.save_fix(s, brief_id, p.id, base_version=body.base_version, request_id=body.request_id,
+                                                     changes=[c.model_dump() for c in body.changes]))
 
 
 @router.post("/briefs/{brief_id}/evidence")
@@ -211,7 +229,7 @@ def workflow(brief_id: str, db: Session = Depends(get_db), p: Principal = Depend
     for c in checks:
         if c["status"] == "fail":
             failed.setdefault("framing" if c["section"] == "decision" else "evidence" if c["section"] == "evidence" else
-                              "judgment" if c["section"] in ("implications", "recommendations") else "draft", []).append(
+                              c["section"] if c["section"] in ("implications", "recommendations") else "draft", []).append(
                 {"check": c["id"], "text": f"{c['title']}: {c['detail']}", "section": c["section"], "action": c["action"]})
     sign, cleared = P.signoff_for(db, v), P.clearance_for(db, v)
     mine = P.clearance_for(db, v, authorized=False, reviewer_id=p.id)
@@ -225,12 +243,13 @@ def workflow(brief_id: str, db: Session = Depends(get_db), p: Principal = Depend
         _step(2, "plan", True, "author"),
         _step(3, "evidence", "evidence" not in failed, "author", "Rebuild the evidence.", failed.get("evidence")),
         _step(4, "draft", "draft" not in failed, "author", "Correct the text.", failed.get("draft")),
-        _step(5, "judgment", "judgment" not in failed, "author", "Write the implications and recommendations.", failed.get("judgment")),
-        _step(6, "signoff", submitted, "author", "Submit the brief for review." if sign else "Read every section and sign off."),
-        _step(7, "review", past_review, "reviewer",
+        _step(5, "implications", "implications" not in failed, "author", "Write what the findings mean for the decision.", failed.get("implications")),
+        _step(6, "recommendations", "recommendations" not in failed, "author", "Add or correct the recommendations.", failed.get("recommendations")),
+        _step(7, "signoff", submitted, "author", "Submit the brief for review." if sign else "Read every section and sign off."),
+        _step(8, "review", past_review, "reviewer",
               f"Approve the {open_items} open sections, answer the checklist and authorize the release." if open_items else
               "Answer the checklist and authorize the release."),
-        _step(8, "publish", b.published_version == b.current_version, "publisher", "Publish the brief."),
+        _step(9, "publish", b.published_version == b.current_version, "publisher", "Publish the brief."),
     ]
     is_author = p.id in review.authors(db, b)
     status = {r["product_id"]: r for r in snap["runs"]}

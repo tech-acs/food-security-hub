@@ -8,6 +8,7 @@ import { ErrorState } from "../States";
 import { StatusChip, Tag } from "../StatusChip";
 import { Era5Chart } from "./Era5Chart";
 import { RainfallRunBox } from "./RainfallRunBox";
+import { SeasonalOutlookSection } from "./SeasonalOutlook";
 
 const RAIN = [
   ["rainfall_3m_anomaly_pct", "climate.r3m"],
@@ -117,6 +118,8 @@ export async function ClimatePanel({
               status={<RowStatus row={era5Row} fresh={freshness.temperature_2m_anomaly_c} locale={locale} t={t} />}
             />
           ) : null}
+
+          <SeasonalOutlookSection id={`${hid}-outlook`} S={S} o={res.data.seasonal_outlook} locale={locale} t={t} />
 
           <AsiTable id={`${hid}-asi`} S={S} data={res.data.agricultural_stress} locale={locale} t={t} />
           <EvidencePanel

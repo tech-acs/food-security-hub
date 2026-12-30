@@ -282,6 +282,18 @@ INDICATORS: list[dict] = [
                     "in °C (positive = warmer than normal). ERA5-Land, processed by the Hub.",
          standard_unit="°C difference from 1991-2020 mean", expected_cadence_days=31, stale_after_days=120,
          expire_after_days=730),
+    dict(id="seasonal_rain_below_normal_prob", name="Probability of below-normal rainfall, next seasons (NMME)", module_id="M5",
+         evidence_type="forecast",
+         definition="NOAA's calibrated multi-model probability that rainfall in a coming three-month season falls in the driest third of "
+                    "past seasons (one third = no signal), averaged over the admin-1 unit. The near- and above-normal probabilities are "
+                    "kept with it. An outlook, not an observation; its local skill has not been evaluated by the Hub.",
+         standard_unit="% probability", expected_cadence_days=31, stale_after_days=50, expire_after_days=80),
+    dict(id="seasonal_temp_above_normal_prob", name="Probability of above-normal temperature, next seasons (NMME)", module_id="M5",
+         evidence_type="forecast",
+         definition="NOAA's calibrated multi-model probability that the mean temperature of a coming three-month season falls in the "
+                    "warmest third of past seasons (one third = no signal), averaged over the admin-1 unit. The other two "
+                    "probabilities are kept with it. An outlook, not an observation.",
+         standard_unit="% probability", expected_cadence_days=31, stale_after_days=50, expire_after_days=80),
     dict(id="soil_moisture_l1_m3m3", name="Top-layer soil moisture (ERA5-Land, 0-7 cm)", module_id="M5",
          evidence_type="modelled_estimate",
          definition="Monthly mean volumetric soil water in the top soil layer (0-7 cm), averaged over the admin-1 "
@@ -341,6 +353,8 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "temperature_2m_anomaly_c": ["era5-land-admin1"],
     "soil_moisture_l1_m3m3": ["era5-land-admin1"],
     "soil_moisture_l1_anomaly_pct": ["era5-land-admin1"],
+    "seasonal_rain_below_normal_prob": ["noaa-nmme-seasonal"],
+    "seasonal_temp_above_normal_prob": ["noaa-nmme-seasonal"],
     "agricultural_stress_index": ["fao-asis-asi", "jrc-asap-warnings"],
     "household_resource": ["a08-planned", "wb-pip-poverty"],
     "acute_fi_population_analysed": ["fsnwg-cadre-harmonise", "ipc-hdx-afi"],

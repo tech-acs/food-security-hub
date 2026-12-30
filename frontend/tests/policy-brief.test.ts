@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SECTION_ANCHOR, changeText, dropStale, figureContext, lacking, optionOf, optionsFor, framingOptional, groupChecks, missingWaivers, needsReason, type BriefCheck, type Option, type PolicyMeta } from "../lib/policy-brief.ts";
+import { SECTION_ANCHOR, STEP_KEYS, changeText, distinctFigures, dropStale, figureCards, figureParts, lacking, optionOf, optionsFor, framingOptional, groupChecks, missingWaivers, needsReason, type BriefCheck, type Option, type PolicyMeta } from "../lib/policy-brief.ts";
 import { PB_EN, PB_FR } from "../lib/i18n-pb.ts";
 
 const server = readFileSync(new URL("../../backend/app/services/brief_checks.py", import.meta.url), "utf8");
@@ -53,15 +53,36 @@ test("explanations, exemptions, changes and check order", () => {
   assert.deepEqual(groupChecks([c("a", "warn"), c("b", "pass"), c("c", "fail")]).todo.map((x) => x.id), ["c", "a"]);
 });
 
-test("a cited figure is shown with its sentence", () => {
+test("the steps are the server's, in its order", () => {
+  const api = readFileSync(new URL("../../backend/app/api/policy_briefs.py", import.meta.url), "utf8");
+  assert.deepEqual([...api.matchAll(/_step\((\d), "(\w+)"/g)].map((m) => m[2]), [...STEP_KEYS]);
+});
+
+test("every check that did not pass has a way out", () => {
+  const fix = server.slice(server.indexOf("FIX = {"), server.indexOf("RANK ="));
+  const named = [...fix.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).filter((x) => !["ai", "rebuild", "suggest"].includes(x));
+  for (const id of named) assert.ok(ids.includes(id), id);
+  // the rest is said to be for the reviewer to weigh
+  assert.deepEqual(ids.filter((id) => !named.includes(id)).sort(), ["parts", "waivers"]);
+});
+
+test("a figure is previewed with the sentence it stands in", () => {
   const text = "First line.\n27,212,933 people [c38], 12.5% [c39] of the population analysed, were in Phase 3 or above. The total was high (217,933,704 people [c3]).";
-  const rest = "27,212,933 people, 12.5% of the population analysed, were in Phase 3 or above";
-  assert.equal(figureContext([text], "c38"), `27,212,933 people · ${rest}`);
-  assert.equal(figureContext([text], "c39"), `12.5% · ${rest}`);
-  assert.equal(figureContext([text], "c3"), "217,933,704 people · The total was high (217,933,704 people).");
-  assert.equal(figureContext(["Stunting, under 5 (survey): 33.8% [c13] in 2021, against 43.6% [c14] in 2016."], "c13"), "33.8% · Stunting, under 5 (survey): 33.8% in 2021, against 43.6% in 2016.");
-  assert.equal(figureContext([text], "c9"), null);
-  assert.ok(figureContext([`5% [c1] ${"word ".repeat(60)}`], "c1")!.length < 165);
+  const at = (x: string, id: string) => {
+    const p = figureParts([x], id)!;
+    return [p.before, p.figure, p.after];
+  };
+  assert.deepEqual(at(text, "c38"), ["", "27,212,933 people", ", 12.5% of the population analysed, were in Phase 3 or above"]);
+  assert.deepEqual(at(text, "c39"), ["27,212,933 people,", "12.5%", " of the population analysed, were in Phase 3 or above"]);
+  assert.deepEqual(at(text, "c3"), ["The total was high (", "217,933,704 people", ")."]);
+  assert.deepEqual(at("Stunting, under 5 (survey): 33.8% [c13] in 2021, against 43.6% [c14] in 2016.", "c13"), ["Stunting, under 5 (survey):", "33.8%", " in 2021, against 43.6% in 2016."]);
+  assert.equal(figureParts([text], "c9"), null);
+  const claim = (id: string, value: number) => ({ id, value, label: id === "c39" ? "share_pct" : null, refs: [id === "c38" ? "c3" : id] });
+  const cards = figureCards([{ heading: "Findings", body: text }, { heading: "Implications", body: "Again 12.5% [c39] and [c77]." }], [claim("c3", 217933704), claim("c38", 27212933), claim("c39", 12.5)]);
+  assert.deepEqual(cards.map((c) => [c.id, c.share, c.section]), [["c38", null, "Findings"], ["c39", 12.5, "Findings"], ["c3", null, "Findings"]]);
+  assert.equal(cards[1].label, null); // a code is not a name
+  assert.deepEqual(distinctFigures(cards, []).map((c) => c.id), ["c38", "c39"]);
+  assert.deepEqual(distinctFigures(cards, ["c3"]).map((c) => c.id), ["c39", "c3"]);
 });
 
 const opt = (id: string, more: Partial<Option> = {}): Option => ({ id, label: { en: `${id} en`, fr: `${id} fr` }, domains: null, ...more });

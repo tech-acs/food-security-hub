@@ -30,9 +30,9 @@ from app.models import AIRequest, Brief, BriefVersion, EvidencePack
 from app.services import review
 from app.services.briefs import check_claims
 
-PROMPT_VERSION = "fsh-ai/1.0.0"
+PROMPT_VERSION = "fsh-ai/1.1.0"
 TASKS = ("draft", "explain", "translate", "questions")
-POLICY_TASKS = ("framing", "judgment")  # suggestions for a policy brief: shown to the author, never stored in the brief
+POLICY_TASKS = ("framing", "implications", "recommendations", "fix")  # suggestions for a policy brief: shown to the author, never stored in the brief
 LOCALES = {"fr": "French", "en": "English"}
 FR_HEADINGS = {"findings": "Constats", "gaps": "Lacunes et limites des données", "assumptions": "Hypothèses",
                "methods": "Méthodes"}
@@ -115,16 +115,30 @@ class RecommendationOut(BaseModel):
     horizon: str = Field(description="One of: immediate, short, medium.")
     expected_effect: str = Field(description="The intended effect, worded as an aim and not a promise, at most 400 characters.")
     evidence: list[str] = Field(description="Ids of the claims the action rests on, such as c3; at least one, each of them "
-                                            "cited in the findings or in your implications.")
+                                            "cited in the findings or in the implications.")
 
 
-class JudgmentOut(BaseModel):
+class ImplicationsOut(BaseModel):
     implications: str = Field(description="What the findings mean for the decision question, in two to four short paragraphs. "
                                           "Every number cited as 'value unit [cN]'.")
+
+
+class FixChange(BaseModel):
+    target: str = Field(description="The part to replace: one of the listed targets, exactly as written.")
+    text: str = Field(description="The complete new text of that part, ready to replace the old one. For a target ending in "
+                                  ".evidence: claim ids separated by commas.")
+
+
+class FixOut(BaseModel):
+    changes: list[FixChange] = Field(description="Only the parts that must change; each target at most once.")
+    explanation: str = Field(description="One or two sentences on what was changed and why.")
+
+
+class RecommendationsOut(BaseModel):
     recommendations: list[RecommendationOut] = Field(description="Two to four recommendations.")
 
 
-OUTPUTS = {"framing": FramingOut, "judgment": JudgmentOut, "draft": DraftOut, "explain": ExplainOut, "translate": TranslateOut, "questions": QuestionsOut}
+OUTPUTS = {"framing": FramingOut, "implications": ImplicationsOut, "recommendations": RecommendationsOut, "fix": FixOut, "draft": DraftOut, "explain": ExplainOut, "translate": TranslateOut, "questions": QuestionsOut}
 
 
 class AIError(Exception):
@@ -220,13 +234,26 @@ def _task_instruction(task: str, b: Brief, locale: str | None) -> str:
         return ("Suggest who takes the decision in <evidence_pack> (its `decision.question`), for what purpose, and why it is due "
                 "now. Name a type of institution when the evidence does not name one. Do not state a cause, an impact or a "
                 "deadline the evidence does not contain.")
-    if task == "judgment":
-        return ("Suggest implications and recommendations for the decision question. They are suggestions a person will rewrite. "
-                "The evidence measures the situation, not its causes: do not state a cause as fact. Say 'of the population "
+    if task in ("implications", "recommendations"):
+        what = ("Suggest implications for the decision question: what the findings mean for it, without recommending actions. " if
+                task == "implications" else "Suggest recommendations for the decision question that follow from the findings and from the "
+                "implications already written. Do not repeat a recommendation the brief already has. ")
+        return (what + "They are suggestions a person will rewrite. The evidence measures the situation, not its causes: do not state a cause as fact. Say 'of the population "
                 "analysed' for Phase 3 shares, call projections projected, give the reference period of an analysis that has "
                 "ended, and name famine only if areas are classified in Phase 5.")
     return ("Suggest up to eight questions that technical, statistical or policy reviewers should ask before this "
             "brief is approved: about evidence quality, gaps, comparability, timeliness and what decision it supports.")
+
+
+def _fix_instruction(checks: list[dict], targets: list[str]) -> str:
+    from app.services.brief_checks import SUMMARY_WORDS
+    listed = "\n".join(f"- {c['id']} ({c['section']}): {c['title']}. Found: {c['detail']}. Remedy: {c['action']}" for c in checks)
+    return ("The brief in <evidence_pack> did not pass these checks:\n" + listed + "\n\nCorrect the text so that they pass. Change as little "
+            "as possible: keep the meaning, every other sentence, every line break and every citation. The same fault may occur in more "
+            "than one part: correct each. Do not remove a true statement only to pass a check. Never state a figure, a cause or a deadline "
+            "the evidence does not contain. Say 'of the population analysed' for Phase 3 shares, call projections projected, and give "
+            f"the reference period of an analysis that has ended. The summary holds at most {SUMMARY_WORDS} words. "
+            "Parts you may replace (targets): " + ", ".join(targets) + ". P1, P2 and so on are the recommendations.")
 
 
 # ------------------------------------------------------------------ validation
@@ -282,7 +309,7 @@ def _validate_suggestion(task: str, out: dict, v: BriefVersion, pack: EvidencePa
     """A suggestion that fails its check or its length is dropped with the reason. It is never trimmed or reworded."""
     from app.services import policy_brief as P
     dropped: list[dict] = []
-    findings = [x for x in v.sections if x["key"] in ("summary", "findings", "changes")]
+    findings = [x for x in v.sections if x["key"] in ("summary", "findings", "changes", "implications")]
 
     def problems(implications: str = "", recs: list | None = None, why_now: str = "") -> list[str]:
         sections = [{"key": "implications", "heading": "", "body": implications}]
@@ -299,12 +326,14 @@ def _validate_suggestion(task: str, out: dict, v: BriefVersion, pack: EvidencePa
                 dropped.append({"item": f, "reasons": bad})
             else:
                 proposal[f] = text
-    else:
+    elif task == "implications":
         body = out["implications"].strip()
         if bad := problems(implications=body):
             dropped.append({"item": "implications", "reasons": bad})
             body = ""
-        carried = set(P.CITE.findall("\n".join([body, *(x["body"] for x in findings)])))
+        proposal = {"implications": body}
+    else:
+        carried = set(P.CITE.findall("\n".join(x["body"] for x in findings)))
         recs = []
         for n, r in enumerate(out["recommendations"], start=1):
             r = r | {"evidence": [i for i in r["evidence"] if i in carried], "ai_assisted": True}
@@ -317,11 +346,61 @@ def _validate_suggestion(task: str, out: dict, v: BriefVersion, pack: EvidencePa
                 dropped.append({"item": f"recommendation {n}", "reasons": bad})
             else:
                 recs.append(r)
-        proposal = {"implications": body, "recommendations": recs}
+        proposal = {"recommendations": recs}
     proposal["dropped"] = dropped
     return proposal, {"passed": not dropped, "problems": [{"claim": None, "problem": f"{x['item']}: {'; '.join(x['reasons'])}"} for x in dropped],
                       "checked_at": datetime.now(UTC).isoformat(), "kind": "automated (AI output)",
                       "note": "Suggestions that fail a check are left out, never reworded."}
+
+
+def _validate_fix(s: Session, b: Brief, v: BriefVersion, pack: EvidencePack, out: dict, checks: list[dict]) -> tuple[dict, dict]:
+    """The proposed corrections, tried on the brief: one that would make any check worse is left out with the reason. The
+    result says which of the checks would then pass."""
+    from app.services import brief_checks as C
+    from app.services import policy_brief as P
+    present = P.fix_targets(v)
+    title = {}
+
+    def state(changes: list[dict]) -> dict:
+        rows = C.text_checks(s, b, P.as_version(v, pack, *P.corrected(v, changes, None)))
+        title.update({c["id"]: c["title"] for c in rows})
+        return {c["id"]: C.RANK[c["status"]] for c in rows}
+    now = state([])
+    seen, changes, kept, dropped = set(), [], [], []
+    for c in out["changes"]:
+        if c["target"] not in present:
+            dropped.append({"item": c["target"], "reasons": ["there is no such part in this brief"]})
+        elif c["target"] not in seen and c["text"].strip() != present[c["target"]].strip():
+            seen.add(c["target"])
+            changes.append({"target": c["target"], "text": c["text"].strip()})
+
+    def reasons(after: dict, before: dict) -> list[str]:
+        return [f"it would fail another check: {title[k]}" for k, x in after.items() if x > before.get(k, 0)]
+    try:
+        after, whole = state(changes), True
+        whole = not reasons(after, now)
+    except review.WorkflowError:
+        after, whole = now, False
+    if whole:
+        kept = changes
+    else:  # keep those that do no harm on their own
+        after = now
+        for c in changes:
+            try:
+                tried = state([*kept, c])
+                bad = reasons(tried, after)
+            except review.WorkflowError as e:
+                bad = [str(e)]
+            if bad:
+                dropped.append({"item": c["target"], "reasons": bad})
+            else:
+                kept, after = [*kept, c], tried
+    ids = [c["id"] for c in checks]
+    proposal = {"checks": ids, "changes": [c | {"before": present[c["target"]]} for c in kept], "explanation": out["explanation"],
+                "fixed": [i for i in ids if after.get(i, 0) == 0], "open": [i for i in ids if after.get(i, 0) > 0], "dropped": dropped}
+    return proposal, {"passed": not proposal["open"], "problems": [{"claim": None, "problem": f"still open: {title.get(i, i)}"} for i in proposal["open"]],
+                      "checked_at": datetime.now(UTC).isoformat(), "kind": "automated (AI output)",
+                      "note": "Corrections are tried on the brief first. One that would make a check worse is left out."}
 
 
 # ------------------------------------------------------------------ the call
@@ -333,7 +412,7 @@ def _blocked(s: Session, base: dict, reason: str, status: int = 409) -> AIReques
 
 
 def run(s: Session, *, brief: Brief, version: BriefVersion, pack: EvidencePack, task: str, actor_id: str | None,
-        locale: str | None = None) -> AIRequest:
+        locale: str | None = None, checks: list[str] | None = None) -> AIRequest:
     """Run one AI task for a brief version and record it. Raises AIError when refused before the call."""
     cfg = get_settings()
     if task not in TASKS + POLICY_TASKS:
@@ -345,6 +424,12 @@ def run(s: Session, *, brief: Brief, version: BriefVersion, pack: EvidencePack, 
     st = status()
     if not st["enabled"]:
         raise AIError(st["reason"], 409)
+    todo = []
+    if task == "fix":
+        from app.services import brief_checks
+        todo = [c for c in brief_checks.text_checks(s, brief, version) if c["fix"] == "ai" and c["id"] in (checks or [])]
+        if not todo:
+            raise AIError("None of these checks is open and can be put right by changing the text", 422)
     base = {"task": task, "target_locale": locale if task == "translate" else None, "brief_id": brief.id,
             "brief_version": version.version, "evidence_pack_id": pack.id, "evidence_pack_hash": pack.snapshot_hash,
             "provider": "anthropic", "model": cfg.ai_model, "prompt_version": PROMPT_VERSION, "created_by": actor_id}
@@ -362,7 +447,12 @@ def run(s: Session, *, brief: Brief, version: BriefVersion, pack: EvidencePack, 
         _blocked(s, base, f"The evidence pack is too large for AI assistance ({len(payload):,} characters; limit "
                           f"{cfg.ai_max_input_chars:,}). It is not truncated: split the pack or edit manually.", 413)
 
-    user = (f"<evidence_pack>\n{payload}\n</evidence_pack>\n\nTask: {_task_instruction(task, brief, locale)}")
+    def _instruction() -> str:
+        if task != "fix":
+            return _task_instruction(task, brief, locale)
+        from app.services.policy_brief import fix_targets
+        return _fix_instruction(todo, list(fix_targets(version)))
+    user = (f"<evidence_pack>\n{payload}\n</evidence_pack>\n\nTask: {_instruction()}")
     kwargs = {"model": cfg.ai_model, "max_tokens": cfg.ai_max_tokens, "system": SYSTEM_PROMPT,
               "messages": [{"role": "user", "content": user}], "output_format": OUTPUTS[task],
               "output_config": {"effort": cfg.ai_effort}}
@@ -389,7 +479,8 @@ def run(s: Session, *, brief: Brief, version: BriefVersion, pack: EvidencePack, 
         rec.error = f"Incomplete model output (stop reason {resp.stop_reason}); nothing was saved."
     else:
         out = resp.parsed_output.model_dump()
-        rec.output, rec.claim_check = validate(task, out, version, pack)
+        rec.output, rec.claim_check = (_validate_fix(s, brief, version, pack, out, todo) if task == "fix"
+                                       else validate(task, out, version, pack))
         rec.status = "succeeded"
     s.add(rec)
     s.flush()

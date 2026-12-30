@@ -13,7 +13,7 @@ from app.registry import country_groups
 from app.registry.indicators import INDICATOR_SOURCES
 from app.security import PUBLIC as PUBLIC_VIEW, Principal, current_principal
 from app.services import readiness as R
-from app.services.status import freshness
+from app.services.status import indicator_freshness
 
 router = APIRouter(prefix="/api/v1", tags=["reference"])
 country_groups.load()  # refuse to start on a broken groupings registry
@@ -112,7 +112,7 @@ def list_countries(db: Session = Depends(get_db)):
     out = []
     for c in db.scalars(select(Country).order_by(Country.name_en)):
         cov = full.get(c.iso3, {})
-        fresh = {i.id: freshness(cov[i.id]["last"], i.stale_after_days, i.expire_after_days)
+        fresh = {i.id: indicator_freshness(i, cov[i.id]["last"])
                  for i in inds if i.id in cov}
         modules_without = sorted({i.module_id for i in inds} - {i.module_id for i in inds if i.id in cov})
         out.append({"iso3": c.iso3, "iso2": c.iso2, "name_en": c.name_en, "name_fr": c.name_fr,
@@ -153,7 +153,7 @@ def _indicator_rows(db: Session, cov: dict[str, dict], iso3: str | None = None) 
             rows.append({"indicator_id": i.id, "indicator_name": i.name, "module_id": i.module_id,
                          "availability": "available", "observations": c["n"],
                          "reference_period": {"start": c["first"].isoformat(), "end": c["last"].isoformat()},
-                         "freshness": freshness(c["last"], i.stale_after_days, i.expire_after_days),
+                         "freshness": indicator_freshness(i, c["last"]),
                          "quality_flags": R.latest_flags(c),
                          "markets": c["markets"], "commodities": c["commodities"], "datasets": c["datasets"]})
         else:
@@ -235,7 +235,7 @@ def availability_matrix(db: Session = Depends(get_db), p: Principal = Depends(cu
         for i in inds:
             v = cov.get(c.iso3, {}).get(i.id)
             cell = {"iso3": c.iso3, "indicator_id": i.id, "availability": "available" if v else "missing",
-                    "freshness": freshness(v["last"], i.stale_after_days, i.expire_after_days) if v else "unknown",
+                    "freshness": indicator_freshness(i, v["last"]) if v else "unknown",
                     "first": v["first"].isoformat() if v else None,
                     "last": v["last"].isoformat() if v else None, "n": v["n"] if v else 0}
             if v:

@@ -78,7 +78,7 @@ def source_lag(s, now: datetime | None = None) -> list[dict]:
         out.append({"dataset_id": d.id, "name": d.name, "expected_cadence_days": cadence,
                     "last_success_at": d.last_success_at, "days_since_success": round(days, 1) if days else days,
                     "state": state, **sc, "latest_period_end": last_period,
-                    "data_age_days": (now.date() - last_period).days if isinstance(last_period, date) else None})
+                    "data_age_days": max(0, (now.date() - last_period).days) if isinstance(last_period, date) else None})
     return out
 
 

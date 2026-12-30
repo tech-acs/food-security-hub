@@ -207,6 +207,10 @@ def test_human_text_meets_the_same_claim_check_and_recommendations_are_numbered(
     ("The 300 people [c1] are currently in Phase 3 or above.", "wording_present", "fail"),
     ("Most people, 15.0% [c2] of the population analysed, are in Phase 3 or above.", "wording_most", "fail"),
     ("At most 15.0% [c2] of the population analysed were in Phase 3 or above.", "wording_most", "pass"),
+    ("Use the most recent CH projection, for the areas most affected.", "wording_most", "pass"),
+    ("The most vulnerable households are most likely to need help.", "wording_most", "pass"),
+    ("Most affected households, 15.0% [c2] of the population analysed, need help.", "wording_most", "pass"),
+    ("The majority, 15.0% [c2] of the population analysed, need help.", "wording_most", "fail"),
     ("Phase 3 or above holds 15.0% [c2] of the population.", "wording_coverage", "fail"),
     ("Phase 3 or above holds 15.0% [c2] of the population analysed.", "wording_coverage", "pass"),
     ("Hunger rose because of conflict in the north.", "wording_cause", "warn"),
@@ -425,9 +429,11 @@ def test_ai_suggestions_are_checked_dropped_with_a_reason_and_never_stored(clien
     b = create(client, h)
     ask = lambda task: client.post(f"{API}/briefs/{b['id']}/ai", json={"task": task}, headers=h["analyst"]).json()  # noqa: E731
     good = {k: REC[k] for k in ("actor", "action", "horizon", "expected_effect", "evidence")}
-    _use(FakeClient(lambda kw: {"implications": "The 300 people [c1] in Phase 3 or above come first.", "recommendations": [
+    _use(FakeClient(lambda kw: {"implications": "The 300 people [c1] in Phase 3 or above come first."}))
+    assert ask("implications")["proposal"] == {"implications": "The 300 people [c1] in Phase 3 or above come first.", "dropped": []}
+    _use(FakeClient(lambda kw: {"recommendations": [
         good, good | {"action": "Feed 9000 people in the north now."}, good | {"action": "Act. " * 200}, good | {"evidence": ["c999"]}]}))
-    r = ask("judgment")
+    r = ask("recommendations")
     assert r["status"] == "succeeded", r
     assert len(r["proposal"]["recommendations"]) == 1 and r["proposal"]["recommendations"][0]["ai_assisted"]
     assert len(r["proposal"]["dropped"]) == 3 and all(x["reasons"] for x in r["proposal"]["dropped"])
@@ -438,9 +444,95 @@ def test_ai_suggestions_are_checked_dropped_with_a_reason_and_never_stored(clien
     assert after["version"] == b["version"] and sec(after, "implications") == ""
     assert client.post(f"{API}/ai-requests/{r['id']}/apply", json={}, headers=h["analyst"]).status_code == 422
     with session_scope() as s:
-        assert {x.task for x in s.scalars(select(AIRequest))} == {"framing", "judgment"}  # logged all the same
+        assert {x.task for x in s.scalars(select(AIRequest))} == {"framing", "implications", "recommendations"}  # logged all the same
     plain = client.post(f"{API}/food-security/NGA/brief", headers=h["analyst"]).json()
     assert client.post(f"{API}/briefs/{plain['id']}/ai", json={"task": "framing"}, headers=h["analyst"]).status_code == 422
+
+
+def test_an_ended_analysis_may_be_used_when_the_text_says_so(client, db):
+    from app.services.brief_checks import reference_check
+    _load()
+    h = _users(client)
+    b = create(client, h, edition="operational")
+    with session_scope() as s:
+        v = s.scalar(select(BriefVersion).where(BriefVersion.brief_id == b["id"]))
+        snap = s.get(EvidencePack, v.evidence_pack_id).snapshot
+        out = next(r for r in snap["runs"] if r["product_id"] == "acute_fi_situation")["outputs"]
+        last = max(date.fromisoformat(x["period_end"]) for x in (out["current"], out.get("projected")) if x)
+        say = lambda text: P.as_version(v, s.get(EvidencePack, v.evidence_pack_id), [  # noqa: E731
+            dict(x, body=text) if x["key"] == "implications" else x for x in v.sections], v.decision, [])
+        soon, late = last + timedelta(days=60), last + timedelta(days=300)
+        assert reference_check(snap, say("Support is needed."), last)["status"] == "pass"
+        open_ = reference_check(snap, say("Support is needed."), soon)
+        assert (open_["status"], open_["fix"], open_["section"]) == ("warn", "ai", "implications")
+        for text in ("The period of the analysis has ended.", "No analysis covers today.", "La période de l'analyse est terminée."):
+            assert reference_check(snap, say(text), soon)["status"] == "pass", text
+        old = reference_check(snap, say("The period has ended."), late)  # too old: words do not help
+        assert (old["status"], old["fix"], old["section"]) == ("fail", "rebuild", "decision")
+
+
+def _fix(client, h, bid, checks, changes):
+    _use(FakeClient(lambda kw: {"changes": [{"target": k, "text": x} for k, x in changes.items()], "explanation": "Corrected."}))
+    r = client.post(f"{API}/briefs/{bid}/ai", json={"task": "fix", "checks": checks}, headers=h["analyst"])
+    return r.json() if r.status_code == 200 else r
+
+
+def test_implications_and_recommendations_are_saved_apart(client, db):
+    _load()
+    h = _users(client)
+    b = create(client, h)
+    put = lambda **k: client.put(f"{API}/briefs/{b['id']}/judgment", headers=h["analyst"], json=k)  # noqa: E731
+    w = flow(client, h, b["id"])
+    assert [s["key"] for s in w["steps"]] == ["decision", "plan", "evidence", "draft", "implications", "recommendations", "signoff", "review", "publish"]
+    assert w["steps"][4]["blockers"] and w["steps"][5]["blockers"]
+    r = put(base_version=b["version"], implications="Support is needed first in the north.")
+    assert r.status_code == 200, r.text
+    w = flow(client, h, b["id"])
+    assert w["steps"][4]["done"] and not w["steps"][5]["done"]
+    r = put(base_version=r.json()["version"], recommendations=[REC])
+    assert r.status_code == 200, r.text
+    w = flow(client, h, b["id"])
+    assert w["implications"] == "Support is needed first in the north." and len(w["recommendations"]) == 1
+
+
+def test_ai_corrects_a_failed_check_and_a_person_accepts_it(client, enabled):  # noqa: F811
+    _load()
+    h = _users(client)
+    b = create(client, h)
+    bid = b["id"]
+    bad = "The 300 people [c1] are currently in Phase 3 or above.\nMost people, 15.0% [c2] of the population analysed, are in Phase 3 or above."
+    good = "The 300 people [c1] were in Phase 3 or above.\nSome 15.0% [c2] of the population analysed were in Phase 3 or above."
+    judge(client, h, bid, implications=bad, recs=[REC])
+    checks = {c["id"]: c for c in flow(client, h, bid)["checks"]}
+    assert checks["wording_most"]["fix"] == checks["wording_present"]["fix"] == "ai" and checks["claims"]["fix"] is None
+    ids = ["wording_present", "wording_most"]  # in the order of the checks
+    # one that settles both checks; one naming a part that does not exist
+    r = _fix(client, h, bid, ids, {"implications": good, "P9.action": "x"})
+    p = r["proposal"]
+    assert r["status"] == "succeeded" and p["fixed"] == ids and p["open"] == [] and r["claim_check"]["passed"], r
+    assert p["changes"] == [{"target": "implications", "text": good, "before": bad}] and p["dropped"][0]["item"] == "P9.action"
+    assert flow(client, h, bid)["implications"] == bad  # nothing is saved before a person accepts
+    # a correction that breaks a figure is left out, and the check is reported as still open
+    worse = _fix(client, h, bid, ["wording_most"], {"implications": "All 999,999 people [c1] need help."})["proposal"]
+    assert worse["changes"] == [] and worse["open"] == ["wording_most"] and "Every figure" in worse["dropped"][0]["reasons"][0]
+    # only open checks that a text can settle are accepted
+    assert _fix(client, h, bid, ["claims", "evidence_age"], {}).status_code == 422
+    version = get(client, h, bid)["version"]
+    body = {"base_version": version, "request_id": r["id"], "changes": [{"target": "implications", "text": good + "\nThe north comes first."},
+                                                                       {"target": "P1.action", "text": "Extend food assistance in the north before June."}]}
+    assert client.put(f"{API}/briefs/{bid}/fix", headers=h["analyst"], json=body | {"base_version": version - 1}).status_code == 409
+    assert client.put(f"{API}/briefs/{bid}/fix", headers=h["analyst"], json=body | {"request_id": "nope"}).status_code == 404
+    assert client.put(f"{API}/briefs/{bid}/fix", headers=h["analyst"], json=body | {"changes": [{"target": "changes", "text": "x"}]}).status_code == 422
+    assert client.put(f"{API}/briefs/{bid}/fix", headers=h["analyst"], json=body | {"changes": [{"target": "summary", "text": " "}]}).status_code == 422
+    s1 = client.put(f"{API}/briefs/{bid}/fix", headers=h["analyst"], json=body)
+    assert s1.status_code == 200, s1.text
+    w = flow(client, h, bid)
+    assert not {"wording_most", "wording_present"} & failing(w) and w["implications"].endswith("The north comes first.")
+    assert w["recommendations"][0]["ai_assisted"] and w["recommendations"][0]["action"].startswith("Extend food assistance")
+    with session_scope() as s:
+        v = s.scalar(select(BriefVersion).where(BriefVersion.brief_id == bid, BriefVersion.version == s1.json()["version"]))
+        assert v.edit_kind == "ai_fix" and v.generation["ai_fixes"][0]["checks"] == ids
+        assert s.get(AIRequest, r["id"]).applied_version == v.version
 
 
 def test_unframed_briefs_keep_their_rules_and_hash(client, db):
@@ -461,7 +553,7 @@ def test_contract_is_complete():
         assert i["label"]["en"] and i["label"]["fr"] and set(i["sections"]) <= keys
     for d in R.DOMAINS.values():
         assert set(d["plan"]) == set(R.PRODUCTS) and R.REQUIRED in d["plan"].values()
-    assert ai.POLICY_TASKS == ("framing", "judgment")
+    assert ai.POLICY_TASKS == ("framing", "implications", "recommendations", "fix")
 
 
 def test_every_listed_answer_can_be_used_as_it_is():

@@ -82,7 +82,7 @@ class BriefVersion(Base):
     # recommendations. Null for a brief that was not framed.
     decision: Mapped[dict | None] = mapped_column(JSONType)
     recommendations: Mapped[list | None] = mapped_column(JSONType)
-    edit_kind: Mapped[str] = mapped_column(String(20), default="generated")  # generated|manual_edit|redraft|ai_draft|judgment|framing
+    edit_kind: Mapped[str] = mapped_column(String(20), default="generated")  # generated|manual_edit|redraft|ai_draft|judgment|framing|ai_fix
     parent_version: Mapped[int | None] = mapped_column(Integer)
     changed_sections: Mapped[list] = mapped_column(JSONType, default=list)
     created_by: Mapped[str | None] = mapped_column(String(64))
