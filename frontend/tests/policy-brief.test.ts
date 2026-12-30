@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SECTION_ANCHOR, changeText, figureContext, framingOptional, groupChecks, missingWaivers, needsReason, type BriefCheck } from "../lib/policy-brief.ts";
+import { SECTION_ANCHOR, changeText, dropStale, figureContext, lacking, optionOf, optionsFor, framingOptional, groupChecks, missingWaivers, needsReason, type BriefCheck, type Option, type PolicyMeta } from "../lib/policy-brief.ts";
 import { PB_EN, PB_FR } from "../lib/i18n-pb.ts";
 
 const server = readFileSync(new URL("../../backend/app/services/brief_checks.py", import.meta.url), "utf8");
@@ -62,4 +62,30 @@ test("a cited figure is shown with its sentence", () => {
   assert.equal(figureContext(["Stunting, under 5 (survey): 33.8% [c13] in 2021, against 43.6% [c14] in 2016."], "c13"), "33.8% · Stunting, under 5 (survey): 33.8% in 2021, against 43.6% in 2016.");
   assert.equal(figureContext([text], "c9"), null);
   assert.ok(figureContext([`5% [c1] ${"word ".repeat(60)}`], "c1")!.length < 165);
+});
+
+const opt = (id: string, more: Partial<Option> = {}): Option => ({ id, label: { en: `${id} en`, fr: `${id} fr` }, domains: null, ...more });
+
+test("listed answers follow the subject, the purpose and the evidence held", () => {
+  const q = opt("q", { domains: ["acute"], editions: ["now"], needs: ["projection"] });
+  const list = [q, opt("all")];
+  assert.deepEqual(optionsFor(list, "acute", "now").map((o) => o.id), ["q", "all"]);
+  assert.deepEqual(optionsFor(list, "acute", "back").map((o) => o.id), ["all"]);
+  assert.deepEqual(optionsFor(list, "diets", "now").map((o) => o.id), ["all"]);
+  assert.deepEqual(lacking(q, []), ["projection"]);
+  assert.deepEqual(lacking(q, null), []); // unknown rules nothing out
+  assert.deepEqual(lacking(q, [{ id: "projection", period: null }]), []);
+  assert.equal(optionOf(list, "q fr")?.id, "q");
+  assert.equal(optionOf(list, "my own words"), undefined);
+});
+
+test("a listed answer that no longer fits is emptied; own words stay", () => {
+  const options = { question: [opt("q", { domains: ["acute"], needs: ["acute"] })], owner: [opt("o")] } as unknown as PolicyMeta["options"];
+  const held = [{ id: "acute", period: null }];
+  const v = { edition: "now", question: "q en", owner: "o fr" };
+  assert.deepEqual(dropStale(v, options, "acute", held), v);
+  assert.equal(dropStale(v, options, "diets", held).question, "");
+  assert.equal(dropStale(v, options, "acute", []).question, "");
+  assert.equal(dropStale(v, options, "diets", held).owner, "o fr");
+  assert.equal(dropStale({ ...v, question: "Shall we act?" }, options, "diets", held).question, "Shall we act?");
 });

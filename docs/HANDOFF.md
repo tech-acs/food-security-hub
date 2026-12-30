@@ -279,6 +279,10 @@ phone width, in dark mode and in French.
   on the brief page, in English and French. Method: METHODS, *M1 policy briefs*. Migration `0019_policy_briefs` adds
   `brief_versions.decision` and `.recommendations`, `brief_signoffs` and `brief_clearances`; existing briefs and their
   hashes are unchanged. The plain country brief (`POST /food-security/{iso3}/brief`) stays.
+- **Lists for the decision fields** (later the same day): question, who decides, aim, why now, stakes, other readers, title,
+  waiver reason and "who acts" are chosen from lists that follow the subject, the purpose and what M1 holds for the
+  country; own words stay possible. Two subjects added (long-term food insecurity, monitoring and data) and two purposes
+  (preparing for the season, plan or budget). No migration.
 - Submission and publication use the ordinary actions. Reviewer assignment stays advisory: any reviewer may clear.
   The details of a check and the server's messages are in English; their titles are translated.
 - **All briefs**: a four-digit count with a unit ("5000 people") no longer passes the claim check as a year.

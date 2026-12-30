@@ -193,7 +193,7 @@ def age_checks(s: Session, b: Brief, v: BriefVersion, today: date | None = None)
     from app.services import review
     today = today or datetime.now(UTC).date()
     snap, d = s.get(EvidencePack, v.evidence_pack_id).snapshot, v.decision
-    now = d["edition"] == "operational"
+    now = d["edition"] != "retrospective"
     age = (today - date.fromisoformat((b.period or {}).get("as_of") or snap["frozen_at"][:10])).days
     level = "fail" if now and age > PACK_FAIL_DAYS else "warn" if now and age > PACK_WARN_DAYS else "pass"
     out = [_check("evidence_age", "freshness", "The evidence was read recently", level, f"{age} days ago", "evidence", "Rebuild the evidence.")]

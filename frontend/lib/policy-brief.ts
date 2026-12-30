@@ -9,8 +9,15 @@ export interface PolicyMeta {
   layers: Named[];
   editions: Named[];
   horizons: Named[];
-  domains: (Named & { example: L10n; plan: Record<string, Tier> })[];
+  domains: (Named & { plan: Record<string, Tier> })[];
+  options: Record<OptionField, Option[]>;
+  evidence: Named[];
 }
+export type OptionField = "question" | "owner" | "purpose" | "why_now" | "stakes" | "persona" | "title" | "waiver";
+/** A ready-made answer. `domains` null: for every subject. `needs`: the evidence M1 must hold for the country. */
+export type Option = Named & { domains: string[] | null; editions?: string[]; needs?: string[] };
+/** The evidence M1 holds for a country and its period: never a figure, as the decision comes first. */
+export type Held = { id: string; period: string | null }[];
 export interface PolicyDecision {
   question: string;
   domain: string;
@@ -95,6 +102,32 @@ export const SECTION_ANCHOR: Record<string, string> = {
   implications: "pb-judgment",
   recommendations: "pb-judgment",
 };
+
+/** The ready-made answers for a subject and, for questions, the purpose of the edition. */
+export function optionsFor(list: Option[], domain: string, edition?: string): Option[] {
+  return list.filter((o) => (!o.domains || o.domains.includes(domain)) && (!edition || !o.editions || o.editions.includes(edition)));
+}
+
+/** What M1 lacks for a question in this country. Null evidence: not known yet, so nothing is ruled out. */
+export function lacking(o: Option, held: Held | null): string[] {
+  return held ? (o.needs ?? []).filter((n) => !held.some((h) => h.id === n)) : [];
+}
+
+/** The option a stored text came from, whichever language it was chosen in. */
+export function optionOf(list: Option[], value: string): Option | undefined {
+  return list.find((o) => o.label.en === value || o.label.fr === value);
+}
+
+/** After another subject, purpose or country is chosen: empties the ready-made answers that no longer fit. Own words stay. */
+export function dropStale<T extends { edition: string }>(value: T, options: PolicyMeta["options"], domain: string, held: Held | null): T {
+  const out: Record<string, unknown> = { ...value };
+  for (const [k, list] of Object.entries(options)) {
+    const text = out[k];
+    const o = typeof text === "string" && text ? optionOf(list, text) : undefined;
+    if (o && (!optionsFor([o], domain, value.edition).length || lacking(o, held).length)) out[k] = "";
+  }
+  return out as T;
+}
 
 /** Required products the author lowered or left out without a sufficient reason. */
 export function missingWaivers(plan: Record<string, Tier>, tiers: Record<string, Tier>, waivers: Record<string, string>): string[] {

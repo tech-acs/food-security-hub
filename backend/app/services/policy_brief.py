@@ -107,6 +107,52 @@ def store_decision(s: Session, iso3: str, data: dict, actor: str | None, today: 
     return _question(s, iso3, d, actor, today or date.today()).id, d
 
 
+def evidence_held(s: Session, iso3: str, today: date | None = None) -> list[dict]:
+    """Which evidence M1 holds for a country (the keys of `policy_options.EVIDENCE`) and its period, so that the page
+    offers only questions the brief can answer. Presence and periods only: the author frames the decision without
+    seeing a figure."""
+    from app.services import food_security as fs
+    from app.services.brief_checks import ENDED_FAIL_DAYS
+    month = lambda d: f"{d[5:7]}/{d[:4]}"  # noqa: E731  (reads the same in English and French)
+    span = lambda a: f"{month(a['period_start'])}–{month(a['period_end'])}"  # noqa: E731
+    today = today or date.today()
+    out: dict[str, str | None] = {}
+    acute = fs.compute(s, "acute_fi_situation", iso3, today)[1]
+    if acute["eligible"]:
+        cur, proj = acute["outputs"]["current"], acute["outputs"].get("projected")
+        out["acute"] = span(cur)
+        last = max((x for x in (cur, proj) if x), key=lambda x: x["period_end"])
+        if (today - date.fromisoformat(last["period_end"])).days <= ENDED_FAIL_DAYS:
+            out["acute_recent"] = span(last)
+        if proj and date.fromisoformat(proj["period_end"]) >= today:
+            out["projection"] = span(proj)
+        periods = (fs.compute(s, "assessment_timeline", iso3, today)[1]["outputs"] or {}).get("periods") or []
+        current = [p for p in periods if p["situation"] == "current"]
+        if current and (current[-1].get("comparability") or {}).get("comparable"):  # as the brief's own finding
+            out["trend"] = span(current[-1])
+    else:
+        out["acute_missing"] = None
+    profile = fs.compute(s, "nutrition_diet_profile", iso3, today)[1]
+    if profile["eligible"]:
+        rows = {r["indicator"]: r for r in profile["outputs"]["rows"] if (r["latest"] or {}).get("value") is not None}
+        for key, change, indicators in (
+                ("child_survey", None, ("stunting_prevalence",)),
+                ("stunting", "stunting_change", ("stunting_prevalence_modelled", "stunting_prevalence")),
+                ("wasting", None, ("wasting_prevalence",)),
+                ("overweight", None, ("overweight_prevalence_modelled", "overweight_prevalence")),
+                ("undernourishment", "undernourishment_change", ("undernourishment_prevalence",)),
+                ("fies", None, ("fies_moderate_severe_prevalence",)),
+                ("diet_cost", None, ("healthy_diet_cost_ppp",)),
+                ("unaffordable", "unaffordable_change", ("healthy_diet_unaffordable_pct",))):
+            held = [rows[i] for i in indicators if i in rows]
+            if held:
+                out[key] = held[0]["latest"]["period"]
+                before = next((r["earlier"]["period"] for r in held if (r.get("earlier") or {}).get("value") is not None), None)
+                if change and before:
+                    out[change] = before
+    return [{"id": k, "period": p} for k, p in out.items()]
+
+
 # ------------------------------------------------------------------ 3. evidence
 def build_pack(s: Session, iso3: str, d: dict, *, title: str, actor: str | None, today: date,
                question_id: str | None, brief_id: str | None = None) -> EvidencePack:

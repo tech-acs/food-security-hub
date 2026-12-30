@@ -752,7 +752,17 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
 `services/policy_brief.py` (rules), `services/brief_checks.py` (checks); page: `components/policy/`.
 - **Decide first.** Question, owner, purpose and "why now" are stored before any evidence is read. Owner, purpose and
   "why now" are optional for the public edition and for a look back at a past period.
-- **Evidence plan.** Each subject (acute response, nutrition, healthy diets, overall situation) ranks the four M1
+- **Ready-made answers.** Every field of the decision is a list with "Write my own…" (`registry/policy_options.py`, English
+  and French). Only questions the brief can answer are listed: M1 measures the national situation, not causes, the effect
+  of a programme, or which district comes first. Each question names the evidence it needs; where M1 lacks it for the
+  country the question is greyed with the reason. `GET /food-security/{iso3}/policy-evidence` gives the kinds of evidence
+  held and their periods, never a figure, so the decision still comes before the evidence. "Recent" acute analysis: ended
+  at most 183 days ago, as in the checks. Lists of reasons ("why now") are not checked against the country: the author
+  chooses what is true.
+- **Purpose of the edition.** A decision now, preparing for the coming season, a plan or budget: same rules. Only a look
+  back at a past period relaxes them.
+- **Evidence plan.** Each subject (acute response, nutrition, healthy diets, long-term food insecurity, overall situation,
+  monitoring and data) ranks the four M1
   products as required, strongly recommended or optional. Lowering a required one needs a written reason.
 - **Frozen evidence.** One hashed pack; a product without a result is a named gap. The pack also freezes the comparison
   with the previous published brief on the same country and subject. Only like is compared with like: the same unit,

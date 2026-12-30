@@ -4425,6 +4425,12 @@ table.data.m1-sdg-table thead th { white-space: normal; min-width: 8rem; } /* lo
 .pb-rec legend { font-weight: 700; padding: 0 0.3rem; }
 .pb-rec .inline-check { margin-right: 1.25rem; }
 .pb-rec select, .pb-pair select { max-width: 100%; }
+.pb-option select { max-width: 100%; }
+.pb-option input, .pb-option textarea { margin-top: 0.35rem; }
+/* a phone cuts a long option in the closed list: show the whole text under it */
+.pb-chosen { display: none; margin: 0.35rem 0 0; padding-left: 0.6rem; border-left: 3px solid var(--border); overflow-wrap: anywhere; }
+@media (max-width: 700px) { .pb-chosen { display: block; } }
+.stack-form + .pb-option { margin-top: 0.75rem; }
 .pb-evidence { margin: 0.25rem 0; padding-left: 1.1rem; }
 .pb-check { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
 .pb-dl { margin: 0; }

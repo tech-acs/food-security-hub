@@ -98,6 +98,13 @@ def meta(p: Principal = Depends(analyst)):
     return R.meta()
 
 
+@router.get("/food-security/{iso3}/policy-evidence")
+def evidence_held(iso3: str, db: Session = Depends(get_db), p: Principal = Depends(analyst)):
+    """The kinds of evidence M1 holds for the country and their periods, without any figure."""
+    iso3 = _iso3(iso3)
+    return {"iso3": iso3, "held": P.evidence_held(db, iso3)}
+
+
 @router.post("/food-security/{iso3}/policy-brief", status_code=201)
 def create(iso3: str, body: PolicyBriefIn, p: Principal = Depends(analyst)):
     """Frame a decision, then build its evidence and draft the brief. The decision is committed first: if no planned

@@ -3,13 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
-import { missingWaivers, type PolicyMeta, type Tier } from "@/lib/policy-brief";
+import { dropStale, missingWaivers, optionOf, type Option, type PolicyMeta, type Tier } from "@/lib/policy-brief";
 import { roleAtLeast } from "@/lib/roles";
 import type { Brief } from "@/lib/types";
 import { useAuth, useI18n } from "../Providers";
 import { OutcomeBox, RoleCallout, SignInCallout, type Outcome } from "../m5common";
 import { LoadingState } from "../States";
-import { Choice, DecisionFields, EMPTY_FRAMING, PlanFields } from "./fields";
+import { fill } from "@/lib/m1";
+import { Choice, DecisionFields, EMPTY_FRAMING, OptionText, PlanFields, useHeld } from "./fields";
 
 /** Steps 1 and 2 of a policy brief: the decision and the evidence plan, recorded before any evidence is read. */
 export function NewPolicyBrief({ countries, initial }: { countries: { iso3: string; name: string }[]; initial: string }) {
@@ -21,11 +22,12 @@ export function NewPolicyBrief({ countries, initial }: { countries: { iso3: stri
   const [iso3, setIso3] = useState(initial);
   const [domainId, setDomain] = useState("");
   const [framing, setFraming] = useState(EMPTY_FRAMING);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(""); // own words, or the template of a listed title
   const [tiers, setTiers] = useState<Record<string, Tier>>({});
   const [waivers, setWaivers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const evidence = useHeld(iso3, staff ? auth?.token : undefined);
 
   useEffect(() => {
     if (!staff || !auth?.token) return;
@@ -44,6 +46,11 @@ export function NewPolicyBrief({ countries, initial }: { countries: { iso3: stri
   if (!staff) return <RoleCallout body={t("pb.need")} />;
   if (!meta) return outcome ? <OutcomeBox outcome={outcome} /> : <LoadingState label={t("state.loading")} />;
   const domain = meta.domains.find((d) => d.id === domainId) ?? meta.domains[0];
+  // A listed answer that no longer fits the subject, the purpose or the country is not shown and not sent.
+  const shown = dropStale(framing, meta.options, domain.id, evidence.held);
+  const country = countries.find((c) => c.iso3 === iso3)?.name;
+  const named = (x: string) => fill(x, { country: country ?? "…", subject: domain.label[locale].charAt(0).toLowerCase() + domain.label[locale].slice(1) });
+  const titles: Option[] = meta.options.title.map((o) => ({ ...o, label: { en: named(o.label.en), fr: named(o.label.fr) } }));
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -53,7 +60,7 @@ export function NewPolicyBrief({ countries, initial }: { countries: { iso3: stri
     const r = await apiRequest<Brief>(`/api/v1/food-security/${iso3}/policy-brief`, {
       method: "POST",
       token: auth?.token,
-      body: { ...framing, domain: domain.id, title: title.trim() || null, tiers, waivers },
+      body: { ...shown, domain: domain.id, title: named(title).trim() || null, tiers, waivers },
       timeoutMs: 120000,
     });
     if (r.ok) return router.push(`/briefs/${r.data.id}`);
@@ -92,11 +99,19 @@ export function NewPolicyBrief({ countries, initial }: { countries: { iso3: stri
             }}
           />
         </div>
-        <DecisionFields id="pbn" value={framing} onChange={setFraming} meta={meta} example={domain.example[locale]} cited={false} />
-        <div className="field">
-          <label htmlFor="pb-title">{t("pb.title")}</label>
-          <input id="pb-title" type="text" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />
-        </div>
+        <DecisionFields id="pbn" value={shown} onChange={setFraming} meta={meta} domain={domain.id} iso3={iso3} evidence={evidence} cited={false} />
+        <OptionText
+          id="pb-title"
+          label={t("pb.title")}
+          options={country ? titles : []}
+          value={named(title)}
+          onChange={(v) => {
+            const o = optionOf(titles, v);
+            setTitle(o ? meta.options.title.find((x) => x.id === o.id)!.label[locale] : v);
+          }}
+          limits={[0, 300]}
+          empty={t("pb.opt.autoTitle")}
+        />
       </section>
       <section className="card" aria-labelledby="pb-new-2">
         <h2 id="pb-new-2">2. {t("pb.s.plan")}</h2>

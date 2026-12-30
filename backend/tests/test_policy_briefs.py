@@ -8,8 +8,8 @@ from sqlalchemy import select
 
 from app.db import session_scope
 from app.models import AIRequest, Brief, BriefVersion, DecisionQuestion, EvidencePack, Observation
-from app.registry import policy_briefs as R
-from app.services import ai, brief_checks, exports, policy_brief as P, review
+from app.registry import policy_briefs as R, policy_options as O
+from app.services import ai, brief_checks, exports, food_security as fs, policy_brief as P, review
 from tests.test_ai import _use, enabled, FakeClient  # noqa: F401  (`enabled` is a fixture)
 from tests.test_m1_briefs import API, _users
 from tests.test_m1_briefs import _load as _load_basic
@@ -462,3 +462,53 @@ def test_contract_is_complete():
     for d in R.DOMAINS.values():
         assert set(d["plan"]) == set(R.PRODUCTS) and R.REQUIRED in d["plan"].values()
     assert ai.POLICY_TASKS == ("framing", "judgment")
+
+
+def test_every_listed_answer_can_be_used_as_it_is():
+    used = {n for q in O.QUESTIONS for n in q["needs"]}
+    assert used == set(O.EVIDENCE)
+    for field, rows in O.OPTIONS.items():
+        assert len({r["id"] for r in rows}) == len(rows), field
+        lo, hi = {"title": (1, 200), "waiver": (P.REASON_MIN, 500)}.get(field) or P.LIMITS[field]
+        for r in rows:
+            for text in r["label"].values():
+                assert max(lo, 1) <= len(text) <= hi, (field, r["id"])
+                assert not re.search(r"\d", P.NAMING.sub("", text)), (field, r["id"])  # no option states a figure
+                assert not brief_checks.CAUSE.search(text) or brief_checks.HEDGE.search(text)
+            assert set(r["domains"] or ()) <= set(R.DOMAINS)
+            assert set(r.get("editions", ())) <= set(R.EDITIONS)
+        for d in R.DOMAINS:
+            mine = [r for r in rows if r["domains"] is None or d in r["domains"]]
+            assert len(mine) >= 3, (field, d)
+            if field == "question":
+                assert all(any(e in r["editions"] for r in mine) for e in R.EDITIONS), d
+
+
+def test_evidence_held_tells_which_questions_can_be_answered(client, db):
+    _load()
+    h = _users(client)
+    url = f"{API}/food-security/{{}}/policy-evidence"
+    r = client.get(url.format("NGA"), headers=h["analyst"]).json()
+    held = {x["id"]: x["period"] for x in r["held"]}
+    assert {"acute", "stunting", "undernourishment"} <= set(held) <= set(O.EVIDENCE) and "acute_missing" not in held
+    assert held["child_survey"] == "2023" and all(set(x) == {"id", "period"} for x in r["held"])  # never a figure
+    assert [x["id"] for x in client.get(url.format("KEN"), headers=h["analyst"]).json()["held"]] == ["acute_missing"]
+    assert client.get(url.format("NGA"), headers=h["viewer"]).status_code == 403
+    with session_scope() as s:
+        end = date.fromisoformat(fs.compute(s, "acute_fi_situation", "NGA")[1]["outputs"]["current"]["period_end"])
+        late = {x["id"] for x in P.evidence_held(s, "NGA", end + timedelta(days=600))}
+        soon = {x["id"] for x in P.evidence_held(s, "NGA", end)}
+    assert "acute_recent" in soon and "acute" in late and not {"acute_recent", "projection"} & late
+
+
+@pytest.mark.parametrize("edition", ["preparedness", "planning"])
+def test_new_purposes_keep_the_strict_rules(client, db, edition):
+    _load()
+    h = _users(client)
+    r = client.post(f"{API}/food-security/NGA/policy-brief", json=FRAME | {"edition": edition, "owner": ""}, headers=h["analyst"])
+    assert r.status_code == 422
+    b = create(client, h, edition=edition)
+    with session_scope() as s:
+        brief = s.get(Brief, b["id"])
+        rows = brief_checks.age_checks(s, brief, review.current_version(s, brief), date.today() + timedelta(days=80))
+    assert next(c for c in rows if c["id"] == "evidence_age")["status"] == "fail"

@@ -4,6 +4,8 @@ it is framed, so a later change here never rewords a question someone has alread
 import hashlib
 import json
 
+from app.registry.policy_options import EVIDENCE, OPTIONS
+
 CONTRACT_VERSION = "m1-policy-brief/1.0.0"
 CHECKLIST_VERSION = "m1-checklist/1.0.0"
 
@@ -25,24 +27,22 @@ def _plan(acute, timeline, nutrition, comparison):
 DOMAINS = {
     "acute_response": {
         "en": "Acute food insecurity response", "fr": "Réponse à l'insécurité alimentaire aiguë",
-        "example": {"en": "Which response should be put in place before the next lean season, and who should lead it?",
-                    "fr": "Quelle réponse mettre en place avant la prochaine soudure, et qui doit la conduire ?"},
         "plan": _plan(REQUIRED, STRONG, STRONG, OPTIONAL)},
     "nutrition": {
         "en": "Child nutrition", "fr": "Nutrition de l'enfant",
-        "example": {"en": "Where should nutrition programmes be strengthened over the next budget period?",
-                    "fr": "Où renforcer les programmes de nutrition au cours du prochain exercice budgétaire ?"},
         "plan": _plan(STRONG, OPTIONAL, REQUIRED, OPTIONAL)},
     "healthy_diets": {
         "en": "Access to healthy diets", "fr": "Accès à une alimentation saine",
-        "example": {"en": "What should be done so that more people can afford a healthy diet?",
-                    "fr": "Que faire pour que davantage de personnes aient les moyens d'une alimentation saine ?"},
+        "plan": _plan(OPTIONAL, OPTIONAL, REQUIRED, STRONG)},
+    "chronic": {
+        "en": "Long-term food insecurity and hunger", "fr": "Insécurité alimentaire de long terme et faim",
         "plan": _plan(OPTIONAL, OPTIONAL, REQUIRED, STRONG)},
     "situation": {
         "en": "Overall food security situation", "fr": "Situation générale de la sécurité alimentaire",
-        "example": {"en": "What does the food security and nutrition situation require from government this year?",
-                    "fr": "Qu'exige la situation alimentaire et nutritionnelle de la part du gouvernement cette année ?"},
         "plan": _plan(REQUIRED, STRONG, REQUIRED, OPTIONAL)},
+    "monitoring": {
+        "en": "Monitoring and data on food security", "fr": "Suivi et données sur la sécurité alimentaire",
+        "plan": _plan(OPTIONAL, STRONG, REQUIRED, OPTIONAL)},
 }
 
 LAYERS = {
@@ -51,7 +51,10 @@ LAYERS = {
     "L3": {"en": "Full technical brief", "fr": "Note technique complète"},
     "L4": {"en": "Public edition", "fr": "Édition grand public"},
 }
+# Only `retrospective` changes the rules (framing optional, age of the evidence not checked)
 EDITIONS = {"operational": {"en": "For a decision now", "fr": "Pour une décision immédiate"},
+            "preparedness": {"en": "To prepare for the coming season", "fr": "Pour préparer la prochaine saison"},
+            "planning": {"en": "For a plan or a budget", "fr": "Pour un plan ou un budget"},
             "retrospective": {"en": "Looking back at a past period", "fr": "Retour sur une période passée"}}
 HORIZONS = {"immediate": {"en": "Immediate (0-3 months)", "fr": "Immédiat (0-3 mois)"},
             "short": {"en": "Short term (3-12 months)", "fr": "Court terme (3-12 mois)"},
@@ -104,5 +107,6 @@ def meta() -> dict:
     named = lambda d: [{"id": k, "label": {"en": v["en"], "fr": v["fr"]}} for k, v in d.items()]  # noqa: E731
     return {"contract_version": CONTRACT_VERSION, "products": named(PRODUCTS), "layers": named(LAYERS),
             "editions": named(EDITIONS), "horizons": named(HORIZONS), "tiers": list(TIERS),
-            "domains": [{"id": k, "label": {"en": v["en"], "fr": v["fr"]}, "example": v["example"], "plan": v["plan"]}
+            "options": OPTIONS, "evidence": named(EVIDENCE),
+            "domains": [{"id": k, "label": {"en": v["en"], "fr": v["fr"]}, "plan": v["plan"]}
                         for k, v in DOMAINS.items()]}

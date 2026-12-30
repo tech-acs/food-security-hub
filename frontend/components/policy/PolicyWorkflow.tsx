@@ -14,6 +14,7 @@ import {
   groupChecks,
   missingWaivers,
   needsReason,
+  optionsFor,
   type Answer,
   type BriefCheck,
   type PolicyMeta,
@@ -27,7 +28,7 @@ import type { AIStatus, BriefClaim, ClaimCheck } from "@/lib/types";
 import { useAuth, useI18n } from "../Providers";
 import { DisabledReason, OutcomeBox, type Outcome } from "../m5common";
 import { claimMarkers, claimShort } from "../briefs/BriefBody";
-import { DecisionFields, PlanFields, type Framing } from "./fields";
+import { DecisionFields, OptionText, PlanFields, useHeld, type Framing } from "./fields";
 import { DecisionBody } from "./parts";
 
 type Saved = { version: number; claim_check: ClaimCheck };
@@ -392,9 +393,9 @@ function Suggest<T>({ task, base, token, onResult }: { task: "framing" | "judgme
 type EditorProps<T> = StepProps & { value: T; onChange: (v: T) => void; baseVersion: number; close: () => void };
 
 function FrameEditor({ wf, meta, ai, base, token, saved, value, onChange, baseVersion, close }: EditorProps<Framing>) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const { busy, outcome, send } = useSave();
-  const domain = meta.domains.find((d) => d.id === wf.decision.domain);
+  const evidence = useHeld(wf.iso3, token);
   return (
     <form
       onSubmit={(e) => {
@@ -406,7 +407,7 @@ function FrameEditor({ wf, meta, ai, base, token, saved, value, onChange, baseVe
       }}
     >
       {ai ? <Suggest<Partial<Framing>> task="framing" base={base} token={token} onResult={(s) => onChange({ ...value, owner: s.owner ?? value.owner, purpose: s.purpose ?? value.purpose, why_now: s.why_now ?? value.why_now })} /> : null}
-      <DecisionFields id="pbd" value={value} onChange={onChange} meta={meta} example={domain?.example[locale]} cited />
+      <DecisionFields id="pbd" value={value} onChange={onChange} meta={meta} domain={wf.decision.domain} iso3={wf.iso3} evidence={evidence} cited />
       <div className="btn-row">
         <button className="btn" type="submit" disabled={busy}>
           {busy ? t("pb.saving") : t("pb.save")}
@@ -584,10 +585,16 @@ function JudgmentEditor({ wf, meta, ai, base, token, claims, sections, saved, va
             {t("pb.j.rec")} P{i + 1} {r.ai_assisted ? <span className="tag tag--experimental">{t("pb.j.ai")}</span> : null}
           </legend>
           <div className="pb-pair">
-            <div className="field">
-              <label htmlFor={`pbj-${i}-actor`}>{t("pb.j.actor")}</label>
-              <input id={`pbj-${i}-actor`} type="text" required minLength={3} maxLength={200} value={r.actor} onChange={(e) => setRec(i, { actor: e.target.value })} />
-            </div>
+            <OptionText
+              id={`pbj-${i}-actor`}
+              label={t("pb.j.actor")}
+              context={`P${i + 1}`}
+              options={optionsFor(meta.options.owner, wf.decision.domain)}
+              value={r.actor}
+              onChange={(actor) => setRec(i, { actor })}
+              limits={[3, 200]}
+              required
+            />
             <div className="field">
               <label htmlFor={`pbj-${i}-when`}>{t("pb.j.horizon")}</label>
               <select id={`pbj-${i}-when`} value={r.horizon} onChange={(e) => setRec(i, { horizon: e.target.value })}>
