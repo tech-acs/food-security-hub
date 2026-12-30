@@ -9,7 +9,7 @@ import { roleAtLeast, type Role } from "@/lib/roles";
 import type { ReviewQueueEntry } from "@/lib/types";
 import { useAuth, useI18n } from "../Providers";
 import { Brand } from "./Brand";
-import { AuthStatus, LocaleToggle } from "./HeaderTools";
+import { AuthStatus, LocaleMenu } from "./HeaderTools";
 import { Icon, type IconName } from "./Icon";
 
 type NavItem = { href: string; key: MessageKey; icon?: IconName; code?: string; min?: Role; badge?: "review" };
@@ -156,7 +156,7 @@ export function AppShell({
         <Brand title={t("app.title")} tagline={t("app.tagline")} />
         <div className="site-header__tools">
           <Suspense fallback={null}>
-            <LocaleToggle />
+            <LocaleMenu />
           </Suspense>
           <AuthStatus signInHref={`/signin?next=${encodeURIComponent(pathname)}`} />
         </div>

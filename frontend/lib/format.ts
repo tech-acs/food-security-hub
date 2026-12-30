@@ -4,7 +4,7 @@ import { intlLocale, type Locale } from "./i18n";
 // calendar date never shifts by a day with the viewer's time zone.
 /** Shown wherever a value is missing. */
 export function na(locale: Locale): string {
-  return locale === "fr" ? "n.d." : "n/a";
+  return { en: "n/a", fr: "n.d.", ar: "غير متاح", pt: "n.d." }[locale];
 }
 
 function toDate(iso: string): Date | null {

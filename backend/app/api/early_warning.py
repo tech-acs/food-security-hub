@@ -5,7 +5,7 @@ analyst role; they are never published or sent externally by the Hub.
 """
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -16,8 +16,9 @@ from app.models import Observation, ProductRun, WatchAlert
 from app.models.common import Role
 from app.registry.countries import ISO3
 from app.security import Principal, require_role
-from app.services import watch
-from app.services.climate import (RAIN_INDICATORS, RAIN_SERIES, era5_summary, latest_period, rain_series,
+from app.services import public_cache, watch
+from app.services.admin1_layers import admin1_layers
+from app.services.climate import (RAIN_INDICATORS, RAIN_SERIES, era5_summary, latest_period, outlook_agreement, rain_series,
                                   rainfall_summary_inputs, run_rainfall_summary, seasonal_outlook)
 from app.services.review import WorkflowError
 
@@ -59,7 +60,7 @@ def alerts(status: str | None = "open", iso3: str | None = None, rule_id: str | 
     rows = [a for a in db.scalars(q) if p.can_see_country(a.iso3)]
     counts = dict(db.execute(select(WatchAlert.status, func.count()).group_by(WatchAlert.status)).all())
     return {"counts": counts, "alerts": [_alert_out(a) for a in rows],
-            "note": "Experimental rules prompt analyst review only; no alert is published or triggers a decision."}
+            "note": "Rules prompt analyst review only; no alert is published or triggers a decision."}
 
 
 class EvaluateIn(BaseModel):
@@ -115,12 +116,17 @@ def rainfall_run(body: RainfallIn, p: Principal = Depends(require_role(Role.anal
 
 
 @router.get("/climate/{iso3}/summary")
-def climate_summary(iso3: str, db: Session = Depends(get_db)):
+def climate_summary(request: Request, iso3: str, db: Session = Depends(get_db)):
     """Latest national rainfall anomaly (not persisted), ERA5-Land temperature and soil moisture, NMME seasonal outlook, and latest ASIS
     readings, for profiles and module views."""
     iso3 = _iso3(iso3)
+    return public_cache.answer(request, db, lambda: _climate_summary(db, iso3))
+
+
+def _climate_summary(db: Session, iso3: str) -> dict:
     out = {"iso3": iso3, "rainfall": {}, "agricultural_stress": None, "temperature_soil": era5_summary(db, iso3),
-           "seasonal_outlook": seasonal_outlook(db, iso3)}
+           "seasonal_outlook": seasonal_outlook(db, iso3), "second_outlook": seasonal_outlook(db, iso3, second=True)}
+    out["outlook_agreement"] = outlook_agreement(out["seasonal_outlook"], out["second_outlook"])
     for ind in RAIN_INDICATORS:
         series = rain_series(db, iso3, ind)
         dekad = latest_period(db, iso3, ind, dataset=series) if series else None
@@ -147,6 +153,13 @@ def climate_summary(iso3: str, db: Session = Depends(get_db)):
                                                         key=lambda r: -(r["asi_pct"] or 0)),
                                       "note": "% of cropland with mean VHI below 35; environmental stress only."}
     return out
+
+
+@router.get("/climate/{iso3}/admin1-map")
+def climate_admin1_map(request: Request, iso3: str, db: Session = Depends(get_db)):
+    """Newest vegetation health, rainfall, water use and population of each admin-1 unit, with the boundaries to draw them."""
+    iso3 = _iso3(iso3)
+    return public_cache.answer(request, db, lambda: admin1_layers(db, iso3))
 
 
 @router.get("/products/rainfall_anomaly_summary/runs")

@@ -19,7 +19,7 @@ does not. Details: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) (checkli
 | Operations | scheduler, monitoring, weekly backup, monthly restore test, admin job control |
 | Users and administration | Admin page with tabs (Account; Data pipeline from analyst up; Data requests, Users, API keys, System Monitor for administrators). Request access with email confirmation and admin approval, invitations, password reset by email, sign-out that revokes the token and "sign out everywhere", country scope, restricted-data flag, forced password change, sign-in lockout, last-admin protection, audit log; public data-request form with triage and collect-then-send fulfilment; public-API keys with hourly limits; System Monitor (errors grouped into issues, frontend failures, user reports, deployments, health and freshness); registered-user analytics. Email needs `FSH_SMTP_*` (not yet set in production) |
 | Site and navigation | public landing page at `/`: country search with a map/list switch and a preview on hover, focus or tap; four headline figures (KPIs) in the hero's left column, beside the map, that link to their pages with a definition and date (a failed call shows "Unavailable", never zero); a map indicator switch with hover cards and a filter by ECA grouping (5 subregional offices, 8 RECs, 17 other ECAStats groupings, with the snapshot caveat shown); a food price strip; feature, module, principle and audience cards that each open where they lead; a source-to-decision step selector; FAQ in one closed block, opened by the *FAQ* link and `#faq-ai` / `#accessibility` (the priority-product forms, the comparison table, the source list and the latest-briefs carousel were taken off on 2026-12-14; the workbench, the Sources page and the Library keep them). The overview at `/overview` has filters held in the page address (geography, module, indicator, period), reset and copy link, a table or map view, country lists with missing reasons, sorting and a CSV of the selection; reviewed insights are kept apart from experimental signals. The working pages use a left sidebar that folds to an icon rail, or a drawer on phones. Every map draws UN Geospatial boundaries with the UN disclaimer |
-| Languages | English and French throughout, including module texts, indicator names and definitions, and product questions and methods (`frontend/lib/*-fr.ts`; an id without French text falls back to the English from the API). Stored run records keep the method text they were run with |
+| Languages | Arabic (right to left) and Portuguese for menus, the public pages and shared texts since 2026-12-30: written by AI, not reviewed by a translator, and the page says so; the rest falls back to English. English and French throughout, including module texts, indicator names and definitions, and product questions and methods (`frontend/lib/*-fr.ts`; an id without French text falls back to the English from the API). Stored run records keep the method text they were run with |
 
 Screenshots: [screenshots/](screenshots/). Latest: the M1 dashboard `22`–`22zd` and mobile `m5`–`m6`, retaken from production on 2026-12-19 after M1 review and publication (`8d57687`), with no console errors. Added from production on 2026-12-21 after the Mali and Burkina Faso admin-1 view and the JME breakdowns (`9c81c65`), no console errors: `22zh` Mali's admin-1 view with the coverage warning and the *Regions redrawn* note (Kati, Ténenkou and Bla split by the reform, with their people analysed); `22zi` Mali's map, all 20 regions filled, the five touched by the split cercles with a dotted outline; `22zj` Burkina Faso's map, all 17 regions filled; `22zk` *Who is most affected* for Nigeria (DHS 2018: stunting, wasting and overweight by sex, residence and household wealth, with 95% intervals); `22zl` the same table for Mali in French (EDS 2018). New on 2026-12-19: `22zd` the public *Review and publication* line in section 12 ("Not reviewed…", since no M1 brief is published yet); `22s` now gives the new review wording ("reviewed only when an analyst puts it in a brief"). `22ze`–`22zg` are signed in, taken on a local stack with a temporary analyst account, since preparing a brief in production would create one: `22ze` the analyst's *Prepare a brief for review* button with Nigeria's draft listed; `22zf` the draft brief (`food_security_situation`) with its workflow actions; `22zg` its findings, every figure cited `[cN]` with the reference period and validity in words, beside the publication blockers and the passed claim check. The shots added on 2026-12-18 after the M1 features (`634ee1a`): `22t` the map zoomed to Nigeria with the relief basemap on; `22u` a second indicator beside the first (FIES and undernourishment, each on its own classes); `22v` Nigeria's phase 1–5 history; `22w` the change in each phase between assessments, with the comparability check; `22x` the admin-1 view with Borno selected (32.4% in Phase 3+, people by phase); `22y` special population groups (IDPs), listed apart from the admin-1 units; `22z` regional trends; `22za` the country × year heatmap; `22zb` four small maps; `22zc` SDG 2 progress; `m6` the admin-1 map on a phone (375 px). The earlier shots, as described for 2026-12-17 after the M1 review fixes (`5838224`), show the same views with today's data; `22b` now has the mini trends, reference-period labels and the separate significance line: `22` top and filters, with the new "Include partial-coverage assessments" switch; `22b` executive summary, where Nigeria's card shows the assessment type, validity ("Historical (period ended)") and coverage chips and reads the June–August 2026 projection as expired, not a forecast; `22c` map with a hover tooltip; `22d` the current analysis and projection cards with their type, validity and coverage chips, above "No currently valid assessment available… Both reference periods have ended"; `22e` food access; `22f` nutrition; `22g` comparison within IGAD; `22h` interpretation; `22i` data and methodology; `22j` map in French; `22k` the most-severe-area phase layer, now labelled context only, with its permanent warning; `22l` people in Phase 4+ as graduated symbols; `22m` assessment coverage; `22n` change in undernourishment since 2015; `22o` FIES latest and 2016 side by side; `22p` classification by phase; `22q` Nigeria's analysed areas with their official phase; `22r` (new) the 2026 West Africa comparison with partial coverage included, so Nigeria's partial analysis shows dashed, coverage sits beside each value and the median counts full-coverage countries only; `22s` (new) M1 product readiness with "How the result was evaluated" open (last calculation, countries eligible and not, failed checks, method and validity-policy versions, input releases, review and publication status). Senegal shows "Full coverage ≥100%" in `22r` (retaken after `714dd6e`): CH's analysed population is slightly above the World Bank national figure (103%), so displays cap coverage at "≥100%"; CSV exports keep the computed value. landing `00`–`00g` and `m0` and maps `01d`, `02`, `03`, `06` and `m2` retaken from production on 2026-12-15 (after `dadde54`: white map borders, figures in the hero, FAQ block). Public pages retaken 2026-12-11 from production after the landing and overview update: landing page `00` (`00b` full page, `00c` French, `00d` country preview, `00e` a feature card on hover, `00f` the source-to-decision steps; retaken from production on 2026-12-14 with `m0`), overview `01` (`01b` with the sidebar folded, `01c` filtered to IGAD and M4 with a country list open, `01d` coverage map for market prices), public pages `02`–`09` (`09b` M3, `09c` M4 coverage, `09d` M8 in French, `09e` M3 product definitions in French). Landing shots `00`–`00f`, `m0` and `09b` retaken 2026-12-12 after the wage-terms-of-trade wording, mobile 375 px `m0`–`m4` (`m1b` with the menu open). Signed-in pages `10`–`15` were retaken the same day on a local stack with temporary accounts: users and permissions `10`, operations `10b`, adding a user `11`, the one-time temporary password `12` (masked), your account `13`, the forced password change `14` and the review queue's "Assigned to me" view `15`. The operations panel in `10b` shows that machine's local state, not production. Pages with a map (`01d`, `02`, `03`, `06`, `m2`) were retaken from production on 2026-12-14 and show the UN Geospatial boundaries. Landing shots `00`–`00f`, `m0` and the map pages were retaken from production on 2026-12-15 (single border line, bold links, no country card; `00d` now shows the hover card).
 
@@ -60,7 +60,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | UCDP organized violence (`ucdp-ged`, GED 26.1 + Candidate, token `FSH_UCDP_TOKEN`) | built 2026-12-16. **First load wrong**: the scheduler loaded 2010-2025 on 2026-12-16 during UCDP's API maintenance and got events for Gambia, Mali and Senegal only; the other 51 member States were stored as zeros. Method 1.1.0 (2026-12-17) asks each country separately, refuses implausible bundles and reloads by itself once the API answers. **Reloaded 2026-12-18** (GED 26.1, 2010-2025; migration `0016` repaired the method labels): all 54 member States show figures, 26 with deaths in the last 12 months. The 2026 Candidate months load on the next weekly run | Events and best-estimate deaths per member State and month; Western Sahara and the undetermined areas counted in no country; admin-1 units with most deaths as attributes |
 | IOM DTM baseline (`iom-dtm-baseline`, DTM API v3, key `FSH_DTM_API_KEY`) | built 2026-12-16, `planned`; not loaded: the key is only on Render. **Restricted** until IOM's data-sharing licence is recorded (`FSH_DTM_PUBLIC_DISPLAY` + `FSH_DTM_LICENCE_REFERENCE`) | IDPs present per member State and DTM admin 1, latest round of each operation (never summed across operations); no returnee figure in the API; Western Sahara and Abyei/undetermined areas dropped |
 | IPC (open file on HDX, `ipc-hdx-afi`) | built 2026-12-24, loads by itself after the first deploy | 18 member States outside the Cadre Harmonisé file plus the Central African Republic, 2021 to analyses of October 2026: 338 analyses, 319 country periods. National totals, phases 1-5 and areas, without an official phase per area |
-| IPC acute malnutrition (key), JRC ASAP, VHI and WorldPop rasters | **blocked** | key, access or raster store needed (BACKLOG B1, B2, P2-11) |
+| IPC acute malnutrition (key), JRC ASAP | **blocked** | key or access needed (BACKLOG B1, B2) |
 
 ## Test and benchmark results
 - Backend: **239 passed, 1 skipped** on 2026-12-17 (after the M1 review fixes: validity policy, coverage, readiness, precision) (the skip is the local backup round trip, which needs
@@ -99,12 +99,11 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
 | 17 | Measured queries, a processing job and a restore | Met (benchmarks above; production restore test passed 2026-12-10) |
 
 ## Known limitations
-- Watch rules are experimental and not evaluated against past events (B4).
-- Comtrade runs in preview mode; IPC acute malnutrition and JRC ASAP are not connected; no raster products yet.
+- The rain and crop-stress rules are tested against harvests; the price, trade and forecast rules are not (B4).
+- IPC acute malnutrition, JRC ASAP, GEOGLAM, IFPRI, ECAStats and FAO GIEWS prices are not connected.
 - The off-site copy is manual and not yet in ECA storage: the 2026-12-14 set (`20261214T125833Z`) is on the
   operator's workstation, checksums verified against its manifest (BACKLOG P1-2).
-- Sessions live in the browser tab (sessionStorage plus a mirror cookie), not in an HTTP-only cookie.
-- Production runs on small Render plans (`0.5c-512mb` API); no load test yet.
+- Production runs on small Render plans (`0.5c-512mb` API); the load test ran on a workstation only.
 - Every API deploy briefly takes the API down (see *How to run it*).
 - Affordability stays blocked: no country has household resource data (B3).
 - The evidence-record 502 reported in the 11 Dec audit did not reproduce; failed page loads now retry once (B8).
@@ -143,7 +142,7 @@ no value. No demo or synthetic data is loaded; synthetic fixtures exist only in 
    line, which is solid because UN BNDL types it international (METHODS.md, *Map boundaries*).
 10. Notifications for review requests and overdue actions (needs an ECA mail relay; P2-9); email sign-up for new
    briefs follows the same relay (the public Atom feeds cover it until then).
-11. Then P3: load test, accessibility audit, Arabic and Portuguese.
+11. Then P3: load test on Render, a session with a screen-reader user, review of the Arabic and Portuguese texts.
 
 ## Changes on 2026-12-24, later (M1 release review, Nigeria)
 - **November 2026 Cadre Harmonisé.** No structured file holds it, so M1 shows a source notice: rounded figures and links
@@ -297,6 +296,32 @@ phone width, in dark mode and in French.
   test. QCL and ASIS now read their files in chunks and only the columns they use, with the same rows, issues and totals
   on seven real files. Beside the API: crops 455 MiB in total. Tightest load measured: Rwanda prices, 492 MiB.
 
+## Changes on 2026-12-30, later (forecast accuracy, rules, new sources, maps, speed, languages)
+Methods and results in METHODS.md.
+- **Forecast accuracy.** NOAA's past forecasts are compared with CHIRPS v3 per country, season and lead
+  (`scripts/build_outlook_skill.py`, result in `registry/data/nmme_skill.json`). One month ahead, 72 of 435 tested
+  country-seasons are confirmed better than the usual odds. The climate panel says which; W-FCST-01 uses only those.
+- **Alert rules.** W-RAIN-01 and W-ASI-01 are version 2.0.0. The old ones were on in almost every year. The new ones
+  were chosen on earlier years and tested on later ones: about 60% of bad harvests caught, on in 33% and 23% of the
+  other years, and about three alerts in four not followed by a bad harvest. `scripts/build_rule_evaluation.py`.
+- **New sources**, all per admin-1 unit except the last: `noaa-star-vhi`, `worldpop-admin1`, `fao-wapor-aeti`,
+  `wb-rtfp-national`. They load by themselves on the scheduler after deployment.
+- **Second outlook.** `c3s-seas5-seasonal` is written and tested on synthetic files only. It needs the licences
+  accepted on the CDS account, then one first load by hand.
+- **Memory of the population load.** The first real load used 5.6 GB: Eritrea's file covers most of the globe and was
+  read in one piece. It is now read in windows: 164 MB, same sums in the other 53 countries.
+  WaPOR reads the file's own 1.3 km copy instead of about 1 GB a year at 300 m. World Bank downloads resume when cut.
+  Serving ten countries' pages, the API uses 217 MB against 210 MB before this work.
+- **Speed.** `services/public_cache.py` keeps the finished public answers until the data change (at most 10 minutes).
+  Local test, 50 visitors at once: median 3.9 s without it, 0.07 s with it. `scripts/loadtest.py`; not run on Render.
+- **REC maps, sign-in.** Each REC page has a membership map. The session is now in a cookie that scripts cannot read,
+  so everyone must sign in once more after deployment.
+- **Languages and screen readers.** Arabic and Portuguese (see *What works*); 49 tables got a name and the review
+  links say which brief they open.
+  On phones the help bubbles of Module 1 closed at the same tap that opened them: fixed.
+- **Not possible:** FAO GIEWS prices (no open API address found), ECAStats (server error 502), IFPRI (unreachable),
+  GEOGLAM (404), JRC ASAP (blocked).
+
 ## Changes on 2026-12-19 (Mali and Burkina Faso admin-1, JME breakdowns)
 Method in METHODS.md (*M1 subnational view*: redrawn regions; *Child nutrition by population group*; JME
 adapter notes).
@@ -403,8 +428,8 @@ adapter notes).
     `/data/objects` (saved by the first SSH attempt, same checksum). Checked over public HTTP: numbers for all 54
     countries, 2000-2024; statuses and totals as local (46 off track, 6 on track, 2 met; 61.66 M and 64.77 M). In
     the browser: Nigeria's 2.2.1 chart and table in children, English with Africa and French with West Africa
-    ("ODD"), no console errors. **Before the next JME load on Render**, give it more memory or run it from a
-    workstation again: the full load no longer fits beside the API.
+    ("ODD"), no console errors. The loader was rewritten on 2026-12-24 to work in parts (peak
+    182 MB), so later loads fit beside the API.
 - **Tests.** `tests/test_jme_groups.py` (breakdowns under their own ids, cross-tabulations and overlapping age
   bands refused, totals untouched, population multiplier, endpoint), three new tests in `tests/test_m1_subnational.py` (the table,
   Mali placement with splits and the Tombouctou condition, Burkina Faso with sub-areas and IDP groups).

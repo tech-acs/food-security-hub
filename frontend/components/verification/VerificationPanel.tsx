@@ -164,10 +164,10 @@ export function VerificationPanel({ briefId, headingId = "vr-h" }: { briefId?: s
               </span>
               <span className="pager__links">
                 <button type="button" className="btn btn--secondary btn--small" disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - VR_PAGE))}>
-                  ← {t("common.previous")}
+                  <span className="dir-arrow" aria-hidden="true">←</span> {t("common.previous")}
                 </button>
                 <button type="button" className="btn btn--secondary btn--small" disabled={rows.length < VR_PAGE} onClick={() => setOffset((o) => o + VR_PAGE)}>
-                  {t("common.next")} →
+                  {t("common.next")} <span className="dir-arrow" aria-hidden="true">→</span>
                 </button>
               </span>
             </nav>

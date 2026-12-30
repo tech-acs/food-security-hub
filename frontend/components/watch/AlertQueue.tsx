@@ -381,6 +381,7 @@ function AlertValues({ a, locale, t }: { a: WatchAlert; locale: Locale; t: Trans
       <>
         <p className="small">
           {t("ew.regionsFlagged")}: {fmtInt(num(v.regions_flagged), locale)} / {fmtInt(num(v.regions_reporting), locale)}
+          {num(v.dekads) === null ? "" : ` · ${t("ew.dekadsHit")}: ${fmtInt(num(v.dekads), locale)}`}
         </p>
         {regions.length ? (
           <div className="table-wrap" tabIndex={0} role="group" aria-labelledby={`alert-${a.id}-tbl alert-${a.id}`}>
@@ -413,8 +414,8 @@ function AlertValues({ a, locale, t }: { a: WatchAlert; locale: Locale; t: Trans
     return (
       <dl className="kv kv--compact">
         <div>
-          <dt>{t("climate.weighted")}</dt>
-          <dd>{pct(v.weighted_anomaly_pct, locale)}</dd>
+          <dt>{t(num(v.dekads) === null ? "climate.weighted" : "ew.dekadsHit")}</dt>
+          <dd>{num(v.dekads) === null ? pct(v.weighted_anomaly_pct, locale) : fmtInt(num(v.dekads), locale)}</dd>
         </div>
         <div>
           <dt>{t("climate.deficitShare")}</dt>

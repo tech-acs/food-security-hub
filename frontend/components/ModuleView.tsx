@@ -98,7 +98,7 @@ export function ModuleView({ module: m, locale, t, hideHeader = false }: { modul
           <>
           <p className="small muted">{t("module.coverageDefinition")}</p>
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="mod-ind">
-            <table className="data">
+            <table className="data" aria-labelledby="mod-ind">
               <thead>
                 <tr>
                   <th scope="col">{t("common.indicator")}</th>
@@ -193,7 +193,7 @@ export function ModuleView({ module: m, locale, t, hideHeader = false }: { modul
           <p className="muted">{t("module.datasetsNone")}</p>
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="mod-ds">
-            <table className="data">
+            <table className="data" aria-labelledby="mod-ds">
               <thead>
                 <tr>
                   <th scope="col">{t("evidence.dataset")}</th>

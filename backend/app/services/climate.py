@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.analytics.climate import UnitValue, rainfall_anomaly_summary
 from app.models import Observation, ProductRun
+from app.services import outlook_skill
 from app.services.products import persist_run
 from app.services.status import freshness
 
@@ -104,7 +105,15 @@ def run_rainfall_summary(s: Session, *, iso3: str, dekad: date | None = None,
 
 # ------------------------------------------------------------------ NMME seasonal outlook (M5)
 NMME_DATASET = "noaa-nmme-seasonal"
-NMME_INDICATORS = {"seasonal_rain_below_normal_prob": "rain", "seasonal_temp_above_normal_prob": "temp"}
+C3S_DATASET = "c3s-seas5-seasonal"
+OUTLOOKS = {  # dataset: (indicators, seasons in an issue, source, how the chances were made)
+    NMME_DATASET: ({"seasonal_rain_below_normal_prob": "rain", "seasonal_temp_above_normal_prob": "temp"}, 5,
+                   "NOAA Climate Prediction Center, North American Multi-Model Ensemble (NMME), calibrated probabilities",
+                   "Unit values: mean of NOAA's 1 degree probabilities, weighted by area."),
+    C3S_DATASET: ({"seasonal_rain_below_normal_prob_c3s": "rain", "seasonal_temp_above_normal_prob_c3s": "temp"}, 3,
+                  "ECMWF SEAS5 via the Copernicus Climate Change Service, computed by the Hub",
+                  "Unit values: share of the forecast's members in each third of the model's 1993-2016 past forecasts, weighted by area."),
+}
 OUTLOOK_FAVOURED = 40.0  # %: from here NOAA's own maps colour a category
 ONE_THIRD = 100 / 3
 
@@ -123,22 +132,24 @@ def outlook_category(p: dict | None) -> str | None:
     return "none"
 
 
-def seasonal_outlook(s: Session, iso3: str) -> dict:
-    """The newest NMME issue for a country: the category of each admin-1 unit for five seasons, and the share of the
+def seasonal_outlook(s: Session, iso3: str, second: bool = False) -> dict:
+    """The newest NOAA issue (`second`: ECMWF's) for a country: the category of each admin-1 unit for each season, and the share of the
     country's area in each. Areas are counted, not probabilities averaged: the chance for a whole country is not the
     mean of the chances of its units."""
-    where = (Observation.dataset_id == NMME_DATASET, Observation.iso3 == iso3, Observation.restricted.is_(False))
+    dataset = C3S_DATASET if second else NMME_DATASET
+    indicators, n_seasons, source, made = OUTLOOKS[dataset]
+    where = (Observation.dataset_id == dataset, Observation.iso3 == iso3, Observation.restricted.is_(False))
     last = s.scalar(select(func.max(Observation.period_start)).where(*where))
     if last is None:
         return {"available": False, "reason": "No seasonal outlook acquired for this country"}
-    issue = _add_months(last, -5)
+    issue = _add_months(last, -n_seasons)
     rows = s.execute(select(Observation.id, Observation.indicator_id, Observation.geography_label, Observation.period_start,
                             Observation.period_end, Observation.publication_date, Observation.forecast, Observation.attrs,
                             Observation.quality_flags).where(*where, Observation.period_start > issue)).all()
     rows = [r for r in rows if (r.forecast or {}).get("issue") == issue.isoformat()]
     units, seasons = {}, {}
     for r in rows:
-        var, n, a = NMME_INDICATORS[r.indicator_id], r.forecast["season"], r.attrs or {}
+        var, n, a = indicators[r.indicator_id], r.forecast["season"], r.attrs or {}
         p = r.forecast.get("probabilities_pct")
         dry = "dry_season" in (r.quality_flags or [])
         cat = "dry" if dry and p else outlook_category(p)
@@ -148,7 +159,7 @@ def seasonal_outlook(s: Session, iso3: str) -> dict:
         u[var][n] = {"category": cat, "p": p, "normal_mm": a.get("normal_mm"), "observation_id": r.id}
     out = []
     for n in sorted(seasons):
-        block = {"season": n, "start": seasons[n][0], "end": seasons[n][1]}
+        block = {"season": n, "start": seasons[n][0], "end": seasons[n][1], "skill": None if second else outlook_skill.season_skill(iso3, n, seasons[n][0])}
         for var in ("rain", "temp"):
             area: dict[str, float] = {}
             for u in units.values():
@@ -162,12 +173,37 @@ def seasonal_outlook(s: Session, iso3: str) -> dict:
         out.append(block)
     return {
         "available": True, "issue": issue, "published": max((r.publication_date for r in rows if r.publication_date), default=None),
-        "freshness": freshness(issue, 50, 80), "dataset": NMME_DATASET, "favoured_from_pct": OUTLOOK_FAVOURED, "dry_below_mm": 30, "seasons": out,
-        "units": [{k: v for k, v in u.items() if k != "w"} for u in sorted(units.values(), key=lambda u: u["unit"] or "")],
-        "source": "NOAA Climate Prediction Center, North American Multi-Model Ensemble (NMME), calibrated probabilities",
-        "method": "Unit values: mean of NOAA's 1 degree probabilities, weighted by area. A category is favoured when its probability is 40% "
+        "freshness": freshness(issue, 50, 80), "dataset": dataset, "favoured_from_pct": OUTLOOK_FAVOURED, "dry_below_mm": 30, "seasons": out,
+        "skill_test": None if second else outlook_skill.about(),
+        "units": [{**{k: v for k, v in u.items() if k != "w"}, "cells": u["w"]} for u in sorted(units.values(), key=lambda u: u["unit"] or "")],
+        "source": source,
+        "method": f"{made} A category is favoured when its probability is 40% "
                   "or more and the opposite one is under a third. Country: share of the area of the units in each category.",
     }
+
+
+def outlook_agreement(first: dict, second: dict) -> list[dict]:
+    """For each season both forecasts give: the share of the area, outside the dry season, where they favour the same outer third of
+    rainfall, and where they favour opposite ones."""
+    if not (first.get("available") and second.get("available")):
+        return []
+    other = {u["code"]: u["rain"] for u in second["units"]}
+    number = {b["start"]: b["season"] for b in second["seasons"]}
+    out = []
+    for b in first["seasons"]:
+        m = number.get(b["start"])
+        area = dict.fromkeys(("both_below", "both_above", "opposite", "other"), 0.0)
+        for u in first["units"]:
+            x = (u["rain"].get(b["season"]) or {}).get("category")
+            y = (other.get(u["code"], {}).get(m) or {}).get("category")
+            if x in (None, "dry") or y in (None, "dry"):
+                continue
+            key = f"both_{x}" if x == y and x in ("below", "above") else "opposite" if {x, y} == {"below", "above"} else "other"
+            area[key] += u["cells"]
+        total = sum(area.values())
+        if m and total:
+            out.append({"start": b["start"], "end": b["end"], **{k: round(100 * v / total, 1) for k, v in area.items() if k != "other"}})
+    return out
 
 
 # ------------------------------------------------------------------ ERA5-Land temperature and soil moisture (M5)

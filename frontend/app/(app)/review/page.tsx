@@ -77,7 +77,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
             <EmptyState>{state ? t("state.empty") : t("review.none")}</EmptyState>
           ) : (
             <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="rv-list">
-              <table className="data">
+              <table className="data" aria-labelledby="rv-list">
                 <thead>
                   <tr>
                     <th scope="col">{t("wb.briefTitle")}</th>
@@ -93,7 +93,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
                       <th scope="row">
                         <Link href={`/briefs/${b.id}`}>{b.title}</Link>
                         <div className="small muted">
-                          <code>{b.id}</code> · <Link href={`/review?brief=${b.id}${state ? `&state=${state}` : ""}`}>{t("rv.openReview")}</Link>
+                          <code>{b.id}</code> · <Link href={`/review?brief=${b.id}${state ? `&state=${state}` : ""}`}>{t("rv.openReview")}<span className="visually-hidden">: {b.title}</span></Link>
                         </div>
                       </th>
                       <td>

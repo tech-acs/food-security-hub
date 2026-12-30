@@ -1,6 +1,8 @@
 // Minimal API client used by both server and client components.
 // Never throws: every call resolves to an ApiResult so views can render explicit error states.
 
+import { SESSION_HEADER, SESSION_PROXY } from "./session-cookie";
+
 export const PUBLIC_API_BASE = (process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000").replace(/\/+$/, "");
 /** The commit this frontend was built from (next.config.ts), shown beside the backend's in the System Monitor. */
 export const FRONTEND_SHA = (process.env.NEXT_PUBLIC_COMMIT_SHA || "").slice(0, 40);
@@ -44,12 +46,22 @@ function isAbort(err: unknown): boolean {
   return err instanceof Error && err.name === "AbortError";
 }
 
-function apiBase(): string {
+export function apiBase(): string {
   if (typeof window === "undefined") {
     const internal = process.env.FSH_API_INTERNAL;
     if (internal) return internal.replace(/\/+$/, "");
   }
   return PUBLIC_API_BASE;
+}
+
+/**
+ * Where a request goes and how it is signed. In the browser `token` is only the session's id: the request goes through
+ * this website, whose server adds the real token from a cookie scripts cannot read. On the server it is the token.
+ */
+function target(token: string | null | undefined): { base: string; headers: Record<string, string> } {
+  if (!token) return { base: apiBase(), headers: {} };
+  if (typeof window === "undefined") return { base: apiBase(), headers: { Authorization: `Bearer ${token}` } };
+  return { base: SESSION_PROXY, headers: { [SESSION_HEADER]: token } };
 }
 
 export type ApiResult<T> =
@@ -117,10 +129,10 @@ async function requestOnce<T>(
   path: string,
   init: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; token?: string | null; query?: Query; timeoutMs?: number; signal?: AbortSignal },
 ): Promise<ApiResult<T>> {
-  const url = `${apiBase()}${path}${init.query ? qs(init.query) : ""}`;
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const to = target(init.token);
+  const url = `${to.base}${path}${init.query ? qs(init.query) : ""}`;
+  const headers: Record<string, string> = { Accept: "application/json", ...to.headers };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
-  if (init.token) headers["Authorization"] = `Bearer ${init.token}`;
   try {
     const res = await fetch(url, {
       method: init.method ?? "GET",
@@ -164,18 +176,17 @@ export interface DownloadedFile {
 }
 
 /**
- * Fetch a binary/text attachment (e.g. a brief export) with the Bearer token, for client-side download.
+ * Fetch a binary/text attachment (e.g. a brief export) as the signed-in user, for client-side download.
  * Never throws; errors carry the API's `detail` message when the body is JSON.
  */
 export async function apiDownload(
   path: string,
   init: { token?: string | null; query?: Query; timeoutMs?: number } = {},
 ): Promise<ApiResult<DownloadedFile>> {
-  const url = `${apiBase()}${path}${init.query ? qs(init.query) : ""}`;
-  const headers: Record<string, string> = {};
-  if (init.token) headers["Authorization"] = `Bearer ${init.token}`;
+  const to = target(init.token);
+  const url = `${to.base}${path}${init.query ? qs(init.query) : ""}`;
   try {
-    const res = await fetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(init.timeoutMs ?? 60000) });
+    const res = await fetch(url, { headers: to.headers, cache: "no-store", signal: AbortSignal.timeout(init.timeoutMs ?? 60000) });
     if (!res.ok) {
       let body: unknown = null;
       try {

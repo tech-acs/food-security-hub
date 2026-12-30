@@ -1,5 +1,6 @@
 "use client";
 
+import type { Locale } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
 import type { JobRunRow, OpsStatus } from "@/lib/types";
@@ -7,7 +8,7 @@ import { fmtDate, fmtDateTime, fmtInt, fmtNumber, na } from "@/lib/format";
 import { useI18n } from "../Providers";
 import { StatusChip } from "../StatusChip";
 
-function fmtBytes(n: number | null | undefined, locale: "en" | "fr"): string {
+function fmtBytes(n: number | null | undefined, locale: Locale): string {
   if (n === null || n === undefined) return na(locale);
   const units = ["B", "KB", "MB", "GB", "TB"];
   let v = Math.abs(n);
@@ -115,7 +116,7 @@ export function OpsPanel({ token }: { token: string }) {
 
       <h3 id="ops-jobs">{t("ops.jobs")}</h3>
       <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="ops-jobs">
-        <table className="data">
+        <table className="data" aria-labelledby="ops-jobs">
           <thead>
             <tr>
               <th scope="col">{t("ops.job")}</th>
@@ -153,7 +154,7 @@ export function OpsPanel({ token }: { token: string }) {
 
       <h3 id="ops-src">{t("ops.sources")}</h3>
       <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="ops-src">
-        <table className="data">
+        <table className="data" aria-labelledby="ops-src">
           <thead>
             <tr>
               <th scope="col">{t("common.status")}</th>
@@ -233,7 +234,7 @@ export function OpsPanel({ token }: { token: string }) {
         <p className="state state--empty">{runs.ok ? t("state.empty") : runs.message}</p>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="ops-hist">
-          <table className="data">
+          <table className="data" aria-labelledby="ops-hist">
             <thead>
               <tr>
                 <th scope="col">{t("common.status")}</th>

@@ -286,7 +286,7 @@ INDICATORS: list[dict] = [
          evidence_type="forecast",
          definition="NOAA's calibrated multi-model probability that rainfall in a coming three-month season falls in the driest third of "
                     "past seasons (one third = no signal), averaged over the admin-1 unit. The near- and above-normal probabilities are "
-                    "kept with it. An outlook, not an observation; its local skill has not been evaluated by the Hub.",
+                    "kept with it. An outlook, not an observation. The Hub tests its past accuracy per country and season against CHIRPS v3 rainfall.",
          standard_unit="% probability", expected_cadence_days=31, stale_after_days=50, expire_after_days=80),
     dict(id="seasonal_temp_above_normal_prob", name="Probability of above-normal temperature, next seasons (NMME)", module_id="M5",
          evidence_type="forecast",
@@ -294,6 +294,49 @@ INDICATORS: list[dict] = [
                     "warmest third of past seasons (one third = no signal), averaged over the admin-1 unit. The other two "
                     "probabilities are kept with it. An outlook, not an observation.",
          standard_unit="% probability", expected_cadence_days=31, stale_after_days=50, expire_after_days=80),
+    dict(id="seasonal_rain_below_normal_prob_c3s", name="Probability of below-normal rainfall, next seasons (ECMWF)", module_id="M5",
+         evidence_type="forecast",
+         definition="Share of the 51 members of ECMWF's SEAS5 forecast with season rainfall in the driest third of the model's own "
+                    "1993-2016 past forecasts (one third = no signal), averaged over the admin-1 unit. Not calibrated, so usually too "
+                    "confident. A second opinion beside NOAA's outlook; it triggers no alert.",
+         standard_unit="% probability", expected_cadence_days=31, stale_after_days=50, expire_after_days=80),
+    dict(id="seasonal_temp_above_normal_prob_c3s", name="Probability of above-normal temperature, next seasons (ECMWF)", module_id="M5",
+         evidence_type="forecast",
+         definition="Share of the 51 members of ECMWF's SEAS5 forecast with a season mean temperature in the warmest third of the model's "
+                    "own 1993-2016 past forecasts (one third = no signal), averaged over the admin-1 unit. Not calibrated.",
+         standard_unit="% probability", expected_cadence_days=31, stale_after_days=50, expire_after_days=80),
+    dict(id="vegetation_health_index", name="Vegetation health index (NOAA)", module_id="M5", evidence_type="modelled_estimate",
+         definition="Mean of NOAA's weekly Vegetation Health Index over the admin-1 unit (0-100). It sets the greenness and surface heat of the "
+                    "week against their own range of past years: 50 is ordinary, under 35 is stress. All land, not only crops; it "
+                    "means little in deserts and outside the growing season.",
+         standard_unit="index (0-100)", expected_cadence_days=7, stale_after_days=30, expire_after_days=365),
+    dict(id="vegetation_stress_area_pct", name="Area under vegetation stress (NOAA)", module_id="M5", evidence_type="modelled_estimate",
+         definition="Share of the admin-1 unit's area with a weekly Vegetation Health Index under 35 (NOAA STAR, 4 km). All land, not only "
+                    "crops.",
+         standard_unit="% of area", expected_cadence_days=7, stale_after_days=30, expire_after_days=365),
+    dict(id="population_gridded_admin1", name="Population per admin 1 (WorldPop estimate)", module_id="M6", evidence_type="modelled_estimate",
+         definition="Estimated residents of the admin-1 unit: the sum of WorldPop's 1 km counts (Global 2015-2030, R2025A), adjusted by "
+                    "WorldPop to the UN national totals. A model estimate, not a census.",
+         standard_unit="persons", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="evapotranspiration_mm", name="Water used by the land in a year (FAO WaPOR)", module_id="M5", evidence_type="modelled_estimate",
+         definition="Actual evapotranspiration and interception: water given off by soil, plants and wet leaves in the calendar year, "
+                    "averaged over the admin-1 unit (FAO WaPOR v3, about 300 m).",
+         standard_unit="mm per year", expected_cadence_days=365, stale_after_days=800, expire_after_days=1825),
+    dict(id="evapotranspiration_pct_of_average", name="Water used by the land, % of average (FAO WaPOR)", module_id="M5",
+         evidence_type="modelled_estimate",
+         definition="The unit's yearly actual evapotranspiration as % of its own average over the years held (2018 on, at least five). "
+                    "Low values mean that plants and soil gave off less water than usual, often because less was available.",
+         standard_unit="% of the unit's average", expected_cadence_days=365, stale_after_days=800, expire_after_days=1825),
+    dict(id="food_price_index_estimated", name="Food price index, national estimate (World Bank)", module_id="M3",
+         evidence_type="modelled_estimate",
+         definition="World Bank Real Time Food Prices: closing value of the month's food price index, national average over markets, in "
+                    "local currency. Missing prices are estimated by machine learning. Compare a country with itself only.",
+         standard_unit="index", expected_cadence_days=62, stale_after_days=150, expire_after_days=730),
+    dict(id="food_price_inflation_estimated", name="Food price change over a year, national estimate (World Bank)", module_id="M3",
+         evidence_type="modelled_estimate",
+         definition="World Bank Real Time Food Prices: change of the national food price index over 12 months. Partly estimated by "
+                    "machine learning; it is not the official consumer price inflation.",
+         standard_unit="% change on a year earlier", expected_cadence_days=62, stale_after_days=150, expire_after_days=730),
     dict(id="soil_moisture_l1_m3m3", name="Top-layer soil moisture (ERA5-Land, 0-7 cm)", module_id="M5",
          evidence_type="modelled_estimate",
          definition="Monthly mean volumetric soil water in the top soil layer (0-7 cm), averaged over the admin-1 "
@@ -355,6 +398,15 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "soil_moisture_l1_anomaly_pct": ["era5-land-admin1"],
     "seasonal_rain_below_normal_prob": ["noaa-nmme-seasonal"],
     "seasonal_temp_above_normal_prob": ["noaa-nmme-seasonal"],
+    "seasonal_rain_below_normal_prob_c3s": ["c3s-seas5-seasonal"],
+    "seasonal_temp_above_normal_prob_c3s": ["c3s-seas5-seasonal"],
+    "vegetation_health_index": ["noaa-star-vhi"],
+    "vegetation_stress_area_pct": ["noaa-star-vhi"],
+    "population_gridded_admin1": ["worldpop-admin1"],
+    "evapotranspiration_mm": ["fao-wapor-aeti"],
+    "evapotranspiration_pct_of_average": ["fao-wapor-aeti"],
+    "food_price_index_estimated": ["wb-rtfp-national"],
+    "food_price_inflation_estimated": ["wb-rtfp-national"],
     "agricultural_stress_index": ["fao-asis-asi", "jrc-asap-warnings"],
     "household_resource": ["a08-planned", "wb-pip-poverty"],
     "acute_fi_population_analysed": ["fsnwg-cadre-harmonise", "ipc-hdx-afi"],

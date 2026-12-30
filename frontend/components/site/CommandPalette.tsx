@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { apiGet } from "@/lib/api";
-import type { MessageKey } from "@/lib/i18n";
+import { placeName, type MessageKey } from "@/lib/i18n";
 import type { CountrySummary, LandingBrief } from "@/lib/types";
 import { useI18n } from "@/components/Providers";
 
@@ -97,7 +97,7 @@ export function CommandPalette() {
     const onLanding = typeof window !== "undefined" && window.location.pathname === "/";
     for (const s of SECTIONS) out.push({ group: "sections", label: t(s.key), href: onLanding ? `#${s.id}` : `/#${s.id}`, keywords: t(s.key) });
     for (const c of data?.countries ?? []) {
-      const name = locale === "fr" ? c.name_fr : c.name_en;
+      const name = placeName(locale, c.name_en, c.name_fr);
       out.push({ group: "countries", label: name, hint: c.iso3, href: `/countries/${c.iso3}`, keywords: `${name} ${c.name_en} ${c.name_fr} ${c.iso3}` });
     }
     for (const b of data?.briefs ?? []) out.push({ group: "briefs", label: b.title, hint: b.countries.join(", "), href: `/briefs/${b.brief_id}?version=${b.version}`, keywords: `${b.title} ${b.countries.join(" ")}` });

@@ -1,5 +1,6 @@
 // French text of the nine module descriptions. The API serves the registry's English text; module pages use these
 // when the interface is in French. Keep in step with backend/app/registry/data/module_registry.json.
+import type { Locale } from "./i18n";
 
 export interface ModuleText {
   name: string;
@@ -128,7 +129,7 @@ export const MODULES_FR: Record<string, ModuleText> = {
 
 /** Module text in the interface language: French from this file, English as served by the API. */
 export function moduleText(
-  locale: "en" | "fr",
+  locale: Locale,
   m: { id: string; name: string; kind: string; question: string; analysis?: string; products_text?: string; minimum?: string; cadence?: string; pilot?: string },
 ): ModuleText {
   const fr = locale === "fr" ? MODULES_FR[m.id] : undefined;

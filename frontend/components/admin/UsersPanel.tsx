@@ -285,7 +285,7 @@ export function UsersPanel({ token, selfId }: { token: string; selfId: string })
       )}
 
       <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="users-title">
-        <table className="data">
+        <table className="data" aria-labelledby="users-title">
           <thead>
             <tr>
               <th scope="col">{t("users.name")}</th>

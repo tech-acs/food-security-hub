@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { statusLabel, type Locale, type Translator } from "@/lib/i18n";
+import { placeName, statusLabel, type Locale, type Translator } from "@/lib/i18n";
 import { na } from "@/lib/format";
 import type { CountrySummary, TradeCoverageCell } from "@/lib/types";
 import { ErrorState, EmptyState } from "./States";
@@ -56,7 +56,7 @@ export async function TradeCoverageGrid({ commodity, locale, t }: { commodity: s
   const byKey = new Map(cov.data.map((x) => [`${x.iso3}|${x.year}`, x.status]));
   const acquired = new Set(cov.data.map((x) => x.iso3));
   const rows = [...countries.data].sort((a, b) =>
-    (locale === "fr" ? a.name_fr : a.name_en).localeCompare(locale === "fr" ? b.name_fr : b.name_en, locale),
+    placeName(locale, a.name_en, a.name_fr).localeCompare(placeName(locale, b.name_en, b.name_fr), locale),
   );
   const notAcquired = rows.filter((r) => !acquired.has(r.iso3)).length;
 
@@ -89,7 +89,7 @@ export async function TradeCoverageGrid({ commodity, locale, t }: { commodity: s
               {rows.map((r) => (
                 <tr key={r.iso3}>
                   <th scope="row" className="nowrap">
-                    <Link href={`/countries/${r.iso3}`}>{locale === "fr" ? r.name_fr : r.name_en}</Link>
+                    <Link href={`/countries/${r.iso3}`}>{placeName(locale, r.name_en, r.name_fr)}</Link>
                   </th>
                   {acquired.has(r.iso3) ? (
                     years.map((y) => {

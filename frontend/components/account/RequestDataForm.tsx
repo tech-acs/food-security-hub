@@ -13,6 +13,7 @@ import { countryName, countryOptions } from "./countries";
 import { FormStatus, useFailText } from "./FormStatus";
 import { Honeypot } from "./Honeypot";
 import "./account.css";
+import { baseLocale } from "@/lib/i18n";
 
 export type PickerModule = { id: string; name: string };
 export type PickerIndicator = { id: string; name: string; module_id: string };
@@ -115,7 +116,7 @@ export function RequestDataForm({
         indicator_ids: inds,
         country_codes: countries,
         contact_ok: contactOk,
-        language: locale,
+        language: baseLocale(locale),
         website,
       },
     });

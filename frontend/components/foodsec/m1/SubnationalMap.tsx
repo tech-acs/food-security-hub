@@ -395,7 +395,7 @@ export function SubnationalMap({ iso3, name, preferred }: { iso3: string; name: 
           <h3 className="chart__title">{t("m1.sn.specialTitle")}</h3>
           <p className="small muted">{t("m1.sn.specialNote")}</p>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m1.sn.specialTitle")}>
-            <table className="data data--compact">
+            <table className="data data--compact" aria-label={t("m1.sn.specialTitle")}>
               <thead>
                 <tr>
                   <th scope="col">{t("m1.sn.group")}</th>

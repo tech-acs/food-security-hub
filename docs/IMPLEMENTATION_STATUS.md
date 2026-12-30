@@ -103,10 +103,10 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
 - [x] Forecast gating: local numerical forecasts need evaluated, leakage-free hindcast skill; attributed
       outlooks stay contextual
 - [x] Seasonal outlook (2026-12-30): NOAA NMME rainfall and temperature probabilities per admin-1 unit for five seasons, in
-      the climate panel. Its local skill is not evaluated, so it triggers nothing
-- [x] Documented watch rules W-PRICE-01 (v1.1.0), W-TRADE-01, W-RAIN-01, W-ASI-01, all labelled experimental;
-      W-FCST-01 is registered but inactive. Alerts are idempotent and older rule versions retire their open
-      alerts. Current open alerts: price 367, ASI 35, rainfall 5, trade 3
+      the climate panel. Its skill is tested per country and season since 2026-12-30 (METHODS)
+- [x] Documented watch rules W-PRICE-01 (v1.1.0), W-TRADE-01 and W-FCST-01 (experimental), W-RAIN-01 and W-ASI-01
+      (v2.0.0, tested on past harvests 2026-12-30). None triggers a decision by itself. Alerts are idempotent and older rule versions retire their open
+      alerts. Open alerts in December 2026, before the new rule versions: price 367, ASI 35, rainfall 5, trade 3
 - [x] UI: early-warning queue and rule list, climate panel, baseline indicators, continental coverage grid
 - [x] ETH profile fix (React #441): `/countries/ETH` renders in production with no error states (2026-12-10)
 - [x] 375 px layout of `/early-warning` checked in a browser (no horizontal overflow, 2026-12-10)
@@ -120,9 +120,11 @@ sources (population 2025 = 135,472,051; stunting 2019 = 36.78%; refugees hosted 
       v3 units with a 1991–2020 baseline; shown in the climate panel. The WFP v2 rainfall series left the panel
 - [x] Wages and social protection context (2026-12-12): ILOSTAT minimum wage and average earnings, ASPIRE
       coverage and adequacy (per worker or per programme; they do not unblock household affordability, B3)
-- [ ] IPC API (key needed, for acute malnutrition; CH and IPC national figures load from HDX files), JRC ASAP warnings (HTTP 403),
-      VHI and WorldPop rasters (no raster store)
-- [ ] Watch-rule evaluation against outcomes (needs a reference event set)
+- [ ] IPC API (key needed, for acute malnutrition; CH and IPC national figures load from HDX files), JRC ASAP warnings (HTTP 403)
+- [x] Vegetation health (NOAA STAR), population (WorldPop) and water use (FAO WaPOR) per admin-1 unit, on a map (2026-12-30).
+      The rasters are read once and only the unit figures are kept
+- [x] Rainfall and crop-stress rules tested against national cereal yields (2026-12-30)
+- [ ] Price, trade and forecast rules tested against outcomes; the crop and rainfall rules against food crises (needs a reference event set)
 
 ### Module 1 food security and nutrition (phase A 2026-12-15; review fixes and features to 2026-12-23)
 Method: METHODS.md, *M1 food security and nutrition products* and the sections after it. Changes by date:
@@ -239,8 +241,7 @@ admin-1, nutrition by group).
 - [ ] Confirm the JME licence in a browser (B5); ECA map clearance for the UN boundaries and the COD-AB
       admin-1 use
 - [ ] AI interpretation of M1 (deferred by decision on 2026-12-17; findings stay rule-based)
-- [ ] Capacity: the full JME load no longer fits beside the API on Render (512 MB, 2026-12-23); watch the API for restarts; one unexplained 21 s overview rebuild after the
-      2026-12-18 deploy
+- [x] Capacity: the full JME load fits beside the API again since it works in parts (peak 182 MB, 2026-12-24)
 
 ### M7 AI, operations and handoff: done (operator follow-ups: email, off-site backup routine)
 - [x] Interactive benchmark (`scripts/bench.py`, results below); ingestion throughput recorded
@@ -340,8 +341,6 @@ admin-1, nutrition by group).
 | HungerMap LIVE, consumption and coping | No public API | WFP data agreement or DataBridges access (B10) |
 | FAOSTAT API | HTTP 401 without a token | Bulk downloads in use; token optional |
 | JRC ASAP warnings | HTTP 403 from this host | Retest from the deployment network or request access |
-| Raster products (VHI, WorldPop) | No raster store (rasterio is used since 2026-12-15 for CHIRPS v3, and ERA5-Land is computed from CDS GRIB files) | Register tiles |
-| MODIS NDVI continuity | MODIS is being retired (rainfall moved to Hub-computed CHIRPS v3 on 2026-12-15) | Move to VIIRS-based products |
 | Licences to confirm | PIP, JME, UNHCR (believed CC BY), ILOSTAT, ASPIRE; ASIS is non-commercial | Confirm terms; public exports already withhold non-redistributable values |
 | Official baskets/MEBs, household resources | Institutional (A08) | Agreed baskets and resource series from NSOs/ministries |
 | Watch-rule evaluation | No reference set of past events | Agree a reference event set with analysts, then evaluate hit and false-alarm rates |

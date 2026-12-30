@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import type { Locale, MessageKey, Translator } from "@/lib/i18n";
+import { baseLocale, placeName, type Locale, type MessageKey, type Translator } from "@/lib/i18n";
 import { apiGet, type ApiResult } from "@/lib/api";
 import { getI18n, pageTitle } from "@/lib/locale-server";
 import { fmtDate, fmtDateTime, fmtInt, na } from "@/lib/format";
@@ -42,7 +42,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     apiGet<SourceFamily[]>("/api/v1/sources"),
     apiGet<ModuleSummary[]>("/api/v1/modules"),
     apiGet<Publication[]>("/api/v1/publications"),
-    apiGet<OverviewData>("/api/v1/overview", { locale }, token),
+    apiGet<OverviewData>("/api/v1/overview", { locale: baseLocale(locale) }, token),
     apiGet<RecSummary[]>("/api/v1/recs"),
     // Also the source of indicator names for the filter; the coverage section reuses it (one call per request).
     apiGet<AvailabilityMatrix>("/api/v1/availability-matrix"),
@@ -72,7 +72,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   if (conflict) filter.indicator = null;
   const sort: SortKey = SORTS.includes(sp.sort as SortKey) ? (sp.sort as SortKey) : "missing";
   const view = sp.view === "map" ? "map" : "table";
-  const name = (c: { name_en: string; name_fr: string }) => (locale === "fr" ? c.name_fr : c.name_en);
+  const name = (c: { name_en: string; name_fr: string }) => placeName(locale, c.name_en, c.name_fr);
   const geoLabel =
     filter.geo === GEO_AFRICA
       ? t("ov.africa")
@@ -348,7 +348,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           </ul>
         )}
         <p className="small">
-          <Link href="/sources">{t("nav.sources")} →</Link>
+          <Link href="/sources">{t("nav.sources")} <span className="dir-arrow" aria-hidden="true">→</span></Link>
         </p>
       </section>
 
@@ -421,7 +421,7 @@ function Stat({
 /** Coverage table / map for the selected slice. */
 async function CoverageSection({ matrix, filter, sort, view, members, locale, t }: { matrix: ApiResult<AvailabilityMatrix>; filter: CoverageFilter; sort: SortKey; view: string; members: Record<string, string[]>; locale: Locale; t: Translator }) {
   if (!matrix.ok) return <ErrorState t={t} status={matrix.status} message={matrix.message} retryHref={`/overview${overviewQuery({ ...filter, sort, view })}#coverage-h`} />;
-  const names = Object.fromEntries(matrix.data.countries.map((c) => [c.iso3, locale === "fr" ? c.name_fr ?? c.name_en : c.name_en]));
+  const names = Object.fromEntries(matrix.data.countries.map((c) => [c.iso3, placeName(locale, c.name_en, c.name_fr)]));
   const rows = sortRows(
     sliceCoverage(matrix.data, filter, members, names).map((r) => ({ ...r, name: indicatorName(locale, r.id, r.name) })),
     sort,
@@ -443,7 +443,7 @@ async function CoverageSection({ matrix, filter, sort, view, members, locale, t 
         {sortLink("name", t("common.indicator"))}
       </p>
       <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="coverage-h">
-        <table className="data ov-cov">
+        <table className="data ov-cov" aria-labelledby="coverage-h">
           <thead>
             <tr>
               <th scope="col">{t("common.indicator")}</th>
@@ -579,13 +579,13 @@ async function CountryDetail({ iso3, countryName, filter, locale, t }: { iso3: s
         {countryName}: {t("ov.countryEvidence")}
       </h2>
       <p className="small">
-        <Link href={`/countries/${iso3}`}>{t("module.fullProfile")} →</Link> · <Link href={`/evidence?iso3=${iso3}&availability=available`}>{t("ov.openEvidence")} →</Link>
+        <Link href={`/countries/${iso3}`}>{t("module.fullProfile")} <span className="dir-arrow" aria-hidden="true">→</span></Link> · <Link href={`/evidence?iso3=${iso3}&availability=available`}>{t("ov.openEvidence")} →</Link>
       </p>
       {available.length === 0 ? (
         <p className="muted">{t("ov.countryNone")}</p>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="ov-country-h">
-          <table className="data">
+          <table className="data" aria-labelledby="ov-country-h">
             <thead>
               <tr>
                 <th scope="col">{t("common.indicator")}</th>

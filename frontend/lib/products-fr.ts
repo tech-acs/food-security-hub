@@ -1,6 +1,7 @@
 // French text of the analytical products. The API serves the English text of backend/app/analytics/registry.py
 // (PRODUCTS); product cards use these when the interface is in French. Keep in step with that file: an id missing
 // here falls back to the English text from the API.
+import type { Locale } from "./i18n";
 
 export interface ProductText {
   question: string;
@@ -100,7 +101,7 @@ export const PRODUCTS_FR: Record<string, ProductText> = {
 
 /** The product's text in the interface language; any field without a French version keeps the API's English text. */
 export function productText<T extends { id: string; question: string; method: string; units: string; failure_behaviour: string }>(
-  locale: "en" | "fr",
+  locale: Locale,
   p: T,
 ): T {
   const fr = locale === "fr" ? PRODUCTS_FR[p.id] : undefined;

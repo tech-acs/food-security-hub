@@ -6,6 +6,7 @@ import type { ClimateSummary, Era5Summary, ObservationRow, ProfileIndicator, Rai
 import { EvidencePanel } from "../EvidencePanel";
 import { ErrorState } from "../States";
 import { StatusChip, Tag } from "../StatusChip";
+import { Admin1Map } from "./Admin1Map";
 import { Era5Chart } from "./Era5Chart";
 import { RainfallRunBox } from "./RainfallRunBox";
 import { SeasonalOutlookSection } from "./SeasonalOutlook";
@@ -120,6 +121,10 @@ export async function ClimatePanel({
           ) : null}
 
           <SeasonalOutlookSection id={`${hid}-outlook`} S={S} o={res.data.seasonal_outlook} locale={locale} t={t} />
+          <SeasonalOutlookSection id={`${hid}-outlook2`} S={S} o={res.data.second_outlook} second agreement={res.data.outlook_agreement} locale={locale} t={t} />
+
+          <S id={`${hid}-map`}>{t("a1.title")}</S>
+          <Admin1Map iso3={iso3} name={countryName} />
 
           <AsiTable id={`${hid}-asi`} S={S} data={res.data.agricultural_stress} locale={locale} t={t} />
           <EvidencePanel
@@ -561,7 +566,7 @@ function AsiTable({ id, S, data, locale, t }: { id: string; S: "h3"; data: Clima
             {t("climate.dekad")} {fmtDate(data.dekad, locale)} · {data.source} · {data.note}
           </p>
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={id}>
-            <table className="data data--compact">
+            <table className="data data--compact" aria-labelledby={id}>
               <thead>
                 <tr>
                   <th scope="col">{t("climate.region")}</th>

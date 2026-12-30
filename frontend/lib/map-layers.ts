@@ -24,7 +24,9 @@ export function classOf(value: number, breaks: number[]): number {
 
 export function bandLabels(breaks: number[], locale: Locale): string[] {
   const f = (v: number) => fmtNumber(v, locale, 1);
-  return [`< ${f(breaks[0])}`, ...breaks.slice(0, -1).map((b, i) => `${f(b)}–${f(breaks[i + 1])}`), `≥ ${f(breaks.at(-1)!)}`];
+  const labels = [`< ${f(breaks[0])}`, ...breaks.slice(0, -1).map((b, i) => `${f(b)}–${f(breaks[i + 1])}`), `≥ ${f(breaks.at(-1)!)}`];
+  // Marks (U+2066, U+2069) that keep "10–50" and "< 10" in this order inside a right-to-left page.
+  return locale === "ar" ? labels.map((l) => `\u2066${l}\u2069`) : labels;
 }
 
 /** Period label: a calendar year as the year, a shorter span as "Sep 2025 – Dec 2025". */

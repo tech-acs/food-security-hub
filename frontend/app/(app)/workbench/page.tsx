@@ -4,6 +4,7 @@ import { getI18n, pageTitle } from "@/lib/locale-server";
 import type { CountrySummary, RecSummary, Vocabularies } from "@/lib/types";
 import { ErrorState } from "@/components/States";
 import { Workbench } from "@/components/workbench/Workbench";
+import { placeName } from "@/lib/i18n";
 
 export const generateMetadata = pageTitle("shell.workbench.title");
 
@@ -48,9 +49,9 @@ export default async function WorkbenchPage({ searchParams }: { searchParams: Pr
       ) : (
         <Workbench
           countries={countries.data
-            .map((c) => ({ iso3: c.iso3, name: locale === "fr" ? c.name_fr : c.name_en }))
+            .map((c) => ({ iso3: c.iso3, name: placeName(locale, c.name_en, c.name_fr) }))
             .sort((a, b) => a.name.localeCompare(b.name, locale))}
-          recs={recs.data.map((r) => ({ code: r.code, name: locale === "fr" ? r.name_fr : r.name_en, members: r.members }))}
+          recs={recs.data.map((r) => ({ code: r.code, name: placeName(locale, r.name_en, r.name_fr), members: r.members }))}
           priceTypes={vocab.data.price_type}
           context={context}
         />

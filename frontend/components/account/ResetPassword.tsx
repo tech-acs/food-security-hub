@@ -7,6 +7,7 @@ import { useAuth, useI18n } from "../Providers";
 import { FormStatus, useFailText } from "./FormStatus";
 import { useUrlToken } from "./useUrlToken";
 import "./account.css";
+import { baseLocale } from "@/lib/i18n";
 
 const MIN_PASSWORD = 10;
 
@@ -30,7 +31,7 @@ function AskForLink() {
     setError(null);
     const r = await apiRequest("/api/v1/auth/password-reset/request", {
       method: "POST",
-      body: { email: email.trim(), language: locale },
+      body: { email: email.trim(), language: baseLocale(locale) },
     });
     setBusy(false);
     if (!r.ok) return setError(fail(r));
@@ -76,7 +77,7 @@ function ChooseNew({ token }: { token: string }) {
     if (!r.ok) return setError(fail(r));
     setPassword("");
     setConfirm("");
-    if (auth) signOut(); // every session of the account has ended, this one included
+    if (auth) await signOut(); // every session of the account has ended, this one included
     setDone(true);
   }
 

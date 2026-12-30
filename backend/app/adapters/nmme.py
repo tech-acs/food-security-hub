@@ -158,6 +158,12 @@ class NmmeSeasonalOutlook:
     dataset_id = "noaa-nmme-seasonal"
     method_version = "noaa-nmme-seasonal/1.0.0"
     scope_kind = "AFRICA"
+    # what a second seasonal forecast (c3s_seasonal) says differently
+    indicators = VARIABLES
+    provider = "NOAA Climate Prediction Center (NMME); admin-1 means computed by the Hub"
+    system = {"system": "NMME", "centre": "NOAA CPC", "calibration": "NOAA calibrated (adj)"}
+    transformation = "area-weighted mean of NOAA's 1 degree calibrated probabilities over the unit"
+    no_value = "NOAA gives no calibrated probability over most of this unit for the season"
 
     def __init__(self, today: date | None = None):
         self.today = today  # tests pin it
@@ -245,19 +251,18 @@ class NmmeSeasonalOutlook:
             key = (u["code"], f"{r['issue']:%Y-%m}", r["season"], var)
             out.append(dict(
                 record_key=_key(self.dataset_id, u["iso3"], *key), source_record_id="/".join(map(str, key)),
-                upstream_key=f"nmme:{u['iso3']}:" + ":".join(map(str, key)), indicator_id=VARIABLES[var],
-                original_provider="NOAA Climate Prediction Center (NMME); admin-1 means computed by the Hub",
+                upstream_key=f"{'nmme' if self.dataset_id == 'noaa-nmme-seasonal' else self.dataset_id}:{u['iso3']}:" + ":".join(map(str, key)),
+                indicator_id=self.indicators[var],
+                original_provider=self.provider,
                 evidence_type="forecast", iso3=u["iso3"], geography_level="admin1", geography_label=u["name"],
                 boundary_version=u["boundary"][:80], period_start=start, period_end=end, publication_date=r["published"],
                 original_value=v, original_unit="%", value=v, unit="% probability",
-                transformation="area-weighted mean of NOAA's 1 degree calibrated probabilities over the unit",
+                transformation=self.transformation,
                 availability="available" if v is not None else "missing",
-                missing_reason=None if v is not None else
-                "NOAA gives no calibrated probability over most of this unit for the season",
+                missing_reason=None if v is not None else self.no_value,
                 validation_status="provisional", method_version=self.method_version,
                 quality_flags=["dry_season"] if normal is not None and normal < dry_mm else [],
-                forecast={"system": "NMME", "centre": "NOAA CPC", "issue": r["issue"].isoformat(), "season": r["season"],
-                          "calibration": "NOAA calibrated (adj)", "probabilities_pct": p},
+                forecast=self.system | {"issue": r["issue"].isoformat(), "season": r["season"], "probabilities_pct": p},
                 attrs={"n_pixels": u["cells"], "unit_code": u["code"], "valid_share": r["share"],
                        "normal_mm": normal, "boundary_licence": u["license"]}))
         return out

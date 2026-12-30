@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     http_min_interval_seconds: float = 1.0  # polite per-host rate limit
 
     demo_mode: bool = False
+    # Heavy public answers are kept in memory until a source is loaded, and at most this long (0 = never kept).
+    public_cache_seconds: int = 600
 
     # AI assistance (optional). "anthropic" plus a key enables it; anything else leaves every workflow manual.
     ai_provider: str = ""

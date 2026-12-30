@@ -1,4 +1,4 @@
-import type { Locale, MessageKey, Translator } from "@/lib/i18n";
+import { placeName, type Locale, type MessageKey, type Translator } from "@/lib/i18n";
 import { fmtDate, fmtDateTime, fmtInt } from "@/lib/format";
 import type { FamilyConnection, ProductReadiness, SourceFamily } from "@/lib/types";
 import { StatusChip } from "@/components/StatusChip";
@@ -161,7 +161,7 @@ function statusText(s: string | undefined, t: Translator): string {
 /** Family connection status chip with the named connected components (never the bare family name). */
 export function ConnectionChip({ c, locale, t }: { c: FamilyConnection; locale: Locale; t: Translator }) {
   const connected = c.components.filter((x) => x.status === "operational");
-  const names = connected.map((x) => (locale === "fr" ? x.name_fr : x.name_en)).join("; ");
+  const names = connected.map((x) => placeName(locale, x.name_en, x.name_fr)).join("; ");
   const label =
     c.status === "connected"
       ? t("conn.connected")

@@ -140,3 +140,27 @@ def test_an_outlook_is_as_fresh_as_its_issue():
     assert record_freshness(SimpleNamespace(forecast={"issue": this_month.isoformat()}, period_end=end), ind) == "current"
     measured = SimpleNamespace(evidence_type="observation", stale_after_days=50, expire_after_days=80)
     assert indicator_freshness(measured, end) == "future_dated"
+
+
+def test_the_forecast_alert_needs_confirmed_skill(client, fake_nmme, monkeypatch):
+    from app.services import outlook_skill, watch
+    ingest()
+    today = date(2026, 12, 20)
+    with session_scope() as s:
+        monkeypatch.setattr(outlook_skill, "table", lambda: None)
+        assert watch.eval_forecast(s, "ETH", today) == []
+        cell = {"rpss": 0.08, "real_rpss": 0.05, "roc": 0.66, "years": 27, "real_years": 7, "area_pct": 90}
+
+        def doc(status):
+            return {"method": "t", "built": "2026-12-30", "development": [1991, 2018], "real": [2019, 2026], "observations_to": "2026-11", "rules": {},
+                    "summary": {"1": {"confirmed": 1, "not_confirmed": 0, "not_tested": 0}},
+                    "countries": {"ETH": {"1": {"1": cell | {"status": status}}}}}
+        monkeypatch.setattr(outlook_skill, "table", lambda: doc("not_confirmed"))
+        assert watch.eval_forecast(s, "ETH", today) == []
+        monkeypatch.setattr(outlook_skill, "table", lambda: doc("confirmed"))
+        got = watch.eval_forecast(s, "ETH", today)
+        assert [(c.period_start, c.period_end) for c in got] == [(date(2027, 1, 1), date(2027, 3, 31))]  # only the season with skill
+        assert got[0].values["area_share_pct"] == 100.0 and got[0].values["skill"]["roc"] == 0.66  # Afar's dry season is not counted
+        assert watch.eval_forecast(s, "ETH", date(2027, 3, 1)) == []  # the issue is too old
+    skill = [x["skill"]["status"] for x in client.get("/api/v1/climate/ETH/summary").json()["seasonal_outlook"]["seasons"]]
+    assert skill == ["confirmed"] + ["not_tested"] * 4

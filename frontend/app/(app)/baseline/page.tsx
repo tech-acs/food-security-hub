@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { apiGet } from "@/lib/api";
 import { getI18n, pageTitle } from "@/lib/locale-server";
-import { statusLabel, type Locale, type Translator } from "@/lib/i18n";
+import { placeName, statusLabel, type Locale, type Translator } from "@/lib/i18n";
 import type { AvailabilityMatrix, CountrySummary } from "@/lib/types";
 import { EmptyState, ErrorState, LoadingState } from "@/components/States";
 import { CoverageGrid, CoverageLegend, CoverageList } from "@/components/baseline/CoverageGrid";
@@ -60,7 +60,7 @@ async function Matrix({ mod, view, ind, locale, t }: { mod: string; view: "grid"
     apiGet<AvailabilityMatrix>("/api/v1/availability-matrix", { module: mod || undefined }),
     apiGet<CountrySummary[]>("/api/v1/countries"),
   ]);
-  const names: Record<string, string> = countries.ok ? Object.fromEntries(countries.data.map((c) => [c.iso3, locale === "fr" ? c.name_fr : c.name_en])) : {};
+  const names: Record<string, string> = countries.ok ? Object.fromEntries(countries.data.map((c) => [c.iso3, placeName(locale, c.name_en, c.name_fr)])) : {};
   const other = view === "grid" ? "list" : "grid";
   const otherHref = `/baseline?${mod ? `module=${mod}&` : ""}view=${other}`;
   return (

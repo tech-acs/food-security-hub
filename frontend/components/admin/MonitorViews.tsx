@@ -100,7 +100,7 @@ export function MonitorHealth({ token }: { token: string }) {
     <>
       <h3>{t("con.mon.checks")}</h3>
       <div className="table-wrap" tabIndex={0} role="region" aria-label={t("con.mon.checks")}>
-        <table className="data">
+        <table className="data" aria-label={t("con.mon.checks")}>
           <tbody>
             {checks.map((c) => (
               <tr key={c.name}>
@@ -117,7 +117,7 @@ export function MonitorHealth({ token }: { token: string }) {
       <h3>{t("con.mon.freshness")}</h3>
       <p className="small muted">{t("con.mon.freshnessIntro")}</p>
       <div className="table-wrap" tabIndex={0} role="region" aria-label={t("con.mon.freshness")}>
-        <table className="data">
+        <table className="data" aria-label={t("con.mon.freshness")}>
           <thead>
             <tr>
               <th scope="col">{t("evidence.dataset")}</th>
@@ -163,7 +163,7 @@ export function MonitorDeployments({ token }: { token: string }) {
     <p className="state state--empty">{t("con.dep.none")}</p>
   ) : (
     <div className="table-wrap" tabIndex={0} role="region" aria-label={t("con.mon.v.deployments")}>
-      <table className="data">
+      <table className="data" aria-label={t("con.mon.v.deployments")}>
         <thead>
           <tr>
             <th scope="col">{t("con.dep.commit")}</th>
@@ -234,7 +234,7 @@ export function MonitorReports({ token }: { token: string }) {
         <p className="state state--empty">{t("con.rep.none")}</p>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label={t("con.mon.v.reports")}>
-          <table className="data">
+          <table className="data" aria-label={t("con.mon.v.reports")}>
             <thead>
               <tr>
                 <th scope="col">{t("con.rep.received")}</th>

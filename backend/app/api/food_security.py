@@ -2,7 +2,7 @@
 (analysts)."""
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -13,7 +13,7 @@ from app.registry.countries import ISO3
 from app.registry.source_notices import NOTICES
 from app.security import Principal, current_principal, require_role
 from app.services import food_security as fs
-from app.services import notices
+from app.services import notices, public_cache
 from app.services import subnational as sn
 
 router = APIRouter(prefix="/api/v1", tags=["food-security"])
@@ -27,14 +27,14 @@ def _iso3(c: str) -> str:
 
 
 @router.get("/food-security/overview")
-def overview(db: Session = Depends(get_db)):
+def overview(request: Request, db: Session = Depends(get_db)):
     """Every member State's M1 series (compact points) and CH/IPC analyses, for the map and the cross-country
     comparison. Measures carry their map classes and the basis of those classes."""
-    return fs.overview_public(db)
+    return public_cache.answer(request, db, lambda: fs.overview_public(db))
 
 
 @router.get("/food-security/{iso3}/summary")
-def summary(iso3: str, group: str | None = Query(None, description="country group id to benchmark against "
+def summary(request: Request, iso3: str, group: str | None = Query(None, description="country group id to benchmark against "
                                                                     "(default: all 54 member States)"),
             db: Session = Depends(get_db)):
     """Acute situation, assessment timeline, nutrition and diet profile, and source comparison for one country,
@@ -46,7 +46,7 @@ def summary(iso3: str, group: str | None = Query(None, description="country grou
             country_groups.group(group)
         except country_groups.GroupingError:
             raise HTTPException(404, f"no country group {group!r}")
-    return fs.country_summary(db, iso3, group=group)
+    return public_cache.answer(request, db, lambda: fs.country_summary(db, iso3, group=group))
 
 
 @router.get("/food-security/{iso3}/nutrition-groups")
@@ -70,12 +70,13 @@ def fews_net(iso3: str, db: Session = Depends(get_db)):
 
 
 @router.get("/food-security/{iso3}/subnational")
-def subnational(iso3: str, db: Session = Depends(get_db)):
+def subnational(request: Request, iso3: str, db: Session = Depends(get_db)):
     """Every CH / IPC analysis of the country summed by COD-AB admin-1 unit (computed by the Hub from the areas'
     figures, not an official admin-1 classification), with the admin-1 boundaries (clipped to the UN country
     polygon, same projection as the country map), the crosswalk from CH admin 1 and the special population groups
     kept apart. A country without areas or boundaries gets empty lists and a reason."""
-    return sn.subnational(db, _iso3(iso3))
+    iso3 = _iso3(iso3)
+    return public_cache.answer(request, db, lambda: sn.subnational(db, iso3))
 
 
 @router.get("/food-security/{iso3}/areas")

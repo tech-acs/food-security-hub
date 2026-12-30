@@ -73,7 +73,7 @@ export function CoverageList({ m, names, locale, t, labelledBy }: { m: Availabil
   const states = CELL_STATES.filter((s) => m.indicators.some((i) => countsFor(m, i.id)[s.state] > 0));
   return (
     <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={labelledBy}>
-      <table className="data">
+      <table className="data" aria-labelledby={labelledBy}>
         <thead>
           <tr>
             <th scope="col">{t("common.indicator")}</th>

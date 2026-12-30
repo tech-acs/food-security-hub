@@ -260,8 +260,50 @@ NOAA's forecast, averaged per admin-1 unit. The Hub neither makes nor corrects i
 - **Storage.** 7,770 records a month (777 units × 5 seasons × 2 variables), evidence type `forecast`. The value is the chance
   of below-normal rainfall or of above-normal temperature; all three chances, the issue and the season are in `forecast`.
   Each issue adds records and keeps the earlier ones. Freshness follows the issue: stale after 50 days, expired after 80.
-- **Limits.** The Hub has not evaluated the forecast's skill in any country, says so in the panel, and never lets it trigger an
-  alert (W-FCST-01 stays inactive). It is not used in M1 briefs.
+- **Past skill.** Tested per country, season and lead (*Skill of the seasonal outlook*, below). The panel says for each season
+  whether the outlook did better than chance here before. It is not used in M1 briefs.
+
+### Skill of the seasonal outlook (`nmme-skill/1.0.0`, 2026-12-30)
+- **Question.** Did NOAA's rainfall chances do better than giving each third the same chance, in this country, for this season
+  and this many months ahead? The rules were fixed in `backend/scripts/build_outlook_skill.py` before any score was computed.
+- **Forecasts.** 429 of 432 monthly issues from 1991 to 2026 (January to March 2018 are damaged at NOAA). Issues of 1991-2018 are
+  re-runs of the past (development). Issues from 2019 are the forecasts NOAA really published (confirmation).
+- **Observations.** CHIRPS v3 three-month totals per admin-1 unit, set against the unit's own thirds of 1991-2020. Units in their
+  dry season (normal under 30 mm) are left out.
+- **Score.** Ranked probability skill score (RPSS), area-weighted per country and year. The year is the unit of testing.
+- **Confirmed** only when all four hold: development RPSS ≥ 2%; sign-flip test over years with Benjamini-Hochberg p < 0.05 over
+  every country and season at that lead; ROC area for "below normal" ≥ 0.60; RPSS above 0 on at least 5 published years.
+- **Result, one month ahead.** 72 of 435 tested country-seasons are confirmed, in 30 countries; 213 are not tested (dry season or
+  too few years). Median RPSS of the confirmed ones: 5.6% on past re-runs and 5.3% on published forecasts, which is modest.
+  Three months ahead: 55, in 26 countries. Strongest pattern: October-December rains in East Africa.
+- **Reliability.** Where the published forecasts gave 50-60% for a dry season, it happened 61% of the time.
+- **Limits.** Published forecasts cover 5 to 8 years per season. NOAA does not say whether the calibration of its re-runs leaves
+  out the year being forecast, which could flatter the first part; the confirmation part guards against that.
+- **Rebuild.** `python scripts/build_outlook_skill.py fetch`, then `score`; the result is `app/registry/data/nmme_skill.json`.
+
+### Second seasonal outlook (`c3s-seas5-seasonal`, planned)
+- **Source.** ECMWF SEAS5 (system 51) from the Copernicus Climate Data Store: 51 members, against its own 1993-2016 re-runs.
+- **Method.** In each 1° cell, the share of members in each third of the re-runs; then the same unit means, categories and
+  dry-season rule as the NOAA outlook, for three seasons. The panel shows it under NOAA's and reports on what share of the
+  area the two agree.
+- **Status.** Built and tested on synthetic files. Not loaded: the owner of the CDS account must first accept the licences of the two
+  datasets on the Copernicus site. Its own past skill is not tested.
+
+### Vegetation, water and population per admin-1 unit (2026-12-30)
+- **Vegetation health** (`noaa-star-vhi`): NOAA STAR's weekly blended VHI from the VIIRS satellites, 4 km. Stored: the mean, and the
+  share of the unit under 35 (stress). All land counts, not only cropland. It does not depend on MODIS.
+- **Water used by the land** (`fao-wapor-aeti`): FAO WaPOR v3 yearly actual evapotranspiration, 2018 on. Read from the file's own reduced copy (about 1.3 km), which
+  gave the same mean as the 300 m cells within 0.1% on a test area in Ethiopia. Stored: millimetres, and % of
+  the unit's own average of the years held. WaPOR v3 states no licence in its catalogue: the Hub applies the stricter reading
+  (attribution, non-commercial) until FAO confirms.
+- **Population** (`worldpop-admin1`): WorldPop Global 2015-2030 (R2025A, CC BY 4.0, an alpha release), counts summed over 1 km units.
+  2026 totals are within about 2.5% of the World Bank's 2025 figure in 52 countries. Two differ more: Togo +14%, Senegal -10%.
+- **Map.** `GET /api/v1/climate/{iso3}/admin1-map`. "People in stressed units" sums the estimated population of the units with a large
+  stressed share: exposure to dry vegetation, not people in need.
+
+### World Bank food price estimates (`wb-rtfp-national`, 2026-12-30)
+- National food price index and its change over a year, from the Real Time Food Prices files (CC BY 4.0), 26 member States. A model
+  fills the gaps between market reports, so these are stored as modelled estimates and shown apart from market prices.
 
 ### Agricultural stress (FAO ASIS, attributed)
 - **What it is.** The percentage of cropland with mean VHI below 35 (season 1, admin 1).
@@ -270,7 +312,7 @@ NOAA's forecast, averaged per admin-1 unit. The Hub neither makes nor corrects i
 
 ### Agricultural stress exposure and population exposure (raster methods)
 Both live in `backend/app/analytics/exposure.py`. They are implemented and tested, but have no operational
-raster input yet (VHI and WorldPop tiles are not loaded).
+raster input: vegetation and population are read per admin-1 unit (above), not kept as grids.
 - **Stress exposure.**
   - Weighted by true lat/lon cell area.
   - Reports the masks, season, threshold and valid-area fraction.
@@ -306,13 +348,28 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
     general inflation. Its open alerts were retired when v1.1.0 was evaluated (367 alerts).
 - **W-TRADE-01 v1.0.0, concentrated, import-dependent staple.** Import dependence ≥ 50% and supplier HHI ≥ 2,500
   in the same accepted runs (country, commodity, year). This is structural context, not a shock signal.
-- **W-RAIN-01 v1.0.0, widespread 3-month rainfall deficit.** The national rainfall summary must be eligible
-  (≥ 90% pixel coverage) and dated within 45 days. Watch when ≥ 30% of the area is below 75% of the
-  1989–2018 average; warning when ≥ 50%. It does not check whether the window falls in the cropping season.
-- **W-ASI-01 v1.0.0, cropland stress.** FAO ASIS season 1, latest dekad within 45 days. Watch when ASI ≥ 25% of
-  cropland in at least one admin-1 region; warning when ≥ 50%.
-- **W-FCST-01 v0.1.0.** Registered but inactive: the NMME outlook is loaded, but its local skill has not been evaluated.
-- **Status.** All rules are experimental until evaluated. They prompt analyst review only and never trigger
+- **W-RAIN-01 v2.0.0, lasting, widespread 3-month rainfall deficit.** In at least 6 dekads since 1 January, ≥ 40% of the area is
+  below 75% of its 1991–2020 three-month average. Units in their dry season (normal under 30 mm) do not count. ≥ 90% pixel
+  coverage; latest dekad within 45 days.
+- **W-ASI-01 v2.0.0, lasting, widespread cropland stress.** In at least 6 dekads since 1 January, ≥ 50% of the reporting admin-1
+  regions have ASI ≥ 25% of cropland. FAO ASIS season 1, latest dekad within 45 days.
+- **W-FCST-01 v1.0.0, seasonal forecast.** Only for seasons whose skill is confirmed in the country (above): ≥ 40% of the area outside
+  its dry season has a ≥ 50% chance of rainfall in the driest third. Outlook issued within 50 days. The two limits are not tested
+  against harvests, so the rule stays experimental.
+- **Test of the rain and stress rules (`rule-evaluation/1.0.0`, 2026-12-30).** Reference: a national cereal yield at least 10% under the
+  median of the five years before (FAOSTAT). The versions above were chosen on the first half of the years and judged on the
+  second half only. Peirce score = hit rate − false-alarm rate: 0 is guessing, 1 is perfect; 90% range in brackets.
+
+  | Rule | Years judged | Bad harvests with an alert | Ordinary years with an alert | Alerts without a bad harvest | Peirce score |
+  |---|---|---|---|---|---|
+  | W-RAIN-01 1.x (old) | 2005-2024 | 97.6% | 95.4% | 83.0% | 0.02 (0.00 to 0.05) |
+  | W-RAIN-01 2.0.0 | 2015-2024 | 60.2% | 33.3% | 74.2% | 0.27 (0.19 to 0.37) |
+  | W-ASI-01 1.0.0 (old) | 2015-2024 | 98.7% | 97.6% | 84.3% | 0.01 (-0.01 to 0.03) |
+  | W-ASI-01 2.0.0 | 2020-2024 | 60.0% | 22.7% | 77.3% | 0.37 (0.21 to 0.48) |
+
+  The old rules were on in almost every year, good or bad, so they carried no information. The new ones carry some, but about three alerts in
+  four are still not followed by a bad harvest. A bad harvest is not a food crisis: conflict and prices are not in the reference.
+- **Status.** W-RAIN-01 and W-ASI-01 are evaluated; the others are experimental. All prompt analyst review only and never trigger
   automatically.
 - **Alerts.**
   - One alert per rule version × geography × commodity × period.
@@ -1069,7 +1126,7 @@ profiles, the briefs feed and the regional supply briefing all read it.
   aggregate.
 
 ## Backlog (requirements not yet met)
-- **Raster ingestion** beyond CHIRPS v3 (VHI, WorldPop) needs raster tiles in the object store. The API
+- **Raster grids** (rather than unit means) of vegetation and population would need raster tiles in the object store. The API
   now has rasterio, used for CHIRPS v3.
 - **Advanced methods** each need their own data and validation:
   - crop-yield prediction;

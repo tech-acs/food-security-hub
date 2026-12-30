@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { fill } from "@/lib/m1";
 import { TIER_ORDER, dropStale, framingOptional, lacking, optionOf, optionsFor, type Held, type Named, type Option, type PolicyDecision, type PolicyMeta, type Tier } from "@/lib/policy-brief";
-import type { MessageKey } from "@/lib/i18n";
+import { baseLocale, type MessageKey } from "@/lib/i18n";
 import { useI18n } from "../Providers";
 
 export type Framing = Omit<PolicyDecision, "domain">;
@@ -67,7 +67,7 @@ export function OptionText({
   const [writing, setWriting] = useState(false);
   const chosen = optionOf(options, value);
   const own = writing || (value !== "" && !chosen);
-  const name = (n: string) => evidence.find((e) => e.id === n)?.label[locale] ?? n;
+  const name = (n: string) => evidence.find((e) => e.id === n)?.label[baseLocale(locale)] ?? n;
   const box = {
     id: `${id}-own`,
     "aria-label": `${label}${context ? ` (${context})` : ""}: ${t("pb.opt.ownText")}`,
@@ -91,7 +91,7 @@ export function OptionText({
         onChange={(e) => {
           const v = e.target.value;
           setWriting(v === OWN);
-          if (v !== OWN) onChange(options.find((o) => o.id === v)?.label[locale] ?? "");
+          if (v !== OWN) onChange(options.find((o) => o.id === v)?.label[baseLocale(locale)] ?? "");
         }}
       >
         <option value="">{empty ?? t(required ? "pb.opt.choose" : "pb.opt.none")}</option>
@@ -99,7 +99,7 @@ export function OptionText({
           const lacks = lacking(o, held);
           return (
             <option key={o.id} value={o.id} disabled={lacks.length > 0}>
-              {o.label[locale]}
+              {o.label[baseLocale(locale)]}
               {lacks.length ? ` (${fill(t("pb.opt.needs"), { what: lacks.map(name).join(", ") })})` : ""}
             </option>
           );
@@ -160,7 +160,7 @@ export function DecisionFields({ id, value, onChange, meta, domain, iso3, eviden
           <ul className="small">
             {held.map((h) => (
               <li key={h.id}>
-                {meta.evidence.find((e) => e.id === h.id)?.label[locale] ?? h.id}
+                {meta.evidence.find((e) => e.id === h.id)?.label[baseLocale(locale)] ?? h.id}
                 {h.period ? ` (${h.period})` : ""}
               </li>
             ))}
@@ -186,7 +186,7 @@ export function Choice({ id, label, options, value, onChange, hint }: { id: stri
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={hint ? `${id}-h` : undefined}>
         {options.map((o) => (
           <option key={o.id} value={o.id}>
-            {o.label[locale]}
+            {o.label[baseLocale(locale)]}
           </option>
         ))}
       </select>
@@ -225,7 +225,7 @@ export function PlanFields({
         return (
           <div key={p.id} className="pb-pair">
             <div className="field">
-              <label htmlFor={`${id}-${p.id}`}>{p.label[locale]}</label>
+              <label htmlFor={`${id}-${p.id}`}>{p.label[baseLocale(locale)]}</label>
               <select id={`${id}-${p.id}`} value={tier} onChange={(e) => onChange({ ...tiers, [p.id]: e.target.value as Tier }, waivers)}>
                 {TIER_ORDER.map((x) => (
                   <option key={x} value={x}>
@@ -238,7 +238,7 @@ export function PlanFields({
               <OptionText
                 id={`${id}-${p.id}-w`}
                 label={t("pb.waiver")}
-                context={p.label[locale]}
+                context={p.label[baseLocale(locale)]}
                 options={meta.options.waiver}
                 value={waivers[p.id] ?? ""}
                 onChange={(v) => onChange(tiers, { ...waivers, [p.id]: v })}

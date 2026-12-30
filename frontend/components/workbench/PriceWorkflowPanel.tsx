@@ -459,7 +459,7 @@ function BasketResult({ run }: { run: BasketRunResult }) {
             {fmtNumber(b.outputs.basket_cost, locale, 2)} <span style={{ fontSize: "1.1rem" }}>{b.outputs.currency}</span>
           </p>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("wb.items")}>
-            <table className="data">
+            <table className="data" aria-label={t("wb.items")}>
               <thead>
                 <tr>
                   <th scope="col">{t("common.commodity")}</th>

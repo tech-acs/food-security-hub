@@ -52,7 +52,7 @@ export function InfoTip({ label, children }: { label: string; children: ReactNod
         aria-label={label}
         aria-expanded={open}
         aria-describedby={`${id}-n`}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(true)} // a tap also sends hover and focus: a toggle would close it at once
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => {

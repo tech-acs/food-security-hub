@@ -47,7 +47,7 @@ export default async function CommoditiesPage({ searchParams }: { searchParams: 
         <EmptyState>{t("state.empty")}</EmptyState>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label={t("commodities.title")}>
-          <table className="data">
+          <table className="data" aria-label={t("commodities.title")}>
             <thead>
               <tr>
                 <th scope="col">{t("commodities.title")}</th>

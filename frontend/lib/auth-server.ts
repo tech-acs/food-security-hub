@@ -1,8 +1,7 @@
 import { cookies } from "next/headers";
+import { SESSION_COOKIE } from "./session-cookie";
 
-/** Bearer token mirrored into the `fsh_token` session cookie at sign-in (see lib/auth-store.ts). */
+/** The signed-in user's API token, from the cookie only the website's server can read (see app/api/session). */
 export async function getServerToken(): Promise<string | null> {
-  const c = await cookies();
-  const v = c.get("fsh_token")?.value;
-  return v ? decodeURIComponent(v) : null;
+  return (await cookies()).get(SESSION_COOKIE)?.value ?? null;
 }

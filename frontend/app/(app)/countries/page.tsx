@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { getI18n, pageTitle } from "@/lib/locale-server";
-import { subregionLabel } from "@/lib/i18n";
+import { placeName, subregionLabel } from "@/lib/i18n";
 import { fmtMonth, na } from "@/lib/format";
 import { findGroup, groupOptions } from "@/lib/country-groups";
 import type { CountryGroups, CountrySummary } from "@/lib/types";
@@ -47,7 +47,7 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
   const inGroup = group ? new Set(group.members) : null;
   const rows = all
     .filter((c) => !inGroup || inGroup.has(c.iso3))
-    .sort((a, b) => (locale === "fr" ? a.name_fr : a.name_en).localeCompare(locale === "fr" ? b.name_fr : b.name_en, locale));
+    .sort((a, b) => placeName(locale, a.name_en, a.name_fr).localeCompare(placeName(locale, b.name_en, b.name_fr), locale));
 
   return (
     <>
@@ -89,7 +89,7 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
           description={`${t("countries.mapDesc")} ${t("map.tableNote")}`}
           cells={Object.fromEntries(
             all.map((c): [string, MapCell] => {
-              const name = locale === "fr" ? c.name_fr : c.name_en;
+              const name = placeName(locale, c.name_en, c.name_fr);
               const share = c.indicators_total ? c.indicators_available / c.indicators_total : 0;
               if (inGroup && !inGroup.has(c.iso3)) {
                 return [c.iso3, { fill: "mid", title: `${name}: ${t("grp.outside")}`, href: `/countries/${c.iso3}` }];
@@ -122,7 +122,7 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
         <EmptyState>{t("state.empty")}</EmptyState>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label={t("countries.title")}>
-          <table className="data">
+          <table className="data" aria-label={t("countries.title")}>
             <thead>
               <tr>
                 <th scope="col">{t("common.country")}</th>
@@ -137,7 +137,7 @@ export default async function CountriesPage({ searchParams }: { searchParams: SP
               {rows.map((c) => (
                 <tr key={c.iso3}>
                   <th scope="row">
-                    <Link href={`/countries/${c.iso3}`}>{locale === "fr" ? c.name_fr : c.name_en}</Link>
+                    <Link href={`/countries/${c.iso3}`}>{placeName(locale, c.name_en, c.name_fr)}</Link>
                   </th>
                   <td>
                     <code>{c.iso3}</code>

@@ -81,7 +81,7 @@ export function RequestsPanel({ token }: { token: string }) {
         <p className="state state--empty">{t("con.rq.none")}</p>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="rq-title">
-          <table className="data">
+          <table className="data" aria-labelledby="rq-title">
             <thead>
               <tr>
                 <th scope="col">{t("con.rq.reference")}</th>

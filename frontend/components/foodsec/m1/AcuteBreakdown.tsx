@@ -51,7 +51,7 @@ export function AcuteBreakdown({ iso3, current, projected, periods }: { iso3: st
         <>
           <p className="small muted">{t("m1.br.intro")}</p>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m1.br.title")}>
-            <table className="data data--compact m1-breakdown__table">
+            <table className="data data--compact m1-breakdown__table" aria-label={t("m1.br.title")}>
               <thead>
                 <tr>
                   <th scope="col" rowSpan={2}>

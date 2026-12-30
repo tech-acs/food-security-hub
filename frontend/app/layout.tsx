@@ -3,6 +3,7 @@ import "./globals.css";
 import { AppProviders } from "@/components/Providers";
 import { DemoBanner } from "@/components/DemoBanner";
 import { apiGet } from "@/lib/api";
+import { textDirection, UNREVIEWED } from "@/lib/i18n";
 import { getI18n } from "@/lib/locale-server";
 import { THEME_BOOT } from "@/lib/theme";
 import type { Health } from "@/lib/types";
@@ -21,7 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const health = await apiGet<Health>("/health");
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} dir={textDirection(locale)} suppressHydrationWarning>
       <head>
         {/* applies a stored light/dark choice before first paint */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
@@ -31,6 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {t("skip")}
         </a>
         <AppProviders locale={locale}>
+          {UNREVIEWED.includes(locale) ? <aside className="lang-notice" aria-label={t("lang.menu")}>{t("lang.notice")}</aside> : null}
           {health.ok && health.data.demo_mode ? <DemoBanner text={t("demo.banner")} /> : null}
           {children}
         </AppProviders>

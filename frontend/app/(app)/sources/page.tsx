@@ -4,7 +4,7 @@ import { getI18n, pageTitle } from "@/lib/locale-server";
 import { fmtDate, fmtDateTime, fmtInt, na } from "@/lib/format";
 import { indicatorName } from "@/lib/indicators-fr";
 import { AcquisitionLine, ConnectionChip } from "@/components/readiness/Readiness";
-import type { Locale, Translator } from "@/lib/i18n";
+import { placeName, type Locale, type Translator } from "@/lib/i18n";
 import type { AdapterStatus, SourceFamily } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
@@ -133,7 +133,7 @@ function Family({ f, locale, t }: { f: SourceFamily; locale: Locale; t: Translat
             {f.connection.components.map((c) => (
               <li key={c.key}>
                 <StatusChip kind="adapter" value={c.status} locale={locale} label={statusLabelFor(c.status, t)} />{" "}
-                {locale === "fr" ? c.name_fr : c.name_en}
+                {placeName(locale, c.name_en, c.name_fr)}
                 {c.datasets.length ? (
                   <span className="muted">
                     {" "}

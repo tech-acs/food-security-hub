@@ -9,14 +9,27 @@ Evaluation is idempotent: one alert per rule version x geography x commodity x p
 values and evidence, and keeps the analyst's review status and history.
 """
 import hashlib
+import json
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.analytics.exposure import forecast_trigger_policy
 from app.models import AuditEvent, ProductRun, WatchAlert
+from app.services import outlook_skill
+
+
+def _evaluation(rule_id: str) -> dict | None:
+    """What the rule's version did on the years it was not chosen on (scripts/build_rule_evaluation.py)."""
+    path = Path(__file__).resolve().parents[1] / "registry" / "data" / "rule_evaluation.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    e = doc["rules"][rule_id]["chosen"]
+    return {"method": doc["method"], "built": doc["built"], "reference": "cereal_yield", "shortfall_pct": doc["shortfall_pct"],
+            **e["confirmed_on"]}
+
 
 RULES: dict[str, dict] = {
     "W-PRICE-01": dict(
@@ -46,35 +59,40 @@ RULES: dict[str, dict] = {
         evaluation=None, limitations="Annual flows; does not establish current stocks, corridor delays or a supply "
                                      "shortfall."),
     "W-RAIN-01": dict(
-        version="1.1.0", module_id="M5", status="experimental", title="Widespread 3-month rainfall deficit",
-        question="Is a large part of the country well below average rainfall over the last three months?",
-        inputs=["rainfall_3m_anomaly_pct per admin 1, one series at a time: CHIRPS v3 processed by the Hub "
-                "(1991-2020 baseline) where the country has it, else CHIRPS v2 via WFP (1989-2018)",
+        version="2.0.0", module_id="M5", status="evaluated", title="Lasting, widespread 3-month rainfall deficit",
+        question="Has a large part of the country stayed well below average rainfall this year?",
+        inputs=["rainfall_3m_anomaly_pct per admin 1 (CHIRPS v3 processed by the Hub, 1991-2020 baseline)",
                 "admin pixel counts for coverage"],
-        logic="national summary eligible (>= 90% pixel coverage) and >= 30% of the area below 75% of the series' "
-              "long-term average in the latest dekad within 45 days; warning when >= 50% of the area.",
-        thresholds={"area_share_watch_pct": 30.0, "area_share_warning_pct": 50.0, "deficit_below_pct": 75.0,
-                    "max_age_days": 45},
-        evaluation=None, limitations="Ignores whether the window is inside the cropping season; dry-season "
-                                     "anomalies on small totals can be large. Does not establish crop loss."),
+        logic="in at least 6 dekads since 1 January, >= 40% of the area is below 75% of its average rainfall over three months; "
+              "units in their dry season (normal under 30 mm) do not count as in deficit. >= 90% pixel coverage; the latest "
+              "dekad is within 45 days.",
+        thresholds={"area_share_watch_pct": 40.0, "min_dekads": 6, "deficit_below_pct": 75.0, "dry_season_mm": 30.0, "max_age_days": 45},
+        evaluation=_evaluation("W-RAIN-01"),
+        limitations="Tested against national cereal yields, not food crises. About three alerts in four are not followed by a "
+                    "bad harvest: a reason to look, not a forecast. The count starts again each January."),
     "W-ASI-01": dict(
-        version="1.0.0", module_id="M5", status="experimental", title="Agricultural stress in cropland (FAO ASIS)",
-        question="Is a substantial share of cropland in an admin-1 region under vegetation stress this season?",
+        version="2.0.0", module_id="M5", status="evaluated", title="Lasting, widespread agricultural stress in cropland (FAO ASIS)",
+        question="Has cropland been under vegetation stress in much of the country for much of this year?",
         inputs=["agricultural_stress_index per admin 1 (FAO ASIS, season 1, latest dekad within 45 days)"],
-        logic="watch when ASI >= 25% of cropland in at least one admin-1 region; warning when >= 50%.",
-        thresholds={"watch_pct": 25.0, "warning_pct": 50.0, "max_age_days": 45},
-        evaluation=None, limitations="Season 1 only; ASI is environmental stress and does not establish crop loss, "
-                                     "yield or a food-insecurity phase."),
+        logic="in at least 6 dekads since 1 January, >= 50% of the reporting admin-1 regions have ASI >= 25% of cropland.",
+        thresholds={"watch_pct": 25.0, "regions_pct": 50.0, "min_dekads": 6, "max_age_days": 45},
+        evaluation=_evaluation("W-ASI-01"),
+        limitations="Tested against national cereal yields, not food crises. Most alerts are not followed by a bad harvest: a reason "
+                    "to look, not a forecast. Stress in one region alone raises no alert. Season 1 only; the count starts "
+                    "again each January."),
     "W-FCST-01": dict(
-        version="0.1.0", module_id="M5", status="experimental", title="Seasonal forecast: below-normal rainfall",
-        question="Does a seasonal forecast indicate elevated probability of below-normal rainfall?",
-        inputs=["seasonal forecast with an evaluated local hindcast (the loaded NMME outlook has none)",
-                "or an attributed regional outlook (contextual only)"],
-        logic="watch when the below-normal tercile probability >= 50%; automated triggering only with evaluated "
-              "local skill (see forecast_trigger_policy).",
-        thresholds={"below_normal_prob": 0.5},
-        evaluation=None, limitations="No forecast with evaluated local skill is loaded; the rule is registered so its gating "
-                                     "is explicit.", inactive_reason="The NOAA NMME seasonal outlook is loaded, but its local skill has not been evaluated."),
+        version="1.0.0", module_id="M5", status="experimental", title="Seasonal forecast: below-normal rainfall",
+        question="Does a seasonal forecast with proven skill here give a high chance of a dry season in much of the country?",
+        inputs=["seasonal_rain_below_normal_prob per admin 1 (NOAA NMME, newest issue, at most 50 days old)",
+                "the forecast's past skill in the country, for that season and lead (registry nmme_skill.json)"],
+        logic="for a coming season whose forecast skill was confirmed in the country: >= 40% of the area outside its dry season has "
+              "a chance of >= 50% of rainfall in the driest third (33% = no signal). Seasons without confirmed skill never count.",
+        thresholds={"below_normal_prob_pct": 50.0, "area_share_watch_pct": 40.0, "max_age_days": 50},
+        evaluation=None,
+        limitations="The forecast's skill is tested against CHIRPS rainfall; the alert's two limits (50% and 40%) are not tested against "
+                    "harvests. A chance of 50% still fails half of the time.",
+        **({} if outlook_skill.any_confirmed() else
+           {"inactive_reason": "The NOAA NMME seasonal outlook is loaded, but no country and season has confirmed skill."})),
 }
 
 
@@ -208,58 +226,99 @@ def eval_trade(s: Session, iso3: str, today: date) -> list[Candidate]:
 
 
 def eval_forecast(s: Session, iso3: str, today: date) -> list[Candidate]:
-    return []  # no forecast source acquired; gating is exercised by forecast_trigger_policy
+    from app.services.climate import seasonal_outlook
+    th = RULES["W-FCST-01"]["thresholds"]
+    if not outlook_skill.any_confirmed():
+        return []
+    o = seasonal_outlook(s, iso3)
+    if not o["available"] or o["issue"] < today - timedelta(days=th["max_age_days"]):
+        return []
+    out = []
+    for block in o["seasons"]:
+        if block["skill"]["status"] != "confirmed":
+            continue
+        n = block["season"]
+        wet = [(u, u["rain"][n]) for u in o["units"] if u["rain"].get(n, {}).get("p") and u["rain"][n]["category"] != "dry"]
+        total = sum(u["cells"] for u, _ in wet)
+        high = [(u, r) for u, r in wet if r["p"]["below"] >= th["below_normal_prob_pct"]]
+        share = 100 * sum(u["cells"] for u, _ in high) / total if total else 0
+        if not high or share < th["area_share_watch_pct"]:
+            continue
+        out.append(Candidate(
+            iso3=iso3, period_start=block["start"], period_end=block["end"],
+            summary=f"NOAA's outlook issued in {o['issue']:%B %Y} gives a chance of {th['below_normal_prob_pct']:.0f}% or more of a dry season "
+                    f"({block['start']:%B} to {block['end']:%B %Y}) on {share:.0f}% of the country's area outside its dry season. "
+                    "A forecast, not an observation.",
+            values={"issue": o["issue"].isoformat(), "season": n, "area_share_pct": round(share, 1), "skill": block["skill"],
+                    "units": sorted(({"unit": u["unit"], "below_pct": r["p"]["below"]} for u, r in high), key=lambda x: -x["below_pct"])},
+            evidence={"observation_ids": [r["observation_id"] for _, r in high]}))
+    return out
 
 
 def eval_rain(s: Session, iso3: str, today: date) -> list[Candidate]:
-    from app.analytics.climate import rainfall_anomaly_summary
-    from app.services.climate import RAIN_SERIES, latest_period, rain_series, rainfall_summary_inputs
+    from app.models import Observation
+    from app.services.climate import RAIN_SERIES, expected_units, latest_period, rain_series
     th = RULES["W-RAIN-01"]["thresholds"]
     ind = "rainfall_3m_anomaly_pct"
     series = rain_series(s, iso3, ind)
-    dekad = latest_period(s, iso3, ind, dataset=series) if series else None
-    if dekad is None or dekad < today - timedelta(days=th["max_age_days"]):
+    latest = latest_period(s, iso3, ind, dataset=series) if series else None
+    if latest is None or latest < today - timedelta(days=th["max_age_days"]):
         return []
-    obs, units, expected = rainfall_summary_inputs(s, iso3, dekad, ind, series)
-    baseline = RAIN_SERIES[series]["baseline"]
-    res = rainfall_anomaly_summary(units, expected, deficit_below=th["deficit_below_pct"], baseline=baseline)
-    if not res["eligible"]:
+    weights = expected_units(s, iso3, ind, latest, series)
+    total, by = sum(weights.values()), {}
+    for o in s.scalars(select(Observation).where(
+            Observation.dataset_id == series, Observation.iso3 == iso3, Observation.indicator_id == ind, Observation.value.is_not(None),
+            Observation.restricted.is_(False), Observation.period_start.between(date(latest.year, 1, 1), latest))):
+        by.setdefault(o.period_start, []).append(o)
+
+    def share(rows):
+        held = sum(weights.get(o.geography_label, 0) for o in rows)
+        low = [o for o in rows if o.value < th["deficit_below_pct"] and ((o.attrs or {}).get("baseline_total_mm") or 0) >= th["dry_season_mm"]]
+        ok = total and held >= 0.9 * total
+        return (100 * sum(weights.get(o.geography_label, 0) for o in low) / held if ok else None), low, held / total if total else 0
+    hit = {d: (x, low, cov) for d, (x, low, cov) in ((d, share(rows)) for d, rows in sorted(by.items()))
+           if x is not None and x >= th["area_share_watch_pct"]}
+    if len(hit) < th["min_dekads"]:
         return []
-    o = res["outputs"]
-    if o["area_share_deficit_pct"] < th["area_share_watch_pct"]:
-        return []
+    last = max(hit)
+    x, low, cov = hit[last]
+    label, baseline = RAIN_SERIES[series]["label"], RAIN_SERIES[series]["baseline"]
+    prelim = any("prelim" in (o.quality_flags or []) for o in low)
     return [Candidate(
-        iso3=iso3, period_start=dekad, period_end=max(x.period_end for x in obs),
-        severity="warning" if o["area_share_deficit_pct"] >= th["area_share_warning_pct"] else "watch",
-        summary=f"{o['area_share_deficit_pct']}% of the country's area had 3-month rainfall below "
-                f"{th['deficit_below_pct']:.0f}% of the {baseline} average (dekad starting {dekad}, "
-                f"{RAIN_SERIES[series]['label']}); "
-                f"pixel-weighted anomaly {o['weighted_anomaly_pct']}%." + (" Includes preliminary data." if o["contains_prelim"] else ""),
-        values=o, evidence={"observation_ids": [x.id for x in obs]})]
+        iso3=iso3, period_start=date(latest.year, 1, 1), period_end=max(o.period_end for o in low),
+        summary=f"In {len(hit)} dekads of {latest.year}, at least {th['area_share_watch_pct']:.0f}% of the country's area had 3-month rainfall "
+                f"below {th['deficit_below_pct']:.0f}% of the {baseline} average ({label}); last in the dekad starting {last}: "
+                f"{x:.1f}% of the area." + (" Includes preliminary data." if prelim else ""),
+        values={"dekads": len(hit), "last_dekad": last.isoformat(), "area_share_deficit_pct": round(x, 1), "coverage": round(cov, 4),
+                "units_in_deficit": sorted(o.geography_label for o in low), "contains_prelim": prelim, "baseline": baseline},
+        evidence={"observation_ids": [o.id for o in low]})]
 
 
 def eval_asi(s: Session, iso3: str, today: date) -> list[Candidate]:
     from app.models import Observation
     th = RULES["W-ASI-01"]["thresholds"]
-    latest = s.scalar(select(Observation.period_start).where(
-        Observation.iso3 == iso3, Observation.indicator_id == "agricultural_stress_index",
-        Observation.availability == "available").order_by(Observation.period_start.desc()).limit(1))
+    where = (Observation.iso3 == iso3, Observation.indicator_id == "agricultural_stress_index", Observation.value.is_not(None),
+             Observation.restricted.is_(False))
+    latest = s.scalar(select(Observation.period_start).where(*where).order_by(Observation.period_start.desc()).limit(1))
     if latest is None or latest < today - timedelta(days=th["max_age_days"]):
         return []
-    obs = s.scalars(select(Observation).where(Observation.iso3 == iso3, Observation.period_start == latest,
-                                              Observation.indicator_id == "agricultural_stress_index")).all()
-    hit = sorted([o for o in obs if o.value is not None and o.value >= th["watch_pct"]], key=lambda o: -o.value)
-    if not hit:
+    by: dict = {}
+    for o in s.scalars(select(Observation).where(*where, Observation.period_start.between(date(latest.year, 1, 1), latest))):
+        by.setdefault(o.period_start, []).append(o)
+    hit = {d: [o for o in rows if o.value >= th["watch_pct"]] for d, rows in by.items()}
+    hit = {d: low for d, low in hit.items() if 100 * len(low) >= th["regions_pct"] * len(by[d])}
+    if len(hit) < th["min_dekads"]:
         return []
+    last = max(hit)
+    low = sorted(hit[last], key=lambda o: -o.value)
     return [Candidate(
-        iso3=iso3, period_start=latest, period_end=hit[0].period_end,
-        severity="warning" if hit[0].value >= th["warning_pct"] else "watch",
-        summary=f"{len(hit)} of {len(obs)} admin-1 regions had ASI >= {th['watch_pct']:.0f}% of cropland under stress "
-                f"(dekad starting {latest}); highest {hit[0].value:.1f}% in {hit[0].geography_label}. "
-                "Environmental stress only; not crop loss.",
-        values={"regions_flagged": len(hit), "regions_reporting": len(obs),
-                "regions": [{"region": o.geography_label, "asi_pct": o.value} for o in hit]},
-        evidence={"observation_ids": [o.id for o in obs]})]
+        iso3=iso3, period_start=date(latest.year, 1, 1), period_end=low[0].period_end,
+        summary=f"In {len(hit)} dekads of {latest.year}, at least half of the admin-1 regions had ASI >= {th['watch_pct']:.0f}% of cropland under "
+                f"stress; last in the dekad starting {last}: {len(low)} of {len(by[last])} regions, highest {low[0].value:.1f}% in "
+                f"{low[0].geography_label}. Environmental stress only; not crop loss.",
+        values={"dekads": len(hit), "last_dekad": last.isoformat(), "regions_flagged": len(low), "regions_reporting": len(by[last]),
+                "regions": [{"region": o.geography_label, "asi_pct": o.value} for o in low]},
+        evidence={"observation_ids": [o.id for o in low]})]
 
 
 EVALUATORS = {"W-PRICE-01": eval_price, "W-TRADE-01": eval_trade, "W-RAIN-01": eval_rain, "W-ASI-01": eval_asi,
@@ -279,7 +338,10 @@ def _key(rule_id: str, version: str, c: Candidate) -> str:
 
 def rule_policy(rule: dict) -> dict:
     if rule["id"].startswith("W-FCST"):
-        return forecast_trigger_policy("local_numerical", rule.get("skill"))
+        if not outlook_skill.any_confirmed():
+            return forecast_trigger_policy("local_numerical", None)
+        return {"display": "experimental", "automated_trigger_allowed": False,
+                "reason": "Uses the forecast only where its skill was confirmed on past seasons; prompts analyst review only."}
     return {"display": "evaluated" if rule["evaluation"] else "experimental", "automated_trigger_allowed": False,
             "reason": "Watch rules prompt analyst review only."}
 

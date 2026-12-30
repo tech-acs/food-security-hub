@@ -1,6 +1,6 @@
 # Remaining backlog (prioritized)
 
-Last updated: 2026-12-14. P1 = do next; P2 = needed for wider use; P3 = improvements. "Blocked" items wait
+Last updated: 2026-12-30. P1 = do next; P2 = needed for wider use; P3 = improvements. "Blocked" items wait
 on someone outside the team; the owner and next step are given.
 
 ## P1: do next
@@ -20,13 +20,13 @@ on someone outside the team; the owner and next step are given.
 | 8 | ~~"Assigned to me" review queue~~ | Done 2026-12-11: a reviewer per stage (advisory), set at submit or later; queue views "Assigned to me" / "Unassigned" / "All" |
 | 9 | Notifications | Email or Teams message for review requests, new critical ops issues and overdue actions (needs an ECA mail relay). The same relay enables email alerts for new briefs; until then readers can follow the public Atom feeds (`/api/v1/feeds/briefs.xml`, added 2026-12-14) |
 | 10 | API gaps found by the UI | `attrs` on observations; totals on paginated lists; alert counts that honour filters; admin-1 names on climate units (`missing_category` on matrix cells: done 2026-12-11) |
-| 11 | Raster stack | rasterio added to the API 2026-12-15 and used for CHIRPS v3 (rasters read over HTTPS, no raster store needed). Still to do: VHI and WorldPop through the raster methods already tested, which need tiles in a raster store |
-| 12 | CHIRPS v2 and MODIS continuity | Rainfall: WFP is not moving its HDX files to v3, so the Hub computes CHIRPS v3 admin-1 rainfall itself (`chirps-v3-admin1`, 2026-12-15; OCHA COD-AB units, Hub-built 1991-2020 baseline; METHODS.md). The v2 series stays as history with its own 1989-2018 baseline; the two are never mixed. Vegetation: move to VIIRS-based products before MODIS ends |
-| 13 | Session store | Tokens live in `sessionStorage` plus a mirror cookie; consider HTTP-only cookies with CSRF protection |
-| 14 | ~~Map in the overview~~; REC pages | Overview coverage map done 2026-12-11 (data recency per indicator); REC membership map still to do |
+| 11 | Raster stack | rasterio added to the API 2026-12-15 and used for CHIRPS v3 (rasters read over HTTPS, no raster store needed). VHI (NOAA), WorldPop and WaPOR are read per admin-1 unit since 2026-12-30. Still to do, only if grids are needed: a raster store |
+| 12 | CHIRPS v2 and MODIS continuity | Rainfall: WFP is not moving its HDX files to v3, so the Hub computes CHIRPS v3 admin-1 rainfall itself (`chirps-v3-admin1`, 2026-12-15; OCHA COD-AB units, Hub-built 1991-2020 baseline; METHODS.md). The v2 series stays as history with its own 1989-2018 baseline; the two are never mixed. Vegetation: NOAA's VIIRS-based index (`noaa-star-vhi`) added 2026-12-30 |
+| 13 | ~~Session store~~ | Done 2026-12-30: the token is in an HTTP-only, same-site cookie that page scripts cannot read; signed-in calls pass through the website (`/api/hub`) with a header a foreign site cannot send |
+| 14 | ~~Map in the overview~~; REC pages | Overview coverage map done 2026-12-11 (data recency per indicator); REC membership maps done 2026-12-30 |
 | 19 | ~~French product text~~ | Done 2026-12-11: product questions, methods, units and failure behaviour, indicator definitions, the commodity-screen method and the rainfall method are French in French mode (`frontend/lib/products-fr.ts`, `lib/indicators-fr.ts`). Stored run records keep the method text they were run with. Keep these files in step with `backend/app/analytics/registry.py` and `backend/app/registry/indicators.py` |
 | 20 | Connect the remaining family components | Cadre Harmonisé (P04): adapter `fsnwg-cadre-harmonise` built 2026-12-12 (FSNWG file on HDX, CC BY, no key); loaded in production 2026-12-12 by the scheduler, which now does the first load of any verified single-file (scope AFRICA) source. ILOSTAT minimum wage and average earnings (`ilostat-wages`, A08) and ASPIRE coverage and adequacy (`wb-aspire`, A06) built 2026-12-12, no key; both loaded in production by the scheduler on 2026-12-12 (ILOSTAT 1,247 records, ASPIRE 541 after a retry through a World Bank API outage). Both licences still to confirm by hand (ILOSTAT terms page blocks automated fetches; ASPIRE pages state none). ILOSTAT wages are per worker and national, so they do not unblock household affordability (B3). Keys registered and set in Render (2026-12-16): ERA5-Land (Copernicus CDS token; licence CC BY since July 2025; adapter still to build) and UCDP (adapter `ucdp-ged` built 2026-12-16, CC BY 4.0; first load waits for the UCDP API, in maintenance since 2026-12-14). Need an agreement: DTM (key is self-service but public display needs IOM written permission) and HungerMap LIVE (no public API) — see B9, B10 |
-| 21 | ~~Seasonal forecasts~~; skill | Done 2026-12-30: NOAA NMME outlook per admin-1 unit in the climate panel (METHODS). Still to do: evaluate its skill per country and season against CHIRPS before it may support an alert (W-FCST-01), and compare with the Copernicus C3S multi-system forecast |
+| 21 | ~~Seasonal forecasts~~; skill | Done 2026-12-30: NOAA NMME outlook per admin-1 unit in the climate panel (METHODS). Skill tested per country and season against CHIRPS 2026-12-30; it supports W-FCST-01 only where confirmed. ECMWF through Copernicus built 2026-12-30 (`c3s-seas5-seasonal`): waits for the CDS account owner to accept the two dataset licences |
 
 | 22 | ~~FEWS NET layer~~ | Done 2026-12-25: phase maps and monthly population ranges in a section of their own in M1, apart from CH/IPC (METHODS) |
 | 23 | Cadre Harmonisé November 2026, Nigeria | No structured file on 2026-12-24 (HDX FSNWG file of 2026-08-07, IPC file). The scheduler loads it once FSNWG updates its file; until then the reviewed source notice stands in |
@@ -35,10 +35,10 @@ on someone outside the team; the owner and next step are given.
 ## P3: improvements
 | # | Item | Concrete task |
 |---|---|---|
-| 15 | Watch-rule tuning | After item B4: measure hit and false-alarm rates per rule and version |
-| 16 | Load test | Concurrent users against Render's `0.5c-512mb`; decide on plan size |
-| 17 | Accessibility audit | Screen-reader pass of the workbench and review workspace |
-| 18 | More languages | Arabic (right-to-left layout check needed) and Portuguese strings |
+| 15 | Watch-rule tuning | Rain and crop-stress rules tested against cereal yields and replaced 2026-12-30 (METHODS). Still to do: price and trade rules, and a test against an agreed list of food crises (B4) |
+| 16 | Load test | Written and run locally 2026-12-30 (`backend/scripts/loadtest.py`): 100 users at once without an error; the heavy public answers are now kept in memory. Still to do: the same against Render's `0.5c-512mb` at an agreed time |
+| 17 | Accessibility audit | The names, order and keyboard path that screen readers use were checked on the workbench, review, brief, decision and admin pages 2026-12-30. Still to do: a session with a person who uses a screen reader |
+| 18 | More languages | Arabic (right to left) and Portuguese added 2026-12-30 for the public pages, as machine translation. Still to do: review by a translator, then the module dashboards |
 
 ## Blocked (outside the team)
 | # | Dependency | Owner | Next step |

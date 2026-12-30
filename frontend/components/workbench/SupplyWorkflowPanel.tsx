@@ -370,7 +370,7 @@ function ImportBill({
             <>
               <p className="scenario-label">{result.outputs.label}</p>
               <div className="table-wrap" tabIndex={0} role="region" aria-label={t("wb.ib.title")}>
-                <table className="data">
+                <table className="data" aria-label={t("wb.ib.title")}>
                   <thead>
                     <tr>
                       <th scope="col">{t("wb.ib.scenario")}</th>

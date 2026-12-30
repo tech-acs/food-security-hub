@@ -8,6 +8,7 @@ import { FormStatus, useFailText } from "./FormStatus";
 import { Honeypot } from "./Honeypot";
 import { EMPTY_PROFILE, ProfileFields, profileBody, type ProfileValues } from "./ProfileFields";
 import "./account.css";
+import { baseLocale } from "@/lib/i18n";
 
 const MIN_PASSWORD = 10;
 
@@ -53,7 +54,7 @@ export function RegisterForm() {
     setBusy(true);
     const r = await apiRequest("/api/v1/auth/register", {
       method: "POST",
-      body: { name: name.trim(), email: email.trim(), password, language: locale, website, ...profileBody(profile) },
+      body: { name: name.trim(), email: email.trim(), password, language: baseLocale(locale), website, ...profileBody(profile) },
     });
     setBusy(false);
     if (!r.ok) return setError(fail(r));

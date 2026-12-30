@@ -55,7 +55,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           <EmptyState>{t("lib.none")}</EmptyState>
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="lib-h">
-            <table className="data">
+            <table className="data" aria-labelledby="lib-h">
               <thead>
                 <tr>
                   <th scope="col">{t("wb.briefTitle")}</th>

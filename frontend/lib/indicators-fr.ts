@@ -1,4 +1,7 @@
 // French names of the registered indicators (the API serves English names). Codes stay visible next to names.
+import type { Locale } from "./i18n";
+import { INDICATOR_NAMES_AR, INDICATOR_NAMES_PT } from "./indicators-ar-pt";
+
 export const INDICATOR_NAMES_FR: Record<string, string> = {
   market_price: "Prix de marché",
   import_value: "Valeur des importations",
@@ -33,6 +36,15 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   temperature_2m_anomaly_c: "Anomalie mensuelle de température à 2 m (ERA5-Land)",
   seasonal_rain_below_normal_prob: "Probabilité de pluies inférieures à la normale, prochaines saisons (NMME)",
   seasonal_temp_above_normal_prob: "Probabilité de températures supérieures à la normale, prochaines saisons (NMME)",
+  seasonal_rain_below_normal_prob_c3s: "Probabilité de pluies inférieures à la normale, prochaines saisons (ECMWF)",
+  seasonal_temp_above_normal_prob_c3s: "Probabilité de températures supérieures à la normale, prochaines saisons (ECMWF)",
+  vegetation_health_index: "Indice de santé de la végétation (NOAA)",
+  vegetation_stress_area_pct: "Superficie sous stress de végétation (NOAA)",
+  population_gridded_admin1: "Population par unité admin 1 (estimation WorldPop)",
+  evapotranspiration_mm: "Eau consommée par les terres en un an (FAO WaPOR)",
+  evapotranspiration_pct_of_average: "Eau consommée par les terres, % de la moyenne (FAO WaPOR)",
+  food_price_index_estimated: "Indice des prix alimentaires, estimation nationale (Banque mondiale)",
+  food_price_inflation_estimated: "Variation des prix alimentaires sur un an, estimation nationale (Banque mondiale)",
   soil_moisture_l1_m3m3: "Humidité du sol en surface (ERA5-Land, 0–7 cm)",
   soil_moisture_l1_anomaly_pct: "Anomalie d'humidité du sol en surface (ERA5-Land)",
   agricultural_stress_index: "Indice de stress agricole (ASI)",
@@ -56,8 +68,9 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   healthy_diet_unaffordable_people: "Personnes n'ayant pas les moyens d'une alimentation saine",
 };
 
-export function indicatorName(locale: "en" | "fr", id: string, english: string): string {
-  return locale === "fr" ? INDICATOR_NAMES_FR[id] ?? english : english;
+export function indicatorName(locale: Locale, id: string, english: string): string {
+  const names = { en: null, fr: INDICATOR_NAMES_FR, ar: INDICATOR_NAMES_AR, pt: INDICATOR_NAMES_PT }[locale];
+  return names?.[id] ?? english;
 }
 
 // French definitions of the registered indicators. Keep in step with backend/app/registry/indicators.py; an id
@@ -116,6 +129,24 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
     "Probabilité multimodèle calibrée de la NOAA que les pluies d'un prochain trimestre se situent dans le tiers le plus sec des saisons passées (un tiers = pas de signal), moyennée sur l'unité admin 1. Les probabilités de pluies proches de la normale et supérieures à la normale sont conservées avec elle. Prévision, non observation ; sa fiabilité locale n'a pas été évaluée par le Hub.",
   seasonal_temp_above_normal_prob:
     "Probabilité multimodèle calibrée de la NOAA que la température moyenne d'un prochain trimestre se situe dans le tiers le plus chaud des saisons passées (un tiers = pas de signal), moyennée sur l'unité admin 1. Les deux autres probabilités sont conservées avec elle. Prévision, non observation.",
+  seasonal_rain_below_normal_prob_c3s:
+    "Part des 51 membres de la prévision SEAS5 du CEPMMT dont la pluie de la saison tombe dans le tiers le plus sec des prévisions passées du modèle (1993–2016 ; un tiers = pas de signal), moyennée sur l'unité admin 1. Non calibrée, donc souvent trop sûre d'elle. Un second avis à côté de la prévision de la NOAA ; elle ne déclenche aucune alerte.",
+  seasonal_temp_above_normal_prob_c3s:
+    "Part des 51 membres de la prévision SEAS5 du CEPMMT dont la température moyenne de la saison tombe dans le tiers le plus chaud des prévisions passées du modèle (1993–2016 ; un tiers = pas de signal), moyennée sur l'unité admin 1. Non calibrée.",
+  vegetation_health_index:
+    "Moyenne, sur l'unité admin 1, de l'indice hebdomadaire de santé de la végétation de la NOAA (0–100). Il compare la verdure et la chaleur de surface de la semaine à celles des années passées : 50 est ordinaire, moins de 35 indique un stress. Toutes les terres, pas seulement les cultures ; peu parlant dans les déserts et hors saison de croissance.",
+  vegetation_stress_area_pct:
+    "Part de la superficie de l'unité admin 1 dont l'indice hebdomadaire de santé de la végétation est inférieur à 35 (NOAA STAR, 4 km). Toutes les terres, pas seulement les cultures.",
+  population_gridded_admin1:
+    "Nombre estimé d'habitants de l'unité admin 1 : somme des effectifs de WorldPop sur une grille de 1 km (Global 2015–2030, R2025A), ajustés par WorldPop aux totaux nationaux de l'ONU. Estimation d'un modèle, pas un recensement.",
+  evapotranspiration_mm:
+    "Évapotranspiration réelle et interception : eau rendue à l'air par le sol, les plantes et les feuilles mouillées pendant l'année civile, moyennée sur l'unité admin 1 (FAO WaPOR v3, environ 300 m).",
+  evapotranspiration_pct_of_average:
+    "Évapotranspiration réelle annuelle de l'unité en % de sa propre moyenne sur les années disponibles (depuis 2018, au moins cinq). Une valeur basse signifie que les plantes et le sol ont rendu moins d'eau que d'habitude, souvent parce qu'il y en avait moins.",
+  food_price_index_estimated:
+    "Real Time Food Prices de la Banque mondiale : valeur de clôture de l'indice mensuel des prix alimentaires, moyenne nationale des marchés, en monnaie locale. Les prix manquants sont estimés par apprentissage automatique. Ne comparer un pays qu'à lui-même.",
+  food_price_inflation_estimated:
+    "Real Time Food Prices de la Banque mondiale : variation de l'indice national des prix alimentaires sur 12 mois. En partie estimée par apprentissage automatique ; ce n'est pas l'inflation officielle des prix à la consommation.",
   soil_moisture_l1_m3m3:
     "Teneur volumique moyenne en eau de la couche superficielle du sol (0–7 cm) sur le mois, moyennée sur l'unité admin 1 (réanalyse ERA5-Land : valeur modélisée, non mesurée).",
   soil_moisture_l1_anomaly_pct:
@@ -158,6 +189,6 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
   healthy_diet_unaffordable_people: "Nombre de personnes n'ayant pas les moyens d'une alimentation saine (FAO/Banque mondiale, SOFI).",
 };
 
-export function indicatorDefinition(locale: "en" | "fr", id: string, english: string): string {
+export function indicatorDefinition(locale: Locale, id: string, english: string): string {
   return locale === "fr" ? INDICATOR_DEFINITIONS_FR[id] ?? english : english;
 }

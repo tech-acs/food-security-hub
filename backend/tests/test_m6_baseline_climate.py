@@ -83,7 +83,8 @@ def test_forecast_gating_blocks_unsupported_local_skill_but_keeps_attributed_out
     weak = SkillEvaluation("hub-calib", "1.0", "MAM", 1, (1993, 2016), "ROC area", 0.55, True)
     assert not forecast_trigger_policy("local_numerical", weak)["automated_trigger_allowed"]
     rules = {r["id"]: r for r in watch.rules_out()}
-    assert rules["W-FCST-01"]["automated_trigger_allowed"] is False and not rules["W-FCST-01"]["active"]
+    # the rule runs only for seasons where the outlook passed the test on past years, and never triggers by itself
+    assert rules["W-FCST-01"]["automated_trigger_allowed"] is False and rules["W-FCST-01"]["active"]
     assert all(r["trigger_mode"] == "analyst_review" for r in rules.values())
 
 

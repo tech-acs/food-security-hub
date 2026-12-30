@@ -79,7 +79,8 @@ def alert_cards(s: Session, limit: int = 6, locale: str = "en") -> list[dict]:
             "where": where, "period": {"start": a.period_start, "end": a.period_end},
             "what_changed": a.summary,
             "why_it_matters": rule.get("question") or "",
-            "limitations": "Experimental watch rule, not yet evaluated against outcomes; referred for analyst review.",
+            "limitations": "Watch rule tested on past harvests, with many false alarms; referred for analyst review." if rule.get("evaluation")
+            else "Experimental watch rule, not yet evaluated against outcomes; referred for analyst review.",
             "evidence": {"observations": len((a.evidence or {}).get("observation_ids") or []),
                          "href": f"/early-warning?rule_id={a.rule_id}&iso3={a.iso3}&status=escalated"},
             "review_status": a.status, "publication_status": "not_published",

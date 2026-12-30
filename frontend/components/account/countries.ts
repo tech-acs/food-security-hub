@@ -1,5 +1,6 @@
 // The 54 ECA member States with their UN names (generated from backend/app/registry/countries.py).
 // Used by the account and request forms so they need no API call to list countries.
+import { placeName, type Locale } from "@/lib/i18n";
 
 export const MEMBER_STATES: readonly (readonly [iso3: string, en: string, fr: string])[] = [
   ["DZA", "Algeria", "Algérie"],
@@ -58,14 +59,14 @@ export const MEMBER_STATES: readonly (readonly [iso3: string, en: string, fr: st
   ["ZWE", "Zimbabwe", "Zimbabwe"],
 ];
 
-export function countryName(iso3: string, locale: "en" | "fr"): string {
+export function countryName(iso3: string, locale: Locale): string {
   const c = MEMBER_STATES.find((r) => r[0] === iso3);
-  return c ? (locale === "fr" ? c[2] : c[1]) : iso3;
+  return c ? placeName(locale, c[1], c[2]) : iso3;
 }
 
 /** Options sorted by the name in the reader's language. */
-export function countryOptions(locale: "en" | "fr"): { iso3: string; name: string }[] {
-  return MEMBER_STATES.map((r) => ({ iso3: r[0], name: locale === "fr" ? r[2] : r[1] })).sort((a, b) =>
+export function countryOptions(locale: Locale): { iso3: string; name: string }[] {
+  return MEMBER_STATES.map((r) => ({ iso3: r[0], name: placeName(locale, r[1], r[2]) })).sort((a, b) =>
     a.name.localeCompare(b.name, locale),
   );
 }

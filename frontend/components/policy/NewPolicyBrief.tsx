@@ -12,6 +12,7 @@ import { LoadingState } from "../States";
 import { fill } from "@/lib/m1";
 import { FIRST_STEPS, Rail } from "./Rail";
 import { Choice, DecisionFields, EMPTY_FRAMING, OptionText, PlanFields, useHeld } from "./fields";
+import { baseLocale } from "@/lib/i18n";
 
 /**
  * The page of a policy brief before it exists. Steps 1 and 2 are recorded before any evidence is read; the other seven then
@@ -53,7 +54,7 @@ export function NewPolicyBrief({ countries, initial }: { countries: { iso3: stri
   // A listed answer that no longer fits the subject, the purpose or the country is not shown and not sent.
   const shown = dropStale(framing, meta.options, domain.id, evidence.held);
   const country = countries.find((c) => c.iso3 === iso3)?.name;
-  const named = (x: string) => fill(x, { country: country ?? "…", subject: domain.label[locale].charAt(0).toLowerCase() + domain.label[locale].slice(1) });
+  const named = (x: string) => fill(x, { country: country ?? "…", subject: domain.label[baseLocale(locale)].charAt(0).toLowerCase() + domain.label[baseLocale(locale)].slice(1) });
   const titles: Option[] = meta.options.title.map((o) => ({ ...o, label: { en: named(o.label.en), fr: named(o.label.fr) } }));
 
   async function create(e: React.FormEvent) {
@@ -113,7 +114,7 @@ export function NewPolicyBrief({ countries, initial }: { countries: { iso3: stri
           value={named(title)}
           onChange={(v) => {
             const o = optionOf(titles, v);
-            setTitle(o ? meta.options.title.find((x) => x.id === o.id)!.label[locale] : v);
+            setTitle(o ? meta.options.title.find((x) => x.id === o.id)!.label[baseLocale(locale)] : v);
           }}
           limits={[0, 300]}
           empty={t("pb.opt.autoTitle")}

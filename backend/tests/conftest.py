@@ -6,6 +6,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 os.environ.setdefault("FSH_ENV", "test")
+os.environ.setdefault("FSH_PUBLIC_CACHE_SECONDS", "0")  # tests change rows directly; test_public_cache turns it on
 os.environ.setdefault("FSH_SECRET_KEY", "test-secret-key-not-for-use-anywhere-else-000")
 
 from app.config import get_settings  # noqa: E402

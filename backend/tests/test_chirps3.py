@@ -136,10 +136,7 @@ def test_rainfall_summary_and_watch_use_one_series(db, fake_rasters):
         assert old.outputs["units_expected"] == 3 and old.outputs["baseline"] == "1989-2018"
         s.flush()
         assert s.scalar(select(ProductRun).where(ProductRun.id == run.id)).status == "accepted"
-        stats = watch.evaluate(s, ["W-RAIN-01"], ["ETH"], today=TODAY)
-        assert stats["created"] == 1
-        alert = s.scalars(select(WatchAlert)).one()
-        assert "1991-2020" in alert.summary and "CHIRPS v3" in alert.summary
+        assert watch.evaluate(s, ["W-RAIN-01"], ["ETH"], today=TODAY)["created"] == 0  # a deficit, but not a lasting one
 
 
 def test_history_loads_in_bounded_chunks(monkeypatch):

@@ -1066,7 +1066,8 @@ export interface WatchRule {
   inputs: string[];
   logic: string;
   thresholds: Record<string, number>;
-  evaluation: unknown;
+  /** How the rule did on years it was not chosen on, against national cereal yields. */
+  evaluation: { years: [number, number]; countries: number; shortfall_pct: number; events: number; hit_rate_pct: number; false_alarm_rate_pct: number; false_alarm_ratio_pct: number } | null;
   limitations: string;
   inactive_reason?: string;
   trigger_mode: string;
@@ -1168,6 +1169,36 @@ export interface ClimateSummary {
   temperature_soil?: Era5Summary;
   /** NOAA NMME seasonal probabilities per admin-1 unit, newest issue. */
   seasonal_outlook?: SeasonalOutlook;
+  /** ECMWF SEAS5 (Copernicus C3S): a second forecast, three seasons, not calibrated. */
+  second_outlook?: SeasonalOutlook;
+  /** Per season given by both: % of the area where they favour the same outer third of rainfall, or opposite ones. */
+  outlook_agreement?: { start: string; end: string; both_below: number; both_above: number; opposite: number }[];
+}
+
+export type Admin1LayerId = "vhi" | "stress" | "rain3m" | "water" | "density";
+export interface Admin1Layer {
+  id: Admin1LayerId;
+  indicator: string;
+  dataset: string;
+  period_start: string;
+  period_end: string;
+  freshness: string;
+  breaks: number[];
+  low_is_bad: boolean;
+  unit: string;
+  source: string;
+  values: Record<string, number>;
+  /** Population layer only: people per unit (the map shows people per km²). */
+  people?: Record<string, number>;
+}
+export interface Admin1Map {
+  available: boolean;
+  reason?: string;
+  iso3: string;
+  layers: Admin1Layer[];
+  units: { pcode: string; name: string; d: string; cx: number; cy: number }[];
+  boundary?: { source: string; licence: string; boundary_version: string; disclaimer: string };
+  people_under_stress?: { units: number; of_units: number; people: number; pct: number; min_area_pct: number };
 }
 
 export type OutlookVariable = "rain" | "temp";
@@ -1181,6 +1212,15 @@ export interface OutlookUnit {
   rain: Record<string, OutlookCell>;
   temp: Record<string, OutlookCell>;
 }
+/** How the rainfall forecast did on past seasons, in this country, for this season and lead. */
+export interface OutlookSkill {
+  status: "confirmed" | "not_confirmed" | "not_tested";
+  why?: "dry_season" | "too_few_years" | "no_test";
+  /** Improvement over always saying 33%, as a fraction: re-run forecasts, then the really issued ones. */
+  rpss?: number;
+  real_rpss?: number;
+  roc?: number;
+}
 export interface SeasonalOutlook {
   available: boolean;
   reason?: string;
@@ -1190,7 +1230,9 @@ export interface SeasonalOutlook {
   dataset?: string;
   favoured_from_pct?: number;
   dry_below_mm?: number;
-  seasons?: { season: number; start: string; end: string; rain: OutlookBlock; temp: OutlookBlock }[];
+  seasons?: { season: number; start: string; end: string; rain: OutlookBlock; temp: OutlookBlock; skill?: OutlookSkill }[];
+  /** What the test of past forecasts covered; null until it has been run. */
+  skill_test?: { method: string; built: string; development: [number, number]; real: [number, number] } | null;
   units?: OutlookUnit[];
   source?: string;
   method?: string;

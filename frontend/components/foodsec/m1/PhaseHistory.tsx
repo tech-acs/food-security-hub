@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
-import { intlLocale, type MessageKey } from "@/lib/i18n";
+import { type Locale, intlLocale, type MessageKey } from "@/lib/i18n";
 import { fill } from "@/lib/m1";
 import type { FsAnalysis } from "@/lib/types";
 import { TableTwin, Tip, useWidth } from "./chartKit";
@@ -22,9 +22,9 @@ const share = (a: FsAnalysis, p: (typeof PHASES)[number]): number | null => {
   return n !== undefined && a.population_analysed ? (100 * n) / a.population_analysed : null;
 };
 const hasPhases = (a: FsAnalysis) => PHASES.every((p) => share(a, p) !== null);
-const span = (a: FsAnalysis, locale: "en" | "fr") => `${fmtMonth(a.period_start, locale)} – ${fmtMonth(a.period_end, locale)}`;
+const span = (a: FsAnalysis, locale: Locale) => `${fmtMonth(a.period_start, locale)} – ${fmtMonth(a.period_end, locale)}`;
 /** "Jun–Aug 2025" when the period stays in one year, else the full span: keeps table row headers on one line. */
-const spanShort = (a: FsAnalysis, locale: "en" | "fr") => {
+const spanShort = (a: FsAnalysis, locale: Locale) => {
   const y0 = a.period_start?.slice(0, 4), y1 = a.period_end?.slice(0, 4);
   if (!a.period_start || !a.period_end || y0 !== y1) return span(a, locale);
   const m = new Intl.DateTimeFormat(intlLocale(locale), { month: "short", timeZone: "UTC" }).format(new Date(`${a.period_start.slice(0, 10)}T00:00:00Z`));
@@ -210,7 +210,7 @@ export function PhaseChanges({ periods }: { periods: FsAnalysis[] }) {
     <div className="m1-phase-changes">
       <h3 className="chart__title">{t("m1.pc.title")}</h3>
       <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m1.pc.title")}>
-        <table className="data data--compact">
+        <table className="data data--compact" aria-label={t("m1.pc.title")}>
           <thead>
             <tr>
               <th scope="col">{t("m1.pc.from")}</th>

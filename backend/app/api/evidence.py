@@ -4,7 +4,7 @@ import binascii
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,7 @@ from app.models import (
     Commodity, Dataset, Indicator, Market, Observation, ObservationRevision, SourceRelease,
 )
 from app.security import Principal, current_principal
+from app.services import public_cache
 from app.services.status import freshness
 
 router = APIRouter(prefix="/api/v1", tags=["evidence"])
@@ -165,7 +166,11 @@ def series(iso3: str, market_id: str, commodity_id: str, price_type: str | None 
 
 
 @router.get("/markets")
-def markets(iso3: str, db: Session = Depends(get_db)):
+def markets(request: Request, iso3: str, db: Session = Depends(get_db)):
+    return public_cache.answer(request, db, lambda: _markets(db, iso3))
+
+
+def _markets(db: Session, iso3: str) -> list[dict]:
     counts = dict(db.execute(select(Observation.market_id, func.count()).where(Observation.iso3 == iso3.upper())
                              .group_by(Observation.market_id)).all())
     return [{"id": m.id, "name": m.name, "admin1": m.admin1, "admin2": m.admin2, "latitude": m.latitude,

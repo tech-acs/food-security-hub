@@ -79,7 +79,7 @@ export function StepSelector({ steps, label, stateLabel, artefactLabel }: { step
         {s.action ? (
           <p>
             <Link className="link-arrow" href={s.action.href}>
-              {s.action.label} →
+              {s.action.label} <span className="dir-arrow" aria-hidden="true">→</span>
             </Link>
             {s.action.note ? <span className="small muted"> {s.action.note}</span> : null}
           </p>

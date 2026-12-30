@@ -2,8 +2,8 @@
 
 import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 import { getTranslator, type Locale, type Translator } from "@/lib/i18n";
-import { apiRequest } from "@/lib/api";
-import { getAuthServerSnapshot, getAuthSnapshot, setAuth, subscribeAuth, type AuthState } from "@/lib/auth-store";
+import { endSession, getAuthServerSnapshot, getAuthSnapshot, setAuth, startSession, subscribeAuth, type AuthState } from "@/lib/auth-store";
+import type { AuthUser } from "@/lib/types";
 
 const LocaleCtx = createContext<{ locale: Locale; t: Translator }>({ locale: "en", t: getTranslator("en") });
 
@@ -16,16 +16,24 @@ export function useI18n() {
   return useContext(LocaleCtx);
 }
 
-export function useAuth(): { auth: AuthState | null; signIn: (a: AuthState) => void; signOut: () => void } {
+interface Auth {
+  auth: AuthState | null;
+  /** Start a session with a token the API just issued; false when the website could not keep it. */
+  signIn: (token: string, user: AuthUser) => Promise<boolean>;
+  /** Show a changed profile (the session stays the same). */
+  updateUser: (user: AuthUser) => void;
+  /** Revoke the session on the server and forget it; false when that failed and the user is still signed in. */
+  signOut: () => Promise<boolean>;
+}
+
+export function useAuth(): Auth {
   const auth = useSyncExternalStore(subscribeAuth, getAuthSnapshot, getAuthServerSnapshot);
   return {
     auth,
-    signIn: (a) => setAuth(a),
-    signOut: () => {
-      // Revoke the token itself on the server (this browser only), not just forget it here: a copied token would
-      // otherwise stay valid until it expires. Fire and forget; the local sign-out never waits for the network.
-      if (auth?.token) void apiRequest("/api/v1/auth/logout", { method: "POST", token: auth.token });
-      setAuth(null);
+    signIn: startSession,
+    updateUser: (user) => {
+      if (auth) setAuth({ token: auth.token, user });
     },
+    signOut: endSession,
   };
 }

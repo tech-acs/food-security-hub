@@ -26,7 +26,7 @@ export function PipelinePanel({ token }: { token: string }) {
           <p className="state state--empty">{t("state.empty")}</p>
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="adm-runs">
-            <table className="data">
+            <table className="data" aria-labelledby="adm-runs">
               <thead>
                 <tr>
                   <th scope="col">{t("common.status")}</th>
@@ -89,7 +89,7 @@ export function PipelinePanel({ token }: { token: string }) {
               <p className="state state--empty">{t("state.empty")}</p>
             ) : (
               <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="adm-q">
-                <table className="data">
+                <table className="data" aria-labelledby="adm-q">
                   <thead>
                     <tr>
                       <th scope="col">{t("admin.severity")}</th>

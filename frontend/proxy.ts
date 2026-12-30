@@ -1,12 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// `?lang=en|fr` switches the UI locale: persist it in a cookie and forward it to this
+// The same list as LOCALES in lib/i18n.ts, which is too large to load for every request.
+const LANGUAGES = ["en", "fr", "ar", "pt"];
+
+// `?lang=en|fr|ar|pt` switches the UI locale: persist it in a cookie and forward it to this
 // request's server components (cookies set on the response are not visible to them yet).
 export function proxy(request: NextRequest) {
   const lang = request.nextUrl.searchParams.get("lang");
   const headers = new Headers(request.headers);
   headers.delete("x-fsh-lang");
-  if (lang !== "en" && lang !== "fr") {
+  if (!lang || !LANGUAGES.includes(lang)) {
     return NextResponse.next({ request: { headers } });
   }
   headers.set("x-fsh-lang", lang);

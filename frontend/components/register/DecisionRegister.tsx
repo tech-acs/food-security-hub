@@ -123,7 +123,7 @@ export function DecisionRegister() {
           <EmptyState>{t("reg.questionsNone")}</EmptyState>
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="reg-q-h">
-            <table className="data">
+            <table className="data" aria-labelledby="reg-q-h">
               <thead>
                 <tr>
                   <th scope="col">{t("reg.question")}</th>

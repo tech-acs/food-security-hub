@@ -20,7 +20,7 @@ from app.models import (
 from app.models.common import Role
 from app.registry.countries import ISO3
 from app.registry.indicators import INDICATOR_SOURCES
-from app.services import login_limits
+from app.services import login_limits, public_cache
 from app.services.readiness import family_connection
 from app.security import Principal, current_principal, issue_token, require_role, verify_dummy, verify_password
 
@@ -76,13 +76,17 @@ def me(p: Principal = Depends(current_principal), db: Session = Depends(get_db))
 
 # ---------------------------------------------------------------- sources
 @router.get("/sources")
-def sources(db: Session = Depends(get_db)):
+def sources(request: Request, db: Session = Depends(get_db)):
     """Families, their datasets, and each family's connection summary derived from named components.
 
     `observations` counts accepted records with an available value (the evidence explorer's
     `availability=available` view); `records` also counts placeholders for values the source did not return.
     Both come from the precomputed coverage view, so this endpoint never scans the observations table.
     """
+    return public_cache.answer(request, db, lambda: _sources(db))
+
+
+def _sources(db: Session) -> list[dict]:
     fams = db.scalars(select(SourceFamily).order_by(SourceFamily.id)).all()
     ds = db.scalars(select(Dataset)).all()
     counts = {r[0]: r[1:] for r in db.execute(text("""

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useAuth, useI18n } from "../Providers";
 import { Brand } from "../shell/Brand";
-import { LocaleToggle } from "../shell/HeaderTools";
+import { LocaleMenu } from "../shell/HeaderTools";
 import { Icon } from "../shell/Icon";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
@@ -88,7 +88,7 @@ export function SiteTopBar() {
           <CommandPalette />
           <ThemeToggle />
           <Suspense fallback={null}>
-            <LocaleToggle />
+            <LocaleMenu />
           </Suspense>
           {auth ? (
             <Link className="btn btn--on-dark" href="/overview">

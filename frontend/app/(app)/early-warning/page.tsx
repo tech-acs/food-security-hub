@@ -6,6 +6,7 @@ import type { CountrySummary, WatchRule } from "@/lib/types";
 import { ErrorState, LoadingState } from "@/components/States";
 import { ExperimentalNotice, WatchRules } from "@/components/watch/WatchRules";
 import { AlertQueue } from "@/components/watch/AlertQueue";
+import { placeName } from "@/lib/i18n";
 
 export const generateMetadata = pageTitle("ew.title");
 
@@ -18,7 +19,7 @@ export default async function EarlyWarningPage() {
   const ruleOptions = rules.ok ? rules.data.map((r) => ({ id: r.id, version: r.version, title: r.title, active: r.active })) : [];
   const countryOptions = countries.ok
     ? countries.data
-        .map((c) => ({ iso3: c.iso3, name: locale === "fr" ? c.name_fr : c.name_en }))
+        .map((c) => ({ iso3: c.iso3, name: placeName(locale, c.name_en, c.name_fr) }))
         .sort((a, b) => a.name.localeCompare(b.name, locale))
     : [];
 

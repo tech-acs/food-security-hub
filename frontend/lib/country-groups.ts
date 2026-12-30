@@ -1,4 +1,4 @@
-import type { Locale } from "./i18n";
+import { placeName, type Locale } from "./i18n";
 import type { CountryGroups } from "./types";
 
 /** One ECA grouping, in the reader's language, with member ISO3 codes. */
@@ -20,10 +20,10 @@ export function groupOptions(data: CountryGroups, locale: Locale): GroupCategory
   const fr = locale === "fr";
   return data.categories.map((c) => ({
     id: c.id,
-    name: fr ? c.name_fr : c.name,
+    name: placeName(locale, c.name, c.name_fr),
     groups: c.groups.map((g) => ({
       id: g.id,
-      name: fr ? g.name_fr : g.name,
+      name: placeName(locale, g.name, g.name_fr),
       count: g.count,
       note: (fr ? g.note_fr : g.note) ?? null,
       members: g.members.map((m) => m.iso3),

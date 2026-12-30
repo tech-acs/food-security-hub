@@ -32,20 +32,20 @@ export function OffsetPager({
       <span className="pager__links">
         {offset > 0 ? (
           <Link className="btn btn--secondary" href={hrefFor(Math.max(0, offset - limit))} rel="prev" scroll={false}>
-            ← {t("common.previous")}
+            <span className="dir-arrow" aria-hidden="true">←</span> {t("common.previous")}
           </Link>
         ) : (
           <span className="pager__disabled" aria-disabled="true">
-            ← {t("common.previous")}
+            <span className="dir-arrow" aria-hidden="true">←</span> {t("common.previous")}
           </span>
         )}
         {hasNext ? (
           <Link className="btn btn--secondary" href={hrefFor(offset + limit)} rel="next" scroll={false}>
-            {t("common.next")} →
+            {t("common.next")} <span className="dir-arrow" aria-hidden="true">→</span>
           </Link>
         ) : (
           <span className="pager__disabled" aria-disabled="true">
-            {t("common.next")} →
+            {t("common.next")} <span className="dir-arrow" aria-hidden="true">→</span>
           </span>
         )}
       </span>

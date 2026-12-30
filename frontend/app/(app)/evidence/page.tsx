@@ -13,6 +13,7 @@ import {
 } from "@/lib/types";
 import { EmptyState, ErrorState } from "@/components/States";
 import { StatusChip, Tag } from "@/components/StatusChip";
+import { type Locale, placeName } from "@/lib/i18n";
 
 export const generateMetadata = pageTitle("evidence.title");
 
@@ -65,7 +66,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
     c?.forEach((x) => commodityNames.set(x.id, x.name));
   };
   addLookups(markets?.ok ? markets.data : null, commodities?.ok ? commodities.data : null);
-  const countryNames = new Map((countries.ok ? countries.data : []).map((c) => [c.iso3, locale === "fr" ? c.name_fr : c.name_en]));
+  const countryNames = new Map((countries.ok ? countries.data : []).map((c) => [c.iso3, placeName(locale, c.name_en, c.name_fr)]));
   // /modules lists indicator IDs per module; the slower availability matrix is not needed for this list.
   const indicators = (modules.ok ? modules.data : []).flatMap((m) => m.indicators.map((id) => ({ id, module_id: m.id })));
 
@@ -101,7 +102,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
             <option value="">{t("common.all")}</option>
             {(countries.ok ? countries.data : []).map((c) => (
               <option key={c.iso3} value={c.iso3}>
-                {locale === "fr" ? c.name_fr : c.name_en} ({c.iso3})
+                {placeName(locale, c.name_en, c.name_fr)} ({c.iso3})
               </option>
             ))}
           </select>
@@ -217,7 +218,7 @@ export default async function EvidencePage({ searchParams }: { searchParams: SP 
           <>
             <Pager label={t("common.page")} t={t} locale={locale} page={page} totalPages={totalPages} total={obs.data.total} capped={capped} prev={prevHref} next={nextHref} />
             <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="ev-results">
-              <table className="data">
+              <table className="data" aria-labelledby="ev-results">
                 <thead>
                   <tr>
                     <th scope="col">{t("common.period")}</th>
@@ -305,7 +306,7 @@ function Pager({
 }: {
   label: string;
   t: (k: "common.page" | "common.of" | "common.records" | "common.previous" | "common.next") => string;
-  locale: "en" | "fr";
+  locale: Locale;
   page: number;
   totalPages: number | null;
   total: number;
@@ -323,20 +324,20 @@ function Pager({
       <span className="pager__links">
         {prev ? (
           <Link className="btn btn--secondary" href={prev} rel="prev">
-            ← {t("common.previous")}
+            <span className="dir-arrow" aria-hidden="true">←</span> {t("common.previous")}
           </Link>
         ) : (
           <span className="pager__disabled" aria-disabled="true">
-            ← {t("common.previous")}
+            <span className="dir-arrow" aria-hidden="true">←</span> {t("common.previous")}
           </span>
         )}
         {next ? (
           <Link className="btn btn--secondary" href={next} rel="next">
-            {t("common.next")} →
+            {t("common.next")} <span className="dir-arrow" aria-hidden="true">→</span>
           </Link>
         ) : (
           <span className="pager__disabled" aria-disabled="true">
-            {t("common.next")} →
+            {t("common.next")} <span className="dir-arrow" aria-hidden="true">→</span>
           </span>
         )}
       </span>

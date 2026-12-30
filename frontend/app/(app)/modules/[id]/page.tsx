@@ -4,7 +4,7 @@ import { ModuleView } from "@/components/ModuleView";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import type { CountryGroups, CountryProfile, CountrySummary, FoodSecuritySummary, ModuleDetail, WatchRule } from "@/lib/types";
-import type { Locale, Translator } from "@/lib/i18n";
+import { placeName, type Locale, type Translator } from "@/lib/i18n";
 import Link from "next/link";
 import { ClimatePanel } from "@/components/climate/ClimatePanel";
 import { BaselineIndicators } from "@/components/baseline/BaselineIndicators";
@@ -160,7 +160,7 @@ async function M1Page({ module: mod, sp, locale, t }: { module: ModuleDetail; sp
 async function CountryModuleSection({ id, country, locale, t }: { id: "M1" | "M5" | "M6"; country: string; locale: Locale; t: Translator }) {
   const countries = await apiGet<CountrySummary[]>("/api/v1/countries");
   const list = countries.ok
-    ? countries.data.map((c) => ({ iso3: c.iso3, name: locale === "fr" ? c.name_fr : c.name_en })).sort((a, b) => a.name.localeCompare(b.name, locale))
+    ? countries.data.map((c) => ({ iso3: c.iso3, name: placeName(locale, c.name_en, c.name_fr) })).sort((a, b) => a.name.localeCompare(b.name, locale))
     : [];
   const iso3 = list.some((c) => c.iso3 === country) ? country : list[0]?.iso3 ?? "ETH";
   const name = list.find((c) => c.iso3 === iso3)?.name ?? iso3;
@@ -231,7 +231,7 @@ async function WatchRuleSummary({ locale, t }: { locale: Locale; t: Translator }
         <ErrorState t={t} status={rules.status} message={rules.message} />
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="m7-rules-h">
-          <table className="data">
+          <table className="data" aria-labelledby="m7-rules-h">
             <thead>
               <tr>
                 <th scope="col">{t("ew.rule")}</th>

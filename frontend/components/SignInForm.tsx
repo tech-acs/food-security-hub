@@ -33,7 +33,7 @@ export function SignInForm() {
           <Link className="btn" href="/account">
             {t("account.title")}
           </Link>{" "}
-          <button type="button" className="btn btn--secondary" onClick={signOut}>
+          <button type="button" className="btn btn--secondary" onClick={() => void signOut()}>
             {t("auth.signOut")}
           </button>
         </p>
@@ -49,6 +49,7 @@ export function SignInForm() {
       method: "POST",
       body: { email, password },
     });
+    const kept = res.ok && (await signIn(res.data.token, res.data.user));
     setBusy(false);
     if (!res.ok) {
       // 403 = the right password on an account that cannot sign in yet (address unconfirmed, awaiting approval)
@@ -60,7 +61,7 @@ export function SignInForm() {
       );
       return;
     }
-    signIn({ token: res.data.token, user: res.data.user });
+    if (!kept) return setError({ title: t("auth.sessionFailed"), detail: "" });
     setPassword("");
     const to = safeNext(search.get("next"));
     // A temporary password (new account or reset) must be replaced before anything else.

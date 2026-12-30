@@ -2,24 +2,51 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRef } from "react";
+import { LOCALES, LOCALE_NAMES, textDirection, type Locale } from "@/lib/i18n";
 import { useAuth, useI18n } from "../Providers";
 
-/** EN/FR switch. A plain anchor: a full request lets proxy.ts persist the cookie and re-render server components. */
-export function LocaleToggle() {
+/** Language menu. Plain anchors: a full request lets proxy.ts persist the cookie and re-render server components. */
+export function LocaleMenu() {
   const { locale, t } = useI18n();
   const pathname = usePathname();
   const search = useSearchParams();
-  const params = new URLSearchParams(search?.toString() ?? "");
-  const next = locale === "en" ? "fr" : "en";
-  params.set("lang", next);
+  const box = useRef<HTMLDetailsElement>(null);
+  const href = (l: Locale) => {
+    const params = new URLSearchParams(search?.toString() ?? "");
+    params.set("lang", l);
+    return `${pathname}?${params.toString()}`;
+  };
   return (
-    <a className="header-btn" href={`${pathname}?${params.toString()}`} hrefLang={next} lang={next} aria-label={`${next.toUpperCase()} · ${t("lang.switch")}: ${t("lang.switchLabel")}`}>
-      <span aria-hidden="true">{next.toUpperCase()}</span>
-      <span className="header-btn__long" aria-hidden="true">
-        {" "}
-        · {t("lang.switch")}
-      </span>
-    </a>
+    <details
+      ref={box}
+      className="lang-menu"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !box.current?.open) return;
+        box.current.open = false;
+        box.current.querySelector("summary")?.focus();
+      }}
+    >
+      <summary className="header-btn" aria-label={`${locale.toUpperCase()} · ${LOCALE_NAMES[locale]} (${t("lang.menu")})`}>
+        <span aria-hidden="true">{locale.toUpperCase()}</span>
+        <span className="header-btn__long" aria-hidden="true">
+          {" "}
+          · {LOCALE_NAMES[locale]}
+        </span>
+      </summary>
+      <ul className="lang-menu__list">
+        {LOCALES.map((l) => (
+          <li key={l}>
+            <a href={href(l)} hrefLang={l} lang={l} dir={textDirection(l)} aria-current={l === locale ? "true" : undefined}>
+              {LOCALE_NAMES[l]}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -51,8 +78,8 @@ export function AuthStatus({ signInHref = "/signin" }: { signInHref?: string }) 
       <button
         type="button"
         className="header-btn"
-        onClick={() => {
-          signOut();
+        onClick={async () => {
+          await signOut();
           router.refresh(); // server-rendered, token-gated views (briefs, review) re-render signed out
         }}
       >

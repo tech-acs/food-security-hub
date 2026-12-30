@@ -133,7 +133,7 @@ export function ApiKeysPanel({ token }: { token: string }) {
         <p className="state state--empty">{t("con.key.none")}</p>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="keys-title">
-          <table className="data">
+          <table className="data" aria-labelledby="keys-title">
             <thead>
               <tr>
                 <th scope="col">{t("con.key.prefix")}</th>

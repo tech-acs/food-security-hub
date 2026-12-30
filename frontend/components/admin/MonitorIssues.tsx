@@ -1,5 +1,6 @@
 "use client";
 
+import type { Locale } from "@/lib/i18n";
 import { Fragment, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { fmtDateTime, fmtInt, na } from "@/lib/format";
@@ -51,7 +52,7 @@ function IssueForm({
 }: {
   d: IssueDetail;
   token: string;
-  locale: "en" | "fr";
+  locale: Locale;
   t: (k: MessageKey) => string;
   onSaved: () => void;
 }) {
@@ -159,7 +160,7 @@ export function MonitorIssues({ token }: { token: string }) {
         <p className="state state--empty">{t("con.iss.none")}</p>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-label={t("con.mon.v.issues")}>
-          <table className="data">
+          <table className="data" aria-label={t("con.mon.v.issues")}>
             <thead>
               <tr>
                 <th scope="col">{t("con.iss.issue")}</th>

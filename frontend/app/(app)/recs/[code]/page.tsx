@@ -4,9 +4,12 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
+import { fill } from "@/lib/m1";
 import type { CountrySummary, RecProfile } from "@/lib/types";
+import { AfricaMap, type MapCell } from "@/components/AfricaMap";
 import { ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
+import { placeName } from "@/lib/i18n";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -16,7 +19,7 @@ const getRec = cache((code: string) => apiGet<RecProfile>(`/api/v1/recs/${encode
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const code = decodeURIComponent((await params).code).toUpperCase();
   const [{ locale }, res] = await Promise.all([getI18n(), getRec(code)]);
-  return { title: res.ok ? `${code} · ${locale === "fr" ? res.data.rec.name_fr : res.data.rec.name_en}` : code };
+  return { title: res.ok ? `${code} · ${placeName(locale, res.data.rec.name_en, res.data.rec.name_fr)}` : code };
 }
 
 export default async function RecPage({ params }: { params: Promise<{ code: string }>; searchParams: SP }) {
@@ -37,8 +40,8 @@ export default async function RecPage({ params }: { params: Promise<{ code: stri
     );
   }
   const { rec, coverage, note } = res.data;
-  const names = new Map((countries.ok ? countries.data : []).map((c) => [c.iso3, locale === "fr" ? c.name_fr : c.name_en]));
-  const name = locale === "fr" ? rec.name_fr : rec.name_en;
+  const names = new Map((countries.ok ? countries.data : []).map((c) => [c.iso3, placeName(locale, c.name_en, c.name_fr)]));
+  const name = placeName(locale, rec.name_en, rec.name_fr);
   const caveat = locale === "fr" ? rec.note_fr ?? rec.verification_note : rec.verification_note;
 
   return (
@@ -55,6 +58,25 @@ export default async function RecPage({ params }: { params: Promise<{ code: stri
           {t("rec.members")}: {rec.count ?? rec.members.length} · {t("rec.membershipShort")}
         </p>
       </div>
+
+      <AfricaMap
+        id="rec-map"
+        title={fill(t("recs.mapMembers"), { rec: rec.code })}
+        description={fill(t("recs.mapMembersDesc"), { rec: rec.code })}
+        cells={Object.fromEntries(
+          [...names].map(([iso3, n]): [string, MapCell] => {
+            const member = rec.members.includes(iso3);
+            return [iso3, { fill: member ? "s4" : "mid", title: `${n}: ${t(member ? "recs.mapMember" : "recs.mapNotMember")}`, href: `/countries/${iso3}` }];
+          }),
+        )}
+        legend={[
+          { fill: "s4", label: t("recs.mapMember") },
+          { fill: "mid", label: t("recs.mapNotMember") },
+        ]}
+        missingLabel={t("map.noData")}
+        otherLabel={t("map.other")}
+        disclaimer={t("map.disclaimer")}
+      />
 
       {caveat ? (
         <div className="callout callout--warning" role="note">
@@ -77,7 +99,7 @@ export default async function RecPage({ params }: { params: Promise<{ code: stri
       <section>
         <h2 id="rec-cov">{t("rec.coverage")}</h2>
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="rec-cov">
-          <table className="data">
+          <table className="data" aria-labelledby="rec-cov">
             <thead>
               <tr>
                 <th scope="col">{t("common.country")}</th>

@@ -30,7 +30,7 @@ function AuditLog({ token }: { token: string }) {
         <p className="state state--empty">{t("state.empty")}</p>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="audit-title">
-          <table className="data data--compact">
+          <table className="data data--compact" aria-labelledby="audit-title">
             <thead>
               <tr>
                 <th scope="col">{t("con.audit.when")}</th>

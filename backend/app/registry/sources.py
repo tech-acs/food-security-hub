@@ -449,7 +449,71 @@ DATASETS: list[dict] = [
         cadence="monthly (about the 7th or 8th)", expected_cadence_days=31, adapter_status="sample-verified",
         verification_evidence="2026-12-30: the December 2026 files were read; NOAA's published season 1, 2 and 5 maps match the "
                               "file's bands 2, 3 and 6, so band 2 is January to March 2027.",
-        next_step="Loads by itself on the scheduler. Local skill has not been evaluated by the Hub.",
+        next_step="Loads by itself on the scheduler. The rainfall outlook's past accuracy is tested per country and season (METHODS); "
+                  "the temperature outlook's is not.",
+    ),
+    dict(
+        id="c3s-seas5-seasonal", family_id="A03",
+        name="ECMWF SEAS5 seasonal outlook per admin 1 (Copernicus C3S)",
+        description="Chances of below-, near- and above-normal rainfall and temperature for the next three overlapping three-month "
+                    "seasons, computed by the Hub from the 51 members of ECMWF's SEAS5 against its own 1993-2016 past forecasts. A second "
+                    "opinion beside NOAA's outlook: it is not calibrated, and it never triggers a watch alert.",
+        original_provider="ECMWF", distributing_platform="Copernicus Climate Data Store (C3S)",
+        docs_url="https://cds.climate.copernicus.eu/datasets/seasonal-monthly-single-levels",
+        modules=["M5", "M7"], access_mode="api", auth_required=True,
+        license="Creative Commons Attribution 4.0 (CC BY 4.0), Copernicus Climate Change Service", redistribution="attribution",
+        cadence="monthly (about the 6th)", expected_cadence_days=31, adapter_status="planned",
+        verification_evidence="2026-12-30: the CDS catalogue lists ECMWF system 51 for every month of 2026 and 1993-2016. No keyed call yet: "
+                              "the key is only on the API host; tested on synthetic files.",
+        next_step="A human, once: accept the licences on the dataset page with the CDS account that owns FSH_CDS_API_KEY, then run "
+                  "`python -m app.cli ingest c3s-seas5-seasonal --country AFRICA` on the API host. It refreshes by itself afterwards.",
+    ),
+    dict(
+        id="noaa-star-vhi", family_id="A02", name="Vegetation health per admin 1, weekly (NOAA STAR, VIIRS)",
+        description="Mean Vegetation Health Index (0-100, 50 is ordinary) of each admin-1 unit and the share of its area under 35 (stress), "
+                    "from NOAA's blended 4 km weekly product.",
+        original_provider="NOAA/NESDIS Center for Satellite Applications and Research (STAR)", distributing_platform="NOAA STAR file server",
+        docs_url="https://www.star.nesdis.noaa.gov/smcd/emb/vci/VH/index.php", modules=["M2", "M5", "M7"], access_mode="bulk_download",
+        auth_required=False, license="Public domain (US NOAA); credit NOAA/NESDIS STAR", redistribution="attribution",
+        cadence="weekly", expected_cadence_days=14, adapter_status="sample-verified",
+        verification_evidence="2026-12-30: five weeks (25 June to 29 July 2026) loaded, 7,770 values, no errors. Country means of the area under stress "
+                              "go with FAO's crop-stress index for the same weeks (correlation 0.52, 47 countries).",
+        next_step="Loads by itself on the scheduler, a few weeks at a time (about 30 MB a week).",
+    ),
+    dict(
+        id="worldpop-admin1", family_id="A05", name="WorldPop population per admin 1 (R2025A, gridded estimates)",
+        description="Estimated residents of each admin-1 unit this year: the sum of WorldPop's 1 km counts, which are adjusted to the UN "
+                    "national totals. Model estimates, not a census; the release is an alpha version.",
+        original_provider="WorldPop, University of Southampton", distributing_platform="WorldPop data server",
+        docs_url="https://hub.worldpop.org/geodata/listing?id=137", modules=["M1", "M5", "M6", "M7"], access_mode="bulk_download",
+        auth_required=False, license="Creative Commons Attribution 4.0 (CC BY 4.0)", redistribution="attribution",
+        cadence="yearly", expected_cadence_days=365, adapter_status="sample-verified",
+        verification_evidence="2026-12-30: 777 units loaded for 2026. National sums within about 2.5% of the World Bank's population in 52 countries; "
+                              "Togo is 14% higher and Senegal 10% lower.",
+        next_step="Loads by itself on the scheduler.",
+    ),
+    dict(
+        id="fao-wapor-aeti", family_id="P10", name="FAO WaPOR water use per admin 1 (actual evapotranspiration, yearly)",
+        description="Water given off by soil, plants and wet leaves in a year (mm), averaged over each admin-1 unit, and as % of the unit's "
+                    "own average since 2018. Water used by all land, not only crops; not a measure of how well it was used.",
+        original_provider="FAO WaPOR v3", distributing_platform="FAO GISMGR (Google Cloud Storage)", docs_url="https://data.apps.fao.org/wapor",
+        modules=["M2", "M5"], access_mode="bulk_download", auth_required=False,
+        license="WaPOR v3 names no licence in its catalogue; treated as FAO terms, non-commercial with attribution, until FAO confirms",
+        redistribution="noncommercial_attribution", cadence="yearly", expected_cadence_days=365, adapter_status="sample-verified",
+        verification_evidence="2026-12-30: 2018 to 2025 loaded, 12,432 values, no errors. In 2025 the mean is 45 mm in Libya and 1,217 mm "
+                              "in DR Congo. The reduced copy that is read gives the 300 m mean within 0.1% on a test area in Ethiopia.",
+        next_step="Loads by itself on the scheduler. Ask FAO to confirm the licence of WaPOR v3 data.",
+    ),
+    dict(
+        id="wb-rtfp-national", family_id="P11", name="World Bank Real Time Food Prices (national index)",
+        description="Monthly national food price index and its change over 12 months. Estimates that fill gaps in market prices with machine "
+                    "learning; revised every month. Observed market prices come from WFP.",
+        original_provider="World Bank Development Economics Data Group", distributing_platform="OCHA HDX",
+        docs_url="https://microdata.worldbank.org/index.php/catalog/4483", modules=["M3"], access_mode="bulk_download",
+        auth_required=False, license="Creative Commons Attribution (CC BY)", redistribution="attribution",
+        cadence="irregular on HDX (last update September 2026)", expected_cadence_days=62, adapter_status="sample-verified",
+        verification_evidence="2026-12-30: the 2026 file read and loaded, 26 member States to August 2026, 416 values, no errors.",
+        next_step="Loads by itself on the scheduler (one file a year, 40 to 60 MB).",
     ),
     dict(
         id="fao-asis-asi", family_id="P09", name="FAO ASIS Agricultural Stress Index (admin 1, dekadal)",

@@ -2,7 +2,7 @@
 from collections import Counter
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,7 @@ from app.models import Country, Dataset, Indicator, IngestionRun, Module, Rec
 from app.registry import country_groups
 from app.registry.indicators import INDICATOR_SOURCES
 from app.security import PUBLIC as PUBLIC_VIEW, Principal, current_principal
+from app.services import public_cache
 from app.services import readiness as R
 from app.services.status import indicator_freshness
 
@@ -102,9 +103,13 @@ def _rec_out(r: Rec) -> dict:
 
 
 @router.get("/countries")
-def list_countries(db: Session = Depends(get_db)):
+def list_countries(request: Request, db: Session = Depends(get_db)):
     """Country directory with a public coverage preview. Counts describe indicators with any available value
     (historical availability), and separately how many of those are current by each indicator's own threshold."""
+    return public_cache.answer(request, db, lambda: _list_countries(db))
+
+
+def _list_countries(db: Session) -> list[dict]:
     recs = _rec_map(db, date.today())
     full = R.coverage(db, [c.iso3 for c in db.scalars(select(Country))], PUBLIC_VIEW)
     inds = db.scalars(select(Indicator)).all()
@@ -223,8 +228,14 @@ def rec_profile(code: str, db: Session = Depends(get_db), p: Principal = Depends
 
 
 @router.get("/availability-matrix")
-def availability_matrix(db: Session = Depends(get_db), p: Principal = Depends(current_principal),
+def availability_matrix(request: Request, db: Session = Depends(get_db), p: Principal = Depends(current_principal),
                         module: str | None = Query(None)):
+    if p.is_authenticated:  # an account may see restricted records: made for that account alone
+        return _availability_matrix(db, p, module)
+    return public_cache.answer(request, db, lambda: _availability_matrix(db, p, module))
+
+
+def _availability_matrix(db: Session, p: Principal, module: str | None) -> dict:
     countries = db.scalars(select(Country).order_by(Country.name_en)).all()
     inds = [i for i in db.scalars(select(Indicator)) if module is None or i.module_id == module.upper()]
     cov = R.coverage(db, [c.iso3 for c in countries], p)

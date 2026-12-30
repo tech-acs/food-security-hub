@@ -63,7 +63,7 @@ function ClaimsTable({ claims, t, locale }: { claims: BriefClaim[]; t: Translato
         {t("brief.claims")} ({claims.length})
       </h2>
       <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="claims-h">
-        <table className="data">
+        <table className="data" aria-labelledby="claims-h">
           <thead>
             <tr>
               <th scope="col">ID</th>
@@ -540,7 +540,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
         ) : (
           <nav aria-labelledby="ver-h">
             <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m5.versions")}>
-              <table className="data">
+              <table className="data" aria-label={t("m5.versions")}>
                 <thead>
                   <tr>
                     <th scope="col">{t("brief.version")}</th>
@@ -607,7 +607,7 @@ async function StaffView({ b, token, t, locale, header }: { b: Brief; token: str
             <ErrorState t={t} status={audit.status} message={audit.message} />
           ) : (
             <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="audit-h">
-              <table className="data">
+              <table className="data" aria-labelledby="audit-h">
                 <thead>
                   <tr>
                     <th scope="col">{t("m5.when")}</th>

@@ -3,12 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
-import { subregionLabel } from "@/lib/i18n";
+import { placeName, subregionLabel } from "@/lib/i18n";
 import { fmtInt, fmtPeriod, na } from "@/lib/format";
 import type { CountryProfile, CountrySummary } from "@/lib/types";
 import { AfricaMap, type MapCell } from "@/components/AfricaMap";
 import { ErrorState, LoadingState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
+import { FoodPriceEstimate } from "@/components/FoodPriceEstimate";
 import { MarketPricePanel } from "@/components/MarketPricePanel";
 import { ClimatePanel } from "@/components/climate/ClimatePanel";
 import { BaselineIndicators } from "@/components/baseline/BaselineIndicators";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ iso3: str
   const iso3 = (await params).iso3.toUpperCase();
   if (!/^[A-Z]{3}$/.test(iso3)) return { title: iso3 };
   const [{ locale }, res] = await Promise.all([getI18n(), getProfile(iso3)]);
-  return { title: res.ok ? (locale === "fr" ? res.data.country.name_fr : res.data.country.name_en) : iso3 };
+  return { title: res.ok ? placeName(locale, res.data.country.name_en, res.data.country.name_fr) : iso3 };
 }
 
 export default async function CountryPage({ params, searchParams }: { params: Promise<{ iso3: string }>; searchParams: SP }) {
@@ -47,7 +48,7 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
     );
   }
   const { country, indicators } = res.data;
-  const name = locale === "fr" ? country.name_fr : country.name_en;
+  const name = placeName(locale, country.name_en, country.name_fr);
   const mp = indicators.find((i) => i.indicator_id === "market_price");
   const str = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
@@ -80,7 +81,7 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
                 const note = locale === "fr" ? g.note_fr : g.note;
                 return (
                   <li key={g.id}>
-                    {locale === "fr" ? g.name_fr : g.name} <span className="muted small">({g.count})</span>
+                    {placeName(locale, g.name, g.name_fr)} <span className="muted small">({g.count})</span>
                     {note && g.id !== "africa" ? <span className="grp-note">{note}</span> : null}
                   </li>
                 );
@@ -98,7 +99,7 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
           description={`${name} ${t("country.mapDesc")}`}
           cells={Object.fromEntries(
             list.data.map((c): [string, MapCell] => {
-              const n = locale === "fr" ? c.name_fr : c.name_en;
+              const n = placeName(locale, c.name_en, c.name_fr);
               const fill = c.iso3 === iso3 ? "s4" : c.eca_subregion === country.eca_subregion ? "s1" : "mid";
               return [c.iso3, { fill, title: n, href: `/countries/${c.iso3}` }];
             }),
@@ -124,7 +125,7 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
         <h2 id="cov-h">{t("country.coverage")}</h2>
         <p className="muted small">{t("country.coverageIntro")}</p>
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="cov-h">
-          <table className="data">
+          <table className="data" aria-labelledby="cov-h">
             <thead>
               <tr>
                 <th scope="col">{t("common.indicator")}</th>
@@ -220,6 +221,9 @@ export default async function CountryPage({ params, searchParams }: { params: Pr
             </div>
           </div>
         )}
+        <Suspense fallback={null}>
+          <FoodPriceEstimate iso3={iso3} locale={locale} t={t} />
+        </Suspense>
       </section>
     </>
   );

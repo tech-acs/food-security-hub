@@ -1,8 +1,9 @@
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet, type ApiResult } from "@/lib/api";
 import { fmtDate, fmtInt } from "@/lib/format";
-import type { Locale, MessageKey, Translator } from "@/lib/i18n";
+import { LOCALES, LOCALE_NAMES, placeName, type Locale, type MessageKey, type Translator } from "@/lib/i18n";
 import { getI18n } from "@/lib/locale-server";
 import { groupOptions } from "@/lib/country-groups";
 import type { CountryGroups, CountrySummary, MapLayers, ModuleSummary, PriceStrip as PriceStripData, ProductStage, Publication, RecSummary, SourceFamily, WatchRule } from "@/lib/types";
@@ -48,7 +49,7 @@ export default async function LandingPage() {
     apiGet<PriceStripData>("/api/v1/landing/prices"),
     apiGet<CountryGroups>("/api/v1/country-groups"),
   ]);
-  const name = (c: { name_en: string; name_fr: string }) => (locale === "fr" ? c.name_fr : c.name_en);
+  const name = (c: { name_en: string; name_fr: string }) => placeName(locale, c.name_en, c.name_fr);
   const countryList = countries.ok ? [...countries.data].sort((a, b) => name(a).localeCompare(name(b), locale)) : [];
   const families = sources.ok ? sources.data : [];
   const datasets = families.flatMap((f) => f.datasets);
@@ -344,10 +345,15 @@ export default async function LandingPage() {
           <Feature n={8} icon="info" href="/#accessibility" t={t}>
             <p className="feature__live">{t("feat.f8.live")}</p>
             <p className="feature__action">
-              <a href={`/?lang=${locale === "en" ? "fr" : "en"}`} hrefLang={locale === "en" ? "fr" : "en"} lang={locale === "en" ? "fr" : "en"}>
-                {locale === "en" ? "Lire en français" : "Read in English"}
-              </a>{" "}
-              · <a href="#accessibility">{t("feat.f8.help")}</a>
+              {LOCALES.filter((l) => l !== locale).map((l) => (
+                <Fragment key={l}>
+                  <a href={`/?lang=${l}`} hrefLang={l} lang={l}>
+                    {LOCALE_NAMES[l]}
+                  </a>{" "}
+                  ·{" "}
+                </Fragment>
+              ))}
+              <a href="#accessibility">{t("feat.f8.help")}</a>
             </p>
           </Feature>
         </ul>
@@ -377,7 +383,7 @@ export default async function LandingPage() {
                 {lead ? (
                   <p className="module-card__action">
                     <Link className="link-arrow" href={lead.href}>
-                      {k(lead.key)} →
+                      {k(lead.key)} <span className="dir-arrow" aria-hidden="true">→</span>
                     </Link>
                   </p>
                 ) : null}

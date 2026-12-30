@@ -351,7 +351,7 @@ function CountsCard({ g, prof, data, locale, t, iso3, S }: CardProps<Extract<Gro
         {t(g.key)}
       </S>
       <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={id}>
-        <table className="data data--compact">
+        <table className="data data--compact" aria-labelledby={id}>
           <thead>
             <tr>
               <th scope="col">{t("common.indicator")}</th>
@@ -417,7 +417,7 @@ function CountsCard({ g, prof, data, locale, t, iso3, S }: CardProps<Extract<Gro
 function RecentTable({ rows, locale, t }: { rows: ObservationRow[]; locale: Locale; t: Translator }) {
   return (
     <div className="table-wrap" tabIndex={0} role="region" aria-label={t("base.recent")}>
-      <table className="data data--compact">
+      <table className="data data--compact" aria-label={t("base.recent")}>
         <thead>
           <tr>
             <th scope="col">{t("common.period")}</th>

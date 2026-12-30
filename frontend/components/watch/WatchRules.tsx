@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Locale, Translator } from "@/lib/i18n";
 import { fmtNumber } from "@/lib/format";
+import { fill } from "@/lib/m1";
 import type { WatchRule } from "@/lib/types";
 import { StatusChip } from "../StatusChip";
 
@@ -98,7 +99,20 @@ export function WatchRules({ rules, t, locale, headingLevel = 2 }: { rules: Watc
               </div>
               <div>
                 <dt>{t("ew.evaluation")}</dt>
-                <dd>{r.evaluation ? JSON.stringify(r.evaluation) : t("ew.noEvaluation")}</dd>
+                <dd>
+                  {r.evaluation
+                    ? fill(t("ew.tested"), {
+                        from: r.evaluation.years[0],
+                        to: r.evaluation.years[1],
+                        n: r.evaluation.countries,
+                        cut: Math.abs(r.evaluation.shortfall_pct),
+                        hit: fmtNumber(r.evaluation.hit_rate_pct, locale, 0),
+                        events: r.evaluation.events,
+                        quiet: fmtNumber(r.evaluation.false_alarm_rate_pct, locale, 0),
+                        far: fmtNumber(r.evaluation.false_alarm_ratio_pct, locale, 0),
+                      })
+                    : t("ew.noEvaluation")}
+                </dd>
               </div>
             </dl>
           </article>

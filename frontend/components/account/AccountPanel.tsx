@@ -81,8 +81,8 @@ export function AccountPanel() {
           <button
             type="button"
             className="btn"
-            onClick={() => {
-              signOut();
+            onClick={async () => {
+              await signOut();
               router.push("/signin?next=/account");
             }}
           >
@@ -105,12 +105,14 @@ export function AccountPanel() {
       token,
       body: { current_password: current, new_password: next },
     });
-    setBusy(false);
     if (!r.ok) {
+      setBusy(false);
       setError(r.status === 403 ? t("account.wrongCurrent") : `${r.message}${r.status ? ` (HTTP ${r.status})` : ""}`);
       return;
     }
-    signIn({ token: r.data.token, user: r.data.user });
+    const kept = await signIn(r.data.token, r.data.user);
+    setBusy(false);
+    if (!kept) return setError(t("auth.sessionFailed"));
     setCurrent("");
     setNext("");
     setConfirm("");
@@ -205,7 +207,7 @@ export function AccountPanel() {
 /** Name, organisation, country and gender. Email, role and permissions are changed only by an administrator. */
 function ProfileSection({ info, token }: { info: Me; token: string }) {
   const { t } = useI18n();
-  const { auth, signIn } = useAuth();
+  const { auth, updateUser } = useAuth();
   const fail = useFailText();
   const [name, setName] = useState(info.name);
   const [profile, setProfile] = useState<ProfileValues>({
@@ -230,7 +232,7 @@ function ProfileSection({ info, token }: { info: Me; token: string }) {
     });
     setBusy(false);
     if (!r.ok) return setError(fail(r));
-    if (auth && auth.user.name !== r.data.name) signIn({ token: auth.token, user: { ...auth.user, name: r.data.name } });
+    if (auth && auth.user.name !== r.data.name) updateUser({ ...auth.user, name: r.data.name });
     setSaved(true);
   }
 
@@ -268,10 +270,11 @@ function SecuritySection({ info, token }: { info: Me; token: string }) {
     setBusy(true);
     setError(null);
     const r = await apiRequest<{ token: string; user: AuthUser }>("/api/v1/auth/logout-all", { method: "POST", token });
+    const kept = r.ok && (await signIn(r.data.token, r.data.user));
     setBusy(false);
     setAsking(false);
     if (!r.ok) return setError(fail(r));
-    signIn({ token: r.data.token, user: r.data.user }); // this browser stays signed in with a fresh session
+    if (!kept) return setError(t("auth.sessionFailed")); // otherwise this browser stays signed in with a fresh session
     setDone(true);
   }
 

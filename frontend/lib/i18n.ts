@@ -1,17 +1,44 @@
-// Dictionary-based i18n for UI chrome (EN/FR). Data labels returned by the API are shown as provided.
+// Dictionary-based i18n for UI chrome: English and French in full, Arabic and Portuguese for the public pages (the rest falls
+// back to English). Data labels returned by the API are shown as provided.
+import { AR, AR_NAMES, AR_STATUS } from "./i18n-ar";
 import { ACCOUNT_EN, ACCOUNT_FR } from "./i18n-account";
 import { CONSOLE_EN, CONSOLE_FR } from "./i18n-console";
 import { M1_EN, M1_FR } from "./i18n-m1";
 import { OUTLOOK_EN, OUTLOOK_FR } from "./i18n-outlook";
 import { PB_EN, PB_FR } from "./i18n-pb";
+import { PT, PT_NAMES, PT_STATUS } from "./i18n-pt";
 
-export const LOCALES = ["en", "fr"] as const;
+export const LOCALES = ["en", "fr", "ar", "pt"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 export const LOCALE_COOKIE = "fsh_lang";
 
 export function isLocale(v: unknown): v is Locale {
-  return v === "en" || v === "fr";
+  return (LOCALES as readonly unknown[]).includes(v);
+}
+
+/** Each language in its own words, for the language menu. */
+export const LOCALE_NAMES: Record<Locale, string> = { en: "English", fr: "Français", ar: "العربية", pt: "Português" };
+/** Languages whose texts are machine-translated, not yet reviewed and cover the public pages only: the site says so. */
+export const UNREVIEWED: readonly Locale[] = ["ar", "pt"];
+
+export function textDirection(locale: Locale): "ltr" | "rtl" {
+  return locale === "ar" ? "rtl" : "ltr";
+}
+
+/** The language for what exists in English and French only (API texts, accounts, briefs). */
+export function baseLocale(locale: Locale): "en" | "fr" {
+  return locale === "fr" ? "fr" : "en";
+}
+
+const NAMES: Partial<Record<Locale, Record<string, string>>> = { ar: AR_NAMES, pt: PT_NAMES };
+
+/** The name of a country, sub-region or grouping in the reader's language; English where there is none. */
+export function placeName(locale: Locale, english: string, french?: string | null): string {
+  if (locale === "fr") return french ?? english;
+  const names = NAMES[locale];
+  const [code, name] = english.split(" - "); // "EAC - East African Community": the code stays
+  return names?.[english] ?? (names?.[name] ? `${code} - ${names[name]}` : english);
 }
 
 const en = {
@@ -32,8 +59,8 @@ const en = {
   "nav.admin": "Admin",
   "nav.primary": "Primary navigation",
   "nav.moduleNav": "Modules and workspaces",
-  "lang.switch": "Français",
-  "lang.switchLabel": "Passer en français",
+  "lang.menu": "Language",
+  "lang.notice": "This translation is automatic and has not been reviewed yet.",
   "auth.signIn": "Sign in",
   "auth.signOut": "Sign out",
   "auth.publicViewer": "Public viewer",
@@ -45,7 +72,8 @@ const en = {
   "auth.invalid": "Sign-in failed",
   "auth.signedInAs": "Signed in as",
   "auth.intro": "Analysts, reviewers, publishers and administrators sign in here. Anonymous visitors use the hub as public viewers.",
-  "auth.tokenNote": "Your session token is kept in this browser tab only (sessionStorage) and is cleared when the tab closes.",
+  "auth.sessionFailed": "You could not be signed in: the website did not keep the session. Try again.",
+  "auth.tokenNote": "Your session is kept in a cookie that scripts on the page cannot read. It ends when you sign out or close the browser.",
   "auth.required": "Sign-in required",
   "auth.requiredBody": "This view needs an analyst (or higher) account. Sign in to continue.",
   "auth.forbidden": "Your role does not permit this view.",
@@ -219,6 +247,13 @@ const en = {
   "recs.rec": "Regional economic community",
   "recs.group": "Grouping",
   "recs.memberList": "Member States",
+  "recs.mapTitle": "Number of regional economic communities each country belongs to",
+  "recs.mapDesc": "Many countries belong to more than one community. Point at or select a country for the list; the tables below give every member.",
+  "recs.mapNone": "none of the eight",
+  "recs.mapMembers": "Members of {rec}",
+  "recs.mapMembersDesc": "The countries that belong to {rec}. The table below lists them.",
+  "recs.mapMember": "Member",
+  "recs.mapNotMember": "Not a member",
   "recs.noCaveat": "No caveat",
   "recs.all54": "All 54 ECA member States",
   "grp.others": "Other ECA groupings",
@@ -814,9 +849,9 @@ const en = {
   "module.countryEvidence": "Country evidence",
   "module.fullProfile": "Full country profile",
   "ew.title": "Early-warning workspace",
-  "ew.intro": "Documented, experimental watch rules flag situations for an analyst to look at. An alert is a prompt for review, not a finding.",
-  "ew.noticeTitle": "Experimental rules: analyst review only",
-  "ew.notice": "Every watch rule is experimental. Alerts only prompt analyst review: they are never published, never sent outside the Hub and never trigger a decision automatically.",
+  "ew.intro": "Documented watch rules flag situations for an analyst to look at. An alert is a prompt for review, not a finding.",
+  "ew.noticeTitle": "Watch rules: analyst review only",
+  "ew.notice": "Two rules, for rainfall and crop stress, have been tested on past harvests; the others are experimental. Alerts only prompt analyst review: they are never published, never sent outside the Hub and never trigger a decision automatically.",
   "ew.onThisPage": "On this page",
   "ew.queue": "Analyst review queue",
   "ew.filters": "Alert filters",
@@ -838,6 +873,8 @@ const en = {
   "ew.yes": "Yes",
   "ew.no": "No",
   "ew.evaluation": "Documented evaluation",
+  "ew.dekadsHit": "Dekads above the threshold this year",
+  "ew.tested": "Tested on {from}–{to} in {n} countries, years not used to choose the rule. A bad harvest is a national cereal yield at least {cut}% under the median of the five years before. The rule was on in {hit}% of the {events} bad harvests and in {quiet}% of the other years; {far}% of its alerts were not followed by a bad harvest.",
   "ew.noEvaluation": "None yet: thresholds have not been evaluated against observed outcomes.",
   "ew.openWorkspace": "Open the early-warning workspace",
   "ew.signin": "Alerts are internal review prompts. Sign in with an analyst account to see and review them; the rule documentation below is public.",
@@ -1152,8 +1189,8 @@ const en = {
   "land.f6.b": "Analysts draft briefs from frozen evidence packs, named reviewers clear each section, and publishers release fixed, versioned editions.",
   "land.f7.t": "Decision and action register",
   "land.f7.b": "Record the decisions a brief informed, with owners, deadlines and follow-up evidence.",
-  "land.f8.t": "Bilingual and accessible",
-  "land.f8.b": "Every screen in English and French, usable with a keyboard and a screen reader, and on a phone.",
+  "land.f8.t": "Multilingual and accessible",
+  "land.f8.b": "Every screen in English and French, and the public pages in Arabic and Portuguese too. Usable with a keyboard and a screen reader, and on a phone.",
   "land.modules.title": "Nine modules",
   "land.modules.intro": "Six evidence modules answer the core food-security questions. Three shared workspaces turn that evidence into profiles, warnings and decisions.",
   "land.modules.evidence": "Evidence module",
@@ -1212,7 +1249,7 @@ const en = {
   "land.q5": "What does a missing value mean?",
   "land.a5": "That no accepted observation exists for that place and period. The platform never fills a gap with zero.",
   "land.q6": "Which languages are supported?",
-  "land.a6": "English and French, on every screen. Switch with the language button at the top of the page.",
+  "land.a6": "English and French on every screen. The public pages also exist in Arabic and Portuguese, as an automatic translation that has not been reviewed yet. Switch with the language menu at the top of the page.",
   "land.q7": "How do I get access or report a problem?",
   "land.a7": "Write to the platform team at ECA: hunegnaw@un.org or yonas.yigezu@un.org. You can also use Request access or Report a problem at the foot of the page; the platform administrator manages accounts and roles and receives problem reports.",
   "land.cta.title": "Start exploring the evidence",
@@ -1575,8 +1612,8 @@ const fr: Record<MessageKey, string> = {
   "nav.admin": "Administration",
   "nav.primary": "Navigation principale",
   "nav.moduleNav": "Modules et espaces de travail",
-  "lang.switch": "English",
-  "lang.switchLabel": "Switch to English",
+  "lang.menu": "Langue",
+  "lang.notice": "Cette traduction est automatique et n'a pas encore été relue.",
   "auth.signIn": "Se connecter",
   "auth.signOut": "Se déconnecter",
   "auth.publicViewer": "Visiteur public",
@@ -1588,7 +1625,8 @@ const fr: Record<MessageKey, string> = {
   "auth.invalid": "Échec de la connexion",
   "auth.signedInAs": "Connecté en tant que",
   "auth.intro": "Les analystes, réviseurs, éditeurs et administrateurs se connectent ici. Les visiteurs anonymes consultent la plateforme en tant que public.",
-  "auth.tokenNote": "Votre jeton de session est conservé uniquement dans cet onglet (sessionStorage) et supprimé à sa fermeture.",
+  "auth.sessionFailed": "La connexion n’a pas abouti : le site n’a pas conservé la session. Réessayez.",
+  "auth.tokenNote": "Votre session est conservée dans un cookie que les scripts de la page ne peuvent pas lire. Elle prend fin à la déconnexion ou à la fermeture du navigateur.",
   "auth.required": "Connexion requise",
   "auth.requiredBody": "Cette vue nécessite un compte analyste (ou supérieur). Connectez-vous pour continuer.",
   "auth.forbidden": "Votre rôle ne permet pas d'accéder à cette vue.",
@@ -1762,6 +1800,13 @@ const fr: Record<MessageKey, string> = {
   "recs.rec": "Communauté économique régionale",
   "recs.group": "Regroupement",
   "recs.memberList": "États membres",
+  "recs.mapTitle": "Nombre de communautés économiques régionales de chaque pays",
+  "recs.mapDesc": "Beaucoup de pays appartiennent à plusieurs communautés. Pointez ou sélectionnez un pays pour en voir la liste ; les tableaux ci-dessous donnent tous les membres.",
+  "recs.mapNone": "aucune des huit",
+  "recs.mapMembers": "Membres de {rec}",
+  "recs.mapMembersDesc": "Les pays membres de {rec}. Le tableau ci-dessous en donne la liste.",
+  "recs.mapMember": "Membre",
+  "recs.mapNotMember": "Non membre",
   "recs.noCaveat": "Aucune réserve",
   "recs.all54": "Les 54 États membres de la CEA",
   "grp.others": "Autres regroupements de la CEA",
@@ -2357,9 +2402,9 @@ const fr: Record<MessageKey, string> = {
   "module.countryEvidence": "Données par pays",
   "module.fullProfile": "Profil complet du pays",
   "ew.title": "Espace d'alerte précoce",
-  "ew.intro": "Des règles de veille documentées et expérimentales signalent des situations à examiner par un analyste. Une alerte invite à l'examen ; ce n'est pas une conclusion.",
-  "ew.noticeTitle": "Règles expérimentales : examen par un analyste uniquement",
-  "ew.notice": "Toutes les règles de veille sont expérimentales. Les alertes ne font qu'inviter un analyste à examiner : elles ne sont jamais publiées, jamais transmises hors du Hub et ne déclenchent jamais automatiquement une décision.",
+  "ew.intro": "Des règles de veille documentées signalent des situations à examiner par un analyste. Une alerte invite à l'examen ; ce n'est pas une conclusion.",
+  "ew.noticeTitle": "Règles de veille : examen par un analyste uniquement",
+  "ew.notice": "Deux règles, sur la pluie et le stress des cultures, ont été testées sur des récoltes passées ; les autres sont expérimentales. Les alertes ne font qu'inviter un analyste à examiner : elles ne sont jamais publiées, jamais transmises hors du Hub et ne déclenchent jamais automatiquement une décision.",
   "ew.onThisPage": "Sur cette page",
   "ew.queue": "File d'examen des analystes",
   "ew.filters": "Filtres des alertes",
@@ -2381,6 +2426,8 @@ const fr: Record<MessageKey, string> = {
   "ew.yes": "Oui",
   "ew.no": "Non",
   "ew.evaluation": "Évaluation documentée",
+  "ew.dekadsHit": "Décades au-dessus du seuil cette année",
+  "ew.tested": "Testée sur {from}–{to} dans {n} pays, sur des années qui n'ont pas servi à choisir la règle. Une mauvaise récolte est un rendement céréalier national inférieur d'au moins {cut} % à la médiane des cinq années précédentes. La règle était active pour {hit} % des {events} mauvaises récoltes et pour {quiet} % des autres années ; {far} % de ses alertes n'ont pas été suivies d'une mauvaise récolte.",
   "ew.noEvaluation": "Aucune pour l'instant : les seuils n'ont pas été évalués au regard de résultats observés.",
   "ew.openWorkspace": "Ouvrir l'espace d'alerte précoce",
   "ew.signin": "Les alertes sont des invitations internes à l'examen. Connectez-vous avec un compte analyste pour les consulter et les examiner ; la documentation des règles ci-dessous est publique.",
@@ -2695,8 +2742,8 @@ const fr: Record<MessageKey, string> = {
   "land.f6.b": "Les analystes rédigent des notes à partir de dossiers de données figés, des réviseurs nommés valident chaque section, et les éditeurs publient des éditions fixes et versionnées.",
   "land.f7.t": "Registre des décisions et actions",
   "land.f7.b": "Consignez les décisions éclairées par une note, avec responsables, échéances et données de suivi.",
-  "land.f8.t": "Bilingue et accessible",
-  "land.f8.b": "Chaque écran en anglais et en français, utilisable au clavier, avec un lecteur d'écran et sur téléphone.",
+  "land.f8.t": "Multilingue et accessible",
+  "land.f8.b": "Chaque écran en anglais et en français, et les pages publiques aussi en arabe et en portugais. Utilisable au clavier, avec un lecteur d'écran et sur téléphone.",
   "land.modules.title": "Neuf modules",
   "land.modules.intro": "Six modules de données répondent aux questions essentielles de la sécurité alimentaire. Trois espaces partagés transforment ces données en profils, alertes et décisions.",
   "land.modules.evidence": "Module de données",
@@ -2755,7 +2802,7 @@ const fr: Record<MessageKey, string> = {
   "land.q5": "Que signifie une valeur manquante ?",
   "land.a5": "Qu'aucune observation acceptée n'existe pour ce lieu et cette période. La plateforme ne comble jamais une lacune par un zéro.",
   "land.q6": "Quelles langues sont prises en charge ?",
-  "land.a6": "L'anglais et le français, sur chaque écran. Changez de langue avec le bouton en haut de la page.",
+  "land.a6": "L'anglais et le français sur chaque écran. Les pages publiques existent aussi en arabe et en portugais, dans une traduction automatique qui n'a pas encore été relue. Changez de langue avec le menu en haut de la page.",
   "land.q7": "Comment obtenir un accès ou signaler un problème ?",
   "land.a7": "Écrivez à l'équipe de la plateforme à la CEA : hunegnaw@un.org ou yonas.yigezu@un.org. Vous pouvez aussi utiliser Demander un accès ou Signaler un problème en bas de page ; l'administrateur de la plateforme gère les comptes et les rôles et reçoit les signalements de problèmes.",
   "land.cta.title": "Commencez à explorer les données",
@@ -3098,7 +3145,7 @@ const fr: Record<MessageKey, string> = {
   ...PB_FR,
 };
 
-const DICTS: Record<Locale, Record<MessageKey, string>> = { en, fr };
+const DICTS: Record<Locale, Partial<Record<MessageKey, string>>> = { en, fr, ar: AR, pt: PT };
 
 export type Translator = (key: MessageKey) => string;
 
@@ -3109,6 +3156,8 @@ export function getTranslator(locale: Locale): Translator {
 
 /** Status vocabulary labels (API enum values -> UI label). */
 const STATUS_LABELS: Record<Locale, Record<string, string>> = {
+  ar: AR_STATUS,
+  pt: PT_STATUS,
   en: {
     ok: "OK",
     critical: "Critical",
@@ -3312,9 +3361,10 @@ const SUBREGIONS_FR: Record<string, string> = {
 };
 
 export function subregionLabel(locale: Locale, v: string): string {
-  return locale === "fr" ? SUBREGIONS_FR[v] ?? v : v;
+  return placeName(locale, v, SUBREGIONS_FR[v]);
 }
 
 export function intlLocale(locale: Locale): string {
-  return locale === "fr" ? "fr-FR" : "en-GB";
+  // Arabic with the digits the sources and the charts use
+  return { en: "en-GB", fr: "fr-FR", ar: "ar-u-nu-latn", pt: "pt-PT" }[locale];
 }

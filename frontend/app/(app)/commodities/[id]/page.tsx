@@ -5,7 +5,7 @@ import { cache } from "react";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import { fmtInt, fmtMonth, fmtNumber, na } from "@/lib/format";
-import { statusLabel } from "@/lib/i18n";
+import { type Locale, placeName, statusLabel } from "@/lib/i18n";
 import type { CommodityOverview } from "@/lib/types";
 import { ErrorState } from "@/components/States";
 import { StatusChip } from "@/components/StatusChip";
@@ -27,7 +27,7 @@ function priceUnit(currency?: string | null, unit?: string | null): string {
   return `${currency}/${unit}`;
 }
 
-function signed(v: number, locale: "en" | "fr"): string {
+function signed(v: number, locale: Locale): string {
   return `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmtNumber(Math.abs(v), locale, 1)}%`;
 }
 
@@ -46,7 +46,7 @@ export default async function CommodityPage({ params }: { params: Promise<{ id: 
     );
   }
   const { commodity, countries, summary } = res.data;
-  const nameOf = (c: { name_en: string; name_fr: string }) => (locale === "fr" ? c.name_fr : c.name_en);
+  const nameOf = (c: { name_en: string; name_fr: string }) => placeName(locale, c.name_en, c.name_fr);
   const cells: Record<string, MapCell> = {};
   for (const c of countries) {
     const pct = c.yoy_change_pct;
@@ -111,7 +111,7 @@ export default async function CommodityPage({ params }: { params: Promise<{ id: 
       <section>
         <h2 id="ctab-h">{t("commodities.countries")}</h2>
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="ctab-h">
-          <table className="data">
+          <table className="data" aria-labelledby="ctab-h">
             <thead>
               <tr>
                 <th scope="col">{t("common.country")}</th>

@@ -8,7 +8,7 @@ import { CountryGroupOptions } from "@/components/CountryGroupOptions";
 import { StatusChip, Tag } from "@/components/StatusChip";
 import { findGroup, type GroupCategoryOption } from "@/lib/country-groups";
 import { fmtCoverage, fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
-import type { MessageKey } from "@/lib/i18n";
+import { placeName, type MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import {
   cellFor,
@@ -115,7 +115,7 @@ export function M1Dashboard({
     window.history.replaceState(null, "", m1Href({ country: iso3, group, measure, year: yearShown, situation, partial: withPartial, ...mapState }));
   }, [pending, iso3, group, measure, yearShown, situation, withPartial, mapState]);
 
-  const names = useMemo(() => Object.fromEntries((ov?.countries ?? []).map((c) => [c.iso3, locale === "fr" ? c.name_fr : c.name_en])), [ov, locale]);
+  const names = useMemo(() => Object.fromEntries((ov?.countries ?? []).map((c) => [c.iso3, placeName(locale, c.name_en, c.name_fr)])), [ov, locale]);
   const countryList = useMemo(() => Object.entries(names).sort((a, b) => a[1].localeCompare(b[1], locale)), [names, locale]);
   const grp = findGroup(groups, group);
   const groupName = grp?.name ?? group;
@@ -657,7 +657,7 @@ export function M1Dashboard({
               <div className="m1-cf-tables">
                 <h3 className="chart__title">{t("m1.cf.byType")}</h3>
                 <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m1.cf.byType")}>
-                  <table className="data data--compact">
+                  <table className="data data--compact" aria-label={t("m1.cf.byType")}>
                     <thead>
                       <tr>
                         <th scope="col">{t("m1.cf.type")}</th>
@@ -681,7 +681,7 @@ export function M1Dashboard({
                 <h3 className="chart__title">{t("m1.cf.areas")}</h3>
                 {cf.areas?.length ? (
                   <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m1.cf.areas")}>
-                    <table className="data data--compact">
+                    <table className="data data--compact" aria-label={t("m1.cf.areas")}>
                       <thead>
                         <tr>
                           <th scope="col">{t("era5.unit")}</th>
@@ -1005,7 +1005,7 @@ export function M1Dashboard({
     <Section id="methods">
       <h3>{t("m1.mt.definitions")}</h3>
       <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m1.mt.definitions")}>
-        <table className="data data--compact">
+        <table className="data data--compact" aria-label={t("m1.mt.definitions")}>
           <thead>
             <tr>
               <th scope="col">{t("fs.measure")}</th>

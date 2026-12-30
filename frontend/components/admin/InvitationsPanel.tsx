@@ -146,7 +146,7 @@ export function InvitationsPanel({ token }: { token: string }) {
         <p className="state state--empty">{t("con.inv.none")}</p>
       ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="inv-title">
-          <table className="data">
+          <table className="data" aria-labelledby="inv-title">
             <thead>
               <tr>
                 <th scope="col">{t("auth.email")}</th>

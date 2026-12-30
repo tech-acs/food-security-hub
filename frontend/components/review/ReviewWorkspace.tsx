@@ -130,7 +130,7 @@ export function ReviewWorkspace() {
           <EmptyState>{view === "me" ? t("rv.queueMineEmpty") : view === "unassigned" ? t("rv.queueUnassignedEmpty") : t("rv.queueEmpty")}</EmptyState>
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="rq-h">
-            <table className="data">
+            <table className="data" aria-labelledby="rq-h">
               <thead>
                 <tr>
                   <th scope="col">{t("wb.briefTitle")}</th>

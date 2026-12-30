@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { apiGet, apiRequest, type ApiResult } from "@/lib/api";
 import { fmtDate, fmtDateTime, fmtNumber } from "@/lib/format";
-import type { MessageKey } from "@/lib/i18n";
+import { baseLocale, type MessageKey } from "@/lib/i18n";
 import { fill } from "@/lib/m1";
 import {
   SECTION_ANCHOR,
@@ -226,7 +226,7 @@ function Steps(p: StepProps) {
   const stamp = (x: unknown) => `${claimsKey}|${JSON.stringify(x)}`;
   const baseOf = <T,>(e: Editing<T>, now: unknown) => (wf.version === version && e.server === stamp(now) ? version : e.base);
 
-  const label = (list: { id: string; label: { en: string; fr: string } }[], id: string) => list.find((x) => x.id === id)?.label[locale] ?? id;
+  const label = (list: { id: string; label: { en: string; fr: string } }[], id: string) => list.find((x) => x.id === id)?.label[baseLocale(locale)] ?? id;
   const product = (id: string) => (id === "source_notices" ? t("pb.r.notices") : label(meta.products, id));
   const heading = (k: string) => (k === "decision" ? t("pb.s.decision") : k === "recommendations" ? t("pb.j.recs") : (sections.find((s) => s.key === k)?.heading ?? k));
   const target = (k: string) => {
@@ -544,7 +544,7 @@ function Previous({ p }: { p: PreviousBrief }) {
       </p>
       {p.rows.length ? (
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="pb-prev-h">
-          <table className="data">
+          <table className="data" aria-labelledby="pb-prev-h">
             <thead>
               <tr>
                 <th scope="col">{t("pb.prev.measure")}</th>
@@ -770,7 +770,7 @@ function RecommendationsEditor({ wf, meta, ai, base, token, claims, sections, sa
               <select id={`pbj-${i}-when`} value={r.horizon} onChange={(e) => setRec(i, { horizon: e.target.value })}>
                 {meta.horizons.map((h) => (
                   <option key={h.id} value={h.id}>
-                    {h.label[locale]}
+                    {h.label[baseLocale(locale)]}
                   </option>
                 ))}
               </select>
@@ -1005,7 +1005,7 @@ function Clearance({ wf, base, token, refresh, product }: StepProps & { product:
         return (
           <fieldset key={it.id} className="pb-rec">
             <legend>
-              {n + 1}. {it.label[locale]}
+              {n + 1}. {it.label[baseLocale(locale)]}
             </legend>
             {(["acceptable", "changes_required", ...(it.allow_na ? (["not_applicable"] as const) : [])] as const).map((v) => (
               <label key={v} className="inline-check">

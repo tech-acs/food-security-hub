@@ -7,6 +7,7 @@ import { useI18n } from "../Providers";
 import { FormStatus, useFailText } from "./FormStatus";
 import { useUrlToken } from "./useUrlToken";
 import "./account.css";
+import { baseLocale } from "@/lib/i18n";
 
 /**
  * Confirm an address from the emailed link. The person presses a button rather than the page confirming on load,
@@ -39,7 +40,7 @@ export function VerifyEmail() {
     setBusy(true);
     const r = await apiRequest("/api/v1/auth/verify-email/resend", {
       method: "POST",
-      body: { email: email.trim(), language: locale },
+      body: { email: email.trim(), language: baseLocale(locale) },
     });
     setBusy(false);
     if (!r.ok) return setError(fail(r));

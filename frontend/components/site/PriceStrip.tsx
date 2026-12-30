@@ -5,6 +5,7 @@ import { useState } from "react";
 import { fmtMonth, fmtNumber } from "@/lib/format";
 import type { PriceStrip as Strip } from "@/lib/types";
 import { useI18n } from "@/components/Providers";
+import { placeName } from "@/lib/i18n";
 
 /**
  * A slowly moving strip of year-on-year food price changes. Motion pauses on hover and focus, has a pause button
@@ -16,7 +17,7 @@ export function PriceStrip({ data }: { data: Strip }) {
   const [paused, setPaused] = useState(false);
   const items = data.items;
   if (!items.length) return <p className="px-strip__none small">{t("px.none")}</p>;
-  const name = (i: (typeof items)[number]) => (locale === "fr" ? i.name_fr : i.name_en);
+  const name = (i: (typeof items)[number]) => placeName(locale, i.name_en, i.name_fr);
   const sign = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "±");
   const arrow = (v: number) => (v > 0 ? "▲" : v < 0 ? "▼" : "■");
   const item = (i: (typeof items)[number], k: number, hidden = false) => (

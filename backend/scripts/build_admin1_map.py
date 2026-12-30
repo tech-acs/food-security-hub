@@ -4,7 +4,9 @@ over the country map of frontend/lib/geo/africa.json for the M1 subnational view
 Run once, locally, whenever the admin-1 boundary set changes (needs shapely >= 2.1 and pyogrio, which the API
 image does not need):
 
-    python scripts/build_admin1_map.py path/to/un_boundaries path/to/global_admin1.gdb.zip
+    python scripts/build_admin1_map.py path/to/un_boundaries path/to/global_admin1.gdb.zip [--others]
+
+`--others` draws the other member States instead (admin1_others.json), for the vegetation, water and population maps.
 
 Inputs (as for scripts/build_chirps_admin1.py)
 - OCHA COD-AB global admin 1 (HDX cod-ab-global, global_admin1.gdb.zip; CC BY-IGO). Units carry the global
@@ -37,6 +39,7 @@ from shapely.geometry import shape
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.analytics.subnational import CH_COUNTRIES  # noqa: E402
+from app.registry.countries import COUNTRIES  # noqa: E402
 from build_africa_map import DISCLAIMER, FILL_TOLERANCE_DEG, LON0, LAT1, PX_PER_DEG, d_of, polys_of, project  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / "app" / "registry" / "data" / "admin1" / "admin1_ch.json"
@@ -49,10 +52,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("un_dir", type=Path)
     ap.add_argument("cod_ab", type=Path, help="global_admin1.gdb.zip from HDX cod-ab-global")
+    ap.add_argument("--others", action="store_true", help="the member States outside the Cadre Harmonise set")
     a = ap.parse_args()
+    wanted = sorted({c[0] for c in COUNTRIES} - set(CH_COUNTRIES)) if a.others else CH_COUNTRIES
+    target = OUT.with_name("admin1_others.json") if a.others else OUT
     un = {f["properties"]["iso3"]: shape(f["geometry"])
           for f in json.loads((a.un_dir / "countries.geojson").read_text(encoding="utf-8"))["features"]}
-    missing = [i for i in CH_COUNTRIES if i not in un]
+    missing = [i for i in wanted if i not in un]
     if missing:
         sys.exit(f"UN polygons missing for {missing}")
     meta, _, wkb, fields = pyogrio.raw.read(a.cod_ab, layer="global_admin1", encoding="utf-8",
@@ -63,11 +69,11 @@ def main() -> None:
     for g, pcode, name, n1, n2, n3, iso, valid, version in zip(
             wkb, col["adm1_pcode"], col["adm1_name"], col["adm1_name1"], col["adm1_name2"], col["adm1_name3"],
             col["adm0_pcode"], col["valid_from"], col["version"]):
-        if iso in CH_COUNTRIES:
+        if iso in wanted:
             alt = sorted({str(n) for n in (n1, n2, n3) if n and str(n) != str(name)})  # COD-AB's other languages
             cod.setdefault(iso, []).append((from_wkb(g), str(pcode), str(name), str(valid)[:10], int(version), alt))
     countries = {}
-    for iso in CH_COUNTRIES:
+    for iso in wanted:
         rows = sorted(cod.get(iso, []), key=lambda r: r[1])
         if not rows:
             print(iso, "no COD-AB admin 1: not drawn", flush=True)
@@ -104,9 +110,9 @@ def main() -> None:
         "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "countries": countries,
     }
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"wrote {OUT} ({OUT.stat().st_size / 1024:.0f} KB): {len(countries)} countries, "
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"wrote {target} ({target.stat().st_size / 1024:.0f} KB): {len(countries)} countries, "
           f"{sum(len(c['units']) for c in countries.values())} units")
 
 

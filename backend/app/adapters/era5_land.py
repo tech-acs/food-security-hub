@@ -362,10 +362,10 @@ def request_for(year: int, month_list: list[int]) -> dict:
             "data_format": "grib", "download_format": "unarchived"}
 
 
-def retrieve(client: httpx.Client, inputs: dict, dest: Path, key: str, sleep=time.sleep) -> dict:
+def retrieve(client: httpx.Client, inputs: dict, dest: Path, key: str, sleep=time.sleep, execute: str = EXECUTE) -> dict:
     """Submit one job, wait for it and download its file to `dest`. Returns the job record (id, status, href)."""
     auth = {"PRIVATE-TOKEN": key}
-    job = _call(client, "POST", EXECUTE, json={"inputs": inputs}, headers=auth).json()
+    job = _call(client, "POST", execute, json={"inputs": inputs}, headers=auth).json()
     job_id = job.get("jobID")
     if not job_id:
         raise AcquisitionError(f"The CDS did not return a job id: {str(job)[:200]}", "Retry later.")

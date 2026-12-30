@@ -5,7 +5,7 @@ import { useAuth, useI18n } from "@/components/Providers";
 import { StatusChip, Tag } from "@/components/StatusChip";
 import { apiRequest } from "@/lib/api";
 import { fmtDate, fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
-import type { Locale, MessageKey } from "@/lib/i18n";
+import { baseLocale, type Locale, type MessageKey } from "@/lib/i18n";
 import { fill } from "@/lib/m1";
 import { roleAtLeast } from "@/lib/roles";
 import type { SourceNotice } from "@/lib/types";
@@ -66,11 +66,11 @@ function Notice({ n, onChange }: { n: SourceNotice; onChange: (n: SourceNotice) 
   }
 
   return (
-    <aside className="m1-notice" aria-label={n.title[locale]}>
+    <aside className="m1-notice" aria-label={n.title[baseLocale(locale)]}>
       <p className="m1-notice__kind small">
         {t(`m1.no.k.${n.kind}` as MessageKey)} · {t("m1.no.notLoaded")}
       </p>
-      <h3 className="m1-notice__title">{n.title[locale]}</h3>
+      <h3 className="m1-notice__title">{n.title[baseLocale(locale)]}</h3>
       <p className="small muted">
         {n.publisher}
         {n.document_date ? ` · ${fill(t("m1.no.documentDate"), { date: fmtDate(n.document_date, locale) })}` : ""}
@@ -107,14 +107,14 @@ function Notice({ n, onChange }: { n: SourceNotice; onChange: (n: SourceNotice) 
           <strong>{fill(t("m1.no.areas"), { n: n.areas.serious_or_worse, of: n.areas.analysed })}</strong> · {span(n.areas.start, n.areas.end)}
         </p>
       ) : null}
-      <p className="small">{n.scope[locale]}</p>
-      <p className="small muted">{n.caveat[locale]}</p>
+      <p className="small">{n.scope[baseLocale(locale)]}</p>
+      <p className="small muted">{n.caveat[baseLocale(locale)]}</p>
       <p className="small">
         {n.links.map((l, i) => (
           <span key={l.url}>
             {i ? " · " : ""}
             <a href={l.url} target="_blank" rel="noopener noreferrer">
-              {l.label[locale]}
+              {l.label[baseLocale(locale)]}
             </a>
           </span>
         ))}

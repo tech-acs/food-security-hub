@@ -10,6 +10,7 @@ import { FormStatus, useFailText } from "./FormStatus";
 import { EMPTY_PROFILE, ProfileFields, profileBody, type ProfileValues } from "./ProfileFields";
 import { useUrlToken } from "./useUrlToken";
 import "./account.css";
+import { baseLocale } from "@/lib/i18n";
 
 const MIN_PASSWORD = 10;
 type Invitation = { email: string; role: string; expires_at: string };
@@ -78,11 +79,12 @@ function AcceptForm({ token, invitation }: { token: string; invitation: Invitati
     setBusy(true);
     const r = await apiRequest<{ token: string; user: AuthUser }>("/api/v1/auth/register-invited", {
       method: "POST",
-      body: { token, email: email.trim(), name: name.trim(), password, language: locale, ...profileBody(profile) },
+      body: { token, email: email.trim(), name: name.trim(), password, language: baseLocale(locale), ...profileBody(profile) },
     });
+    const kept = r.ok && (await signIn(r.data.token, r.data.user));
     setBusy(false);
     if (!r.ok) return setError(fail(r));
-    signIn({ token: r.data.token, user: r.data.user });
+    if (!kept) return setError(t("auth.sessionFailed"));
     router.push("/account");
   }
 

@@ -249,7 +249,8 @@ def report(body: ReportIn, request: Request, db: Session = Depends(get_db),
            p: Principal = Depends(current_principal)):
     if body.website:
         return {"ok": True}
-    wait = throttle.hit(db, "report-ip", throttle.client_ip(request))
+    # Signed-in requests all arrive from the website's server, so an account is counted by its id, not its address.
+    wait = throttle.hit(db, "report-ip", p.id or throttle.client_ip(request))
     if wait:
         raise HTTPException(429, "Too many reports from this address; try again later.",
                             headers={"Retry-After": str(wait)})

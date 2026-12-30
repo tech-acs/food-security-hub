@@ -97,7 +97,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
 export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
   return (
     <svg
-      className={className ? `icon ${className}` : "icon"}
+      className={["icon", name === "arrowRight" && "dir-arrow", className].filter(Boolean).join(" ")}
       width={size}
       height={size}
       viewBox="0 0 24 24"
