@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acuteLead, cellFor, classIndex, comparable, earlierPoint, fewsRangeEnds, fill, m1Href, median, pickAnalysis, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
+import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, earlierPoint, fewsRangeEnds, fill, m1Href, median, pickAnalysis, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
 
 const A = (situation: "current" | "projected", s: string, e: string, p3: number, pop: number, flags: string[] = []): M1Analysis => ({
   situation,
@@ -206,6 +206,22 @@ test("the acute card: CH/IPC in force, else FEWS NET, else the latest CH/IPC ana
   assert.equal(acuteLead("none_valid", true, { ...fews, highest_phase: null }), "fews_net"); // a recent range without a map
   assert.equal(acuteLead(null, false, null), "none");
   assert.equal(acuteLead(undefined, true, fews), "latest"); // an API without a status: nothing is known to have ended
+});
+
+test("the acute card is headed by the projection in force once the current analysis has ended", () => {
+  const cur = { ...A("current", "2026-07-01", "2026-10-31", 3_086_659, 18_341_612), validity: "historical" as const };
+  const proj = { ...A("projected", "2026-11-01", "2027-01-31", 2_548_552, 18_341_612), validity: "active" as const };
+  assert.deepEqual(acuteHeadline({ current: cur, valid_now: proj }), { main: proj, previous: cur, change: -538_107 });
+  // a current analysis still in force keeps the card, whatever projection follows or overlaps it
+  const running = { ...cur, validity: "active" as const };
+  assert.deepEqual(acuteHeadline({ current: running, valid_now: running }), { main: running, previous: null, change: null });
+  assert.equal(acuteHeadline({ current: running, valid_now: proj }).main, running);
+  // nothing in force, or an API without validity: the latest current analysis, as before
+  assert.equal(acuteHeadline({ current: cur, valid_now: null }).main, cur);
+  assert.equal(acuteHeadline({ current: A("current", "2026-07-01", "2026-10-31", 1, 2) }).previous, null);
+  // populations that are not alike: both figures, no change between them
+  assert.equal(acuteHeadline({ current: cur, valid_now: { ...proj, population_analysed: 21_000_000 } }).change, null);
+  assert.equal(acuteHeadline({ current: { ...cur, phase3plus: undefined }, valid_now: proj }).change, null);
 });
 
 test("a FEWS NET range keeps its two ends", () => {

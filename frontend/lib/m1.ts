@@ -180,6 +180,24 @@ export function acuteLead(status: "valid" | "none_valid" | null | undefined, has
   return hasAnalysis ? "latest" : "none";
 }
 
+/** Analyses of populations that differ by more than this are not compared (the API's COMPARABLE_POPULATION_CHANGE_PCT). */
+const COMPARABLE_POPULATION_PCT = 10;
+
+/** The CH/IPC analysis whose figure heads the acute card: the projection in force when the latest current analysis has
+ * ended, else that current analysis. `previous` is the ended analysis then shown beneath it, and `change` the difference
+ * in people from it, null when the two populations analysed are not alike. */
+export function acuteHeadline<T extends Pick<M1Analysis, "situation" | "validity"> & { population_analysed?: number | null; phase3plus?: number | null }>(o: {
+  current: T;
+  valid_now?: T | null;
+}): { main: T; previous: T | null; change: number | null } {
+  const { current, valid_now: now } = o;
+  if (!now || now.situation !== "projected" || !inForce(now.validity) || !ended(current.validity)) return { main: current, previous: null, change: null };
+  const [a, b] = [now.population_analysed, current.population_analysed];
+  const alike = !!a && !!b && (100 * Math.abs(a - b)) / b <= COMPARABLE_POPULATION_PCT;
+  const known = typeof now.phase3plus === "number" && typeof current.phase3plus === "number";
+  return { main: now, previous: current, change: alike && known ? now.phase3plus! - current.phase3plus! : null };
+}
+
 /** The two ends of a FEWS NET range as shown: published upper ends are 4,999,999, read as 5 million. Never one number. */
 export const fewsRangeEnds = (r: { low: number; high: number | null }): { low: number; high: number | null } => ({
   low: r.low,
