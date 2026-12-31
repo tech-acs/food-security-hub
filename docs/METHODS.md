@@ -545,6 +545,10 @@ conflicting rules:
     2025. A subsequent projection estimated 36.1 million for June–August 2026. Both reference periods have
     ended."
   - The `validity` check fails in that case; the result stays eligible.
+  - When the latest current analysis has ended and a projection is in force, the projection heads the acute card of
+    the executive summary, labelled as a projection. The ended analysis stays beneath it with its period. The change
+    between them is shown only when the populations analysed differ by at most 10%. A current analysis still in force
+    always keeps the card.
 - **Expired projections forecast nothing.**
   - A projection whose period has ended gives no projected rise or fall. It is never a concern, and the
     executive summary shows no "worse" change for it.

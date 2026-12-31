@@ -18,6 +18,7 @@ import {
   DEFAULT_MEASURE,
   earlierPoint,
   ended,
+  acuteHeadline,
   acuteLead,
   fill,
   inForce,
@@ -322,6 +323,8 @@ export function M1Dashboard({
   // no CH/IPC assessment in force: FEWS NET's own assessment leads the card, and the CH/IPC history stays beneath it
   const fews = sm?.fews_net ?? null;
   const lead = acuteLead(ao?.status, !!ao, fews);
+  // a projection in force heads the card once the latest current analysis has ended
+  const head = ao ? acuteHeadline(ao) : null;
   const fewsEnds = fews ? expiry({ ...fews, situation: "current" }) : null;
   // the phase is an area's: Phase 5 of an area is Famine, never Catastrophe, which is said of people
   const areaPhase = (p: unknown) => t((p === 5 ? "m1.ph.area5" : `m1.ph.${p}`) as MessageKey);
@@ -364,19 +367,26 @@ export function M1Dashboard({
           {fewsLead}
           {fewsLead ? <p className="stat__meta">{t(ao ? "m1.fw.history" : "m1.fw.noHistory")}</p> : null}
           <p className="stat__label">{pickButton("acute_fi_phase3plus_share", fewsLead ? mName("acute_fi_phase3plus") : t("fs.phase3"))}</p>
-          {ao ? (
+          {ao && head ? (
             <>
               <p className="m1-ref">
-                <span className="m1-ref__k">{t("m1.k.refPeriod")}</span> {span2(ao.current)}
+                <span className="m1-ref__k">{t("m1.k.refPeriod")}</span> {span2(head.main)}
               </p>
               <p className="stat__value">
-                {fmtInt(ao.current.phase3plus, locale)} <InfoTip label={t("m1.k.ciLabel")}>{t("m1.k.ciAcute")}</InfoTip>
+                {fmtInt(head.main.phase3plus, locale)} <InfoTip label={t("m1.k.ciLabel")}>{t("m1.k.ciAcute")}</InfoTip>
               </p>
-              <p className="stat__meta">{fill(t("m1.k.ofAnalysed"), { v: fmtShare(ao.current.share_phase3plus_pct, locale) })}</p>
+              <p className="stat__meta">{fill(t("m1.k.ofAnalysed"), { v: fmtShare(head.main.share_phase3plus_pct, locale) })}</p>
               <Sparkline pts={acutePts} label={acutePts.length > 1 ? fill(t("m1.k.sparkAcute"), { n: acutePts.length }) : ""} />
-              <p className="stat__meta">{attrs(ao.current)}</p>
-              <p className="stat__meta small">{expiryEl(ao.current)}</p>
-              {ao.projected && ao.change_phase3plus !== null && !ended(ao.projected.validity) ? (
+              <p className="stat__meta">{attrs(head.main)}</p>
+              <p className="stat__meta small">{expiryEl(head.main)}</p>
+              {head.previous ? (
+                <>
+                  {head.change !== null ? (
+                    <Delta d={head.change} text={`${head.change > 0 ? "+" : ""}${fmtInt(head.change, locale)}`} sub={fill(t("m1.k.changeFrom"), { p: span2(head.previous) })} tn={tone("up", head.change, 0.05 * (head.previous.phase3plus ?? 0))} />
+                  ) : null}
+                  <p className="stat__meta">{fill(t("m1.k.lastCurrent"), { people: fmtInt(head.previous.phase3plus, locale), period: span2(head.previous) })}</p>
+                </>
+              ) : ao.projected && ao.change_phase3plus !== null && !ended(ao.projected.validity) ? (
                 <Delta d={ao.change_phase3plus} text={`${ao.change_phase3plus > 0 ? "+" : ""}${fmtInt(ao.change_phase3plus, locale)}`} sub={fill(t("m1.k.projectedTo"), { p: span2(ao.projected) })} tn={tone("up", ao.change_phase3plus, 0.05 * (ao.current.phase3plus ?? 0))} />
               ) : ao.projected ? (
                 // an expired projection forecasts nothing: its figure is history, with no direction
