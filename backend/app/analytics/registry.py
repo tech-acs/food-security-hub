@@ -30,7 +30,8 @@ PRODUCTS: dict[str, dict] = {
                "period is compared with the previous period of the same situation: areas in common, added and "
                "dropped (P-codes, else admin 1 and name), change in population analysed and coverage class; it is "
                "comparable only when at least 95% of the areas of both periods are common to both, the population analysed changed by at most 10% "
-               "and the coverage class is the same (reasons listed otherwise).",
+               "and the coverage class is the same, or differs while the share of the national population analysed "
+               "moved by at most 5 percentage points (reasons listed otherwise).",
         units="persons; % of population analysed", geography="country (areas analysed)", period="analysis period",
         uncertainty="Each period shows the most recent cycle's figure; earlier figures stay as revisions.",
         failure_behaviour="Ineligible when no analysis is on record.",

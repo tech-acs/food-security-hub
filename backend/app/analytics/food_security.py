@@ -245,20 +245,35 @@ def assessment_timeline(analyses: list[Analysis], today: date | None = None,
 # Two assessments are compared (a change in Phase 3+ read as a change in the situation) only when they cover the
 # same areas: the same set of area P-codes (names where an area has none), a population analysed that changed by
 # no more than this share (population growth and revised estimates move it a little every year; a larger change
-# means a different area or a different population base), and the same coverage class.
+# means a different area or a different population base), and a coverage that did not change (below).
 COMPARABLE_POPULATION_CHANGE_PCT = 10.0
 # CH analyses of a large country add or drop a few of their hundreds of areas each cycle (Nigeria: about 550 areas,
 # a few changing each time), so identical sets would make almost no period comparable; at least this share of the
 # areas of both periods together must be common to both
 COMPARABLE_AREA_OVERLAP_PCT = 95.0
+# A country that steadily covers about 80% of its population crosses the line between full and partial from one
+# period to the next though its coverage hardly moved: another class counts as a change of coverage only when the
+# share of the national population analysed also moved by more than this many percentage points
+COMPARABLE_COVERAGE_CHANGE_PP = 5.0
 COMPARABILITY_RULE = (f"comparable with the previous period of the same situation when at least "
                       f"{COMPARABLE_AREA_OVERLAP_PCT:g}% of the areas of the two periods together are common to both, "
                       f"the population analysed changed by at most {COMPARABLE_POPULATION_CHANGE_PCT:g}% and the "
-                      f"coverage class (M1 validity policy) is the same")
+                      f"coverage class (M1 validity policy) is the same, or differs while the share of the national "
+                      f"population analysed moved by at most {COMPARABLE_COVERAGE_CHANGE_PP:g} percentage points")
 
 
 def _coverage(d: dict) -> str:
     return d.get("coverage") or V.acute_coverage(d.get("flags"), d.get("analysed_share_of_national_pct"))
+
+
+def _coverage_changed(d: dict, prev_d: dict) -> bool:
+    """Another coverage class and, when both periods have a share, one that moved by more than the tolerance."""
+    if _coverage(d) == _coverage(prev_d):
+        return False
+    share, before = d.get("analysed_share_of_national_pct"), prev_d.get("analysed_share_of_national_pct")
+    if share is None or before is None:
+        return True
+    return round(abs(share - before), 1) > COMPARABLE_COVERAGE_CHANGE_PP  # shares have one decimal
 
 
 def comparability(a: Analysis, d: dict, prev: Analysis | None, prev_d: dict | None) -> dict:
@@ -284,7 +299,7 @@ def comparability(a: Analysis, d: dict, prev: Analysis | None, prev_d: dict | No
     change = round(100 * (a.analysed - prev.analysed) / prev.analysed, 1) if a.analysed and prev.analysed else None
     if change is None or abs(change) > COMPARABLE_POPULATION_CHANGE_PCT:
         reasons.append("population_changed")
-    if _coverage(d) != _coverage(prev_d):
+    if _coverage_changed(d, prev_d):
         reasons.append("coverage_changed")
     return {"previous": f"{prev.period_start.isoformat()}/{prev.period_end.isoformat()}", "areas_common": common,
             "areas_added": added, "areas_dropped": dropped, "areas_overlap_pct": overlap, "same_areas": same,

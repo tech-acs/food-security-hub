@@ -7,8 +7,10 @@ the middle of the reference period falls (METHODS.md, *M1 validity policy*). The
 - 142 of 859 analyses change class, in 15 countries, all from partial to full. None goes from full to partial.
 - The share itself changes for 689 analyses.
 - The latest current analysis keeps its class in every country, and the public landing map does not change.
-- Comparability with the previous period: 13 periods become comparable and 15 stop being so (lists below). Some
-  countries now cross the 80% line between two periods, although their coverage moved little.
+- Comparability with the previous period: 13 periods become comparable and 2 stop being so.
+- A change of coverage counts only when the class differs and the share moved by more than 5.0 percentage points.
+  Without this tolerance 15 periods in Guinea and Senegal would have stopped being comparable, because their
+  coverage is close to 80%. It keeps 13 of them comparable, and changes no period in any other country.
 
 ## Analyses that change class
 | Country | Situation | Period | Before | After | Population year |
@@ -157,37 +159,48 @@ the middle of the reference period falls (METHODS.md, *M1 validity policy*). The
 | Zambia | current | 2024-07-01 to 2024-09-30 | 79.1%, partial | 81.3%, full | 2024 |
 
 ## Periods that become comparable with the previous one
-| Country | Situation | Period |
-|---|---|---|
-| Benin | current | 2019-01-01 to 2019-05-31 |
-| Benin | projected | 2019-06-01 to 2019-08-31 |
-| Burkina Faso | current | 2016-09-01 to 2016-12-31 |
-| Burkina Faso | projected | 2017-06-01 to 2017-08-31 |
-| Central African Republic | current | 2019-06-01 to 2019-08-31 |
-| Chad | current | 2023-09-01 to 2023-12-31 |
-| Gambia | projected | 2020-06-01 to 2020-08-31 |
-| Guinea-Bissau | current | 2024-09-01 to 2024-12-31 |
-| Guinea-Bissau | projected | 2025-06-01 to 2025-08-31 |
-| Mali | current | 2019-09-01 to 2019-12-31 |
-| Mali | projected | 2020-06-01 to 2020-08-31 |
-| Mauritania | current | 2021-01-01 to 2021-05-31 |
-| Mauritania | projected | 2021-06-01 to 2021-08-31 |
+Both periods are now in the same class, so these do not depend on the tolerance.
 
-## Periods that are no longer comparable (coverage class differs from the previous one)
-| Country | Situation | Period |
-|---|---|---|
-| Guinea | current | 2020-09-01 to 2020-12-31 |
-| Guinea | current | 2022-01-01 to 2022-05-31 |
-| Guinea | current | 2022-09-01 to 2022-12-31 |
-| Guinea | current | 2023-01-01 to 2023-05-31 |
-| Guinea | projected | 2021-06-01 to 2021-08-31 |
-| Guinea | projected | 2022-06-01 to 2022-08-31 |
-| Senegal | current | 2014-09-01 to 2014-12-31 |
-| Senegal | current | 2017-01-01 to 2017-05-31 |
-| Senegal | current | 2018-01-01 to 2018-05-31 |
-| Senegal | current | 2018-09-01 to 2018-12-31 |
-| Senegal | current | 2019-01-01 to 2019-05-31 |
-| Senegal | current | 2019-09-01 to 2019-12-31 |
-| Senegal | projected | 2015-01-01 to 2015-05-31 |
-| Senegal | projected | 2017-06-01 to 2017-08-31 |
-| Senegal | projected | 2018-06-01 to 2018-08-31 |
+| Country | Situation | Period | Previous period's share | Share | Points apart |
+|---|---|---|---|---|---|
+| Benin | current | 2019-01-01 to 2019-05-31 | 93.9%, full | 93.2%, full | 0.7 |
+| Benin | projected | 2019-06-01 to 2019-08-31 | 93.9%, full | 93.2%, full | 0.7 |
+| Burkina Faso | current | 2016-09-01 to 2016-12-31 | 97.9%, full | 101.0%, full | 3.1 |
+| Burkina Faso | projected | 2017-06-01 to 2017-08-31 | 97.9%, full | 97.3%, full | 0.6 |
+| Central African Republic | current | 2019-06-01 to 2019-08-31 | 91.1%, full | 88.8%, full | 2.3 |
+| Chad | current | 2023-09-01 to 2023-12-31 | 84.0%, full | 88.7%, full | 4.7 |
+| Gambia | projected | 2020-06-01 to 2020-08-31 | 91.2%, full | 97.6%, full | 6.4 |
+| Guinea-Bissau | current | 2024-09-01 to 2024-12-31 | 80.9%, full | 82.5%, full | 1.6 |
+| Guinea-Bissau | projected | 2025-06-01 to 2025-08-31 | 80.9%, full | 80.7%, full | 0.2 |
+| Mali | current | 2019-09-01 to 2019-12-31 | 92.2%, full | 97.5%, full | 5.3 |
+| Mali | projected | 2020-06-01 to 2020-08-31 | 92.2%, full | 94.6%, full | 2.4 |
+| Mauritania | current | 2021-01-01 to 2021-05-31 | 90.9%, full | 90.2%, full | 0.7 |
+| Mauritania | projected | 2021-06-01 to 2021-08-31 | 90.7%, full | 90.2%, full | 0.5 |
+
+## Periods that stay comparable because of the tolerance
+The class differs from the previous period's, but the share moved by 5.0 points or less.
+
+| Country | Situation | Period | Previous period's share | Share | Points apart |
+|---|---|---|---|---|---|
+| Guinea | current | 2022-01-01 to 2022-05-31 | 81.4%, full | 79.4%, partial | 2.0 |
+| Guinea | current | 2022-09-01 to 2022-12-31 | 79.4%, partial | 81.6%, full | 2.2 |
+| Guinea | current | 2023-01-01 to 2023-05-31 | 81.6%, full | 79.6%, partial | 2.0 |
+| Guinea | projected | 2021-06-01 to 2021-08-31 | 76.7%, partial | 81.1%, full | 4.4 |
+| Guinea | projected | 2022-06-01 to 2022-08-31 | 81.1%, full | 79.4%, partial | 1.7 |
+| Senegal | current | 2014-09-01 to 2014-12-31 | 80.6%, full | 76.8%, partial | 3.8 |
+| Senegal | current | 2017-01-01 to 2017-05-31 | 79.2%, partial | 80.1%, full | 0.9 |
+| Senegal | current | 2018-01-01 to 2018-05-31 | 81.8%, full | 78.7%, partial | 3.1 |
+| Senegal | current | 2018-09-01 to 2018-12-31 | 78.7%, partial | 82.1%, full | 3.4 |
+| Senegal | current | 2019-01-01 to 2019-05-31 | 82.1%, full | 79.3%, partial | 2.8 |
+| Senegal | current | 2019-09-01 to 2019-12-31 | 79.3%, partial | 80.4%, full | 1.1 |
+| Senegal | projected | 2017-06-01 to 2017-08-31 | 76.7%, partial | 80.1%, full | 3.4 |
+| Senegal | projected | 2018-06-01 to 2018-08-31 | 80.1%, full | 78.7%, partial | 1.4 |
+
+## Periods that are no longer comparable
+The class differs and the share moved by more than 5.0 points. The areas and the population analysed pass their own
+checks, so coverage is the only reason.
+
+| Country | Situation | Period | Previous period's share | Share | Points apart |
+|---|---|---|---|---|---|
+| Guinea | current | 2020-09-01 to 2020-12-31 | 76.7%, partial | 83.1%, full | 6.4 |
+| Senegal | projected | 2015-01-01 to 2015-05-31 | 80.6%, full | 74.4%, partial | 6.2 |

@@ -175,6 +175,44 @@ def test_coverage_is_judged_against_the_analysis_own_year():
     assert "coverage_changed" in F.assessment_timeline([old, new], today, 112.0)["outputs"]["periods"][1]["comparability"]["reasons"]
 
 
+def _coverage_reason(before, after, population=1000.0, flags=((), ())):
+    """Whether two periods analysing these shares (%) of the population differ in coverage, and their classes."""
+    a = [A("current", date(y, 1, 1), date(y, 5, 31), 1, share * 10, flags=list(f))
+         for y, share, f in zip((2024, 2025), (before, after), flags)]
+    p = F.assessment_timeline(a, date(2026, 12, 31), population)["outputs"]["periods"]
+    return "coverage_changed" in p[1]["comparability"]["reasons"], [d["coverage"] for d in p]
+
+
+def test_crossing_the_coverage_line_is_a_change_only_beyond_the_tolerance():
+    from app.analytics import validity as V
+    from app.analytics.registry import PRODUCTS
+    assert F.COMPARABLE_COVERAGE_CHANGE_PP == 5.0 and V.FULL_COVERAGE_MIN_PCT == 80.0
+    assert _coverage_reason(80.4, 79.6) == (False, ["full", "partial"])
+    assert _coverage_reason(60, 85) == (True, ["partial", "full"])
+    # exactly the tolerance is not a change, in either direction and whatever the floating point makes of it
+    for low in (75.0, 75.1, 76.3, 77.4, 78.2, 79.9):
+        assert _coverage_reason(low, round(low + 5, 1)) == (False, ["partial", "full"]), low
+        assert _coverage_reason(round(low + 5, 1), low) == (False, ["full", "partial"]), low
+        assert _coverage_reason(low, round(low + 5.1, 1)) == (True, ["partial", "full"]), low
+    # the same class is never a change of coverage, however far the share moved
+    assert _coverage_reason(82, 99) == (False, ["full", "full"])
+    # the policy and the product state the same tolerance
+    tolerance = f"{F.COMPARABLE_COVERAGE_CHANGE_PP:g} percentage points"
+    assert tolerance in V.POLICY["acute"]["coverage_change"] and tolerance in F.COMPARABILITY_RULE
+    assert tolerance in PRODUCTS["assessment_timeline"]["method"] and V.POLICY_VERSION == "m1-validity/1.2.0"
+
+
+def test_without_a_share_another_coverage_class_is_a_change():
+    partial = {"coverage": "partial", "analysed_share_of_national_pct": 79.0}
+    unknown = {"coverage": "unknown"}
+    a, b = A("current", date(2024, 1, 1), date(2024, 5, 31), 1, 100), A("current", date(2025, 1, 1), date(2025, 5, 31), 1, 100)
+    assert "coverage_changed" in F.comparability(b, unknown, a, partial)["reasons"]
+    assert "coverage_changed" in F.comparability(b, partial, a, unknown)["reasons"]
+    assert "coverage_changed" not in F.comparability(b, unknown, a, unknown)["reasons"]
+    # no national population at all: a period flagged partial by the source against one that is not
+    assert _coverage_reason(80, 80, None, ((), ("partial_area_coverage",))) == (True, ["unknown", "partial"])
+
+
 def test_runs_record_the_population_observations_they_used(db):
     assert run_ingestion("fsnwg-cadre-harmonise", "AFRICA",
                          adapter=fixture(FsnwgCadreHarmonise, workbook(base_rows()), ".xlsx"))["status"] == "succeeded"
