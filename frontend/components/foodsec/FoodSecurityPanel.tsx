@@ -148,7 +148,7 @@ function Acute({ id, S, d, locale, t }: Part) {
                           <span className="small muted">
                             {" "}
                             ({fmtCoverage(a.analysed_share_of_national_pct, locale)} {t("fs.ofNational")}
-                            {o.national_population_year ? `, ${o.national_population_year}` : ""})
+                            {(a.national_population_year ?? o.national_population_year) ? `, ${a.national_population_year ?? o.national_population_year}` : ""})
                           </span>
                         ) : null}
                       </dd>

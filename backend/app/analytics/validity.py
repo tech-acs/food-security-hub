@@ -10,7 +10,7 @@ does not decide applicability. Three attributes are kept apart for every assessm
 - temporal validity: active (today within the period), upcoming (the period has not started), historical (a current
   analysis whose period has ended) or expired projection (a projection whose period has ended);
 - geographic coverage: full (the source does not flag it partial and it covers at least FULL_COVERAGE_MIN_PCT of
-  the national population), partial (flagged partial by the source, or under that share) or unknown (no national
+  the national population of its own year, see app.analytics.food_security.population_for), partial (flagged partial by the source, or under that share) or unknown (no national
   population to compare with).
 Comparisons across countries (rankings, medians) use broad-coverage assessments (code "full") only, unless a page offers and the
 reader turns on the inclusion of partial ones; a median never includes them.
@@ -21,7 +21,9 @@ states (see app.services.status.freshness).
 """
 from datetime import date
 
-POLICY_VERSION = "m1-validity/1.1.0"  # 1.1.0: "in force" means the period is running; upcoming is separate
+# 1.1.0: "in force" means the period is running; upcoming is separate
+# 1.2.0: coverage is judged against the national population of the analysis's own year, not the latest on record
+POLICY_VERSION = "m1-validity/1.2.0"
 FULL_COVERAGE_MIN_PCT = 80.0
 
 ASSESSMENT_TYPES = {"current": "current_analysis", "projected": "projection"}
@@ -83,6 +85,8 @@ POLICY = {
         "validity": list(VALIDITY),
         "coverage": list(COVERAGE),
         "full_coverage_min_pct": FULL_COVERAGE_MIN_PCT,
+        "national_population": "of the year in which the middle of the reference period falls; else the nearest year "
+                               "held, the earlier one on a tie",
         "partial_flag": PARTIAL_FLAG,
         "benchmark": "broad coverage only by default; partial on request; medians never include partial or unknown",
         "evidence_age": "days since the reference period ended; reported, never used to decide applicability",

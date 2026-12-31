@@ -77,8 +77,8 @@ def _compute(s: Session, iso3: str, today: date) -> dict:
     cod_units = {u["pcode"]: [u["name"], *u.get("alt_names", [])] for u in country["units"]}
     reform = reform_crosswalk().get("countries", {}).get(iso3)
     an, _ = fs._analyses_from(p3, fs._available(s, iso3, "acute_fi_population_analysed"))
-    popo = fs.national_population(s, iso3)
-    nat = popo.value if popo else None
+    population = fs.population_by_year(fs._available(s, iso3, "population_total"))
+    nat = {y: o.value for y, o in population.items()}
     by_id = {o.id: o for o in with_areas}
     rows = sorted([(a, by_id[a.observation_ids[0]]) for a in an if a.analysed and a.observation_ids[0] in by_id],
                   key=lambda r: (r[0].period_start, r[0].situation != "current"))

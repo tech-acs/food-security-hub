@@ -260,7 +260,7 @@ def test_timeline_compares_each_period_with_the_previous_one_of_its_situation():
 
 def test_timeline_product_version():
     from app.analytics.registry import PRODUCTS
-    assert PRODUCTS["assessment_timeline"]["version"] == "1.2.0" and "10%" in PRODUCTS["assessment_timeline"]["method"]
+    assert PRODUCTS["assessment_timeline"]["version"] == "1.3.0" and "10%" in PRODUCTS["assessment_timeline"]["method"]
 
 
 def test_area_keys_come_from_the_stored_areas(db):

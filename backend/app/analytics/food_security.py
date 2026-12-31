@@ -12,6 +12,7 @@ Four products, each keeping apart what measures different things:
 """
 import re
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -28,6 +29,21 @@ SHARE_DECIMALS = 4  # shares are kept precise; pages round them for display (a P
 
 def _check(name: str, ok: bool, detail: str) -> dict:
     return {"check": name, "passed": bool(ok), "detail": detail}
+
+
+Population = Mapping[int, float] | float | None  # national population by year, or one number used as given
+
+
+def population_for(population: Population, period_start: date, period_end: date) -> tuple[float | None, int | None]:
+    """(national population, its year) to compare an analysis with: the year in which the middle of the reference
+    period falls, else the nearest year held, the earlier one on a tie. One bare number is used as given, year None."""
+    if not isinstance(population, Mapping):
+        return population, None
+    if not population:
+        return None, None
+    middle = (period_start + (period_end - period_start) / 2).year
+    year = min(population, key=lambda y: (abs(y - middle), y))
+    return population[year], year
 
 
 @dataclass
@@ -53,13 +69,15 @@ class Analysis:
             return None
         return round(100 * self.phase3plus / self.analysed, SHARE_DECIMALS)
 
-    def out(self, national_population: float | None = None, today: date | None = None) -> dict:
+    def out(self, national_population: Population = None, today: date | None = None) -> dict:
         d = {"situation": self.situation, "period_start": self.period_start.isoformat(),
              "period_end": self.period_end.isoformat(), "phase3plus": self.phase3plus,
              "population_analysed": self.analysed, "share_phase3plus_pct": self.share_pct,
              "classification_system": self.system, "analysis_cycle": self.cycle, "flags": list(self.flags)}
-        if national_population and self.analysed:
-            d["analysed_share_of_national_pct"] = round(100 * self.analysed / national_population, 1)
+        population, year = population_for(national_population, self.period_start, self.period_end)
+        if population and self.analysed:
+            d["analysed_share_of_national_pct"] = round(100 * self.analysed / population, 1)
+            d["national_population_year"] = year
         d.update(phase_breakdown(self.phases, self.analysed, self.areas_by_phase, self.areas_analysed))
         return V.annotate(d, today) if today else d
 
@@ -124,11 +142,12 @@ ACUTE_LANGUAGE = ("People in Phase 3 or above among the population of the areas 
                   "only part of the country this is not a national prevalence; projections are labelled as such.")
 
 
-def acute_fi_situation(analyses: list[Analysis], *, today: date, national_population: float | None = None,
+def acute_fi_situation(analyses: list[Analysis], *, today: date, national_population: Population = None,
                        national_population_year: int | None = None) -> dict:
     """The latest broadly covered current analysis and the projection after it, each with its assessment type,
     validity and coverage (app.analytics.validity), and the assessment in force today, if any. Applicability is
-    decided by the reference period alone: a period that has ended is history, however recent the publication."""
+    decided by the reference period alone: a period that has ended is history, however recent the publication.
+    `national_population` maps years to populations; `national_population_year` is only the year of a bare number."""
     checks, gaps = [], []
     current = sorted([a for a in analyses if a.situation == "current" and a.analysed], key=lambda a: a.period_start)
     checks.append(_check("current_analysis", bool(current),
@@ -175,6 +194,7 @@ def acute_fi_situation(analyses: list[Analysis], *, today: date, national_popula
                          + (f", the next projection's period ({nxt.period_start} to {nxt.period_end}) "
                             f"{'has ended' if nxt.period_end < today else 'has not started'}" if nxt else "")))
     c_out = out(cur)
+    cur_population, cur_year = population_for(national_population, cur.period_start, cur.period_end)
     outputs = {
         "current": c_out, "projected": out(nxt) if nxt else None,
         "change_phase3plus": (nxt.phase3plus - cur.phase3plus) if nxt and nxt.phase3plus is not None
@@ -185,7 +205,9 @@ def acute_fi_situation(analyses: list[Analysis], *, today: date, national_popula
         "partial_now": out(part_now) if part_now else None,
         "upcoming": out(ahead[0]) if ahead else None,
         "as_of": today.isoformat(), "validity_policy": V.POLICY_VERSION,
-        "national_population": national_population, "national_population_year": national_population_year,
+        # the population the latest current analysis is compared with; every analysis carries its own year
+        "national_population": cur_population,
+        "national_population_year": cur_year if cur_year is not None else national_population_year,
         "coverage_note": ("The analysis covers part of the country (flag partial_area_coverage)."
                           if V.PARTIAL_FLAG in cur.flags else
                           "Read with the population analysed; areas outside the analysis are not counted."),
@@ -195,7 +217,7 @@ def acute_fi_situation(analyses: list[Analysis], *, today: date, national_popula
 
 
 def assessment_timeline(analyses: list[Analysis], today: date | None = None,
-                        national_population: float | None = None) -> dict:
+                        national_population: Population = None) -> dict:
     rows = sorted([a for a in analyses if a.analysed], key=lambda a: (a.period_start, a.situation != "current"))
     checks = [_check("analyses_on_record", bool(rows), f"{len(rows)} analysis periods")]
     if not rows:

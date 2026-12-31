@@ -1556,6 +1556,8 @@ export interface FsAnalysis {
   analysis_cycle: string;
   flags: string[];
   analysed_share_of_national_pct?: number;
+  /** Year of the national population that share is of: the analysis's own year, else the nearest year held. */
+  national_population_year?: number | null;
   /** People by household phase ("1".."5", "3+", "4+") and their share of the population analysed. */
   phases?: Partial<Record<"1" | "2" | "3" | "4" | "5" | "3+" | "4+", number>>;
   phase_share_pct?: Partial<Record<"1" | "2" | "3" | "4" | "5" | "3+" | "4+", number | null>>;
@@ -1621,6 +1623,7 @@ export interface FoodSecuritySummary {
     upcoming: FsAnalysis | null;
     as_of: string;
     validity_policy: string;
+    /** The population the latest current analysis is compared with, and its year. */
     national_population: number | null;
     national_population_year: number | null;
   }>;
