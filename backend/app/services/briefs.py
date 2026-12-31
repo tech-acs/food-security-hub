@@ -9,7 +9,8 @@
 import hashlib
 import json
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from types import SimpleNamespace
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -33,6 +34,7 @@ CITED_NUMBER = re.compile(r"([-\u2212]?)(\d[\d,]*(?:\.\d+)?)$")
 
 # In place of a run id, for a claim read from a frozen source notice; also its key in the pack's snapshot
 NOTICE_RUN = "source_notices"
+FEWS_RUN = "fews_net"  # the same, for FEWS NET's own assessment when no CH/IPC assessment is in force
 PREVIOUS_RUN = "previous_brief"  # the same, for the frozen comparison with the previous policy brief
 
 
@@ -57,6 +59,32 @@ def _input_record(s: Session, i: ProductRunInput, cache: dict) -> dict:
                        "checksum_sha256": rel.checksum_sha256 if rel else None, "source_url": rel.source_url if rel else None}}
 
 
+FEWS_METHOD = ("FEWS NET's own assessment, as published: the highest phase in any area of its latest current map, and its range of "
+               "people in Phase 3 or above for the latest month estimated as current. IPC-compatible, not a Cadre Harmonisé or IPC "
+               "consensus classification; never summed with, compared with or ranked against CH/IPC figures")
+
+
+def _fews_run(s: Session, runs: list[dict], cache: dict) -> dict | None:
+    """FEWS NET's assessment, frozen like a run with its observations, when the pack's acute situation has no CH/IPC
+    assessment in force. A pack without the acute situation has none: FEWS NET is no substitute for evidence left out."""
+    from app.analytics.food_security import none_in_force
+    from app.services.food_security import fews_net_summary
+    acute = next((r for r in runs if r["product_id"] == "acute_fi_situation"), None)
+    out = (acute["outputs"] if acute["status"] == "accepted" else None) if acute else None
+    if acute is None or not none_in_force(out):
+        return None
+    found = fews_net_summary(s, acute["params"]["iso3"], date.fromisoformat(acute["params"]["as_of"]))
+    if not found:
+        return None
+    inputs = []
+    for role, oid in zip(("highest_phase", "phase3plus_range"), found["observation_ids"]):
+        o = s.get(Observation, oid)
+        inputs.append(_input_record(s, SimpleNamespace(observation_id=oid, release_id=o.release_id, role=role,
+                                                       value_used=o.value), cache))
+    return {"run_id": FEWS_RUN, "product_id": FEWS_RUN, "product_version": None, "method": FEWS_METHOD, "outputs": found,
+            "inputs": inputs}
+
+
 def create_evidence_pack(s: Session, *, title: str, product_run_ids: list[str], question_id: str | None = None,
                          actor_id: str | None = None, extend=None) -> EvidencePack:
     runs, cache = [], {}
@@ -78,9 +106,12 @@ def create_evidence_pack(s: Session, *, title: str, product_run_ids: list[str], 
         found = notices.for_pack(s, {r["params"]["iso3"] for r in runs if r["params"].get("iso3")})
         if found:
             snapshot[NOTICE_RUN] = found
+        fews = _fews_run(s, runs, cache)
+        if fews:
+            snapshot[FEWS_RUN] = fews
     if extend:  # a caller may freeze more beside the runs, before the hash is taken
         extend(snapshot)
-    restricted = any(inp["restricted"] for r in runs for inp in r["inputs"])
+    restricted = any(inp["restricted"] for r in evidence_runs(snapshot) for inp in r["inputs"])
     pack = EvidencePack(pack_key=new_id(), version=1, question_id=question_id, title=title, status="frozen",
                         product_run_ids=product_run_ids, snapshot=snapshot, snapshot_hash=_hash(snapshot),
                         restricted=restricted, created_by=actor_id, frozen_at=datetime.now(UTC))
@@ -114,8 +145,13 @@ def _labels(s: Session, runs: list[dict]) -> dict:
 
 
 # ------------------------------------------------------------------ claims
+def evidence_runs(snapshot: dict) -> list[dict]:
+    """Everything in a pack that rests on observations of the Hub: the product runs, and FEWS NET's assessment."""
+    return snapshot["runs"] + ([snapshot[FEWS_RUN]] if snapshot.get(FEWS_RUN) else [])
+
+
 def _get(snapshot: dict, run_id: str, path: str):
-    run = (snapshot.get(run_id) if run_id in (NOTICE_RUN, PREVIOUS_RUN) else
+    run = (snapshot.get(run_id) if run_id in (NOTICE_RUN, PREVIOUS_RUN, FEWS_RUN) else
            next((r for r in snapshot["runs"] if r["run_id"] == run_id), None))
     if run is None:
         raise KeyError(run_id)
@@ -265,6 +301,28 @@ def _notice_sources(snap: dict) -> list[str]:
             + ", ".join(x["url"] for x in n["links"]) + ")" for n in snap.get(NOTICE_RUN) or []]
 
 
+def _fews_lines(snap: dict, b: _Builder) -> tuple[list[str], list[str]]:
+    """(findings, gaps) on FEWS NET's own assessment, when the pack holds it. In a paragraph of its own, named as FEWS NET's."""
+    r = snap.get(FEWS_RUN)
+    if not r:
+        return [], []
+    o, month = r["outputs"], lambda d: datetime.fromisoformat(d).strftime("%b %Y")
+    span = month(o["period_start"])
+    if month(o["period_end"]) != span:
+        span += f" to {month(o['period_end'])}"
+    line = (f"FEWS NET's own assessment, IPC-compatible and not a Cadre Harmonisé or IPC consensus classification, reference period "
+            f"{span} ({'reference period ended' if o['ended'] else 'in force'}): the highest phase mapped in any area is "
+            f"{b.num(r, 'outputs.highest_phase', '', 0, label=FEWS_RUN)}, which is not the phase of the country.")
+    p = o.get("people")
+    if p:
+        low = b.num(r, "outputs.people.low", "people", 0, label=FEWS_RUN)
+        line += f" FEWS NET's range for people in Phase 3 or above in {month(p['month'])}: " + (
+            f"{low} or more." if p["high"] is None else
+            f"from {low} to {b.num(r, 'outputs.people.high', 'people', 0, label=FEWS_RUN)}.")
+    return [line], ([f"The reference period of FEWS NET's assessment ({span}) has itself ended: it describes that period, not the "
+                     f"current situation."] if o["ended"] else [])
+
+
 def _food_security_sections(snap: dict) -> tuple[list, list, list, list]:
     """M1 country brief: acute situation, assessment timeline, nutrition and diet profile, measures side by side.
     Every figure cites the frozen pack; validity and coverage are stated in words next to each analysis."""
@@ -309,6 +367,9 @@ def _food_security_sections(snap: dict) -> tuple[list, list, list, list]:
             gaps.append(f"Later analyses that covered only part of the usual area: {len(o['later_partial_analyses'])}. "
                         f"They are in the evidence pack and are not national figures.")
         assumptions += [o.get("interpretation"), o.get("coverage_note")]
+    found, limits = _fews_lines(snap, b)
+    findings += found
+    gaps += limits
     r = runs.get("assessment_timeline")
     if r and r["status"] == "accepted":
         o = r["outputs"]
@@ -504,13 +565,14 @@ def generate_content(workflow: str, pack: EvidencePack, decision: dict | None = 
     sources = sorted({f"{i['source']['provider']} via {i['source']['platform']} - {i['source']['dataset_name']} "
                       f"(release {i['source']['release_label']}; retrieved {str(i['source']['retrieved_at'])[:10]}; "
                       f"licence {i['source']['license'] or 'to confirm'})"
-                      for r in snap["runs"] for i in r["inputs"]}) + _notice_sources(snap)
+                      for r in evidence_runs(snap) for i in r["inputs"]}) + _notice_sources(snap)
     sections = [
         {"key": "findings", "heading": "Findings", "body": "\n".join(findings) or "No eligible findings in this evidence pack."},
         {"key": "gaps", "heading": "Evidence gaps and limitations", "body": "\n".join(dict.fromkeys(gaps)) or "None recorded."},
         {"key": "assumptions", "heading": "Assumptions", "body": "\n".join(a for a in assumptions if a) or "None."},
         {"key": "methods", "heading": "Methods", "body": "\n".join(sorted({f"{PRODUCTS[r['product_id']]['method']} "
-                                                                          f"(v{r['product_version']})" for r in snap["runs"]}))},
+                                                                          f"(v{r['product_version']})" for r in snap["runs"]}
+                                                                         | ({f"{FEWS_METHOD}."} if snap.get(FEWS_RUN) else set())))},
         {"key": "sources", "heading": "Sources", "body": "\n".join(sources)},
     ]
     if decision:  # a policy brief: a summary first, what changed, and the author's own implications

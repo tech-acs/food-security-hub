@@ -30,8 +30,8 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import (
-    AuditEvent, Brief, BriefVersion, EvidencePack, ProductRun, Publication, ReviewAssignment, ReviewComment,
-    ReviewItem, User, VerificationRequest,
+    AuditEvent, Brief, BriefVersion, EvidencePack, ObservationRevision, ProductRun, Publication, ReviewAssignment,
+    ReviewComment, ReviewItem, User, VerificationRequest,
 )
 from app.models.common import ROLE_RANK, Role
 from app.pipeline import object_store
@@ -366,6 +366,11 @@ def evidence_status(s: Session, b: Brief) -> dict:
     pack = s.get(EvidencePack, v.evidence_pack_id)
     stale = [r.id for r in s.scalars(select(ProductRun).where(ProductRun.id.in_(pack.product_run_ids)))
              if r.status == "stale"]
+    # FEWS NET's assessment is frozen beside the runs, so a revision of it marks no run stale
+    fews = [i["observation_id"] for i in (pack.snapshot.get("fews_net") or {}).get("inputs") or []]
+    if fews and s.scalar(select(ObservationRevision.id).where(ObservationRevision.observation_id.in_(fews),
+                                                              ObservationRevision.detected_at > pack.frozen_at).limit(1)):
+        stale = [*stale, "fews_net"]
     moved = notices.changed_since(s, pack.snapshot.get("source_notices") or [])
     changed = moved["withdrawn"] + moved["loaded"]
     if changed and not stale:

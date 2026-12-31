@@ -5,8 +5,8 @@ import { AFRICA as G, UnBoundaryLines } from "@/components/map/UnBoundaries";
 import { useI18n } from "@/components/Providers";
 import { PUBLIC_API_BASE } from "@/lib/api";
 import { fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
-import type { MessageKey } from "@/lib/i18n";
-import { boundsOf, fill } from "@/lib/m1";
+import type { Locale, MessageKey } from "@/lib/i18n";
+import { boundsOf, fewsRangeEnds, fill } from "@/lib/m1";
 import { TableTwin, Tip, useWidth, zeroDomain } from "./chartKit";
 
 interface Zone {
@@ -34,6 +34,13 @@ interface Fews {
   maps: { reporting_date: string; scenarios: Scenario[] } | null;
   people: People[];
   people_ended: boolean;
+}
+
+/** A published range in words: "500,000 – 750,000", "15,000,000 or more", "Under 100,000". */
+export function fewsRangeText(r: { low: number; high: number | null }, locale: Locale, t: (k: MessageKey) => string): string {
+  const { low, high } = fewsRangeEnds(r);
+  if (high === null) return fill(t("m1.fw.over"), { v: fmtInt(low, locale) });
+  return low === 0 ? fill(t("m1.fw.under"), { v: fmtInt(high, locale) }) : `${fmtInt(low, locale)} – ${fmtInt(high, locale)}`;
 }
 
 const H = 230;
@@ -212,11 +219,7 @@ function Ranges({ name, people, ended }: { name: string; people: People[]; ended
   const band = iw / n, bw = Math.max(3, Math.min(20, band - 2));
   const y = (v: number) => M.top + ih - (v / dom.hi) * ih;
   const short = (v: number) => (v >= 1e6 ? `${fmtNumber(v / 1e6, locale, 1)} M` : v >= 1e3 ? `${fmtNumber(v / 1e3, locale, 0)} k` : fmtInt(v, locale));
-  // the published upper ends are 4,999,999: shown as 5 million
-  const range = (p: People) => {
-    const hi = p.high === null ? null : fmtInt(p.high % 10 === 9 ? p.high + 1 : p.high, locale);
-    return hi === null ? fill(t("m1.fw.over"), { v: fmtInt(p.low, locale) }) : p.low === 0 ? fill(t("m1.fw.under"), { v: hi }) : `${fmtInt(p.low, locale)} – ${hi}`;
-  };
+  const range = (p: People) => fewsRangeText(p, locale, t);
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 70))));
   const title = fill(t("m1.fw.peopleTitle"), { country: name });
   const h = hover === null ? null : people[hover];

@@ -2,7 +2,7 @@ import type { PolicyDecision, Recommendation } from "./policy-brief";
 // Response shapes of the FSH API (v1), derived from docs/openapi.json and live responses.
 // The OpenAPI contract does not declare response schemas, so these mirror observed payloads.
 
-import type { M1Findings, M1Pt } from "./m1";
+import type { FewsSummary, M1Findings, M1Pt } from "./m1";
 export type Availability = "available" | "missing" | "restricted" | "not_applicable";
 /** future_dated: the reference period ends after today, so its basis is unconfirmed (never shown as current). */
 export type Freshness = "current" | "stale" | "expired" | "unknown" | "future_dated";
@@ -1646,6 +1646,8 @@ export interface FoodSecuritySummary {
   findings: M1Findings;
   /** The country's full series per non-acute measure (compact points with ids and bounds). */
   series: Record<string, M1Pt[]>;
+  /** FEWS NET's own current assessment, never a CH/IPC figure; null when it maps no current scenario. */
+  fews_net?: FewsSummary | null;
   /** Conflict context from UCDP (context only, never a measure of food insecurity). */
   conflict?: ConflictContext;
   /** The latest published country brief (reviewed); null when none is published. */

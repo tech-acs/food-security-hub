@@ -227,7 +227,7 @@ function Steps(p: StepProps) {
   const baseOf = <T,>(e: Editing<T>, now: unknown) => (wf.version === version && e.server === stamp(now) ? version : e.base);
 
   const label = (list: { id: string; label: { en: string; fr: string } }[], id: string) => list.find((x) => x.id === id)?.label[baseLocale(locale)] ?? id;
-  const product = (id: string) => (id === "source_notices" ? t("pb.r.notices") : label(meta.products, id));
+  const product = (id: string) => (id === "source_notices" ? t("pb.r.notices") : id === "fews_net" ? t("pb.r.fews") : label(meta.products, id));
   const heading = (k: string) => (k === "decision" ? t("pb.s.decision") : k === "recommendations" ? t("pb.j.recs") : (sections.find((s) => s.key === k)?.heading ?? k));
   const target = (k: string) => {
     const [rec, part] = k.split(".");

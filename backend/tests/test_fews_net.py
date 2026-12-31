@@ -118,6 +118,27 @@ def test_population_ranges_open_ends_newest_report_and_projection_after_current(
     assert d["people_ended"] is True and d["people_last_month"] == "2026-11-01"
 
 
+def test_the_summary_is_the_current_scenario_with_its_own_range_month(client, db):
+    load(F.FewsNetClassification, maps(KEN=[feat(CS, 3), feat(CS, 5, reported="2026-06-30"), feat(ML1, 4)], UGA=[feat(ML1, 4)]))
+    load(F.FewsNetPopulation, people(KEN_current_situation=[est("2026-08", 1e6, 2e6), est("2026-09", 15e6, 9_999_999_999, desc="≥ 15 million")],
+                                     KEN_most_likely=[est("2027-01", 7e6, 8e6, "ML")]))
+    with session_scope() as s:
+        d = fs.fews_net_summary(s, "KEN", TODAY)
+        assert (d["highest_phase"], d["period_start"], d["period_end"], d["ended"]) == (3, "2026-10-01", "2026-10-31", True)
+        assert d["people"] == {"month": "2026-09-01", "low": 15e6, "high": None}  # the latest month estimated as current
+        assert [s.get(Observation, i).indicator_id for i in d["observation_ids"]] == ["fewsnet_highest_phase", "fewsnet_phase3plus_range"]
+        assert not fs.fews_net_summary(s, "KEN", date(2026, 10, 31))["ended"]
+        assert fs.fews_net_summary(s, "UGA", TODAY) is None  # no current scenario
+        assert fs.fews_net_summary(s, "EGY", TODAY) is None
+    got = client.get("/api/v1/food-security/KEN/summary").json()
+    assert got["fews_net"]["highest_phase"] == 3
+    assert "fews_net_current" in {i["code"] for i in got["findings"]["items"]}
+    # it enters no CH/IPC result, comparison, map or ranking
+    ov = client.get("/api/v1/food-security/overview").json()
+    assert "KEN" not in ov["acute"] and "fewsnet" not in str(ov["series"].keys()) + str([m["id"] for m in ov["measures"]])
+    assert got["acute_fi_situation"]["outputs"] is None and "fews" not in str(got["source_comparison"]).lower()
+
+
 def test_a_country_whose_file_failed_keeps_its_figures(db):
     load(F.FewsNetClassification, maps(KEN=[feat(CS, 2)], UGA=[feat(CS, 3)]))
     res = load(F.FewsNetClassification, maps(failed=["UGA.geojson"], KEN=[feat(CS, 4)]))

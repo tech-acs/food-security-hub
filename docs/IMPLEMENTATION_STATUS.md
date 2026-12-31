@@ -204,6 +204,8 @@ admin-1, nutrition by group).
       80% of the population or ended over 24 months ago
 - [x] Approved source notices quoted in M1 briefs (2026-12-25)
 - [x] FEWS NET phase maps and population ranges in their own M1 section, apart from CH/IPC (2026-12-25)
+- [x] FEWS NET's own assessment in the executive summary, the findings and the briefs when no CH/IPC assessment is in force,
+      never set against CH/IPC figures (2026-12-31)
 - [ ] IPC acute malnutrition: request `FSH_IPC_API_KEY`. The admin-1 map covers the CH countries only (the IPC file
       has no area codes and no phase per area)
 - [x] UCDP reload (2026-12-18): GED 2010–2025 reloaded; a pipeline bug (revisions kept the old method label)

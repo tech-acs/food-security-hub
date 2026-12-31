@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cellFor, classIndex, comparable, earlierPoint, fill, m1Href, median, pickAnalysis, tone, toCsv, yearsOf, type M1Analysis, type M1Overview } from "../lib/m1.ts";
+import { acuteLead, cellFor, classIndex, comparable, earlierPoint, fewsRangeEnds, fill, m1Href, median, pickAnalysis, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
 
 const A = (situation: "current" | "projected", s: string, e: string, p3: number, pop: number, flags: string[] = []): M1Analysis => ({
   situation,
@@ -183,4 +183,32 @@ test("SDG 2.2.1 is read in numbers of stunted children; a country without them h
 test("reference period status counts days from the as-of date", () => {
   assert.deepEqual(periodDays({ period_start: "2026-06-01", period_end: "2026-08-31" }, "2026-12-17"), { toEnd: -108, toStart: -199 });
   assert.equal(periodDays({ period_start: "2027-01-01", period_end: "2027-03-31" }, "2026-12-17").toStart, 15);
+});
+
+const fews: FewsSummary = {
+  source: "FEWS NET",
+  reporting_date: "2026-10-31",
+  highest_phase: 3,
+  period_start: "2026-10-01",
+  period_end: "2026-10-31",
+  ended: true,
+  people: { month: "2026-01-01", low: 8_000_000, high: 8_999_999 },
+  observation_ids: ["a", "b"],
+};
+
+test("the acute card: CH/IPC in force, else FEWS NET, else the latest CH/IPC analysis", () => {
+  assert.equal(acuteLead("valid", true, fews), "in_force"); // CH/IPC in force always leads
+  assert.equal(acuteLead("valid", true, null), "in_force");
+  assert.equal(acuteLead("none_valid", true, fews), "fews_net");
+  assert.equal(acuteLead("none_valid", true, null), "latest");
+  assert.equal(acuteLead("none_valid", true, undefined), "latest"); // an API without the summary
+  assert.equal(acuteLead(null, false, fews), "fews_net"); // no CH/IPC analysis at all
+  assert.equal(acuteLead(null, false, null), "none");
+  assert.equal(acuteLead(undefined, true, fews), "latest"); // an API without a status: nothing is known to have ended
+});
+
+test("a FEWS NET range keeps its two ends", () => {
+  assert.deepEqual(fewsRangeEnds(fews.people!), { low: 8_000_000, high: 9_000_000 });
+  assert.deepEqual(fewsRangeEnds({ low: 15_000_000, high: null }), { low: 15_000_000, high: null });
+  assert.deepEqual(fewsRangeEnds({ low: 0, high: 99_999 }), { low: 0, high: 100_000 });
 });

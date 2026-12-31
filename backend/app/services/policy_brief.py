@@ -14,7 +14,7 @@ from app.models import (
     AuditEvent, Brief, BriefClearance, BriefSignoff, BriefVersion, Country, DecisionQuestion, EvidencePack, Publication,
 )
 from app.registry import policy_briefs as R
-from app.services.briefs import M1_WORKFLOW, NOTICE_RUN, PREVIOUS_RUN, check_claims
+from app.services.briefs import FEWS_RUN, M1_WORKFLOW, NOTICE_RUN, PREVIOUS_RUN, check_claims
 
 LIMITS = {"question": (15, 500), "owner": (3, 200), "purpose": (10, 300), "why_now": (10, 800), "stakes": (0, 800),
           "persona": (0, 200)}
@@ -529,7 +529,7 @@ def submission_problems(s: Session, b: Brief, v: BriefVersion) -> list[str]:
 
 # ------------------------------------------------------------------ 8-9. clearance
 def judged_products(snap: dict) -> list[str]:
-    return [r["product_id"] for r in snap["runs"] if r["status"] == "accepted"] + ([NOTICE_RUN] if snap.get(NOTICE_RUN) else [])
+    return [r["product_id"] for r in snap["runs"] if r["status"] == "accepted"] + [k for k in (NOTICE_RUN, FEWS_RUN) if snap.get(k)]
 
 
 def clearance_for(s: Session, v: BriefVersion, *, authorized: bool = True, reviewer_id: str | None = None) -> BriefClearance | None:
