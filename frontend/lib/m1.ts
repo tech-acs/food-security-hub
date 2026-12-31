@@ -153,6 +153,36 @@ export function coverageOfAnalysis(a: M1Analysis, minPct = 80): AcuteCoverage {
   return a.analysed_share_of_national_pct >= minPct ? "full" : "partial";
 }
 
+/** FEWS NET's own latest current assessment, summed up by the API (services/food_security.py, fews_net_summary). */
+export interface FewsSummary {
+  source: string;
+  reporting_date: string;
+  /** Highest phase mapped in any area: not the phase of the country. */
+  highest_phase: number;
+  period_start: string;
+  period_end: string;
+  ended: boolean;
+  /** Range for the latest month estimated as current, which can differ from the map's month; no `high`: an open range. */
+  people: { month: string; low: number; high: number | null } | null;
+  observation_ids: string[];
+}
+
+/** What leads the acute card of the executive summary: a CH/IPC assessment in force; else FEWS NET's own assessment; else
+ * the latest CH/IPC analysis, as history. `status` is that of acute_fi_situation, null when the country has no analysis. */
+export type AcuteLead = "in_force" | "fews_net" | "latest" | "none";
+export function acuteLead(status: "valid" | "none_valid" | null | undefined, hasAnalysis: boolean, fews: FewsSummary | null | undefined): AcuteLead {
+  if (hasAnalysis && status === "valid") return "in_force";
+  // an API older than the validity policy gives no status: nothing is known to have ended, so CH/IPC keeps the card
+  if (fews && (!hasAnalysis || status === "none_valid")) return "fews_net";
+  return hasAnalysis ? "latest" : "none";
+}
+
+/** The two ends of a FEWS NET range as shown: published upper ends are 4,999,999, read as 5 million. Never one number. */
+export const fewsRangeEnds = (r: { low: number; high: number | null }): { low: number; high: number | null } => ({
+  low: r.low,
+  high: r.high === null ? null : r.high % 10 === 9 ? r.high + 1 : r.high,
+});
+
 /** The CH/IPC analysis shown for a country: the latest of the situation (in `year` when given, by start of
  * period). Partial-coverage analyses (flagged by the source, or covering under the policy's share of the national
  * population) are left out unless `withPartial`, and even then one covering the usual area is preferred. */

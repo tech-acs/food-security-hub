@@ -532,7 +532,7 @@ conflicting rules:
   is running, a current analysis first, then a projection. It also gives `upcoming`, the next such period to
   start, and `status` (`valid` or `none_valid`).
   - With nothing in force, the latest broadly covered analysis is shown as history, and the executive summary
-    says so. For example, Nigeria on 24 December 2026: "No active assessment is loaded in M1. The latest
+    says so. For example, Nigeria on 24 December 2026: "No active CH/IPC assessment is loaded in M1. The latest
     broadly covered assessment recorded 27.2 million people in Phase 3 or above during September–December
     2025. A subsequent projection estimated 36.1 million for June–August 2026. Both reference periods have
     ended."
@@ -622,7 +622,22 @@ Republic.
 
 ### FEWS NET's own assessment (`fewsnet-hdx-classification`, `fewsnet-population-estimates`, 2026-12-25)
 FEWS NET is an independent early warning network. Its phases are IPC-compatible, but they are not a Cadre Harmonisé or IPC
-result, so they have their own indicators and their own section in M1. No other figure, map, product or ranking reads them.
+result, so they have their own indicators and their own section in M1. No CH/IPC figure, map, product, median, comparison,
+ranking or SDG reading uses them.
+- **When no CH/IPC assessment is in force** (`acute_fi_situation` has status `none_valid`, or the country has no CH/IPC
+  analysis), FEWS NET's own assessment is also shown, under its own name, in three places. With an assessment in force,
+  FEWS NET stays in its own section only.
+  - *What is shown* (`fews_net` in the country summary, `fews_net_summary`): the highest phase of the current scenario in the
+    latest report, its period and whether it has ended, and the population range for the latest month estimated as current.
+    That month can differ from the map's (Ethiopia on 31 December 2026: map of October 2026, range of January 2026), so it is
+    always named. The range is never reduced to one number. A country with ranges but no current map (Chad, Mauritania,
+    Rwanda and Sudan on that date) has no summary.
+  - *Executive summary:* the acute card opens with it, labelled IPC-compatible and not a CH/IPC consensus classification.
+    The latest CH/IPC analysis stays beneath it with its age and coverage.
+  - *Findings:* `fews_net_current`, with links to its observations, and the limitation `fews_net_ended` when its period has
+    ended. The limitation `acute_none_valid` is kept.
+  - *Briefs:* the assessment is frozen in the evidence pack beside the product runs, with its observations. Each figure is
+    cited and checked like any other. A later revision of these observations is reported as an update.
 - **Phase maps** (`fewsnet-classification/1.0.0`, indicator `fewsnet_highest_phase`): one GeoJSON per country on HDX. One
   observation per country, scenario (current, near term, medium term) and reporting month. Its value is the highest phase
   mapped, which is not the phase of the country; the shapes are in its attributes.

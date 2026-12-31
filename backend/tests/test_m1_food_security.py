@@ -317,6 +317,43 @@ def test_key_findings_codes_and_order():
     assert missing[0] == "acute_fi_phase3plus" and len(missing) == len(F.MEASURE_IDS) - 1
 
 
+FEWS = {"highest_phase": 3, "period_start": "2026-10-01", "period_end": "2026-10-31", "ended": True,
+        "people": {"month": "2026-01-01", "low": 8e6, "high": 8_999_999}, "observation_ids": ["map", "range"]}
+
+
+def _fews_findings(acute, fews, today):
+    items = F.key_findings(latest={}, earlier={}, acute=acute, medians={}, today=today, fews_net=fews)["items"]
+    return items, {i["code"]: i for i in items if i["code"].startswith("fews_net")}
+
+
+def test_fews_net_speaks_only_when_no_ch_ipc_assessment_is_in_force():
+    an = [A("current", date(2025, 9, 1), date(2025, 12, 31), 100, 1000), A("projected", date(2026, 6, 1), date(2026, 8, 31), 150, 1000)]
+    at = lambda d: F.acute_fi_situation(an, today=d, national_population=1100)["outputs"]  # noqa: E731
+    # CH/IPC in force: the findings are the same with and without FEWS NET
+    july = date(2026, 7, 1)
+    items, fews = _fews_findings(at(july), FEWS, july)
+    assert not fews and items == _fews_findings(at(july), None, july)[0]
+    # none in force, FEWS NET running: one finding with its evidence, and the CH/IPC items as before
+    october = date(2026, 10, 15)
+    items, fews = _fews_findings(at(october), FEWS | {"ended": False}, october)
+    assert list(fews) == ["fews_net_current"]
+    f = fews["fews_net_current"]
+    assert f["kind"] == "finding" and f["measure"] is None and f["observation_ids"] == ["map", "range"]
+    assert f["params"] == {"phase": 3, "period_start": "2026-10-01", "period_end": "2026-10-31", "ended": False,
+                           "month": "2026-01-01", "low": 8e6, "high": 8_999_999}
+    without = _fews_findings(at(october), None, october)[0]
+    assert [i for i in items if i is not f] == without and "acute_none_valid" in {i["code"] for i in without}
+    # none in force and FEWS NET ended: the finding, plus a limitation
+    december = date(2026, 12, 31)
+    items, fews = _fews_findings(at(december), FEWS, december)
+    assert {c: i["kind"] for c, i in fews.items()} == {"fews_net_current": "finding", "fews_net_ended": "limitation"}
+    assert fews["fews_net_ended"]["params"] == {"period_end": "2026-10-31"}
+    assert "acute_none_valid" in {i["code"] for i in items}
+    # no CH/IPC analysis at all is not in force either; a map without a range gives no range
+    _, fews = _fews_findings(None, FEWS | {"people": None, "observation_ids": ["map"]}, december)
+    assert fews["fews_net_current"]["params"]["low"] is None and fews["fews_net_current"]["observation_ids"] == ["map"]
+
+
 def test_overview_and_summary_findings_over_the_api(client, db):
     assert run_ingestion("fsnwg-cadre-harmonise", "AFRICA",
                          adapter=fixture(FsnwgCadreHarmonise, workbook(base_rows()), ".xlsx"))["status"] == "succeeded"

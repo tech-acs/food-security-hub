@@ -281,8 +281,10 @@ def country_summary(s: Session, iso3: str, today: date | None = None, group: str
     latest, earlier, _ = latest_points(s, iso3, [m for m in F.MEASURE_IDS if not m.startswith("acute_")])
     acute = out["acute_fi_situation"]["outputs"] if out["acute_fi_situation"]["eligible"] else None
     out["conflict"] = conflict_context(s, iso3)
+    # FEWS NET's own assessment, summed up: the page leads with it only when no CH/IPC assessment is in force
+    out["fews_net"] = fews_net_summary(s, iso3, today)
     out["findings"] = F.key_findings(latest=latest, earlier=earlier, acute=acute, medians=medians, today=today,
-                                     conflict=out["conflict"])
+                                     conflict=out["conflict"], fews_net=out["fews_net"])
     out["findings"]["benchmark"] = {"group": group, "members": len(members), "medians": medians}
     out["series"] = {mid: [_compact(p) for p in ov["_points"].get(mid, {}).get(iso3, [])] for mid in _value_ids()}
     # the latest reviewed and published country brief, if any: the figures above are not reviewed
@@ -528,6 +530,32 @@ def household_surveys(s: Session, iso3: str) -> dict:
 
 FEWS_SCENARIOS = ("current", "near_term", "medium_term")
 FEWS_MONTHS = 24  # months given up to the last one estimated as current, before the projection
+
+
+def fews_net_summary(s: Session, iso3: str, today: date | None = None) -> dict | None:
+    """FEWS NET's latest current-scenario assessment in a few figures: the highest phase it maps, for which period, and its
+    range of people in Phase 3 or above for the latest month it estimated as current (never a projection, and not always
+    the month of the map). None without a current map in its latest report. The large shapes are not read."""
+    today = today or date.today()
+    a = Observation.attrs
+    rows = {ind: s.execute(select(
+        Observation.id, Observation.value, Observation.period_start, Observation.period_end, Observation.uncertainty,
+        a["scenario"].as_string().label("scenario"), a["reporting_date"].as_string().label("reported")).where(
+        Observation.iso3 == iso3, Observation.indicator_id == ind, Observation.availability == "available",
+        Observation.restricted.is_(False)).order_by(Observation.period_start)).all()
+        for ind in ("fewsnet_highest_phase", "fewsnet_phase3plus_range")}
+    maps = rows["fewsnet_highest_phase"]
+    last = max((o.reported for o in maps), default=None)
+    now = next((o for o in maps if o.reported == last and o.scenario == "current"), None)
+    if now is None:
+        return None
+    month = next((o for o in reversed(rows["fewsnet_phase3plus_range"]) if o.scenario == "current"), None)
+    return {"source": "FEWS NET, via HDX, CC BY 4.0", "reporting_date": last, "highest_phase": int(now.value),
+            "period_start": now.period_start.isoformat(), "period_end": now.period_end.isoformat(),
+            "ended": now.period_end < today,
+            "people": {"month": month.period_start.isoformat(), "low": month.uncertainty["lower_bound"],
+                       "high": month.uncertainty["upper_bound"]} if month else None,
+            "observation_ids": [now.id] + ([month.id] if month else [])}
 
 
 def fews_net(s: Session, iso3: str, today: date | None = None) -> dict:

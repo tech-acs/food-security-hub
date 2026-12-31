@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.models import Brief, BriefVersion, EvidencePack, Publication, User
 from app.registry import policy_briefs as R
-from app.services.briefs import NOTICE_RUN, PREVIOUS_RUN
+from app.services.briefs import NOTICE_RUN, PREVIOUS_RUN, evidence_runs
 from app.services.review import items_for
 
 REDISTRIBUTABLE = {"attribution", "open"}
@@ -95,7 +95,7 @@ def build_document(s: Session, b: Brief, v: BriefVersion, *, publication: Public
     runs them, because one of the checks builds this document."""
     pack = s.get(EvidencePack, v.evidence_pack_id)
     snap = pack.snapshot
-    runs = {r["run_id"]: r for r in snap["runs"]}
+    runs = {r["run_id"]: r for r in evidence_runs(snap)}
     items = items_for(s, b, v.version)
     names = _names(s, {i.reviewer_id for i in items} | {v.created_by, publication.published_by if publication else None})
     evidence, seen = [], set()

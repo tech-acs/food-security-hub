@@ -28,7 +28,7 @@ from app.analytics.registry import PRODUCTS
 from app.config import get_settings
 from app.models import AIRequest, Brief, BriefVersion, EvidencePack
 from app.services import review
-from app.services.briefs import check_claims
+from app.services.briefs import FEWS_METHOD, FEWS_RUN, check_claims
 
 PROMPT_VERSION = "fsh-ai/1.1.0"
 TASKS = ("draft", "explain", "translate", "questions")
@@ -208,6 +208,9 @@ def evidence_payload(b: Brief, v: BriefVersion, pack: EvidencePack) -> dict:
                  "method": r["method"], "status": r["status"],
                  "not_assessed": [f"{g['requirement']} ({g['status']})" for g in (r["eligibility"].get("gaps") or [])]}
                 for r in snap["runs"]]
+    if snap.get(FEWS_RUN):
+        products.append({"product_id": FEWS_RUN, "question": "What does FEWS NET's own assessment say, with no CH/IPC assessment "
+                         "in force?", "method": FEWS_METHOD, "status": "accepted", "not_assessed": []})
     framed = {"decision": {k: v.decision[k] for k in ("question", "owner", "purpose", "why_now", "stakes", "audience_layer",
                                                       "edition")}, "recommendations": v.recommendations or []} if v.decision else {}
     return {**framed, "brief": {"title": b.title, "workflow": b.workflow, "audience": b.audience, "geography": b.geography,

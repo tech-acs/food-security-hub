@@ -1,4 +1,6 @@
 """M1 review and publication: a country brief drafted from the four M1 products, then the ordinary review rules."""
+from datetime import date
+
 from app.adapters.cadre_harmonise import FsnwgCadreHarmonise
 from app.adapters.faostat_fs import FaostatFoodSecurity, FaostatHealthyDiet
 from app.db import session_scope
@@ -77,6 +79,49 @@ def test_country_brief_is_drafted_cited_reviewed_and_published(client, db):
     ready = {p["id"]: p["readiness"] for p in client.get(f"{API}/modules/M1").json()["products"]}
     assert ready["acute_fi_situation"]["stage"] == "published"
     assert ready["acute_fi_situation"]["evaluation"]["publication_status"] == "1 current publications"
+
+
+def test_brief_cites_fews_net_when_no_ch_ipc_assessment_is_in_force(client, db):
+    from app.adapters import fews_net as FN
+    from app.models import Brief, BriefVersion, Observation, ObservationRevision
+    from app.services import exports, review
+    from app.services import food_security as fs
+    from tests.test_fews_net import CS, est, feat, load, maps, people
+    _load()
+    h = _users(client)
+    load(FN.FewsNetClassification, maps(NGA=[feat(CS, 4)]))
+    load(FN.FewsNetPopulation, people(NGA_current_situation=[est("2026-10", 17e6, 17_999_999)]))
+    sec = lambda b, k: next(x["body"] for x in b["sections"] if x["key"] == k)  # noqa: E731
+    b = client.post(f"{API}/food-security/NGA/brief", headers=h["analyst"]).json()
+    assert b["claim_check"]["passed"], b["claim_check"]["problems"]
+    line = next(x for x in sec(b, "findings").splitlines() if x.startswith("FEWS NET's own assessment"))
+    assert "not a Cadre Harmonisé or IPC consensus classification" in line and "is 4 [c" in line
+    assert "17,000,000 people [c" in line and "17,999,999 people [c" in line
+    assert "FEWS NET's assessment (Oct 2026) has itself ended" in sec(b, "gaps") and "FEWS NET" in sec(b, "sources")
+    cited = [c for c in b["claims"] if c["refs"][0]["run_id"] == "fews_net"]
+    assert len(cited) == 3 and all(len(c["observation_ids"]) == 2 for c in cited)
+    # a changed figure fails the check like any other claim
+    put = lambda text: client.put(f"{API}/briefs/{b['id']}/sections", headers=h["analyst"],  # noqa: E731
+                                  json={"sections": {"findings": text}}).json()["claim_check"]["passed"]
+    body = sec(b, "findings")
+    assert not put(body.replace("17,000,000", "18,000,000")) and put(body)
+    with session_scope() as s:  # exported with its observations; a later revision of one is reported
+        br = s.get(Brief, b["id"])
+        v = s.query(BriefVersion).filter_by(brief_id=br.id, version=br.current_version).one()
+        rows = [e for e in exports.build_document(s, br, v)["evidence"] if e["product_id"] == "fews_net"]
+        assert {e["indicator_id"] for e in rows} == {"fewsnet_highest_phase", "fewsnet_phase3plus_range"} and len(rows) == 6
+        assert not review.evidence_status(s, br)["updates_available"]
+        o = s.get(Observation, cited[0]["observation_ids"][0])
+        s.add(ObservationRevision(observation_id=o.id, previous_release_id=o.release_id, new_release_id=o.release_id,
+                                  previous={}, current={}))
+        s.flush()
+        assert review.evidence_status(s, br)["stale_runs"] == ["fews_net"]
+        s.rollback()
+        # with a CH/IPC assessment in force, the brief has no FEWS NET line
+        br, _ = fs.prepare_brief(s, "NGA", today=date(2025, 10, 1))
+        pack = s.get(EvidencePack, s.query(BriefVersion).filter_by(brief_id=br.id).one().evidence_pack_id)
+        assert "fews_net" not in pack.snapshot
+        s.rollback()
 
 
 def test_no_brief_without_an_eligible_result(client, db):

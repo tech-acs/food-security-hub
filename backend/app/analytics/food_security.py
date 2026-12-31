@@ -427,7 +427,9 @@ FINDINGS_RULES = (
     "CH/IPC assessment in force today; an expired projection; an analysis that covers under "
     f"{PARTIAL_NATIONAL_PCT:g}% of the national population or has later partial updates; a "
     f"survey older than {SURVEY_MAX_AGE_YEARS} years; values FAO reports only as below a threshold; measures with no "
-    "value. The cost of a healthy diet is in current PPP dollars: its change is reported, never called a "
+    "value. With no CH/IPC assessment in force, FEWS NET's own current assessment (IPC-compatible, not a CH/IPC "
+    "consensus classification) is a finding of its own, and a limitation when its period has ended; its phase and "
+    "range are never summed with, compared with or ranked against CH/IPC figures. The cost of a healthy diet is in current PPP dollars: its change is reported, never called a "
     "deterioration. Conflict context (UCDP): events and deaths of lethal organized violence over the last 12 months, "
     "against the 12 months before, as a finding and never a concern, since UCDP does not measure food insecurity; a "
     "limitation when some of those months are UCDP Candidate (preliminary).")
@@ -460,10 +462,18 @@ def group_medians(latest_by_country: dict[str, dict[str, Point | None]], members
     return out
 
 
+def none_in_force(acute: dict | None) -> bool:
+    """No CH/IPC assessment of the usual area applies today: none is on record, or every reference period has ended or is
+    still to come. `acute` is the output of acute_fi_situation (None when it is not eligible)."""
+    return not acute or acute.get("status") == "none_valid"
+
+
 def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | None], acute: dict | None,
-                 medians: dict[str, dict], today: date, conflict: dict | None = None) -> dict:
+                 medians: dict[str, dict], today: date, conflict: dict | None = None,
+                 fews_net: dict | None = None) -> dict:
     """Structured findings, concerns and limitations for one country. Each item carries a code and its numbers so a
-    page words it in its own language; no free text is generated here."""
+    page words it in its own language; no free text is generated here. `fews_net` is FEWS NET's latest current
+    assessment (services.food_security.fews_net_summary): it speaks only when no CH/IPC assessment is in force."""
     items: list[dict] = []
 
     def add(kind, code, measure=None, ids=(), **params):
@@ -499,6 +509,15 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
             add("limitation", "acute_partial_coverage", "acute_fi_phase3plus", analysed_share_of_national_pct=nat)
         if acute.get("later_partial_analyses"):
             add("limitation", "acute_partial_later", "acute_fi_phase3plus", n=len(acute["later_partial_analyses"]))
+
+    if fews_net and none_in_force(acute):
+        # FEWS NET's own assessment, in an item of its own: no figure here is set against a CH/IPC one
+        rng = fews_net.get("people") or {}
+        add("finding", "fews_net_current", None, fews_net["observation_ids"], phase=fews_net["highest_phase"],
+            period_start=fews_net["period_start"], period_end=fews_net["period_end"], ended=fews_net["ended"],
+            month=rng.get("month"), low=rng.get("low"), high=rng.get("high"))
+        if fews_net["ended"]:
+            add("limitation", "fews_net_ended", None, fews_net["observation_ids"][:1], period_end=fews_net["period_end"])
 
     # Conflict is context: always a finding, never a concern, since UCDP does not measure food insecurity.
     last = (conflict or {}).get("last12") if (conflict or {}).get("available") else None

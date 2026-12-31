@@ -18,6 +18,7 @@ import {
   DEFAULT_MEASURE,
   earlierPoint,
   ended,
+  acuteLead,
   fill,
   inForce,
   isAcute,
@@ -44,7 +45,7 @@ import { AcuteCounts } from "./AcuteCounts";
 import { M1MapSection } from "./M1MapSection";
 import { GroupEstimateNote, Heatmap, RegionalTrends, Scatter, SmallMaps, type PatternProps } from "./Patterns";
 import { PhaseChanges, PhaseHistory } from "./PhaseHistory";
-import { FewsNet } from "./FewsNet";
+import { FewsNet, fewsRangeText } from "./FewsNet";
 import { HouseholdSurveys } from "./HouseholdSurveys";
 import { NutritionGroups } from "./NutritionGroups";
 import { SdgProgress } from "./SdgProgress";
@@ -301,7 +302,7 @@ export function M1Dashboard({
   })();
   // the reference period's status in words: running until, starting on, or ended (how long ago)
   const asOf = (ov?.as_of ?? new Date().toISOString()).slice(0, 10);
-  const expiry = (a: FsAnalysis) => {
+  const expiry = (a: Pick<FsAnalysis, "period_start" | "period_end" | "situation" | "assessment_type">) => {
     const d = periodDays(a, asOf);
     const proj = (a.assessment_type ?? (a.situation === "current" ? "current_analysis" : "projection")) === "projection";
     if (d.toStart > 0) return { cls: "m1-exp--ahead", text: fill(t("m1.ex.starts"), { date: fmtDate(a.period_start, locale), n: fmtInt(d.toStart, locale) }) };
@@ -318,6 +319,36 @@ export function M1Dashboard({
       {label}
     </button>
   );
+  // no CH/IPC assessment in force: FEWS NET's own assessment leads the card, and the CH/IPC history stays beneath it
+  const fews = sm?.fews_net ?? null;
+  const lead = acuteLead(ao?.status, !!ao, fews);
+  const fewsEnds = fews ? expiry({ ...fews, situation: "current" }) : null;
+  // the phase is an area's: Phase 5 of an area is Famine, never Catastrophe, which is said of people
+  const areaPhase = (p: unknown) => t((p === 5 ? "m1.ph.area5" : `m1.ph.${p}`) as MessageKey);
+  const monthSpan = (a: string, b: string) => (fmtMonth(a, locale) === fmtMonth(b, locale) ? fmtMonth(a, locale) : `${fmtMonth(a, locale)} – ${fmtMonth(b, locale)}`);
+  const fewsLead =
+    lead === "fews_net" && fews && fewsEnds ? (
+      <div className="m1-fwlead">
+        <p className="stat__label">{t("m1.fw.lead")}</p>
+        <p className="stat__meta">
+          <Tag flag>{t("m1.fw.leadTag")}</Tag>
+        </p>
+        <p className="m1-ref">
+          <span className="m1-ref__k">{t("m1.k.refPeriod")}</span> {monthSpan(fews.period_start, fews.period_end)}
+        </p>
+        <p className="stat__value">{areaPhase(fews.highest_phase)}</p>
+        <p className="stat__meta">{t("m1.fw.leadPhase")}</p>
+        <p className="stat__meta small">
+          <span className={`m1-exp ${fewsEnds.cls}`}>{fewsEnds.text}</span>
+        </p>
+        <p className="stat__meta">
+          {fews.people ? fill(t("m1.fw.leadPeople"), { month: fmtMonth(fews.people.month, locale), range: fewsRangeText(fews.people, locale, t) }) : t("m1.fw.noPeople")}
+        </p>
+        <p className="stat__meta small">
+          <a href="#m1-fews-net">{t("m1.fw.leadMore")}</a>
+        </p>
+      </div>
+    ) : null;
   const summary = (
     <Section id="summary">
       <p className="small muted">{t("m1.k.pickNote")}</p>
@@ -326,6 +357,8 @@ export function M1Dashboard({
       </p>
       <div className="stat-grid m1-tiles">
         <div className={`stat m1-tile${measure === "acute_fi_phase3plus_share" ? " m1-tile--sel" : ""}`}>
+          {fewsLead}
+          {fewsLead ? <p className="stat__meta">{t(ao ? "m1.fw.history" : "m1.fw.noHistory")}</p> : null}
           <p className="stat__label">{pickButton("acute_fi_phase3plus_share", t("fs.phase3"))}</p>
           {ao ? (
             <>
@@ -884,6 +917,16 @@ export function M1Dashboard({
       case "acute_none_valid":
         base.date = fmtDate(String(p.period_end), locale);
         base.next = p.upcoming_start ? fill(t("m1.t.nextStarts"), { month: fmtMonth(String(p.upcoming_start), locale) }) : "";
+        break;
+      case "fews_net_current":
+        Object.assign(base, {
+          phase: areaPhase(p.phase),
+          period: monthSpan(String(p.period_start), String(p.period_end)),
+          people: typeof p.low === "number" && p.month ? fill(t("m1.t.fewsPeople"), { month: fmtMonth(String(p.month), locale), range: fewsRangeText({ low: p.low, high: (p.high as number | null) ?? null }, locale, t) }) : "",
+        });
+        break;
+      case "fews_net_ended":
+        base.date = fmtDate(String(p.period_end), locale);
         break;
       case "acute_partial_coverage":
         base.pct = `${num(p.analysed_share_of_national_pct, 0)}%`;
