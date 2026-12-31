@@ -273,6 +273,14 @@ phone width, in dark mode and in French.
   order; brief text in the review workspace can be scrolled with the keyboard; evidence links are at least 24px tall.
 - Not covered: a screen-reader pass (BACKLOG 17), and forms or dialogs that only appear after a record is saved.
 
+## Changes on 2026-12-31 (memory of the food price refresh)
+- `CsvRecords` (prices, WFP rainfall, DIEM, IPC) reads with the standard library instead of pandas, and rows are written
+  1,000 at a time instead of 2,000 (all loaders). Same records on all 99 stored price, rainfall and DIEM files, same IPC result.
+- Rwanda prices (157,793 rows), Linux container with a 512 MB limit: the load's own peak was 210-237 MB, now 134-142 MB.
+  With the API in the same container: 459 MB in total before, 386 MB now (the API itself varied by about 30 MB between runs).
+- A CSV cut off inside a quoted cell, or with text after a closing quote, is refused. Batches of 500 saved another 9-19 MB
+  but took about 1.6 times as long in the database.
+
 ## Changes on 2026-12-30 (M1 policy briefs, memory of two loaders)
 - **Policy briefs** for M1: `/briefs/new?country=NGA` (linked from section 12 of the M1 page) and a nine-step workflow
   on the brief page, in English and French. Method: METHODS, *M1 policy briefs*. Migration `0019_policy_briefs` adds

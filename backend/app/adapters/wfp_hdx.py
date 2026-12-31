@@ -43,7 +43,7 @@ def record_key(*parts) -> str:
 class WfpHdxFoodPrices:
     dataset_id = "wfp-hdx-food-prices"
     method_version = "wfp-hdx/1.0.0"
-    harmonize_batch = 2000
+    harmonize_batch = 1000
     _written: tuple[str | None, set[str]] = (None, set())  # (run, its markets and commodities); replaced per run
 
     def acquire(self, scope: str) -> Acquired:
@@ -109,7 +109,7 @@ class WfpHdxFoodPrices:
                     (array("l"), array("d")))
                 lines.append(i)
                 prices.append(price)
-        except ValueError as e:  # pandas parser, empty-file and decoding errors are all ValueErrors
+        except ValueError as e:  # unreadable, empty and undecodable files
             return ParseResult([], [], structural_error=f"CSV could not be parsed: {e}")
         if missing:
             return ParseResult([], [], structural_error=f"Schema change: missing columns {missing}", total_rows=total)

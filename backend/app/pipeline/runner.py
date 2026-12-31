@@ -31,7 +31,7 @@ from app.pipeline import object_store
 
 log = logging.getLogger("fsh.pipeline")
 MAX_QUARANTINE_ITEMS = 500
-UPSERT_BATCH = 2000  # rows held as ORM objects at once: the API host has 512 MB for the API and the job together
+UPSERT_BATCH = 1000  # rows held as ORM objects at once: the API host has 512 MB for the API and the job together
 COMPARE_FIELDS = ("original_value", "original_unit", "value", "unit", "evidence_type", "price_type", "currency")
 # Metadata a provider can change without changing the value (preliminary -> final, candidate -> yearly release):
 # refreshed in place, without recording a revision or marking products stale.

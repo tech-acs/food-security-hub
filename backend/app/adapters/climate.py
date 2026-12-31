@@ -86,7 +86,7 @@ class WfpHdxRainfall:
     def parse(self, content: bytes, scope: str) -> ParseResult:
         try:
             return self._parse(CsvRecords(content, usecols=lambda c: c in RAIN_REQUIRED))
-        except ValueError as e:  # pandas parser, empty-file and decoding errors are all ValueErrors
+        except ValueError as e:  # unreadable, empty and undecodable files
             return ParseResult([], [], structural_error=f"CSV unreadable: {e}")
 
     @staticmethod

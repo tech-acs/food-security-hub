@@ -80,7 +80,16 @@ def test_price_rows_can_be_read_twice_and_keep_line_numbers_across_chunks():
     assert len(pr.rows) == 6 and pr.total_rows == 7
     assert [r["_line"] for r in pr.rows if r["_flags"] == ["range_outlier"]] == [8]
     assert [r["_line"] for r in pr.rows] == [r["_line"] for r in pr.rows] == [2, 3, 5, 6, 7, 8]
-    assert [(i, r["a"]) for i, r in CsvRecords(b"a\n#x\n1\n2\n3\n", chunksize=2)] == [(2, "1"), (3, "2"), (4, "3")]
+    assert [(i, r["a"]) for i, r in CsvRecords(b"a\n#x\n1\n2\n3\n")] == [(2, "1"), (3, "2"), (4, "3")]
+
+
+def test_csv_reader_fills_short_rows_and_refuses_a_file_it_cannot_trust():
+    body = b'\xef\xbb\xbfa,b\r\n1\r\n\r\n1,"x\ny"\r\n'  # byte order mark, short row, blank line, line break in a cell
+    assert list(CsvRecords(body)) == [(2, {"a": "1", "b": ""}), (3, {"a": "1", "b": "x\ny"})]
+    assert list(CsvRecords(b"a,b,c\n1,2,3,4\n", usecols=lambda c: c in "ca")) == [(2, {"a": "1", "c": "3"})]
+    for bad in (b"", b"a,b\n1,2,3\n", b'a,b\n1,"cut off', b"a,b\n1,\xff\n"):
+        with pytest.raises(ValueError):
+            list(CsvRecords(bad))
 
 
 def test_crop_and_drought_files_keep_line_numbers_and_totals_across_chunks():
@@ -138,6 +147,15 @@ def test_the_api_and_the_job_process_start_without_the_heavy_libraries():
             "& set(sys.modules)))")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
     assert out.strip().splitlines()[-1] == "[]"
+
+
+def test_reading_prices_does_not_load_pandas():
+    """The tightest job beside the API: pandas took about 50 MB of it (2026-12-31)."""
+    code = ("import sys; from app.adapters.wfp_hdx import WfpHdxFoodPrices as W; from tests.test_ingestion import HEADER, row; "
+            "p = W().parse((HEADER + row('2026-01-15', 4900)).encode(), 'ETH'); "
+            "print(len(list(p.rows)), 'pandas' in sys.modules)")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
+    assert out.strip().splitlines()[-1] == "1 False"
 
 
 def test_visitors_arriving_together_share_one_build(db, monkeypatch):
