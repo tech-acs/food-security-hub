@@ -469,6 +469,14 @@ def test_fews_net_speaks_only_when_no_ch_ipc_assessment_is_in_force():
     assert {c: i["kind"] for c, i in fews.items()} == {"fews_net_current": "finding", "fews_net_ended": "limitation"}
     assert fews["fews_net_ended"]["params"] == {"period_end": "2026-10-31"}
     assert "acute_none_valid" in {i["code"] for i in items}
+    # a recent range without a current map: a finding of its own code, with no phase
+    alone = FEWS | {"highest_phase": None, "period_start": "2026-11-01", "period_end": "2026-11-30", "observation_ids": ["range"],
+                    "people": {"month": "2026-11-01", "low": 21e6, "high": 21_999_999}}
+    _, fews = _fews_findings(at(december), alone, december)
+    assert set(fews) == {"fews_net_range", "fews_net_ended"}
+    p = fews["fews_net_range"]["params"]
+    assert (p["phase"], p["month"], p["low"], p["high"]) == (None, "2026-11-01", 21e6, 21_999_999)
+    assert fews["fews_net_range"]["observation_ids"] == ["range"]
     # no CH/IPC analysis at all is not in force either; a map without a range gives no range
     _, fews = _fews_findings(None, FEWS | {"people": None, "observation_ids": ["map"]}, december)
     assert fews["fews_net_current"]["params"]["low"] is None and fews["fews_net_current"]["observation_ids"] == ["map"]

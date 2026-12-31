@@ -638,11 +638,12 @@ ranking or SDG reading uses them.
   - *What is shown* (`fews_net` in the country summary, `fews_net_summary`): the highest phase of the current scenario in the
     latest report, its period and whether it has ended, and the population range for the latest month estimated as current.
     That month can differ from the map's (Ethiopia on 31 December 2026: map of October 2026, range of January 2026), so it is
-    always named. The range is never reduced to one number. A country with ranges but no current map (Chad, Mauritania,
-    Rwanda and Sudan on that date) has no summary.
+    always named. The range is never reduced to one number. Without a current map, the
+    range is shown alone and no phase is stated, as long as its month ended at most 120 days ago (`FEWS_RANGE_RECENT_DAYS`,
+    the indicator's own limit for stale): Chad and Sudan on that date, but not Mauritania (2024) or Rwanda (2023).
   - *Executive summary:* the acute card opens with it, labelled IPC-compatible and not a CH/IPC consensus classification.
     The latest CH/IPC analysis stays beneath it with its age and coverage.
-  - *Findings:* `fews_net_current`, with links to its observations, and the limitation `fews_net_ended` when its period has
+  - *Findings:* `fews_net_current` (`fews_net_range` for a range alone), with links to its observations, and the limitation `fews_net_ended` when its period has
     ended. The limitation `acute_none_valid` is kept.
   - *Briefs:* the assessment is frozen in the evidence pack beside the product runs, with its observations. Each figure is
     cited and checked like any other. A later revision of these observations is reported as an update.

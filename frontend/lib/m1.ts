@@ -160,8 +160,8 @@ export function coverageOfAnalysis(a: M1Analysis, minPct = 80): AcuteCoverage {
 export interface FewsSummary {
   source: string;
   reporting_date: string;
-  /** Highest phase mapped in any area: not the phase of the country. */
-  highest_phase: number;
+  /** Highest phase mapped in any area: not the phase of the country. Null without a current map: the range stands alone. */
+  highest_phase: number | null;
   period_start: string;
   period_end: string;
   ended: boolean;

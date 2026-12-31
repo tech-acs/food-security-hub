@@ -4298,6 +4298,8 @@ section[tabindex="-1"]:focus {
   .m1-info__pop { position: fixed; inset: auto 1rem 1rem; transform: none; width: auto; }
 }
 .m1-fwlead { margin-bottom: 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); }
+.m1-tile .tag, .m1-tile .chip { white-space: normal; max-width: 100%; }
+.m1-tile .m1-fwlead__range { font-size: 1.25rem; }
 .m1-exp { display: inline-block; padding-inline-start: 0.4rem; border-inline-start: 3px solid var(--border); }
 .m1-exp--live { border-inline-start-color: var(--status-good); }
 .m1-exp--ahead { border-inline-start-color: var(--series-2); }

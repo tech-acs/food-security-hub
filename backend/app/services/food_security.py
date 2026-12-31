@@ -536,13 +536,15 @@ def household_surveys(s: Session, iso3: str) -> dict:
 
 
 FEWS_SCENARIOS = ("current", "near_term", "medium_term")
+FEWS_RANGE_RECENT_DAYS = 120  # a range without a current map is summed up only this long after its month: the indicator's stale_after_days
 FEWS_MONTHS = 24  # months given up to the last one estimated as current, before the projection
 
 
 def fews_net_summary(s: Session, iso3: str, today: date | None = None) -> dict | None:
     """FEWS NET's latest current-scenario assessment in a few figures: the highest phase it maps, for which period, and its
     range of people in Phase 3 or above for the latest month it estimated as current (never a projection, and not always
-    the month of the map). None without a current map in its latest report. The large shapes are not read."""
+    the month of the map). Without a current map in its latest report, the range alone while it is recent, with no phase; else
+    None. The large shapes are not read."""
     today = today or date.today()
     a = Observation.attrs
     rows = {ind: s.execute(select(
@@ -554,15 +556,17 @@ def fews_net_summary(s: Session, iso3: str, today: date | None = None) -> dict |
     maps = rows["fewsnet_highest_phase"]
     last = max((o.reported for o in maps), default=None)
     now = next((o for o in maps if o.reported == last and o.scenario == "current"), None)
-    if now is None:
-        return None
     month = next((o for o in reversed(rows["fewsnet_phase3plus_range"]) if o.scenario == "current"), None)
-    return {"source": "FEWS NET, via HDX, CC BY 4.0", "reporting_date": last, "highest_phase": int(now.value),
-            "period_start": now.period_start.isoformat(), "period_end": now.period_end.isoformat(),
-            "ended": now.period_end < today,
+    if now is None and (month is None or (today - month.period_end).days > FEWS_RANGE_RECENT_DAYS):
+        return None
+    of = now or month  # the period is the map's, or that of the range when it stands alone
+    return {"source": "FEWS NET, via HDX, CC BY 4.0", "reporting_date": of.reported,
+            "highest_phase": int(now.value) if now else None,
+            "period_start": of.period_start.isoformat(), "period_end": of.period_end.isoformat(),
+            "ended": of.period_end < today,
             "people": {"month": month.period_start.isoformat(), "low": month.uncertainty["lower_bound"],
                        "high": month.uncertainty["upper_bound"]} if month else None,
-            "observation_ids": [now.id] + ([month.id] if month else [])}
+            "observation_ids": [o.id for o in (now, month) if o]}
 
 
 def fews_net(s: Session, iso3: str, today: date | None = None) -> dict:

@@ -124,6 +124,23 @@ def test_brief_cites_fews_net_when_no_ch_ipc_assessment_is_in_force(client, db):
         s.rollback()
 
 
+def test_brief_cites_a_fews_net_range_without_a_map_and_states_no_phase(client, db):
+    from app.adapters import fews_net as FN
+    from app.services import food_security as fs
+    from tests.test_fews_net import est, load, people
+    _load()
+    load(FN.FewsNetPopulation, people(NGA_current_situation=[est("2026-10", 21e6, 21_999_999)]))
+    with session_scope() as s:
+        _, v = fs.prepare_brief(s, "NGA", today=date(2026, 12, 31))
+        assert v.claim_check["passed"], v.claim_check["problems"]
+        body = next(x["body"] for x in v.sections if x["key"] == "findings")
+        line = next(x for x in body.splitlines() if x.startswith("FEWS NET's own assessment"))
+        assert "no phase is stated" in line and "21,000,000 people [c" in line and "highest phase" not in line
+        run = s.get(EvidencePack, v.evidence_pack_id).snapshot["fews_net"]
+        assert [i["role"] for i in run["inputs"]] == ["phase3plus_range"]
+        s.rollback()
+
+
 def test_no_brief_without_an_eligible_result(client, db):
     h = _users(client)
     r = client.post(f"{API}/food-security/KEN/brief", headers=h["analyst"])

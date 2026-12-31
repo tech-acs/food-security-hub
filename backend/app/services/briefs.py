@@ -59,7 +59,7 @@ def _input_record(s: Session, i: ProductRunInput, cache: dict) -> dict:
                        "checksum_sha256": rel.checksum_sha256 if rel else None, "source_url": rel.source_url if rel else None}}
 
 
-FEWS_METHOD = ("FEWS NET's own assessment, as published: the highest phase in any area of its latest current map, and its range of "
+FEWS_METHOD = ("FEWS NET's own assessment, as published: the highest phase in any area of its latest current map, if any, and its range of "
                "people in Phase 3 or above for the latest month estimated as current. IPC-compatible, not a Cadre Harmonisé or IPC "
                "consensus classification; never summed with, compared with or ranked against CH/IPC figures")
 
@@ -77,8 +77,9 @@ def _fews_run(s: Session, runs: list[dict], cache: dict) -> dict | None:
     if not found:
         return None
     inputs = []
-    for role, oid in zip(("highest_phase", "phase3plus_range"), found["observation_ids"]):
+    for oid in found["observation_ids"]:
         o = s.get(Observation, oid)
+        role = "highest_phase" if o.indicator_id == "fewsnet_highest_phase" else "phase3plus_range"
         inputs.append(_input_record(s, SimpleNamespace(observation_id=oid, release_id=o.release_id, role=role,
                                                        value_used=o.value), cache))
     return {"run_id": FEWS_RUN, "product_id": FEWS_RUN, "product_version": None, "method": FEWS_METHOD, "outputs": found,
@@ -311,8 +312,9 @@ def _fews_lines(snap: dict, b: _Builder) -> tuple[list[str], list[str]]:
     if month(o["period_end"]) != span:
         span += f" to {month(o['period_end'])}"
     line = (f"FEWS NET's own assessment, IPC-compatible and not a Cadre Harmonisé or IPC consensus classification, reference period "
-            f"{span} ({'reference period ended' if o['ended'] else 'in force'}): the highest phase mapped in any area is "
-            f"{b.num(r, 'outputs.highest_phase', '', 0, label=FEWS_RUN)}, which is not the phase of the country.")
+            f"{span} ({'reference period ended' if o['ended'] else 'in force'}): " + (
+                f"the highest phase mapped in any area is {b.num(r, 'outputs.highest_phase', '', 0, label=FEWS_RUN)}, which is not "
+                f"the phase of the country." if o["highest_phase"] else "no current phase map is held, so no phase is stated."))
     p = o.get("people")
     if p:
         low = b.num(r, "outputs.people.low", "people", 0, label=FEWS_RUN)
