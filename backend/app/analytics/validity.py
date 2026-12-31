@@ -14,6 +14,8 @@ does not decide applicability. Three attributes are kept apart for every assessm
   population to compare with).
 Comparisons across countries (rankings, medians) use broad-coverage assessments (code "full") only, unless a page offers and the
 reader turns on the inclusion of partial ones; a median never includes them.
+Between two periods of a country, another coverage class alone is not a change of coverage: the share must also have
+moved by more than a tolerance (app.analytics.food_security.COMPARABLE_COVERAGE_CHANGE_PP).
 
 Other M1 measures (survey, modelled and FAO series) keep their indicator's own freshness: stale after
 `stale_after_days` and expired after `expire_after_days` from the end of the period, as the indicator registry
@@ -22,7 +24,8 @@ states (see app.services.status.freshness).
 from datetime import date
 
 # 1.1.0: "in force" means the period is running; upcoming is separate
-# 1.2.0: coverage is judged against the national population of the analysis's own year, not the latest on record
+# 1.2.0: coverage is judged against the national population of the analysis's own year, not the latest on record;
+# two periods differ in coverage only when the class differs and the share moved by more than 5 percentage points
 POLICY_VERSION = "m1-validity/1.2.0"
 FULL_COVERAGE_MIN_PCT = 80.0
 
@@ -87,6 +90,8 @@ POLICY = {
         "full_coverage_min_pct": FULL_COVERAGE_MIN_PCT,
         "national_population": "of the year in which the middle of the reference period falls; else the nearest year "
                                "held, the earlier one on a tie",
+        "coverage_change": "between two periods: the class differs and the share of the national population moved by "
+                           "more than 5 percentage points; the class alone when either period has no share",
         "partial_flag": PARTIAL_FLAG,
         "benchmark": "broad coverage only by default; partial on request; medians never include partial or unknown",
         "evidence_age": "days since the reference period ended; reported, never used to decide applicability",

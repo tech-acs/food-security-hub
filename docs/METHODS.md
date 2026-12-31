@@ -526,6 +526,8 @@ conflicting rules:
       population.
     - `partial`: flagged `partial_area_coverage`, or under 80%.
     - `unknown`: no national population to compare with.
+  - *Change of coverage between two periods (1.2.0):* the class differs and the share moved by more than 5
+    percentage points; the class alone when either period has no share (see *Comparability between assessments*).
   - *National population used (1.2.0):* World Bank WDI, for the year in which the middle of the reference period
     falls. With no value for that year, the nearest year held; of two equally near, the earlier. A projection for
     2027 uses the latest year held. Each analysis gives the year as `national_population_year`. Until 1.1.0 every
@@ -686,8 +688,17 @@ analysis against the previous current analysis, a projection against the previou
 and area name where it has none. A period is comparable only when at least 95% of the areas of the two periods
 together are common to both (`COMPARABLE_AREA_OVERLAP_PCT`), the population analysed changed by no more than 10%
 (`COMPARABLE_POPULATION_CHANGE_PCT`: population growth and revised estimates move it a little every year; a larger
-change means a different area or population base) and the coverage class (full, partial, unknown) is the same.
-Otherwise `reasons` lists `areas_added`, `areas_dropped`, `population_changed` or `coverage_changed`; the first
+change means a different area or population base) and the coverage did not change.
+
+*Change of coverage (method 1.3.0, 2026-12-31).* `coverage_changed` is given only when the coverage class (full,
+partial, unknown) differs from the previous period's and `analysed_share_of_national_pct` moved by more than 5.0
+percentage points (`COMPARABLE_COVERAGE_CHANGE_PP`; exactly 5.0 is not a change; the shares compared are the
+published ones, with one decimal). A country that steadily covers about 80% would otherwise cross the line between
+two periods although its coverage hardly moved. When either period has no share, a different class alone gives
+`coverage_changed`. The 80% threshold and each analysis's own class are unaffected.
+
+When a period is not comparable, `reasons` lists `areas_added`, `areas_dropped`, `population_changed` or
+`coverage_changed`; the first
 period of each situation has `first_period`, and an analysis loaded before its areas were kept has
 `areas_unknown`. The counts of added and dropped areas are always reported, also when the overlap is enough. Why
 not identical sets: a large analysis adds or drops a few of its hundreds of areas almost every cycle (Nigeria has
