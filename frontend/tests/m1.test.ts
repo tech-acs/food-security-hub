@@ -203,6 +203,7 @@ test("the acute card: CH/IPC in force, else FEWS NET, else the latest CH/IPC ana
   assert.equal(acuteLead("none_valid", true, null), "latest");
   assert.equal(acuteLead("none_valid", true, undefined), "latest"); // an API without the summary
   assert.equal(acuteLead(null, false, fews), "fews_net"); // no CH/IPC analysis at all
+  assert.equal(acuteLead("none_valid", true, { ...fews, highest_phase: null }), "fews_net"); // a recent range without a map
   assert.equal(acuteLead(null, false, null), "none");
   assert.equal(acuteLead(undefined, true, fews), "latest"); // an API without a status: nothing is known to have ended
 });

@@ -513,7 +513,8 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
     if fews_net and none_in_force(acute):
         # FEWS NET's own assessment, in an item of its own: no figure here is set against a CH/IPC one
         rng = fews_net.get("people") or {}
-        add("finding", "fews_net_current", None, fews_net["observation_ids"], phase=fews_net["highest_phase"],
+        # without a current phase map the range stands alone: no phase is stated
+        add("finding", "fews_net_current" if fews_net["highest_phase"] else "fews_net_range", None, fews_net["observation_ids"], phase=fews_net["highest_phase"],
             period_start=fews_net["period_start"], period_end=fews_net["period_end"], ended=fews_net["ended"],
             month=rng.get("month"), low=rng.get("low"), high=rng.get("high"))
         if fews_net["ended"]:

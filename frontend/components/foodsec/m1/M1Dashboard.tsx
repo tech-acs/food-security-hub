@@ -336,13 +336,17 @@ export function M1Dashboard({
         <p className="m1-ref">
           <span className="m1-ref__k">{t("m1.k.refPeriod")}</span> {monthSpan(fews.period_start, fews.period_end)}
         </p>
-        <p className="stat__value">{areaPhase(fews.highest_phase)}</p>
-        <p className="stat__meta">{t("m1.fw.leadPhase")}</p>
+        <p className={`stat__value${fews.highest_phase === null ? " m1-fwlead__range" : ""}`}>{fews.highest_phase === null && fews.people ? fewsRangeText(fews.people, locale, t) : areaPhase(fews.highest_phase)}</p>
+        <p className="stat__meta">{t(fews.highest_phase === null ? "m1.fw.leadRange" : "m1.fw.leadPhase")}</p>
         <p className="stat__meta small">
           <span className={`m1-exp ${fewsEnds.cls}`}>{fewsEnds.text}</span>
         </p>
         <p className="stat__meta">
-          {fews.people ? fill(t("m1.fw.leadPeople"), { month: fmtMonth(fews.people.month, locale), range: fewsRangeText(fews.people, locale, t) }) : t("m1.fw.noPeople")}
+          {fews.highest_phase === null
+            ? t("m1.fw.leadNoMap")
+            : fews.people
+              ? fill(t("m1.fw.leadPeople"), { month: fmtMonth(fews.people.month, locale), range: fewsRangeText(fews.people, locale, t) })
+              : t("m1.fw.noPeople")}
         </p>
         <p className="stat__meta small">
           <a href="#m1-fews-net">{t("m1.fw.leadMore")}</a>
@@ -359,7 +363,7 @@ export function M1Dashboard({
         <div className={`stat m1-tile${measure === "acute_fi_phase3plus_share" ? " m1-tile--sel" : ""}`}>
           {fewsLead}
           {fewsLead ? <p className="stat__meta">{t(ao ? "m1.fw.history" : "m1.fw.noHistory")}</p> : null}
-          <p className="stat__label">{pickButton("acute_fi_phase3plus_share", t("fs.phase3"))}</p>
+          <p className="stat__label">{pickButton("acute_fi_phase3plus_share", fewsLead ? mName("acute_fi_phase3plus") : t("fs.phase3"))}</p>
           {ao ? (
             <>
               <p className="m1-ref">
@@ -924,6 +928,10 @@ export function M1Dashboard({
           period: monthSpan(String(p.period_start), String(p.period_end)),
           people: typeof p.low === "number" && p.month ? fill(t("m1.t.fewsPeople"), { month: fmtMonth(String(p.month), locale), range: fewsRangeText({ low: p.low, high: (p.high as number | null) ?? null }, locale, t) }) : "",
         });
+        break;
+      case "fews_net_range":
+        base.month = fmtMonth(String(p.month), locale);
+        base.range = fewsRangeText({ low: p.low as number, high: (p.high as number | null) ?? null }, locale, t);
         break;
       case "fews_net_ended":
         base.date = fmtDate(String(p.period_end), locale);

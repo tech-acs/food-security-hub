@@ -2,7 +2,7 @@
 import io
 import json
 import zipfile
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from app.adapters import fews_net as F
@@ -130,6 +130,17 @@ def test_the_summary_is_the_current_scenario_with_its_own_range_month(client, db
         assert not fs.fews_net_summary(s, "KEN", date(2026, 10, 31))["ended"]
         assert fs.fews_net_summary(s, "UGA", TODAY) is None  # no current scenario
         assert fs.fews_net_summary(s, "EGY", TODAY) is None
+        # UGA maps the near term only: its range stands alone while it is recent, with no phase, then goes
+        load(F.FewsNetPopulation, people(UGA_current_situation=[est("2026-10", 1e6, 1_499_999)]))
+        s.expire_all()
+        u = fs.fews_net_summary(s, "UGA", TODAY)
+        assert (u["highest_phase"], u["period_start"], u["ended"]) == (None, "2026-10-01", True)
+        assert u["people"] == {"month": "2026-10-01", "low": 1e6, "high": 1_499_999} and len(u["observation_ids"]) == 1
+        end = date.fromisoformat(u["period_end"])
+        assert fs.fews_net_summary(s, "UGA", end + timedelta(days=fs.FEWS_RANGE_RECENT_DAYS))
+        assert fs.fews_net_summary(s, "UGA", end + timedelta(days=fs.FEWS_RANGE_RECENT_DAYS + 1)) is None
+    from app.registry.indicators import INDICATORS
+    assert fs.FEWS_RANGE_RECENT_DAYS == next(i for i in INDICATORS if i["id"] == "fewsnet_phase3plus_range")["stale_after_days"]
     got = client.get("/api/v1/food-security/KEN/summary").json()
     assert got["fews_net"]["highest_phase"] == 3
     assert "fews_net_current" in {i["code"] for i in got["findings"]["items"]}
