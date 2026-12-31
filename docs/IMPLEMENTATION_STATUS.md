@@ -157,6 +157,9 @@ admin-1, nutrition by group).
       projection), a validity (active, upcoming, historical, expired projection) and a coverage (full, partial,
       unknown). Partial-coverage analyses stay out of the map, ranking and medians unless included (`partial=1`).
       Shares kept to 4 decimals and rounded once for display; coverage of 100% or more shown as "≥100%"
+- [x] Coverage against the population of the analysis's own year (2026-12-31, `m1-validity/1.2.0`,
+      `acute_fi_situation` 1.2.0, `assessment_timeline` 1.3.0), also on the landing map; runs record the population
+      observations used. Classes that changed: M1_COVERAGE_CHANGE_2026-12-31.md
 - [x] Readiness of the four M1 products for every member State (2026-12-17): last calculation, eligible and
       ineligible counts with failed checks, method and input versions, review and publication status
       (acute 19, profile 53, comparison 50)

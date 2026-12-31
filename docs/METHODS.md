@@ -505,7 +505,7 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
 All four are computed from accepted observations. The dashboard computes them on request; `run_product` can
 store one as a product run with its inputs. Endpoint: `GET /api/v1/food-security/{iso3}/summary`.
 
-### M1 validity policy (`backend/app/analytics/validity.py`, `m1-validity/1.1.0`, 2026-12-24)
+### M1 validity policy (`backend/app/analytics/validity.py`, `m1-validity/1.2.0`, 2026-12-31)
 One rule set, read by every component: the map, comparisons, the executive summary, findings, products and
 exports. The overview serves it as `validity_policy`, and pages read it from there. It replaces three
 conflicting rules:
@@ -526,6 +526,12 @@ conflicting rules:
       population.
     - `partial`: flagged `partial_area_coverage`, or under 80%.
     - `unknown`: no national population to compare with.
+  - *National population used (1.2.0):* World Bank WDI, for the year in which the middle of the reference period
+    falls. With no value for that year, the nearest year held; of two equally near, the earlier. A projection for
+    2027 uses the latest year held. Each analysis gives the year as `national_population_year`. Until 1.1.0 every
+    analysis was divided by the latest population, which understated the coverage of older ones: Ethiopia's
+    May-June 2021 analysis covers 46.1% of the 2021 population, not 42% of the 2025 one. The classes that changed
+    are listed in [M1_COVERAGE_CHANGE_2026-12-31.md](M1_COVERAGE_CHANGE_2026-12-31.md).
 - **Evidence age.** `evidence_age_days` (days since the period ended) is reported beside each assessment. It
   never decides whether a figure applies.
 - **Assessment in force.** `acute_fi_situation` gives `valid_now`: an analysis of the usual area whose period
@@ -617,7 +623,7 @@ Republic.
   is the only one in force, the page says so in a separate sentence.
 - **Areas.** The file gives people by phase but no official phase, so none is shown. Areas with zeros in every phase
   were not analysed and are left out.
-- **Landing map.** Only analyses covering at least 80% of the national population and ended within 24 months are
+- **Landing map.** Only analyses covering at least 80% of the national population of their own year and ended within 24 months are
   coloured.
 
 ### FEWS NET's own assessment (`fewsnet-hdx-classification`, `fewsnet-population-estimates`, 2026-12-25)
@@ -646,7 +652,9 @@ result, so they have their own indicators and their own section in M1. No other 
   separately, never shown as the national situation.
 - **Projection.** The first full-coverage projection whose period starts after the current one.
 - **Shares.** Phase 3+ as a share of the population analysed, plus the population analysed as a share of the
-  national population (WDI), so a reader sees how much of the country the analysis covers.
+  national population (WDI) of the analysis's own year, so a reader sees how much of the country the analysis
+  covers. `national_population` and `national_population_year` in the output are those of the latest current
+  analysis. A stored run lists every population observation its analyses used (method 1.2.0).
 - **Validity (method 1.1.0).** By the M1 validity policy above. Each output analysis carries
   `assessment_type`, `validity`, `coverage` and `evidence_age_days`, with `status`, `valid_now` and `upcoming`
   beside them. Method 1.0.0 marked a current period stale 548 days after it ended.

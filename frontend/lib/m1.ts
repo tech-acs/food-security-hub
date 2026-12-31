@@ -47,6 +47,8 @@ export interface M1Analysis {
   classification_system?: string;
   flags?: string[];
   analysed_share_of_national_pct?: number;
+  /** Year of the national population that share is of: the analysis's own year, else the nearest year held. */
+  national_population_year?: number;
   analysis_cycle?: string;
   /** People by household phase: "1".."5", "3+", "4+". */
   phases?: Partial<Record<PhaseKey, number>>;
@@ -88,6 +90,7 @@ export interface M1Overview {
   countries: { iso3: string; name_en: string; name_fr: string }[];
   measures: M1Measure[];
   series: Record<string, Record<string, M1Pt[]>>;
+  /** `national_population` is the latest on record; each analysis is compared with its own year's. */
   acute: Record<string, { analyses: M1Analysis[]; national_population: number | null }>;
   validity_policy: ValidityPolicy;
   freshness: Record<string, Record<string, string>>;

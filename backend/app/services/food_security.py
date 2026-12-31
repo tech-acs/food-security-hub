@@ -75,9 +75,16 @@ def _area_keys(areas: list[dict] | None) -> frozenset[str] | None:
     return frozenset(r.get("pcode") or f"{F.norm_name(r.get('adm1'))}/{F.norm_name(r.get('area'))}" for r in areas)
 
 
-def national_population(s: Session, iso3: str, pre: dict | None = None) -> Observation | None:
-    rows = _available(s, iso3, "population_total", pre)
-    return rows[-1] if rows else None
+def population_by_year(rows: list[Observation]) -> dict[int, Observation]:
+    """The national population observation of each year, from rows in period order."""
+    return {o.period_start.year: o for o in rows if o.value}
+
+
+def _population_used(outputs: dict | None, population: dict[int, Observation]) -> list[tuple[str, Observation]]:
+    """The population observations the analyses in a product's outputs were compared with, as run inputs."""
+    analyses = [a for v in (outputs or {}).values() for a in (v if isinstance(v, list) else [v]) if isinstance(a, dict)]
+    years = {a.get("national_population_year") for a in analyses} - {None}
+    return [("national_population", population[y]) for y in sorted(years)]
 
 
 def latest_points(s: Session, iso3: str, indicators: list[str], pre: dict | None = None) -> tuple[dict, dict, list[Observation]]:
@@ -108,17 +115,16 @@ def compute(s: Session, product_id: str, iso3: str, today: date | None = None,
     params = {"iso3": iso3}
     if product_id == "acute_fi_situation":
         an, used = analyses(s, iso3, pre)
-        popo = national_population(s, iso3, pre)
-        res = F.acute_fi_situation(an, today=today, national_population=popo.value if popo else None,
-                                   national_population_year=popo.period_start.year if popo else None)
+        population = population_by_year(_available(s, iso3, "population_total", pre))
+        res = F.acute_fi_situation(an, today=today, national_population={y: o.value for y, o in population.items()})
         params["as_of"] = today.isoformat()
-        return params, res, [("acute_fi", o) for o in used] + ([("national_population", popo)] if popo else [])
+        return params, res, [("acute_fi", o) for o in used] + _population_used(res["outputs"], population)
     if product_id == "assessment_timeline":
         an, used = analyses(s, iso3, pre)
-        popo = national_population(s, iso3, pre)
+        population = population_by_year(_available(s, iso3, "population_total", pre))
         params["as_of"] = today.isoformat()
-        return params, F.assessment_timeline(an, today, popo.value if popo else None), \
-            [("acute_fi", o) for o in used] + ([("national_population", popo)] if popo else [])
+        res = F.assessment_timeline(an, today, {y: o.value for y, o in population.items()})
+        return params, res, [("acute_fi", o) for o in used] + _population_used(res["outputs"], population)
     if product_id == "nutrition_diet_profile":
         latest, earlier, used = latest_points(s, iso3, [ind for _, ind, _ in F.PROFILE], pre)
         return params, F.nutrition_diet_profile(latest, earlier), [("profile", o) for o in used]
@@ -428,10 +434,11 @@ def _overview(s: Session, today: date, value_ids: list[str], wanted: list[str]) 
         if not an:
             continue
         pop = by.get(("population_total", iso3), [])
-        nat = pop[-1].value if pop else None
-        acute[iso3] = {"analyses": [_acute_compact(a.out(nat, today))
+        by_year = {y: o.value for y, o in population_by_year(pop).items()}
+        # `national_population` here is the latest on record; each analysis is compared with its own year's
+        acute[iso3] = {"analyses": [_acute_compact(a.out(by_year, today))
                                     for a in sorted(an, key=lambda a: (a.period_start, a.situation))],
-                       "national_population": nat}
+                       "national_population": pop[-1].value if pop else None}
     # national population of every member State with a value (not only CH countries), for population-weighted
     # group estimates: the latest value and its year
     population = {iso3: {"v": _r(obs[-1].value), "y": obs[-1].period_start.year}
@@ -466,8 +473,8 @@ def _overview(s: Session, today: date, value_ids: list[str], wanted: list[str]) 
 
 
 _ACUTE_KEEP = ("situation", "period_start", "period_end", "phase3plus", "population_analysed", "share_phase3plus_pct",
-               "classification_system", "flags", "analysed_share_of_national_pct", "phases", "phase_share_pct",
-               "areas_by_phase", "highest_area_phase", "famine_areas", "areas_analysed", "analysis_cycle",
+               "classification_system", "flags", "analysed_share_of_national_pct",
+               "national_population_year", "phases", "phase_share_pct", "areas_by_phase", "highest_area_phase", "famine_areas", "areas_analysed", "analysis_cycle",
                "assessment_type", "validity", "coverage", "evidence_age_days")
 
 

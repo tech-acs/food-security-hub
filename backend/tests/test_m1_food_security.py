@@ -11,7 +11,7 @@ from app.adapters.faostat_fs import FaostatFoodSecurity, FaostatHealthyDiet
 from app.adapters.worldbank import WdiPopulation
 from app.analytics import food_security as F
 from app.db import session_scope
-from app.models import Observation, ProductRun
+from app.models import Observation, ProductRun, ProductRunInput
 from app.pipeline.runner import run_ingestion
 from app.services import food_security as fs
 from tests.test_api import make_user, token
@@ -132,6 +132,88 @@ def test_acute_situation_prefers_full_coverage_and_labels_projection():
     assert during["valid_now"]["assessment_type"] == "current_analysis" and during["current"]["validity"] == "active"
     assert during["current"]["evidence_age_days"] == 0
     assert not F.acute_fi_situation([], today=date(2026, 1, 1))["eligible"]
+
+
+def test_population_of_the_analysis_own_year():
+    pop = {2019: 90.0, 2021: 100.0, 2025: 120.0}
+    f = F.population_for
+    assert f(pop, date(2021, 5, 1), date(2021, 6, 30)) == (100.0, 2021)
+    # a period spanning two years: the year its middle falls in
+    assert f(pop | {2020: 95.0}, date(2020, 7, 1), date(2021, 1, 31)) == (95.0, 2020)
+    assert f(pop | {2020: 95.0}, date(2020, 11, 1), date(2021, 4, 30)) == (100.0, 2021)
+    # no value for the year: the nearest, the earlier on a tie; before and after the years held, the first and last
+    assert f(pop, date(2024, 1, 1), date(2024, 12, 31)) == (120.0, 2025)
+    assert f(pop, date(2020, 3, 1), date(2020, 5, 31)) == (90.0, 2019)
+    assert f(pop, date(2023, 3, 1), date(2023, 5, 31)) == (100.0, 2021)
+    assert f(pop, date(2027, 6, 1), date(2027, 8, 31)) == (120.0, 2025)
+    assert f(pop, date(2014, 1, 1), date(2014, 5, 31)) == (90.0, 2019)
+    assert f(110.0, date(2021, 5, 1), date(2021, 6, 30)) == (110.0, None)
+    assert f(None, date(2021, 5, 1), date(2021, 6, 30)) == (None, None)
+    assert f({}, date(2021, 5, 1), date(2021, 6, 30)) == (None, None)
+
+
+def test_coverage_is_judged_against_the_analysis_own_year():
+    today, pop = date(2026, 12, 31), {2021: 100.0, 2025: 112.0}
+    old, new = A("current", date(2021, 5, 1), date(2021, 6, 30), 20, 84), A("current", date(2025, 5, 1), date(2025, 6, 30), 20, 94)
+    own = old.out(pop, today)
+    assert (own["analysed_share_of_national_pct"], own["national_population_year"], own["coverage"]) == (84.0, 2021, "full")
+    latest = old.out(112.0, today)
+    assert (latest["analysed_share_of_national_pct"], latest["national_population_year"], latest["coverage"]) == (75.0, None, "partial")
+    none = old.out({}, today)
+    assert none["coverage"] == "unknown" and "national_population_year" not in none
+    # the population at the top of the output is the one the latest current analysis is compared with
+    o = F.acute_fi_situation([old, A("projected", date(2025, 7, 1), date(2025, 9, 30), 25, 95)], today=today,
+                             national_population=pop)["outputs"]
+    assert (o["national_population"], o["national_population_year"]) == (100.0, 2021)
+    assert o["projected"]["national_population_year"] == 2025
+    # the same real coverage four years apart is the same class, so the pair stays comparable on that count
+    for a in (old, new):
+        a.area_keys = frozenset({"x"})
+    p = F.assessment_timeline([old, new], today, pop)["outputs"]["periods"]
+    assert [d["national_population_year"] for d in p] == [2021, 2025] and [d["coverage"] for d in p] == ["full", "full"]
+    assert "coverage_changed" not in p[1]["comparability"]["reasons"]
+    assert "coverage_changed" in F.assessment_timeline([old, new], today, 112.0)["outputs"]["periods"][1]["comparability"]["reasons"]
+
+
+def test_runs_record_the_population_observations_they_used(db):
+    assert run_ingestion("fsnwg-cadre-harmonise", "AFRICA",
+                         adapter=fixture(FsnwgCadreHarmonise, workbook(base_rows()), ".xlsx"))["status"] == "succeeded"
+    doc = json.dumps([{"page": 1, "pages": 1, "lastupdated": "2026-11-11"},
+                      [{"countryiso3code": "NGA", "date": str(y), "value": 1000 + y, "obs_status": ""} for y in range(2010, 2026)]])
+    assert run_ingestion("wb-wdi-population", "AFRICA", adapter=fixture(WdiPopulation, doc.encode(), ".json"))["status"] == "succeeded"
+    today = date(2026, 12, 15)
+    with session_scope() as s:
+        for pid in ("acute_fi_situation", "assessment_timeline"):
+            _, res, inputs = fs.compute(s, pid, "NGA", today)
+            o = res["outputs"]
+            shown = o["periods"] if pid == "assessment_timeline" else [o["current"], o["projected"], *o["later_partial_analyses"]]
+            years = {a["national_population_year"] for a in shown if a}
+            assert [x.period_start.year for r, x in inputs if r == "national_population"] == sorted(years)
+            run = fs.run_product(s, pid, "NGA", today=today)
+            used = s.scalars(select(ProductRunInput.value_used).where(ProductRunInput.run_id == run.id,
+                                                                      ProductRunInput.role == "national_population")).all()
+            assert sorted(used) == [1000 + y for y in sorted(years)]
+        per = {a["period_start"]: a["national_population_year"] for a in fs.overview(s, today)["acute"]["NGA"]["analyses"]}
+        assert per and all(y == min(int(d[:4]), 2025) for d, y in per.items())
+
+
+def test_landing_map_judges_coverage_by_the_analysis_own_year(db, monkeypatch):
+    from app.services import landing
+    assert run_ingestion("fsnwg-cadre-harmonise", "AFRICA",
+                         adapter=fixture(FsnwgCadreHarmonise, workbook(base_rows()), ".xlsx"))["status"] == "succeeded"
+    monkeypatch.setattr(landing, "ACUTE_MAX_AGE_DAYS", 10_000)
+    with session_scope() as s:
+        a = fs.compute(s, "acute_fi_situation", "NGA", date(2026, 12, 15))[1]["outputs"]["current"]
+    year, analysed = int(a["period_start"][:4]), a["population_analysed"]
+    # 90% of its own year's population, 60% of a later one
+    doc = json.dumps([{"page": 1, "pages": 1, "lastupdated": "2026-11-11"},
+                      [{"countryiso3code": "NGA", "date": str(y), "value": round(analysed / k), "obs_status": ""}
+                       for y, k in ((year, 0.9), (year + 1, 0.6))]])
+    r = run_ingestion("wb-wdi-population", "AFRICA", adapter=fixture(WdiPopulation, doc.encode(), ".json"))
+    assert r["status"] == "succeeded" and r["stats"]["inserted"] == 2, r
+    with session_scope() as s:
+        layer = next(x for x in landing.map_layers(s)["layers"] if x["id"] == "phase3")
+    assert layer["countries"]["NGA"]["period_start"] == a["period_start"]
 
 
 def test_validity_policy_attributes_are_independent():
@@ -362,7 +444,7 @@ def test_readiness_counts_results_computed_on_request_with_reasons(client, db):
     assert ev["mode"] == "on_request" and ev["eligible"] == len(ev["eligible_countries"]) >= 1
     assert "NGA" in ev["eligible_countries"] and ev["countries_evaluated"] == ev["eligible"] + ev["ineligible"]
     assert ev["ineligible"] == 0  # countries with no CH/IPC analysis have no input; they are not "ineligible"
-    assert ev["method_version"] == "1.1.0" and ev["validity_policy"].startswith("m1-validity/")
+    assert ev["method_version"] == "1.2.0" and ev["validity_policy"].startswith("m1-validity/")
     assert ev["last_calculated"] and ev["review_status"].startswith("not_reviewed")
     assert ev["publication_status"].startswith("not_published")
     assert [v["dataset_id"] for v in ev["input_versions"]] == ["fsnwg-cadre-harmonise"]

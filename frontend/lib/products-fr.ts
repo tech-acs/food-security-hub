@@ -12,6 +12,23 @@ export interface ProductText {
 }
 
 export const PRODUCTS_FR: Record<string, ProductText> = {
+  acute_fi_situation: {
+    question: "Combien de personnes sont en phase 3 ou plus actuellement, et quelle est la projection suivante ?",
+    method:
+      "dernière analyse actuelle de la zone habituelle et première projection pour une période ultérieure ; phase 3 ou plus en part de la population des zones analysées ; population analysée en part de la population nationale (WDI) de l'année de l'analyse, à titre de contexte. Chaque analyse porte son type (analyse actuelle ou projection), sa validité pour sa période de référence (en cours, à venir, historique, projection expirée) et sa couverture (complète, partielle, inconnue), selon la politique de validité du M1 ; l'analyse en vigueur aujourd'hui, le cas échéant, est donnée à part.",
+    units: "personnes ; % de la population analysée",
+    failure_behaviour:
+      "Non éligible sans analyse actuelle. Lorsqu'aucune période de référence ne couvre la date du jour, le résultat le dit (statut none_valid, contrôle de validité en échec) et la dernière analyse est présentée comme historique ; une projection expirée n'est jamais lue comme une prévision.",
+    uncertainty: "Classification par consensus ; les projections sont des scénarios. Les analyses de zones partielles sont signalées.",
+  },
+  assessment_timeline: {
+    question: "Quelles périodes ont été analysées pour un pays, où sont les lacunes et quelles périodes peuvent être comparées ?",
+    method:
+      "toutes les périodes actuelles et projetées enregistrées, dans l'ordre, avec le cycle qui les a produites, leur validité et leur couverture de la population nationale de leur propre année (politique de validité du M1) ; les années sans analyse actuelle sont listées. Chaque période est comparée à la période précédente de même type : zones communes, ajoutées et retirées (P-codes, à défaut niveau administratif 1 et nom), variation de la population analysée et classe de couverture ; elle n'est comparable que si au moins 95 % des zones des deux périodes sont communes, si la population analysée a varié d'au plus 10 % et si la classe de couverture est la même (sinon, les raisons sont listées).",
+    units: "personnes ; % de la population analysée",
+    failure_behaviour: "Non éligible lorsqu'aucune analyse n'est enregistrée.",
+    uncertainty: "Chaque période montre le chiffre du cycle le plus récent ; les chiffres antérieurs sont conservés comme révisions.",
+  },
   price_change: {
     question: "De combien le prix d'un produit a-t-il varié sur un marché entre deux périodes ?",
     method:

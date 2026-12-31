@@ -13,6 +13,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.analytics import validity
+from app.analytics.food_security import population_for
 from app.models import Brief, BriefVersion, Country, Publication
 from app.services import commodities
 from app.services.acute_sources import one_distributor
@@ -105,12 +106,16 @@ def map_layers(s: Session) -> dict:
         grouped: dict[tuple[str, str], list] = {}
         for r in rows:
             grouped.setdefault((r.indicator_id, r.iso3), []).append(r)
-        population = dict(s.execute(text("""
-            SELECT DISTINCT ON (iso3) iso3, value FROM observations
+        population: dict[str, dict[int, float]] = {}
+        for p in s.execute(text("""
+            SELECT iso3, period_start, value FROM observations
             WHERE indicator_id = 'population_total' AND geography_level = 'country' AND availability = 'available'
               AND value > 0 AND NOT restricted
-            ORDER BY iso3, period_start DESC, period_end DESC""")).all())
-        coverage_pct = {_analysis_key(r): round(100 * r.value / population[r.iso3], 1) for r in rows
+            ORDER BY period_start, period_end""")):
+            population.setdefault(p.iso3, {})[p.period_start.year] = p.value
+        # as in M1, each analysis is compared with the national population of its own year
+        coverage_pct = {_analysis_key(r): round(100 * r.value / population_for(
+                            population[r.iso3], r.period_start, r.period_end)[0], 1) for r in rows
                         if r.indicator_id == "acute_fi_population_analysed" and r.iso3 in population}
         layers = []
         for layer in MAP_LAYERS:

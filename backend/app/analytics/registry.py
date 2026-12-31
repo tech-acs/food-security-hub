@@ -2,14 +2,14 @@
 
 PRODUCTS: dict[str, dict] = {
     "acute_fi_situation": dict(
-        module_id="M1", version="1.1.0", implemented=True,
+        module_id="M1", version="1.2.0", implemented=True,
         question="How many people are in Phase 3 or above now, and what is projected next?",
         required_inputs=["acute_fi_phase3plus and acute_fi_population_analysed per reference period (Cadre "
                          "Harmonisé or IPC)", "population_total (context only)"],
         method="latest current analysis of the usual area and the first projection for a later period; Phase 3+ "
                "as a share of the population of the areas analysed; the analysed population as a share of the "
-               "national population (WDI) for context. Each assessment carries its type (current analysis or "
-               "projection), its validity for its reference period (active, upcoming, historical, expired "
+               "national population (WDI) of the analysis's own year, for context. Each assessment carries its "
+               "type (current analysis or projection), its validity for its reference period (active, upcoming, historical, expired "
                "projection) and its coverage (full, partial, unknown), by the M1 validity policy; the assessment "
                "in force today, if any, is given apart.",
         units="persons; % of population analysed", geography="country (areas analysed)", period="analysis period",
@@ -19,13 +19,14 @@ PRODUCTS: dict[str, dict] = {
                           "analysis is shown as historical; an expired projection is never read as a forecast.",
     ),
     "assessment_timeline": dict(
-        module_id="M1", version="1.2.0", implemented=True,
+        module_id="M1", version="1.3.0", implemented=True,
         question="Which periods have been analysed for a country, where are the gaps, and which periods can be "
                  "compared?",
         required_inputs=["acute_fi_phase3plus and acute_fi_population_analysed per reference period",
-                         "the areas of each analysis (P-codes, else names)"],
+                         "the areas of each analysis (P-codes, else names)", "population_total (coverage only)"],
         method="every current and projected period on record, in order, with the cycle that produced it, its "
-               "validity and its coverage (M1 validity policy); years without a current analysis listed. Each "
+               "validity and its coverage of the national population of its own year (M1 validity policy); years without "
+               "a current analysis listed. Each "
                "period is compared with the previous period of the same situation: areas in common, added and "
                "dropped (P-codes, else admin 1 and name), change in population analysed and coverage class; it is "
                "comparable only when at least 95% of the areas of both periods are common to both, the population analysed changed by at most 10% "
