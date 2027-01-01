@@ -276,6 +276,46 @@ def test_a_tiny_phase_share_is_kept_not_rounded_to_zero():
     assert o["share_phase3plus_pct"] == 16.6359
 
 
+def test_the_projection_in_force_is_read_not_an_earlier_expired_one():
+    # Madagascar on 31 December 2026: the current analysis and a first projection have ended, a second one is in force
+    an = [A("current", date(2026, 3, 1), date(2026, 5, 31), 2_572_569, 32_683_605, "May 2026"),
+          A("projected", date(2026, 6, 1), date(2026, 9, 30), 2_124_101, 32_683_875, "May 2026"),
+          A("projected", date(2026, 10, 1), date(2027, 2, 28), 3_722_457, 32_683_875, "May 2026")]
+
+    def read(today):
+        o = F.acute_fi_situation(an, today=today, national_population=33_000_000)["outputs"]
+        items = F.key_findings(latest={}, earlier={}, acute=o, medians={}, today=today)["items"]
+        return o, {i["code"]: i for i in items}
+
+    o, codes = read(date(2026, 12, 31))
+    assert o["projected"] == o["valid_now"] and o["projected"]["phase3plus"] == 3_722_457
+    assert o["change_phase3plus"] == 3_722_457 - 2_572_569
+    rise = codes["acute_projected_rise"]
+    assert rise["kind"] == "concern" and rise["params"]["pct"] == 44.7
+    assert "acute_latest" in codes and "acute_projection_expired" not in codes
+    # while the first projection runs, it is the one read
+    assert read(date(2026, 7, 1))[0]["projected"]["phase3plus"] == 2_124_101
+    # once both have ended nothing is forecast, and the result is as before
+    o, codes = read(date(2027, 3, 15))
+    assert o["status"] == "none_valid" and "acute_projection_expired" in codes and "acute_projected_rise" not in codes
+
+
+def test_a_projection_in_force_is_said_even_when_it_changes_little():
+    # Somalia on 31 December 2026: 4.8% above an analysis that has ended
+    cur = A("current", date(2026, 7, 1), date(2026, 9, 30), 5_095_741, 19_442_156, "Aug 2026")
+    proj = A("projected", date(2026, 10, 1), date(2026, 12, 31), 5_340_230, 19_442_156, "Nov 2026")
+
+    def similar(today):
+        o = F.acute_fi_situation([cur, proj], today=today, national_population=19_600_000)["outputs"]
+        return [i for i in F.key_findings(latest={}, earlier={}, acute=o, medians={}, today=today)["items"]
+                if i["code"] == "acute_projected_similar"]
+
+    [it] = similar(date(2026, 12, 31))
+    assert it["kind"] == "finding" and it["params"]["pct"] == 4.8 and it["params"]["projected"] == 5_340_230
+    assert not similar(date(2026, 9, 1))  # the current analysis is in force: it is the finding
+    assert not similar(date(2027, 1, 1))  # expired
+
+
 def test_an_expired_projection_is_history_not_a_concern():
     # Nigeria as read on 17 December 2026: the latest broadly covered analysis (September-December 2025) and the
     # projection after it (June-August 2026) have both ended, and a later partial re-analysis covers 2% of people
@@ -527,7 +567,7 @@ def test_readiness_counts_results_computed_on_request_with_reasons(client, db):
     assert ev["mode"] == "on_request" and ev["eligible"] == len(ev["eligible_countries"]) >= 1
     assert "NGA" in ev["eligible_countries"] and ev["countries_evaluated"] == ev["eligible"] + ev["ineligible"]
     assert ev["ineligible"] == 0  # countries with no CH/IPC analysis have no input; they are not "ineligible"
-    assert ev["method_version"] == "1.2.0" and ev["validity_policy"].startswith("m1-validity/")
+    assert ev["method_version"] == "1.3.0" and ev["validity_policy"].startswith("m1-validity/")
     assert ev["last_calculated"] and ev["review_status"].startswith("not_reviewed")
     assert ev["publication_status"].startswith("not_published")
     assert [v["dataset_id"] for v in ev["input_versions"]] == ["fsnwg-cadre-harmonise"]

@@ -549,6 +549,9 @@ conflicting rules:
     the executive summary, labelled as a projection. The ended analysis stays beneath it with its period. The change
     between them is shown only when the populations analysed differ by at most 10%. A current analysis still in force
     always keeps the card.
+- **Projection read beside the current analysis** (`projected`): the one in force; else the next to start; an expired
+  one only when no later projection is on record. Example: Madagascar on 31 December 2026 reads October 2026 –
+  February 2027, not the expired June–September projection.
 - **Expired projections forecast nothing.**
   - A projection whose period has ended gives no projected rise or fall. It is never a concern, and the
     executive summary shows no "worse" change for it.
@@ -958,6 +961,8 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
   - *Findings:*
     - the CH/IPC analysis in force (`acute_current`), or the latest broadly covered one, as history
       (`acute_latest`);
+    - once that analysis has ended, a projection in force that differs from it by less than 10%
+      (`acute_projected_similar`);
     - a benchmark measure 5 points or more above or below the group median;
     - a prevalence 2 points or more lower than about five years earlier in the same series.
   - *Concerns:*

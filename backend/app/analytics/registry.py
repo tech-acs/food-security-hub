@@ -2,11 +2,12 @@
 
 PRODUCTS: dict[str, dict] = {
     "acute_fi_situation": dict(
-        module_id="M1", version="1.2.0", implemented=True,
+        module_id="M1", version="1.3.0", implemented=True,
         question="How many people are in Phase 3 or above now, and what is projected next?",
         required_inputs=["acute_fi_phase3plus and acute_fi_population_analysed per reference period (Cadre "
                          "Harmonisé or IPC)", "population_total (context only)"],
-        method="latest current analysis of the usual area and the first projection for a later period; Phase 3+ "
+        method="latest current analysis of the usual area and the projection for a later period (the one in "
+               "force, else the next to start, else the first to have expired); Phase 3+ "
                "as a share of the population of the areas analysed; the analysed population as a share of the "
                "national population (WDI) of the analysis's own year, for context. Each assessment carries its "
                "type (current analysis or projection), its validity for its reference period (active, upcoming, historical, expired "

@@ -167,10 +167,6 @@ def acute_fi_situation(analyses: list[Analysis], *, today: date, national_popula
     partial_later = [a for a in current if a.period_start > cur.period_start and a not in full]
     proj = sorted([a for a in analyses if a.situation == "projected" and a.analysed and a.period_end > cur.period_end
                    and V.PARTIAL_FLAG not in a.flags], key=lambda a: (a.period_start, a.cycle))
-    nxt = proj[0] if proj else None
-    if nxt is None:
-        gaps.append({"requirement": "a projection for a period after the latest current analysis",
-                     "status": "not published"})
 
     def out(a: Analysis) -> dict:
         return a.out(national_population, today)
@@ -183,6 +179,13 @@ def acute_fi_situation(analyses: list[Analysis], *, today: date, national_popula
     ahead = sorted([a for a in usual if V.acute_validity(a.situation, a.period_start, a.period_end, today)
                     == "upcoming"], key=lambda a: a.period_start)
     valid = out(running[0]) if running else None
+    # the projection read beside the current analysis: the one in force, else the next to start; an expired one only when
+    # no later projection is on record
+    nxt = (running[0] if running and running[0] in proj else
+           next((a for a in proj if a.period_end >= today), proj[0] if proj else None))
+    if nxt is None:
+        gaps.append({"requirement": "a projection for a period after the latest current analysis",
+                     "status": "not published"})
     # running today but for part of the usual area only: said beside "none in force", never as the country's situation
     part_now = None if valid else next((a for a in sorted(analyses, key=lambda a: (a.situation != "current", -a.period_start.toordinal()))
                                         if a.analysed and V.PARTIAL_FLAG in a.flags and a.phase3plus is not None
@@ -456,7 +459,7 @@ FINDINGS_RULES = (
     "Deterministic rules over the values shown, no model. A CH/IPC figure applies to its reference period only: an "
     "analysis whose period has ended is the latest evidence, not the current situation, and a projection whose "
     "period has ended is an expired projection, never a forecast. Findings: the CH/IPC situation in force, or the "
-    "latest broadly covered analysis; a measure above or "
+    "latest broadly covered analysis, with the projection in force once that analysis has ended; a measure above or "
     f"below the comparison group's median by {BENCHMARK_PP:g} points or more; a fall of a prevalence by 2 points or "
     "more against its value about five years earlier, in the same series. Concerns: a projection still in force or "
     f"to come at least {PROJECTED_CHANGE_PCT:g}% above the current Phase 3+ population; a rise of a prevalence by 2 "
@@ -536,6 +539,11 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
                     period_end=proj["period_end"])
             elif pct <= -PROJECTED_CHANGE_PCT:
                 add("finding", "acute_projected_fall", "acute_fi_phase3plus", current=cur["phase3plus"],
+                    projected=proj["phase3plus"], pct=pct, period_start=proj["period_start"],
+                    period_end=proj["period_end"])
+            elif V.in_force(proj) and V.ended(cur):
+                # little change, but it is the assessment that applies today: it is said
+                add("finding", "acute_projected_similar", "acute_fi_phase3plus", current=cur["phase3plus"],
                     projected=proj["phase3plus"], pct=pct, period_start=proj["period_start"],
                     period_end=proj["period_end"])
         if acute.get("status") == "none_valid":
