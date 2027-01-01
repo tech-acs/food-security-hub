@@ -568,8 +568,8 @@ conflicting rules:
     leaves out.
   - The coverage (with the share of the national population) is written beside every acute value in the
     ranking.
-  - The ranking follows the period filter. The executive summary and section 4 always show the latest
-    evidence, and say so.
+  - The ranking follows the period filter. Sections 1 and 2 of Module 1 always show the latest
+    evidence, and section 1 says so.
 - **Other measures** (survey, modelled and FAO series) keep their indicator's freshness: stale after
   `stale_after_days`, expired after `expire_after_days`, counted from the end of the period
   (`app.services.status.freshness`), as before.
@@ -851,7 +851,7 @@ revision recalculates it. Products whose runs are persisted report the same fiel
 The dashboard computes M1 results on request and never reviews them. A result is reviewed only in a country
 brief, which follows the same rules as the M3 and M4 briefs (*Evidence packs and draft briefs*, review and
 publication in `services/review.py`).
-- **Preparing.** An analyst calls `POST /api/v1/food-security/{iso3}/brief` (button in section 11 of the M1
+- **Preparing.** An analyst calls `POST /api/v1/food-security/{iso3}/brief` (button in section 7 of the M1
   page). The four M1 products are persisted as runs with their inputs, frozen into one evidence pack and drafted
   by the deterministic template. A country where no product is eligible is refused (422): there is nothing to
   review. Ineligible products are kept in the pack and listed under evidence gaps.
@@ -953,15 +953,21 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
 ### M1 dashboard: cross-country view and key findings
 - **Endpoints.** `GET /api/v1/food-security/overview` returns every member State's series for the 12 M1 measures
   (compact points) and its CH/IPC analyses, with each measure's map classes and their basis. `GET
-  /api/v1/food-security/{iso3}/summary?group=<id>` adds the country's full series and its findings against a
-  comparison group (default `africa`, the 54); an unknown group id is a 404.
+  /api/v1/food-security/{iso3}/summary` adds the country's full series and its findings. Its `group` parameter has no effect
+  since 2027-01 (an unknown id is still a 404).
+- **Scope and order of the page** (2027-01). Module 1 shows outcomes in people only, in seven sections: situation now, acute
+  food insecurity (with FEWS NET's current assessment and FAO's household surveys), chronic hunger and food access, nutrition,
+  latest status map, progress to targets, interpretation with data and methods. Conflict, the cost of a healthy diet, the
+  outlooks and the comparison each leave one figure and a link (`LinkedModules.tsx`). The anchors of the earlier sections
+  still land on the section or line that replaced them, and the earlier URL parameters still work. The map gives each
+  country's latest value with its period and validity, listed by name: no rank and no median.
 - **Map classes.** Child nutrition uses the WHO-UNICEF prevalence thresholds (de Onis et al. 2019);
   undernourishment uses the FAO Hunger Map classes, its two lowest merged. Every other measure uses the Hub's
   fixed bands, and the legend says so. Hatched means no accepted value.
 - **Which value a country shows.** "Latest available" is each country's own latest point; a chosen year shows
   only points of that year. For CH/IPC, the latest analysis of the chosen type, not of partial coverage unless
   the reader includes those (validity policy above).
-- **Comparison between countries** (`compareGroup` in `frontend/lib/m1.ts`, used by Module 8 and by section 9 of Module 1).
+- **Comparison between countries** (`compareGroup` in `frontend/lib/m1.ts`, used by Module 8; Module 1 only says how many countries it can compare).
   One function gives the ranking, the median and the countries left out, each with its reason.
   - CH/IPC: only analyses whose reference period ended within the last 18 months, or 12 for a stricter comparison
     (`win=12` in the URL), counted back from the date of the data; a period running or to come is inside. Full-coverage
@@ -971,20 +977,18 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
   - A median needs at least three values. With a year chosen, every value is that year's and the window does not apply.
   - Module 8 also sets the chosen country beside the median of its group on every measure. The difference is stated, never
     called better or worse.
-  - The medians in the findings below are still those of the API (`group_medians`), on measures other than CH/IPC, by the
-    same five-year rule. They move to Module 8 when Module 1 is reordered.
+  - The median is computed here only. The findings of Module 1 no longer use one.
 - **Module 1 data in other modules** (2027-01-01). Module 3 shows the cost and affordability of a healthy diet, Module 6
   conflict, Module 7 the CH/IPC projections and FEWS NET's scenarios, and Module 8 the comparison. They read the same
   answers as Module 1 (`summary`, `fews-net`, `overview`), so a figure shown in two modules is computed once. The indicator
   `healthy_diet_cost_ppp` belongs to Module 3.
 - **Findings** (`key_findings`, deterministic rules, no model, no generated text: the page words each coded item
-  in EN or FR).
+  in EN or FR). Outcomes in people only: none on conflict, on the cost of a healthy diet or on a group median.
   - *Findings:*
     - the CH/IPC analysis in force (`acute_current`), or the latest broadly covered one, as history
       (`acute_latest`);
     - once that analysis has ended, a projection in force that differs from it by less than 10%
       (`acute_projected_similar`);
-    - a benchmark measure 5 points or more above or below the group median;
     - a prevalence 2 points or more lower than about five years earlier in the same series.
   - *Concerns:*
     - a projection in force or to come at least 10% above the current Phase 3+ population;
@@ -997,8 +1001,6 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
     - a survey more than five years old;
     - values FAO reports only below a threshold;
     - measures with no value.
-  - The cost of a healthy diet is in current PPP dollars: its change (15% or more) is reported, never called a
-    deterioration.
 - **Situation map layers.** Every layer is drawn per member State on the UN polygons, with the UN disclaimer on
   the map and on its PNG and PDF exports, and a table of the same values under it.
   - *Order of authority.* The acute layers are listed in this order:
@@ -1081,10 +1083,10 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
     level has been maintained; a survey series past its indicator's stale age (Ethiopia's 2019 wasting survey)
     says the status holds as of that year and progress since cannot be assessed. A reading of the series, not
     an official SDG assessment.
-- **Acute evidence counts.** The executive summary and every acute map layer state, for the comparison group,
+- **Acute evidence counts.** Every acute map layer states, for the comparison group,
   how many countries have CH/IPC assessments (usable as history), how many the map shows by default (full
   coverage, or partial ones when included) and how many have an assessment whose reference period covers the
-  as-of date. An expired or missing assessment is never shown as a zero. In the definitions table (section 13),
+  as-of date. An expired or missing assessment is never shown as a zero. In the definitions table (section 7),
   acute measures read "applies during its published reference period" (the validity policy); the registry's day
   cutoffs are shown for the other measures only, as data age.
 - **Map tools.** Zoom (buttons, Ctrl or Cmd and the wheel), drag to pan, reset, zoom to the selected country, and

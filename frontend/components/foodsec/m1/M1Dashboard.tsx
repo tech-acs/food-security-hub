@@ -10,7 +10,6 @@ import { fmtCoverage, fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/l
 import { placeName, type MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import {
-  cellFor,
   changeSignificance,
   compareGroup,
   coverageCode,
@@ -24,6 +23,8 @@ import {
   similarKey,
   isAcute,
   m1Href,
+  offeredInM1,
+  outcomeFindings,
   tone,
   toCsv,
   yearsOf,
@@ -36,21 +37,16 @@ import {
   type Situation,
 } from "@/lib/m1";
 import type { FoodSecuritySummary, FsAnalysis } from "@/lib/types";
-import { AcuteColumns } from "./CompareCharts";
-import { Comparison } from "./Comparison";
 import { CsvButton, TableTwin } from "./chartKit";
 import { AcuteBreakdown } from "./AcuteBreakdown";
 import { AssessmentAttrs, Expiry, expiryOf, NowAndNext, validityLine, valueFormat } from "./acuteText";
-import { ConflictPanel } from "./ConflictPanel";
-import { DietCosts } from "./DietCosts";
 import { M1BriefBox } from "./M1BriefBox";
-import { AcuteCounts } from "./AcuteCounts";
 import { M1MapSection } from "./M1MapSection";
 import { M1Filters } from "./M1Filters";
-import { RegionalPatterns, type PatternProps } from "./Patterns";
 import { PhaseChanges, PhaseHistory } from "./PhaseHistory";
 import { FewsNet, fewsRangeText } from "./FewsNet";
 import { HouseholdSurveys } from "./HouseholdSurveys";
+import { LinkedModules } from "./LinkedModules";
 import { NutritionGroups } from "./NutritionGroups";
 import { SdgProgress } from "./SdgProgress";
 import { SubnationalMap } from "./SubnationalMap";
@@ -58,11 +54,13 @@ import { SourceNotices, useSourceNotices } from "./SourceNotices";
 import { InfoTip, Sparkline } from "./Sparkline";
 import { TrendChart } from "./TrendChart";
 
-const SECTIONS = ["summary", "map", "acute", "conflict", "access", "nutrition", "diets", "compare", "patterns", "sdg", "interp", "methods"] as const;
+/** The seven sections. The ids are older than this order and stay, so links to them keep working. */
+const SECTIONS = ["summary", "acute", "access", "nutrition", "map", "sdg", "interp"] as const;
 const SIG_ICON = { significant: "◆", within_uncertainty: "≈", not_tested: "–" } as const;
 type SectionId = (typeof SECTIONS)[number];
-const TILES = ["undernourishment_prevalence", "fies_moderate_severe_prevalence", "stunting_prevalence_modelled", "wasting_prevalence", "healthy_diet_unaffordable_pct"];
-const TIMELINE_COLUMNS = 16;
+const TILES = ["undernourishment_prevalence", "fies_moderate_severe_prevalence", "stunting_prevalence_modelled", "wasting_prevalence"];
+/** How long a linked section is held in place while the panels above it load. */
+const HOLD_MS = 10_000;
 /** A change smaller than this (percentage points) reads "little change" in the tiles; the findings use 2 points. */
 const TILE_MIN_PP = 1;
 
@@ -83,7 +81,7 @@ export function M1Dashboard({
   groups: GroupCategoryOption[] | null;
   init: { measure: string; year: number | null; situation: Situation; partial: boolean; layer: string | null; phase: string | null; cmp: number | null; layer2?: string | null; months?: CompareWindow };
   errors: ReactNode;
-  /** Server-rendered technical detail for section 10 (product outputs, coverage, module documentation). */
+  /** Server-rendered technical detail for the end of section 7 (product outputs, coverage, module documentation). */
   children: ReactNode;
 }) {
   const { locale, t } = useI18n();
@@ -96,7 +94,8 @@ export function M1Dashboard({
   const [year, setYear] = useState<number | null>(init.year);
   // partial-coverage CH/IPC analyses stay out of the map and the comparisons unless the reader includes them
   const [withPartial, setWithPartial] = useState(init.partial);
-  const [months, setMonths] = useState<CompareWindow>(init.months ?? DEFAULT_WINDOW);
+  // only carried to Module 8, where countries are compared
+  const months = init.months ?? DEFAULT_WINDOW;
   const m = measures.find((x) => x.id === measure) ?? measures[0];
   const years = useMemo(() => (ov && m ? yearsOf(ov, m.id, situation) : []), [ov, m, situation]);
   const yearShown = year !== null && years.includes(year) ? year : null;
@@ -111,6 +110,33 @@ export function M1Dashboard({
     window.dispatchEvent(new CustomEvent("m1:layer", { detail: id === "acute_fi_phase3plus_share" ? { layer: "acute_share", phase: "3+", scroll: false } : { layer: id, scroll: false } }));
   };
   const q = { country: iso3, group, measure, year: yearShown, situation, partial: withPartial, months, ...mapState };
+
+  // A link to a section: panels above it load after the browser has scrolled, and would push it away. It is held in place
+  // for the first seconds, until the reader does something. The address is read before the effect below rewrites it.
+  const dash = useRef<HTMLDivElement>(null);
+  const linked = useRef<string | null>(null);
+  useEffect(() => {
+    linked.current ??= window.location.hash.slice(1);
+    const id = linked.current;
+    if (!id || !dash.current) return;
+    const hold = () => document.getElementById(id)?.scrollIntoView({ behavior: "instant", block: "start" });
+    const size = new ResizeObserver(hold);
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const stop = () => {
+      linked.current = "";
+      size.disconnect();
+      window.clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, stop));
+    };
+    const timer = window.setTimeout(stop, HOLD_MS);
+    events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    size.observe(dash.current);
+    return () => {
+      size.disconnect();
+      window.clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, stop));
+    };
+  }, []);
 
   // While a country or group change is loading, the URL is left to that navigation: replacing it now would cancel
   // the navigation (the new group was lost when the year changed straight after it). Once it lands, this runs
@@ -144,25 +170,18 @@ export function M1Dashboard({
     const [s, e] = c.p.split("/");
     return `${fmtMonth(s, locale)} – ${fmtMonth(e, locale)}`;
   };
-  const cells = useMemo(() => {
-    const out: Record<string, Cell | null> = {};
-    if (ov && m) for (const c of Object.keys(names)) out[c] = cellFor(ov, m.id, c, yearShown, situation, withPartial);
-    return out;
-  }, [ov, m, names, yearShown, situation, withPartial]);
-  // the rank on the map is the one of the comparison: the same countries, the same window
-  const compared = ov && m ? compareGroup(ov, m.id, memberList, { year: yearShown, situation, withPartial, months }).cells : {};
-  const ranked = Object.keys(compared).sort((a, b) => compared[b].v - compared[a].v);
-  const rankOf = ranked.indexOf(iso3);
+  // how many countries Module 8 can compare: its own function, its own rules
+  const comparedN = ov && m ? Object.keys(compareGroup(ov, m.id, memberList, { year: yearShown, situation, withPartial, months }).cells).length : 0;
   const series = (id: string): M1Pt[] => sm?.series?.[id] ?? [];
 
-  // ------------------------------------------------------------------ 1. filters
+  // ------------------------------------------------------------------ filters
   const filters = (
     <M1Filters
       uid={uid}
       pending={pending}
       countries={countryList}
       groups={groups}
-      measures={measures}
+      measures={measures.filter((x) => offeredInM1(x.id, measure))}
       years={years}
       value={{ country: iso3, group, measure, year: yearShown, situation, partial: withPartial }}
       onGo={go}
@@ -193,11 +212,11 @@ export function M1Dashboard({
       </p>
   );
 
-  // ------------------------------------------------------------------ 2. executive summary
+  // ------------------------------------------------------------------ 1. situation now
   const acute = sm?.acute_fi_situation;
   const ao = acute?.eligible ? acute.outputs : null;
   const freshness = (id: string) => ov?.freshness?.[id]?.[iso3];
-  const findings = sm?.findings;
+  const findings = sm?.findings ? outcomeFindings(sm.findings) : undefined;
   const missing = (findings?.items.find((i) => i.code === "missing")?.params.measures as string[] | undefined) ?? [];
   // why a measure has no value for this country, from what the Hub holds
   const whyMissing = (id: string): string => {
@@ -358,7 +377,6 @@ export function M1Dashboard({
         </p>
       ) : null}
       <SourceNotices notices={notices} kinds={["acute_food_insecurity"]} onChange={updateNotice} />
-      {ov ? <AcuteCounts ov={ov} members={memberList} scope={groupName} withPartial={withPartial} year={yearShown} /> : null}
       {findings ? (
         <div className="m1-counts">
           {(["concern", "finding", "limitation"] as const).map((k) => (
@@ -394,16 +412,14 @@ export function M1Dashboard({
     </Section>
   );
 
-  // ------------------------------------------------------------------ 3. map
-  // The rank belongs to the indicator chosen above; it is shown only when the map layer shows that same value.
-  const focus = (c: Cell | null, f: (c: Cell) => string, sameAsIndicator: boolean, emptyNote?: string) => (
+  // ------------------------------------------------------------------ 5. latest status map: each country's value with its date and validity, no rank
+  const focus = (c: Cell | null, f: (c: Cell) => string, emptyNote?: string) => (
     <div className="m1-map__focus">
       <p className="m1-map__focus-name">{name}</p>
       {c ? (
         <>
           <p className="m1-map__focus-value">{f(c)}</p>
           <p className="small muted">{periodText(c)}</p>
-          {sameAsIndicator && rankOf >= 0 && m && cells[iso3] ? <p className="small">{fill(t("m1.map.rank"), { rank: rankOf + 1, n: ranked.length, group: groupName })} · {mName(m.id)}</p> : null}
           {c.validity ? <p className={`small${ended(c.validity) ? " m1-warn" : ""}`}>{t(`m1.va.${c.validity}` as MessageKey)}</p> : null}
           {c.coverage && c.coverage !== "full" ? <p className="small m1-warn">{t(`m1.co.${c.coverage}` as MessageKey)}</p> : null}
         </>
@@ -436,8 +452,9 @@ export function M1Dashboard({
       </Section>
     ) : null;
 
-  // ------------------------------------------------------------------ 4. acute
+  // ------------------------------------------------------------------ 2. acute
   const periods: FsAnalysis[] = sm?.assessment_timeline.outputs?.periods ?? [];
+  const analyses = periods.filter((a) => a.situation === "current"); // projections over time are in Module 7
   const acuteSection = (
     <Section id="acute">
       {ao ? (
@@ -447,16 +464,14 @@ export function M1Dashboard({
           <p className="small muted">
             {t("fs.acuteRule")} {t("m1.k.latestEvidence")}
           </p>
+          <p className="small">
+            <Link href={`/modules/M7?country=${iso3}#m7-projections`}>{t("m1.lk.toM7")}</Link>
+          </p>
           <AcuteBreakdown iso3={iso3} current={ao.current} projected={ao.projected} periods={periods} />
           <h3 id="m1-subnational" className="m1-anchor">{t("m1.sn.title")}</h3>
           <SubnationalMap iso3={iso3} name={name} preferred={ao.current} />
-          <PhaseHistory periods={periods} name={name} />
-          <PhaseChanges periods={periods} />
-          <AcuteColumns periods={periods.slice(-TIMELINE_COLUMNS)} title={`${t("m1.a.chart")} · ${name}`} />
-          <p className="small muted">
-            {periods.length > TIMELINE_COLUMNS ? `${fill(t("m1.a.lastN"), { n: TIMELINE_COLUMNS })} ` : null}
-            {t("m1.a.phaseNote")}
-          </p>
+          <PhaseHistory periods={periods} name={name} only="current" />
+          <PhaseChanges periods={analyses} />
           <TableTwin summary={t("fs.allPeriods")}>
             <table className="data data--compact">
               <caption className="visually-hidden">{t("fs.allPeriods")}</caption>
@@ -474,7 +489,7 @@ export function M1Dashboard({
                 </tr>
               </thead>
               <tbody>
-                {[...periods].reverse().map((a, i) => (
+                {[...analyses].reverse().map((a, i) => (
                   <tr key={i}>
                     <th scope="row">
                       {fmtDate(a.period_start, locale)} – {fmtDate(a.period_end, locale)}
@@ -505,22 +520,19 @@ export function M1Dashboard({
           </TableTwin>
         </>
       ) : (
-        <p className="small">{t("fs.noAcute")}</p>
+        <p className="small m1-anchor" id="m1-subnational">
+          {t("fs.noAcute")}
+        </p>
       )}
-      <FewsNet iso3={iso3} name={name} />
-      <SourceNotices notices={notices} kinds={["outlook"]} onChange={updateNotice} />
+      <FewsNet iso3={iso3} name={name} currentOnly />
+      <HouseholdSurveys iso3={iso3} name={name} />
+      <p className="small m1-gap-note">{t("m1.x.gap")}</p>
     </Section>
   );
 
-  // ------------------------------------------------------------------ 5. conflict context (UCDP)
-  const conflict = (
-    <Section id="conflict">
-      <ConflictPanel cf={sm?.conflict} name={name} />
-    </Section>
-  );
-
-  // ------------------------------------------------------------------ 6-8. country trends
+  // ------------------------------------------------------------------ 3. chronic hunger and food access, 4. nutrition
   const pct = (v: number, p?: M1Pt) => `${p?.f?.includes("below_threshold") ? `${t("fs.below")} ` : ""}${fmtNumber(v, locale, 1)}%`;
+  const unaffordable = series("healthy_diet_unaffordable_pct").at(-1);
   const access = (
     <Section id="access">
       <div className="small-multiples">
@@ -535,8 +547,17 @@ export function M1Dashboard({
         />
         <TrendChart title={`${t("m1.x.pou")} · ${name}`} fmt={pct} series={[{ key: "pou", label: mName("undernourishment_prevalence"), kind: "line", slot: 1, pts: series("undernourishment_prevalence") }]} note={t("m1.x.window")} />
       </div>
-      <HouseholdSurveys iso3={iso3} name={name} />
-      <p className="small m1-gap-note">{t("m1.x.gap")}</p>
+      <h3 id="m1-diets" className="m1-anchor">{mName("healthy_diet_unaffordable_pct")}</h3>
+      <p>
+        {unaffordable ? (
+          <>
+            <strong className="m1-onefigure">{fmtFor("healthy_diet_unaffordable_pct")(unaffordable.v, unaffordable.f)}</strong> <span className="small muted">{t("m1.k.refPeriod")} {unaffordable.p}</span>
+          </>
+        ) : (
+          t("m1.k.noValue")
+        )}{" · "}
+        <Link href={`/modules/M3?country=${iso3}#m3-diet`}>{t("m1.lk.toM3")}</Link>
+      </p>
     </Section>
   );
   const who = (high: number, vhigh: number) => [
@@ -578,32 +599,14 @@ export function M1Dashboard({
       <SourceNotices notices={notices} kinds={["acute_malnutrition"]} onChange={updateNotice} />
     </Section>
   );
-  const diets = (
-    <Section id="diets">
-      <DietCosts series={sm?.series} name={name} />
-    </Section>
-  );
-
-  // ------------------------------------------------------------------ 8. comparison, 9. regional patterns
-  const pp: PatternProps | null = ov && m ? { ov, measure: m, measures, members: memberList, names, selected: iso3, groupName, hrefFor, situation, withPartial, months, fmtFor } : null;
-  const compare = pp ? (
-    <Section id="compare">
-      <Comparison {...pp} year={yearShown} onMonths={setMonths} inM1 />
-    </Section>
-  ) : null;
-  const patterns = pp ? (
-    <Section id="patterns">
-      <RegionalPatterns {...pp} />
-    </Section>
-  ) : null;
-  // ------------------------------------------------------------------ 10. SDG progress
+  // ------------------------------------------------------------------ 6. progress to targets
   const sdg = ov ? (
     <Section id="sdg">
       <SdgProgress ov={ov} series={series} members={memberList} names={names} selected={iso3} hrefFor={hrefFor} groupName={groupName} />
     </Section>
   ) : null;
 
-  // ------------------------------------------------------------------ 12. interpretation
+  // ------------------------------------------------------------------ 7. interpretation, data and methods
   const say = (it: M1Finding): string => {
     const p = it.params as Record<string, unknown>;
     const num = (v: unknown, d = 1) => (typeof v === "number" ? fmtNumber(v, locale, d) : String(v ?? ""));
@@ -650,41 +653,19 @@ export function M1Dashboard({
         break;
       case "worsening":
       case "improving":
-      case "change":
         Object.assign(base, {
           earlier: f(p.earlier as number),
           latest: f(p.latest as number),
           earlier_period: String(p.earlier_period),
           latest_period: String(p.latest_period),
-          change: it.code === "change" ? `${(p.change_pct as number) > 0 ? "+" : ""}${num(p.change_pct)}%` : num(p.change_pp),
+          change: num(p.change_pp),
         });
         break;
       case "who_class":
         Object.assign(base, { value: f(p.value as number), period: String(p.period), level: t(`m1.level.${p.level}` as MessageKey), threshold: num(p.threshold, 0) });
         break;
-      case "above_median":
-      case "below_median":
-        Object.assign(base, { value: f(p.value as number), period: String(p.period), diff: num(Math.abs(p.diff_pp as number)), median: f(p.median as number), n: num(p.n, 0) });
-        break;
       case "survey_old":
         base.year = String(p.year);
-        break;
-      case "conflict_12m":
-        Object.assign(base, {
-          events: fmtInt(p.events as number, locale),
-          deaths: fmtInt(p.deaths as number, locale),
-          low: fmtInt(p.deaths_low as number, locale),
-          high: fmtInt(p.deaths_high as number, locale),
-          period: per(p.start, p.end),
-          prev: p.prev_deaths === null || p.prev_deaths === undefined ? "–" : fmtInt(p.prev_deaths as number, locale),
-          change: p.change_pct === null || p.change_pct === undefined ? "–" : `${(p.change_pct as number) > 0 ? "+" : ""}${num(p.change_pct, 0)}%`,
-        });
-        break;
-      case "conflict_none":
-        base.period = per(p.start, p.end);
-        break;
-      case "conflict_candidate":
-        base.n = num(p.n, 0);
         break;
       case "below_threshold":
       case "missing":
@@ -693,57 +674,6 @@ export function M1Dashboard({
     }
     return fill(t(`m1.t.${it.code}` as MessageKey), base);
   };
-  const interp = (
-    <Section id="interp">
-      {findings ? (
-        <>
-          <div className="m1-findings">
-            {(["concern", "finding", "limitation"] as const).map((k) => {
-              const items = findings.items.filter((i) => i.kind === k);
-              return (
-                <div key={k} className={`m1-findings__col m1-findings__col--${k}`}>
-                  <h3>{t(k === "concern" ? "m1.i.concerns" : k === "finding" ? "m1.i.findings" : "m1.i.limits")}</h3>
-                  {items.length ? (
-                    <ul>
-                      {items.map((it, i) => (
-                        <li key={i}>
-                          {say(it)}
-                          {it.observation_ids.length ? (
-                            <span className="small">
-                              {" "}
-                              ({t("m1.i.evidence")}:{" "}
-                              {it.observation_ids.slice(0, 2).map((id, j) => (
-                                <span key={id}>
-                                  {j ? ", " : null}
-                                  <Link href={`/evidence/${id}`} aria-label={`${t("m1.i.evidence")} ${j + 1}`}>
-                                    {j + 1}
-                                  </Link>
-                                </span>
-                              ))}
-                              )
-                            </span>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="small muted">{t("m1.i.none")}</p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <details className="m1-twin">
-            <summary className="small">{t("m1.i.rules")}</summary>
-            <p className="small">{locale === "en" ? findings.rules : t("m1.i.rulesText")}</p>
-          </details>
-        </>
-      ) : null}
-      <M1BriefBox iso3={iso3} name={name} published={sm?.brief ?? null} />
-    </Section>
-  );
-
-  // ------------------------------------------------------------------ 10. data and methodology
   const unitOf = (id: string) => measures.find((x) => x.id === id)?.unit ?? "";
   const countryCsv = () =>
     toCsv([
@@ -759,8 +689,9 @@ export function M1Dashboard({
       ...periods.map((a) => [iso3, `acute_fi_phase3plus (${a.situation})`, a.period_start.slice(0, 4), `${a.period_start}/${a.period_end}`, a.period_start, a.period_end, a.phase3plus, null, null, a.flags.join(";"), a.classification_system, a.situation === "current" ? "consensus_classification" : "projection", null, a.validity ?? "", coverageCode(a.coverage), a.population_analysed, a.share_phase3plus_pct, "persons", "population analysed", a.phase3plus === null ? "missing" : "available", "provisional", "", asOf]),
     ]);
   const methods = (
-    <Section id="methods">
-      <h3>{t("m1.mt.definitions")}</h3>
+    <div id="m1-methods" className="m1-anchor">
+      <h3>{t("m1.s.methods")}</h3>
+      <h4>{t("m1.mt.definitions")}</h4>
       <div className="table-wrap" tabIndex={0} role="region" aria-label={t("m1.mt.definitions")}>
         <table className="data data--compact" aria-label={t("m1.mt.definitions")}>
           <thead>
@@ -813,7 +744,7 @@ export function M1Dashboard({
         </table>
       </div>
       <p className="small muted">{t("fs.comparisonRule")}</p>
-      <h3>{t("m1.mt.downloads")}</h3>
+      <h4>{t("m1.mt.downloads")}</h4>
       <p className="small">{t("m1.mt.provenance")}</p>
       <p className="m1-actions">
         <CsvButton name={`m1_${iso3}_series.csv`} csv={countryCsv} label={t("m1.mt.csvCountry")} />
@@ -823,15 +754,67 @@ export function M1Dashboard({
       </p>
       <p className="small muted">{t("fs.sourceLine")}</p>
       {children}
+    </div>
+  );
+
+  const interp = (
+    <Section id="interp">
+      {findings ? (
+        <>
+          <div className="m1-findings">
+            {(["concern", "finding", "limitation"] as const).map((k) => {
+              const items = findings.items.filter((i) => i.kind === k);
+              return (
+                <div key={k} className={`m1-findings__col m1-findings__col--${k}`}>
+                  <h3>{t(k === "concern" ? "m1.i.concerns" : k === "finding" ? "m1.i.findings" : "m1.i.limits")}</h3>
+                  {items.length ? (
+                    <ul>
+                      {items.map((it, i) => (
+                        <li key={i}>
+                          {say(it)}
+                          {it.observation_ids.length ? (
+                            <span className="small">
+                              {" "}
+                              ({t("m1.i.evidence")}:{" "}
+                              {it.observation_ids.slice(0, 2).map((id, j) => (
+                                <span key={id}>
+                                  {j ? ", " : null}
+                                  <Link href={`/evidence/${id}`} aria-label={`${t("m1.i.evidence")} ${j + 1}`}>
+                                    {j + 1}
+                                  </Link>
+                                </span>
+                              ))}
+                              )
+                            </span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="small muted">{t("m1.i.none")}</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <details className="m1-twin">
+            <summary className="small">{t("m1.i.rules")}</summary>
+            <p className="small">{locale === "en" ? findings.rules : t("m1.i.rulesText")}</p>
+          </details>
+        </>
+      ) : null}
+      <LinkedModules iso3={iso3} summary={sm} compared={ov && m ? { n: comparedN, of: memberList.length, group: groupName, measure: mName(m.id) } : null} compareHref={m1Href({ country: iso3, group, measure, year: yearShown, situation, partial: withPartial, months }, "M8")} />
+      <M1BriefBox iso3={iso3} name={name} published={sm?.brief ?? null} />
+      {methods}
     </Section>
   );
 
   return (
-    <div className="m1-dash">
+    <div className="m1-dash" ref={dash}>
       <nav aria-label={t("m1.onThisPage")} className="jump-links small m1-jump">
         {SECTIONS.map((s, i) => (
           <a key={s} href={`#m1-${s}`}>
-            {i + 2}. {t(`m1.s.${s}` as MessageKey)}
+            {i + 1}. {t(`m1.s.${s}` as MessageKey)}
           </a>
         ))}
       </nav>
@@ -839,17 +822,12 @@ export function M1Dashboard({
       {filterNotes}
       {errors}
       {summary}
-      {map}
       {acuteSection}
-      {conflict}
       {access}
       {nutrition}
-      {diets}
-      {compare}
-      {patterns}
+      {map}
       {sdg}
       {interp}
-      {methods}
     </div>
   );
 }
@@ -860,7 +838,7 @@ function Section({ id, children }: { id: SectionId; children: ReactNode }) {
   return (
     <section className="m1-section" id={`m1-${id}`} aria-labelledby={`m1-${id}-h`}>
       <h2 id={`m1-${id}-h`}>
-        <span className="m1-section__n">{SECTIONS.indexOf(id) + 2}</span> {t(`m1.s.${id}` as MessageKey)}
+        <span className="m1-section__n">{SECTIONS.indexOf(id) + 1}</span> {t(`m1.s.${id}` as MessageKey)}
       </h2>
       <p className="m1-q">{t(`m1.q.${id}` as MessageKey)}</p>
       {children}

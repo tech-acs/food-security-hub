@@ -268,10 +268,10 @@ def country_briefs(s: Session, iso3: str, internal: bool) -> list[dict]:
     return out
 
 
-def country_summary(s: Session, iso3: str, today: date | None = None, group: str | None = None) -> dict:
+def country_summary(s: Session, iso3: str, today: date | None = None) -> dict:
     """All four M1 products for one country, computed on request (not persisted), for pages; plus the country's
-    full series per measure (trend charts), its conflict context (UCDP, context only) and its key findings against a
-    comparison group (default: the 54 member States)."""
+    full series per measure (trend charts), its conflict context (UCDP, shown by Module 6) and its key findings, on
+    outcomes in people only. Countries are compared with their group in Module 8, from the overview."""
     today = today or date.today()
     out = {"iso3": iso3}
     for pid in M1_PRODUCTS:
@@ -279,19 +279,13 @@ def country_summary(s: Session, iso3: str, today: date | None = None, group: str
         out[pid] = {"eligible": res["eligible"], "checks": res["checks"], "gaps": res["gaps"],
                     "outputs": res["outputs"], "inputs": len(inputs)}
     ov = overview(s, today)
-    group = group or DEFAULT_GROUP
-    members = country_groups.members(group)
-    latest_all = {c: {mid: _last_point(ov["_points"].get(mid, {}).get(c, [])) for mid in F.BENCHMARK_MEASURES}
-                  for c in members}
-    medians = F.group_medians(latest_all, sorted(members))
     latest, earlier, _ = latest_points(s, iso3, [m for m in F.MEASURE_IDS if not m.startswith("acute_")])
     acute = out["acute_fi_situation"]["outputs"] if out["acute_fi_situation"]["eligible"] else None
     out["conflict"] = conflict_context(s, iso3)
     # FEWS NET's own assessment, summed up: the page leads with it only when no CH/IPC assessment is in force
     out["fews_net"] = fews_net_summary(s, iso3, today)
-    out["findings"] = F.key_findings(latest=latest, earlier=earlier, acute=acute, medians=medians, today=today,
-                                     conflict=out["conflict"], fews_net=out["fews_net"])
-    out["findings"]["benchmark"] = {"group": group, "members": len(members), "medians": medians}
+    out["findings"] = F.key_findings(latest=latest, earlier=earlier, acute=acute, today=today,
+                                     fews_net=out["fews_net"])
     out["series"] = {mid: [_compact(p) for p in ov["_points"].get(mid, {}).get(iso3, [])] for mid in _value_ids()}
     # the latest reviewed and published country brief, if any: the figures above are not reviewed
     out["brief"] = next((b for b in country_briefs(s, iso3, internal=False) if b["publication"]), None)
@@ -333,11 +327,6 @@ def analysis_areas(s: Session, iso3: str, situation: str, start: date, end: date
 # ------------------------------------------------------------------ all countries at once (map, comparison)
 _OVERVIEW: dict = {}
 OVERVIEW_TTL_S = 600
-
-
-def _last_point(pts: list[F.Point]) -> F.Point | None:
-    pts = [p for p in pts if p.value is not None]
-    return pts[-1] if pts else None
 
 
 def _r(x: float) -> float:

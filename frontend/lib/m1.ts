@@ -117,7 +117,6 @@ export interface M1Findings {
   items: M1Finding[];
   rules: string;
   counts: { concern: number; finding: number; limitation: number };
-  benchmark: { group: string; members: number; medians: Record<string, { median: number; n: number; members: number }> };
 }
 
 export type Situation = "current" | "projected";
@@ -125,6 +124,20 @@ export type Situation = "current" | "projected";
 export const ACUTE_IDS = ["acute_fi_phase3plus_share", "acute_fi_phase3plus"];
 export const isAcute = (id: string) => ACUTE_IDS.includes(id);
 export const DEFAULT_MEASURE = "acute_fi_phase3plus_share";
+
+/** Measures that belong to another module (the cost of a healthy diet: Module 3). Module 1 does not offer them, but shows one
+ * that an older link asks for. */
+const OTHER_MODULES = ["healthy_diet_cost_ppp"];
+export const offeredInM1 = (id: string, chosen?: string | null) => !OTHER_MODULES.includes(id) || id === chosen;
+
+/** Module 1's findings are on outcomes in people. An API older than this page still sends findings on the group median, on
+ * conflict and on the cost of a diet: they are left out, and the counts follow. */
+const RETIRED_CODES = ["above_median", "below_median", "change", "conflict_12m", "conflict_none", "conflict_candidate"];
+export function outcomeFindings(f: M1Findings): M1Findings {
+  const items = f.items.filter((i) => !RETIRED_CODES.includes(i.code));
+  const n = (k: M1Finding["kind"]) => items.filter((i) => i.kind === k).length;
+  return { ...f, items, counts: { concern: n("concern"), finding: n("finding"), limitation: n("limitation") } };
+}
 
 /** The value a map, a ranking or a table shows for one country. */
 export interface Cell {
@@ -206,6 +219,14 @@ export function mergeFewsMaps<S extends { scenario: string; zones: unknown }>(
 ): { reporting_date: string; scenarios: S[] } {
   if (have.reporting_date !== got.reporting_date) return got;
   return { ...have, scenarios: have.scenarios.map((s) => (s.zones ? s : (got.scenarios.find((g) => g.scenario === s.scenario && g.zones) ?? s))) };
+}
+
+/** What Module 1 shows of FEWS NET: its current map and the ranges it gives for current months. The near and medium term are
+ * in Module 7. The ranges have ended once the month of the last one is over. */
+export function fewsCurrent<D extends { maps: { scenarios: { scenario: string }[] } | null; people: { month: string; scenario: string }[]; people_ended: boolean }>(d: D, today: string): D {
+  const scenarios = d.maps?.scenarios.filter((s) => s.scenario === "current") ?? [];
+  const people = d.people.filter((p) => p.scenario === "current");
+  return { ...d, maps: d.maps && scenarios.length ? { ...d.maps, scenarios } : null, people, people_ended: people.length > 0 && people[people.length - 1].month.slice(0, 7) < today.slice(0, 7) };
 }
 
 /** The two ends of a FEWS NET range as shown: published upper ends are 4,999,999, read as 5 million. Never one number. */

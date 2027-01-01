@@ -23,7 +23,7 @@ function useReason() {
 
 /** The countries of a group on one measure: ranking, median of the comparable values, change over about five years, and the
  * countries left out, each with its reason. CH/IPC analyses count while their reference period ended within the window. */
-export function Comparison({ ov, measure: m, members, names, selected, groupName, hrefFor, situation, withPartial, months, fmtFor, year, onMonths, inM1 = false }: PatternProps & { year: number | null; onMonths: (m: CompareWindow) => void; /** Beside the other sections of Module 1, whose figures do not follow the period. */ inM1?: boolean }) {
+export function Comparison({ ov, measure: m, members, names, selected, groupName, hrefFor, situation, withPartial, months, fmtFor, year, onMonths }: PatternProps & { year: number | null; onMonths: (m: CompareWindow) => void; }) {
   const { locale, t } = useI18n();
   const uid = useId().replace(/:/g, "");
   const reason = useReason();
@@ -77,7 +77,6 @@ export function Comparison({ ov, measure: m, members, names, selected, groupName
         {acute ? t("m1.c.acuteNote") : t("m1.c.note")} {acute ? fill(t("m1.c.contrib"), { n: cmp.n }) : cmp.median !== null ? fill(t("m1.c.medianNote"), { n: cmp.n }) : null}{" "}
         {acute ? t(withPartial ? "m1.c.partialOn" : "m1.c.partialOff") : null}
       </p>
-      {inM1 ? <p className="small muted">{t("m1.c.periodSync")}</p> : null}
       <div className="small-multiples">
         <RankedBars rows={rank} selected={selected} median={cmp.median} fmt={fmtFor(m.id)} title={year !== null ? fill(t("m1.c.rankedYear"), { measure: mName, group: groupName, year }) : fill(t("m1.c.ranked"), { measure: mName, group: groupName })} />
         {acute ? null : <Dumbbell rows={pairs} selected={selected} fmt={(v) => fmtFor(m.id)(v)} title={`${t("m1.c.dumbbell")} · ${groupName}`} worse={m.worse} />}

@@ -76,26 +76,11 @@ def test_zero_is_a_value_and_no_rows_is_unavailable():
     assert summarize({}) == {"available": False, "reason": "No UCDP observations acquired for this country"}
 
 
-def _findings(conflict):
-    return key_findings(latest={}, earlier={}, acute=None, medians={}, today=date(2026, 12, 17), conflict=conflict)
-
-
-def test_conflict_is_a_finding_never_a_concern():
-    data = months(date(2026, 11, 1), 24, lambda i: month_row(3 if i < 12 else 1, 30 if i < 12 else 3,
-                                                               candidate=i < 2))
-    f = _findings(summarize(data))
-    items = {i["code"]: i for i in f["items"]}
-    c = items["conflict_12m"]
-    assert c["kind"] == "finding" and c["params"]["deaths"] == 360 and c["params"]["prev_deaths"] == 36
-    assert c["params"]["change_pct"] == 900.0 and c["observation_ids"]
-    assert items["conflict_candidate"]["kind"] == "limitation" and items["conflict_candidate"]["params"]["n"] == 2
-    assert not any(i["kind"] == "concern" and i["code"].startswith("conflict") for i in f["items"])
-    assert "never a concern" in f["rules"]
-
-    none = {i["code"] for i in _findings(summarize(months(date(2026, 11, 1), 24, lambda i: month_row(0, 0))))["items"]}
-    assert "conflict_none" in none and "conflict_12m" not in none
-    for absent in (None, {"available": False, "reloading": True}):
-        assert not any(i["code"].startswith("conflict") for i in _findings(absent)["items"])
+def test_conflict_makes_no_finding():
+    """Module 1's findings are on outcomes in people: conflict is Module 6's, with one linked line in Module 1."""
+    f = key_findings(latest={}, earlier={}, acute=None, today=date(2026, 12, 17))
+    assert not any(i["code"].startswith("conflict") for i in f["items"])
+    assert "conflict" in f["rules"] and "in their own modules" in f["rules"]
 
 
 def test_summary_hides_rows_from_an_earlier_method_version_then_shows_the_reload(db, client, monkeypatch):
