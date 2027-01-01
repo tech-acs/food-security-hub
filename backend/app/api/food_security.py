@@ -35,11 +35,11 @@ def overview(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/food-security/{iso3}/summary")
-def summary(request: Request, iso3: str, group: str | None = Query(None, description="country group id to benchmark against "
-                                                                    "(default: all 54 member States)"),
+def summary(request: Request, iso3: str, group: str | None = Query(None, deprecated=True, description="no effect since "
+                                                                    "2027-01: groups are compared in Module 8"),
             db: Session = Depends(get_db)):
     """Acute situation, assessment timeline, nutrition and diet profile, and source comparison for one country,
-    with its series per measure and key findings against a comparison group. Computed on request from accepted
+    with its series per measure and key findings on outcomes in people. Computed on request from accepted
     observations; persist a run to cite it."""
     iso3 = _iso3(iso3)
     if group is not None:
@@ -47,7 +47,7 @@ def summary(request: Request, iso3: str, group: str | None = Query(None, descrip
             country_groups.group(group)
         except country_groups.GroupingError:
             raise HTTPException(404, f"no country group {group!r}")
-    return public_cache.answer(request, db, lambda: fs.country_summary(db, iso3, group=group))
+    return public_cache.answer(request, db, lambda: fs.country_summary(db, iso3))
 
 
 @router.get("/food-security/{iso3}/nutrition-groups")

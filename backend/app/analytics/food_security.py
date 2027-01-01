@@ -445,22 +445,21 @@ MEASURE_IDS = [m["id"] for m in MEASURES]
 WHO_CLASSES = {"stunting_prevalence_modelled": (20, 30), "stunting_prevalence": (20, 30),
                "wasting_prevalence": (10, 15), "overweight_prevalence_modelled": (10, 15),
                "overweight_prevalence": (10, 15)}
-# Measures followed over time in the findings, with the change that counts as notable
-TREND_RULES = {"undernourishment_prevalence": ("pp", 2.0), "fies_moderate_severe_prevalence": ("pp", 2.0),
-               "fies_severe_prevalence": ("pp", 2.0), "stunting_prevalence_modelled": ("pp", 2.0),
-               "overweight_prevalence_modelled": ("pp", 2.0), "healthy_diet_unaffordable_pct": ("pp", 2.0),
-               "healthy_diet_cost_ppp": ("rel", 15.0)}
-BENCHMARK_MEASURES = ("undernourishment_prevalence", "fies_moderate_severe_prevalence", "stunting_prevalence_modelled",
-                      "healthy_diet_unaffordable_pct")
+# Outcomes in people followed over time in the findings, with the change in percentage points that counts as notable
+TREND_RULES = {"undernourishment_prevalence": 2.0, "fies_moderate_severe_prevalence": 2.0, "fies_severe_prevalence": 2.0,
+               "stunting_prevalence_modelled": 2.0, "overweight_prevalence_modelled": 2.0,
+               "healthy_diet_unaffordable_pct": 2.0}
+# Measures of other modules: no finding, and not a gap of Module 1 when they have no value
+NOT_OUTCOMES = ("healthy_diet_cost_ppp",)
 SURVEY_MEASURES = ("stunting_prevalence", "wasting_prevalence", "overweight_prevalence")
-BENCHMARK_PP, PROJECTED_CHANGE_PCT, SURVEY_MAX_AGE_YEARS = 5.0, 10.0, 5
+PROJECTED_CHANGE_PCT, SURVEY_MAX_AGE_YEARS = 10.0, 5
 PARTIAL_NATIONAL_PCT = V.FULL_COVERAGE_MIN_PCT
 FINDINGS_RULES = (
-    "Deterministic rules over the values shown, no model. A CH/IPC figure applies to its reference period only: an "
+    "Deterministic rules over the values shown, no model, on outcomes in people only: conflict, the cost of a healthy "
+    "diet and the comparison between countries are in their own modules. A CH/IPC figure applies to its reference period only: an "
     "analysis whose period has ended is the latest evidence, not the current situation, and a projection whose "
     "period has ended is an expired projection, never a forecast. Findings: the CH/IPC situation in force, or the "
-    "latest broadly covered analysis, with the projection in force once that analysis has ended; a measure above or "
-    f"below the comparison group's median by {BENCHMARK_PP:g} points or more; a fall of a prevalence by 2 points or "
+    "latest broadly covered analysis, with the projection in force once that analysis has ended; a fall of a prevalence by 2 points or "
     "more against its value about five years earlier, in the same series. Concerns: a projection still in force or "
     f"to come at least {PROJECTED_CHANGE_PCT:g}% above the current Phase 3+ population; a rise of a prevalence by 2 "
     "points or more in the same series; child nutrition in the WHO-UNICEF high or very high class. Limitations: no "
@@ -469,37 +468,11 @@ FINDINGS_RULES = (
     f"survey older than {SURVEY_MAX_AGE_YEARS} years; values FAO reports only as below a threshold; measures with no "
     "value. With no CH/IPC assessment in force, FEWS NET's own current assessment (IPC-compatible, not a CH/IPC "
     "consensus classification) is a finding of its own, and a limitation when its period has ended; its phase and "
-    "range are never summed with, compared with or ranked against CH/IPC figures. The cost of a healthy diet is in current PPP dollars: its change is reported, never called a "
-    "deterioration. Conflict context (UCDP): events and deaths of lethal organized violence over the last 12 months, "
-    "against the 12 months before, as a finding and never a concern, since UCDP does not measure food insecurity; a "
-    "limitation when some of those months are UCDP Candidate (preliminary).")
+    "range are never summed with, compared with or ranked against CH/IPC figures.")
 
 
 def year_of(p: Point) -> int:
     return _year_of(p)
-
-
-def _median(xs: list[float]) -> float | None:
-    xs = sorted(xs)
-    if not xs:
-        return None
-    n = len(xs)
-    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
-
-
-def group_medians(latest_by_country: dict[str, dict[str, Point | None]], members: list[str]) -> dict[str, dict]:
-    """Median of the members' latest values per benchmark measure, counting only values within five years of the
-    newest year any member has for that measure (an old survey does not stand for the present)."""
-    out = {}
-    for mid in BENCHMARK_MEASURES:
-        pts = [latest_by_country.get(c, {}).get(mid) for c in members]
-        pts = [p for p in pts if p is not None and p.value is not None]
-        if not pts:
-            continue
-        newest = max(_year_of(p) for p in pts)
-        vals = [p.value for p in pts if _year_of(p) >= newest - 5]
-        out[mid] = {"median": round(_median(vals), 1), "n": len(vals), "members": len(members)}
-    return out
 
 
 def none_in_force(acute: dict | None) -> bool:
@@ -509,8 +482,7 @@ def none_in_force(acute: dict | None) -> bool:
 
 
 def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | None], acute: dict | None,
-                 medians: dict[str, dict], today: date, conflict: dict | None = None,
-                 fews_net: dict | None = None) -> dict:
+                 today: date, fews_net: dict | None = None) -> dict:
     """Structured findings, concerns and limitations for one country. Each item carries a code and its numbers so a
     page words it in its own language; no free text is generated here. `fews_net` is FEWS NET's latest current
     assessment (services.food_security.fews_net_summary): it speaks only when no CH/IPC assessment is in force."""
@@ -565,31 +537,12 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
         if fews_net["ended"]:
             add("limitation", "fews_net_ended", None, fews_net["observation_ids"][:1], period_end=fews_net["period_end"])
 
-    # Conflict is context: always a finding, never a concern, since UCDP does not measure food insecurity.
-    last = (conflict or {}).get("last12") if (conflict or {}).get("available") else None
-    if last:
-        prev = conflict.get("prev12")
-        ids = conflict.get("observation_ids") or ()
-        if not last["events"] and not last["deaths"]:
-            add("finding", "conflict_none", None, ids, start=last["start"], end=last["end"])
-        else:
-            add("finding", "conflict_12m", None, ids, events=last["events"], deaths=last["deaths"],
-                deaths_low=last["deaths_low"], deaths_high=last["deaths_high"], start=last["start"],
-                end=last["end"], prev_deaths=prev["deaths"] if prev else None,
-                change_pct=conflict.get("change_deaths_pct"))
-        if last["months_candidate"]:
-            add("limitation", "conflict_candidate", None, n=last["months_candidate"])
-
-    for mid, (kind, threshold) in TREND_RULES.items():
+    for mid, threshold in TREND_RULES.items():
         p, e = latest.get(mid), earlier.get(mid)
         if not p or not e or p.value is None or e.value is None:
             continue
         ids = (p.observation_id, e.observation_id)
         common = {"latest": p.value, "latest_period": p.label, "earlier": e.value, "earlier_period": e.label}
-        if kind == "rel":
-            if e.value and abs(100 * (p.value - e.value) / e.value) >= threshold:
-                add("finding", "change", mid, ids, change_pct=round(100 * (p.value - e.value) / e.value, 1), **common)
-            continue
         d = round(p.value - e.value, 1)
         if d >= threshold:
             add("concern", "worsening", mid, ids, change_pp=d, **common)
@@ -603,15 +556,6 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
                 level="very_high" if p.value >= very_high else "high", threshold=very_high if p.value >= very_high
                 else high)
 
-    for mid in BENCHMARK_MEASURES:
-        p, m = latest.get(mid), medians.get(mid)
-        if not p or p.value is None or not m or m["n"] < 3:
-            continue
-        d = round(p.value - m["median"], 1)
-        if abs(d) >= BENCHMARK_PP:
-            add("finding", "above_median" if d > 0 else "below_median", mid, (p.observation_id,), value=p.value,
-                period=p.label, median=m["median"], n=m["n"], diff_pp=d)
-
     for mid in SURVEY_MEASURES:
         p = latest.get(mid)
         if p and p.value is not None and today.year - p.period_end.year > SURVEY_MAX_AGE_YEARS:
@@ -619,7 +563,7 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
     below = [mid for mid, p in latest.items() if p and "below_threshold" in (p.flags or [])]
     if below:
         add("limitation", "below_threshold", None, measures=sorted(below))
-    missing = [mid for mid in MEASURE_IDS if mid not in ("acute_fi_phase3plus_share", "acute_fi_phase3plus")
+    missing = [mid for mid in MEASURE_IDS if mid not in ("acute_fi_phase3plus_share", "acute_fi_phase3plus", *NOT_OUTCOMES)
                and not (latest.get(mid) and latest[mid].value is not None)]
     if not acute:
         missing = ["acute_fi_phase3plus"] + missing

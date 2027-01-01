@@ -284,7 +284,7 @@ def test_the_projection_in_force_is_read_not_an_earlier_expired_one():
 
     def read(today):
         o = F.acute_fi_situation(an, today=today, national_population=33_000_000)["outputs"]
-        items = F.key_findings(latest={}, earlier={}, acute=o, medians={}, today=today)["items"]
+        items = F.key_findings(latest={}, earlier={}, acute=o, today=today)["items"]
         return o, {i["code"]: i for i in items}
 
     o, codes = read(date(2026, 12, 31))
@@ -307,7 +307,7 @@ def test_a_projection_in_force_is_said_even_when_it_changes_little():
 
     def similar(today):
         o = F.acute_fi_situation([cur, proj], today=today, national_population=19_600_000)["outputs"]
-        return [i for i in F.key_findings(latest={}, earlier={}, acute=o, medians={}, today=today)["items"]
+        return [i for i in F.key_findings(latest={}, earlier={}, acute=o, today=today)["items"]
                 if i["code"] == "acute_projected_similar"]
 
     [it] = similar(date(2026, 12, 31))
@@ -324,7 +324,7 @@ def test_an_expired_projection_is_history_not_a_concern():
           A("current", date(2026, 1, 1), date(2026, 5, 31), 2_000_000, 4_800_000, "Mar 2026", ["partial_area_coverage"])]
     acute = F.acute_fi_situation(an, today=date(2026, 12, 17), national_population=237_000_000)["outputs"]
     assert acute["current"]["coverage"] == "full" and acute["status"] == "none_valid"
-    r = F.key_findings(latest={}, earlier={}, acute=acute, medians={}, today=date(2026, 12, 17))
+    r = F.key_findings(latest={}, earlier={}, acute=acute, today=date(2026, 12, 17))
     codes = [(i["kind"], i["code"]) for i in r["items"]]
     assert ("finding", "acute_latest") in codes and ("finding", "acute_current") not in codes
     assert ("limitation", "acute_projection_expired") in codes and ("limitation", "acute_none_valid") in codes
@@ -334,7 +334,7 @@ def test_an_expired_projection_is_history_not_a_concern():
     assert latest["validity"] == "historical" and latest["people"] == 27_200_000
     # read in July 2026 the same projection is in force, and its rise is a concern
     july = F.acute_fi_situation(an, today=date(2026, 7, 1), national_population=237_000_000)["outputs"]
-    r = F.key_findings(latest={}, earlier={}, acute=july, medians={}, today=date(2026, 7, 1))
+    r = F.key_findings(latest={}, earlier={}, acute=july, today=date(2026, 7, 1))
     assert any(i["code"] == "acute_projected_rise" and i["kind"] == "concern" for i in r["items"])
     assert any(i["code"] == "acute_latest" for i in r["items"])  # the analysis itself has still ended
 
@@ -427,16 +427,7 @@ def test_measures_have_increasing_breaks_and_known_basis():
     for m in F.MEASURES:
         assert m["breaks"] == sorted(m["breaks"]) and len(m["breaks"]) == 4, m["id"]
         assert m["basis"] in {"hub", "who_unicef", "fao_hunger_map"} and m["worse"] in {"up", None}
-    assert set(F.BENCHMARK_MEASURES) <= set(F.MEASURE_IDS) and set(F.WHO_CLASSES) <= set(F.MEASURE_IDS)
-
-
-def test_group_medians_ignore_values_older_than_five_years():
-    pou = "undernourishment_prevalence"
-    latest = {"A": {pou: P(pou, 10.0, 2023, 2025)}, "B": {pou: P(pou, 20.0, 2023, 2025)},
-              "C": {pou: P(pou, 30.0, 2022, 2024)}, "D": {pou: P(pou, 90.0, 2010, 2012)}, "E": {}}
-    m = F.group_medians(latest, ["A", "B", "C", "D", "E"])
-    assert m[pou] == {"median": 20.0, "n": 3, "members": 5}
-    assert "stunting_prevalence_modelled" not in m
+    assert set(F.TREND_RULES) | set(F.NOT_OUTCOMES) <= set(F.MEASURE_IDS) and set(F.WHO_CLASSES) <= set(F.MEASURE_IDS)
 
 
 def test_key_findings_codes_and_order():
@@ -451,16 +442,13 @@ def test_key_findings_codes_and_order():
              "projected": {"phase3plus": 1500, "period_start": "2027-06-01", "period_end": "2027-08-31",
                            "validity": "upcoming"},
              "status": "none_valid", "later_partial_analyses": []}
-    medians = {pou: {"median": 15.0, "n": 40, "members": 54}, stunt: {"median": 30.0, "n": 2, "members": 54}}
-    r = F.key_findings(latest=latest, earlier=earlier, acute=acute, medians=medians, today=date(2026, 12, 15))
+    r = F.key_findings(latest=latest, earlier=earlier, acute=acute, today=date(2026, 12, 15))
     codes = [(i["kind"], i["code"], i["measure"]) for i in r["items"]]
     assert ("concern", "acute_projected_rise", "acute_fi_phase3plus") in codes
     assert ("concern", "worsening", pou) in codes and ("finding", "improving", stunt) in codes
     assert ("concern", "who_class", stunt) in codes  # 32% stunting: very high
     assert next(i for i in r["items"] if i["code"] == "who_class")["params"]["level"] == "very_high"
-    assert ("finding", "change", cost) in codes  # a cost moves, it is never called a deterioration
-    assert ("finding", "above_median", pou) in codes
-    assert not any(c == "above_median" and m == stunt for _, c, m in codes)  # median of 2 values: not used
+    assert not any(m == cost for _, _, m in codes)  # the cost of a diet is Module 3's, not an outcome in people
     assert ("limitation", "acute_partial_coverage", "acute_fi_phase3plus") in codes
     assert ("limitation", "survey_old", "wasting_prevalence") in codes
     below = next(i for i in r["items"] if i["code"] == "below_threshold")
@@ -472,9 +460,10 @@ def test_key_findings_codes_and_order():
     assert rise["params"]["pct"] == 50.0
     assert ("finding", "acute_latest", "acute_fi_phase3plus") in codes  # no validity given: not in force
     assert ("limitation", "acute_none_valid", "acute_fi_phase3plus") in codes
-    none = F.key_findings(latest={}, earlier={}, acute=None, medians={}, today=date(2026, 12, 15))
+    none = F.key_findings(latest={}, earlier={}, acute=None, today=date(2026, 12, 15))
     missing = next(i for i in none["items"] if i["code"] == "missing")["params"]["measures"]
-    assert missing[0] == "acute_fi_phase3plus" and len(missing) == len(F.MEASURE_IDS) - 1
+    assert missing[0] == "acute_fi_phase3plus" and len(missing) == len(F.MEASURE_IDS) - 1 - len(F.NOT_OUTCOMES)
+    assert not set(missing) & set(F.NOT_OUTCOMES)
 
 
 FEWS = {"highest_phase": 3, "period_start": "2026-10-01", "period_end": "2026-10-31", "ended": True,
@@ -482,7 +471,7 @@ FEWS = {"highest_phase": 3, "period_start": "2026-10-01", "period_end": "2026-10
 
 
 def _fews_findings(acute, fews, today):
-    items = F.key_findings(latest={}, earlier={}, acute=acute, medians={}, today=today, fews_net=fews)["items"]
+    items = F.key_findings(latest={}, earlier={}, acute=acute, today=today, fews_net=fews)["items"]
     return items, {i["code"]: i for i in items if i["code"].startswith("fews_net")}
 
 
@@ -538,14 +527,14 @@ def test_overview_and_summary_findings_over_the_api(client, db):
     mus = body["series"]["undernourishment_prevalence"]["MUS"][-1]
     assert mus["v"] == 2.5 and "below_threshold" in mus["f"]
     s = client.get(f"{API}/food-security/NGA/summary?group=sro_west").json()
-    assert s["findings"]["benchmark"]["group"] == "sro_west" and s["findings"]["benchmark"]["members"] == 15
+    assert "benchmark" not in s["findings"]  # countries are compared in Module 8 only
     assert any(i["code"] in ("acute_current", "acute_latest") for i in s["findings"]["items"])
     assert body["validity_policy"]["acute"]["applicability"] == "reference_period"
     assert {"validity", "coverage", "assessment_type"} <= set(body["acute"]["NGA"]["analyses"][0])
     assert [p["v"] for p in s["series"]["undernourishment_prevalence"]] == [19.3, 20.8]
     assert client.get(f"{API}/food-security/NGA/summary?group=nope").status_code == 404
     default = client.get(f"{API}/food-security/NGA/summary").json()
-    assert default["findings"]["benchmark"]["group"] == "africa"
+    assert default == s  # the group changes nothing since 2027-01; old links still answer
     # national population for every country that has one, CH or not (population-weighted group estimates)
     doc = json.dumps([{"page": 1, "pages": 1, "lastupdated": "2026-11-11"},
                       [{"countryiso3code": "ETH", "date": "2025", "value": 135472051, "obs_status": ""}]]).encode()

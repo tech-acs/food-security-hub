@@ -21,6 +21,7 @@ import {
   ended,
   isAcute,
   LAYERS,
+  offeredInM1,
   PHASE_KEYS,
   PHASE_SHARE_BREAKS,
   phaseValue,
@@ -93,8 +94,8 @@ export function M1MapSection({
   /** Include partial-coverage CH/IPC analyses (the page's switch; off by default). */
   withPartial: boolean;
   fmtFor: (id: string) => (v: number, flags?: string[]) => string;
-  /** The selected country's panel beside the map (value, rank). */
-  focus: (cell: Cell | null, fmt: (c: Cell) => string, sameAsIndicator: boolean, emptyNote?: string) => ReactNode;
+  /** The selected country's panel beside the map (value, period, validity). */
+  focus: (cell: Cell | null, fmt: (c: Cell) => string, emptyNote?: string) => ReactNode;
 }) {
   const { locale, t } = useI18n();
   const uid = useId().replace(/:/g, "");
@@ -131,12 +132,6 @@ export function M1MapSection({
   const years = [...yearsOf(ov, yearMeasure, layer.kind === "coverage" ? "current" : situation)].sort((a, b) => a - b);
   const yearShown = year !== null && years.includes(year) ? year : null;
   const cmpYears = years.filter((y) => y !== yearShown);
-  // the focus panel's rank is the indicator's, for the page's period: shown only when the map shows that same value
-  const sameAsIndicator =
-    yearShown === pageYear &&
-    ((layer.kind === "choropleth" && layer.measure === pageMeasure.id) ||
-      (layer.id === "acute_share" && phase === "3+" && pageMeasure.id === "acute_fi_phase3plus_share") ||
-      (layer.id === "acute_people" && phase === "3+" && pageMeasure.id === "acute_fi_phase3plus"));
   const cmpShown = cmp !== null && cmpYears.includes(cmp) ? cmp : null;
   const mName = (id: string) => t(`m1.m.${id}` as MessageKey);
   const lName = (id: string) => t(`m1.ly.${id}` as MessageKey);
@@ -379,7 +374,7 @@ export function M1MapSection({
       disclaimer={t("map.disclaimer")}
       compact={compact}
       heading={heading}
-      aside={compact ? undefined : focus(v.cells[iso3] ?? null, v.fmt, sameAsIndicator, v === A && partialOnly(iso3) ? t("m1.k.partialOnly") : undefined)}
+      aside={compact ? undefined : focus(v.cells[iso3] ?? null, v.fmt, v === A && partialOnly(iso3) ? t("m1.k.partialOnly") : undefined)}
     />
   );
 
@@ -388,7 +383,7 @@ export function M1MapSection({
   const at = Math.max(0, stops.indexOf(yearShown));
   const rows = Object.entries(A.cells)
     .filter((e): e is [string, Cell] => e[1] !== null)
-    .sort((a, b) => b[1].v - a[1].v);
+    .sort((a, b) => names[a[0]].localeCompare(names[b[0]], locale)); // by name: countries are ranked in Module 8 only
   const unitOf = layer.kind === "coverage" ? "class" : layer.kind === "phase" ? "area phase" : (measures.find((x) => x.id === layer.id)?.unit ?? (acuteLayer ? (layer.id === "acute_share" ? "% of population analysed" : "persons") : ""));
   const csv = () =>
     toCsv([
@@ -406,7 +401,7 @@ export function M1MapSection({
           <select id={`${uid}-ly`} value={layer.id} onChange={(e) => setLayerId(e.target.value)}>
             {(["acute", "food_access", "nutrition", "diet_cost", "context"] as const).map((g) => (
               <optgroup key={g} label={t(`m1.ly.group.${g}` as MessageKey)}>
-                {LAYERS.filter((l) => l.group === g).map((l) => (
+                {LAYERS.filter((l) => l.group === g && offeredInM1(l.id, layer.id)).map((l) => (
                   <option key={l.id} value={l.id}>
                     {lName(l.id)}
                   </option>
@@ -480,7 +475,7 @@ export function M1MapSection({
             <option value="">{t("m1.ly.secondNone")}</option>
             {(["acute", "food_access", "nutrition", "diet_cost", "context"] as const).map((g) => (
               <optgroup key={g} label={t(`m1.ly.group.${g}` as MessageKey)}>
-                {LAYERS.filter((l) => l.group === g && SECOND_KINDS.includes(l.kind) && l.id !== layer.id).map((l) => (
+                {LAYERS.filter((l) => l.group === g && SECOND_KINDS.includes(l.kind) && l.id !== layer.id && offeredInM1(l.id, layer2?.id)).map((l) => (
                   <option key={l.id} value={l.id}>
                     {lName(l.id)}
                   </option>

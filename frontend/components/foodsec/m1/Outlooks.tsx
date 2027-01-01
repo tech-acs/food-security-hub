@@ -7,6 +7,7 @@ import type { FoodSecuritySummary } from "@/lib/types";
 import { NowAndNext, spanOf, validityLine } from "./acuteText";
 import { AcuteColumns } from "./CompareCharts";
 import { FewsNet } from "./FewsNet";
+import { PhaseChanges, PhaseHistory } from "./PhaseHistory";
 import { SourceNotices, useSourceNotices } from "./SourceNotices";
 
 const COLUMNS = 16;
@@ -70,6 +71,8 @@ export function Outlooks({ iso3, name, summary: sm }: { iso3: string; name: stri
               </tbody>
             </table>
           </div>
+          <PhaseHistory periods={periods} name={name} only="projected" />
+          <PhaseChanges periods={projections.slice().reverse()} />
         </>
       ) : ao ? (
         <p className="small muted">{t("m7.proj.none")}</p>

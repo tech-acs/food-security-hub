@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AFRICA as G, UnBoundaryLines } from "@/components/map/UnBoundaries";
 import { useI18n } from "@/components/Providers";
 import { PUBLIC_API_BASE } from "@/lib/api";
 import { fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
 import type { Locale, MessageKey } from "@/lib/i18n";
-import { boundsOf, fewsRangeEnds, fill, mergeFewsMaps } from "@/lib/m1";
+import { boundsOf, fewsCurrent, fewsRangeEnds, fill, mergeFewsMaps } from "@/lib/m1";
 import { TableTwin, Tip, useWidth, zeroDomain } from "./chartKit";
 
 interface Zone {
@@ -53,24 +54,24 @@ const load = (iso3: string, scenario: string): Promise<Fews> =>
 
 /** FEWS NET's own assessment for the country: its phase maps and its monthly population ranges. An analyst's view beside
  * CH/IPC, in a section of its own: nothing here feeds the page's other figures. The zones are clipped to the UN outline
- * and the borders are the UN lines. */
-export function FewsNet({ iso3, name }: { iso3: string; name: string }) {
+ * and the borders are the UN lines. `currentOnly` (Module 1) leaves the near and medium term to Module 7. */
+export function FewsNet({ iso3, name, currentOnly = false }: { iso3: string; name: string; currentOnly?: boolean }) {
   const { t } = useI18n();
   const [got, setGot] = useState<{ iso3: string; data?: Fews } | null>(null);
   useEffect(() => {
     let live = true;
-    load(iso3, "shown").then(
-      (data) => live && setGot({ iso3, data }),
+    load(iso3, currentOnly ? "current" : "shown").then(
+      (data) => live && setGot({ iso3, data: currentOnly ? fewsCurrent(data, new Date().toISOString()) : data }),
       () => live && setGot({ iso3 }),
     );
     return () => {
       live = false;
     };
-  }, [iso3]);
+  }, [iso3, currentOnly]);
   const cur = got?.iso3 === iso3 ? got : null;
   const d = cur?.data;
   return (
-    <div className="m1-sn" id="m1-fews-net">
+    <div className={`m1-sn${currentOnly ? " m1-anchor" : ""}`} id="m1-fews-net">
       <h3>{fill(t("m1.fw.title"), { country: name })}</h3>
       {!cur ? (
         <p className="small muted">{t("m1.fw.loading")}</p>
@@ -83,11 +84,16 @@ export function FewsNet({ iso3, name }: { iso3: string; name: string }) {
           <p className="small m1-layer-warn" role="note">
             {t("m1.fw.rule")}
           </p>
-          {d.maps ? <PhaseMap key={iso3} iso3={iso3} name={name} maps={d.maps} /> : <p className="small">{t("m1.fw.noMap")}</p>}
+          {d.maps ? <PhaseMap key={iso3} iso3={iso3} name={name} maps={d.maps} /> : <p className="small">{t(currentOnly ? "m1.fw.leadNoMap" : "m1.fw.noMap")}</p>}
           {d.people.length ? <Ranges name={name} people={d.people} ended={d.people_ended} /> : <p className="small">{t("m1.fw.noPeople")}</p>}
           <p className="small muted">{t("m1.fw.source")}</p>
         </>
       )}
+      {currentOnly ? (
+        <p className="small">
+          <Link href={`/modules/M7?country=${iso3}#m1-fews-net`}>{t("m1.fw.toM7")}</Link>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -145,6 +151,7 @@ function PhaseMap({ iso3, name, maps: first }: { iso3: string; name: string; map
       <h4 className="m1-map__heading" id={`${uid}-h`}>
         {title}
       </h4>
+      {maps.scenarios.length > 1 ? (
       <div className="seg m1-fw__full" role="group" aria-label={t("m1.fw.scenario")}>
         {maps.scenarios.map((x) => (
           <button key={x.scenario} type="button" className="seg__btn" aria-pressed={x.scenario === s.scenario} aria-busy={wait?.scenario === x.scenario && !wait.failed} onClick={() => choose(x)}>
@@ -152,6 +159,7 @@ function PhaseMap({ iso3, name, maps: first }: { iso3: string; name: string; map
           </button>
         ))}
       </div>
+      ) : null}
       <p className="small muted m1-fw__full" role="status" hidden={!wait}>
         {wait ? t(wait.failed ? "m1.fw.failed" : "m1.fw.loading") : ""}
       </p>
@@ -273,10 +281,12 @@ function Ranges({ name, people, ended }: { name: string; people: People[]; ended
           <span className="m1-swatch m1-k2" aria-hidden="true" />
           {t("m1.fw.current")}
         </li>
-        <li>
-          <span className="m1-swatch m1-k3" aria-hidden="true" />
-          {t("m1.fw.likely")}
-        </li>
+        {people.some((p) => p.scenario !== "current") ? (
+          <li>
+            <span className="m1-swatch m1-k3" aria-hidden="true" />
+            {t("m1.fw.likely")}
+          </li>
+        ) : null}
       </ul>
       <div className="chart__plot" ref={wrap} tabIndex={0} role="group" onKeyDown={onKey} onBlur={() => setHover(null)} onPointerLeave={() => setHover(null)} aria-label={`${title}. ${t("m1.ch.keys")}`}>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">

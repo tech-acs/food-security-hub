@@ -66,7 +66,7 @@ export function M1Filters({
             value="national"
             aria-describedby={`${uid}-ln`}
             onChange={(e) => {
-              // the admin-1 view is the subnational map in section 4: the filter takes the reader there
+              // the admin-1 view is the subnational map in section 2: the filter takes the reader there
               if (e.target.value === "admin1") document.getElementById("m1-subnational")?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
           >

@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, compareGroup, earlierPoint, fewsRangeEnds, fill, m1Href, median, mergeFewsMaps, monthsBefore, pickAnalysis, readWindow, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
+import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, compareGroup, earlierPoint, fewsCurrent, fewsRangeEnds, fill, m1Href, median, mergeFewsMaps, monthsBefore, offeredInM1, outcomeFindings, pickAnalysis, readWindow, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
 
 const A = (situation: "current" | "projected", s: string, e: string, p3: number, pop: number, flags: string[] = []): M1Analysis => ({
   situation,
@@ -317,4 +317,29 @@ test("the comparison has its own address in Module 8", () => {
   const q = { country: "KEN", group: "igad", measure: SHARE, year: null, situation: "current" as const };
   assert.equal(m1Href({ ...q, months: 18 }, "M8"), "/modules/M8?country=KEN&group=igad");
   assert.equal(m1Href({ ...q, months: 12 }), "/modules/M1?country=KEN&group=igad&win=12");
+});
+
+test("Module 1's findings keep outcomes only, and the counts follow", () => {
+  const it = (kind: "concern" | "finding" | "limitation", code: string) => ({ kind, code, measure: null, params: {}, observation_ids: [] });
+  // what an API older than the page sends
+  const f = outcomeFindings({ rules: "r", counts: { concern: 1, finding: 4, limitation: 2 }, items: [it("concern", "worsening"), it("finding", "acute_latest"), it("finding", "above_median"), it("finding", "conflict_12m"), it("finding", "change"), it("limitation", "conflict_candidate"), it("limitation", "survey_old")] });
+  assert.deepEqual(f.items.map((i) => i.code), ["worsening", "acute_latest", "survey_old"]);
+  assert.deepEqual(f.counts, { concern: 1, finding: 1, limitation: 1 });
+});
+
+test("the cost of a diet is offered in Module 1 only when a link asks for it", () => {
+  assert.equal(offeredInM1("healthy_diet_cost_ppp"), false);
+  assert.equal(offeredInM1("healthy_diet_cost_ppp", "healthy_diet_cost_ppp"), true);
+  assert.equal(offeredInM1("healthy_diet_unaffordable_pct"), true);
+});
+
+test("Module 1 shows FEWS NET's current map and months, without the projected ones", () => {
+  const P = (month: string, scenario: string) => ({ month, scenario });
+  const d = { maps: { reporting_date: "2026-10-31", scenarios: [{ scenario: "current" }, { scenario: "near_term" }] }, people: [P("2026-09-01", "current"), P("2026-10-01", "current"), P("2026-11-01", "most_likely")], people_ended: false };
+  const c = fewsCurrent(d, "2026-10-31");
+  assert.deepEqual(c.maps?.scenarios.map((s) => s.scenario), ["current"]);
+  assert.deepEqual(c.people.map((p) => p.month), ["2026-09-01", "2026-10-01"]);
+  assert.equal(c.people_ended, false);
+  assert.equal(fewsCurrent(d, "2026-11-01").people_ended, true); // the projection still running does not hide it
+  assert.equal(fewsCurrent({ ...d, maps: { ...d.maps, scenarios: [{ scenario: "near_term" }] }, people: [] }, "2026-11-01").maps, null);
 });

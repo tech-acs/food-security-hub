@@ -48,15 +48,15 @@ export function HouseholdSurveys({ iso3, name }: { iso3: string; name: string })
     };
   }, [iso3]);
   const cur = got?.iso3 === iso3 ? got : null;
-  if (!cur) return <p className="small muted">{t("m1.hs.loading")}</p>;
+  if (!cur) return <p className="small muted m1-anchor" id="m1-household-surveys">{t("m1.hs.loading")}</p>;
   const d = cur.data;
-  if (!d) return <p className="small muted">{t("m1.hs.failed")}</p>;
-  if (!d.units.length || !d.period_start || !d.period_end) return <p className="small m1-gap-note">{fill(t("m1.hs.none"), { country: name })}</p>;
+  if (!d) return <p className="small muted m1-anchor" id="m1-household-surveys">{t("m1.hs.failed")}</p>;
+  if (!d.units.length || !d.period_start || !d.period_end) return <p className="small m1-gap-note m1-anchor" id="m1-household-surveys">{fill(t("m1.hs.none"), { country: name })}</p>;
   const one = new Intl.NumberFormat(intlLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const cell = (v: Val | null, unit = "") => (v?.value === null || v === null ? <span className="muted">{t("m1.hs.missing")}</span> : `${one.format(v.value)}${unit}`);
   const ci = (v: Val | null) => (v && v.lower !== null && v.upper !== null ? ` (${one.format(v.lower)}–${one.format(v.upper)})` : null);
   return (
-    <div className="m1-groups" id="m1-household-surveys">
+    <div className="m1-groups m1-anchor" id="m1-household-surveys">
       <h3>{fill(t("m1.hs.title"), { country: name })}</h3>
       <p className="small muted">{t("m1.hs.rule")}</p>
       <p className="small">

@@ -86,9 +86,9 @@ export default async function ModulePage({
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
 /**
- * M1 as a decision-maker's dashboard: filters, executive summary, situation map, acute food insecurity, food
- * access, nutrition, healthy diets, comparison, interpretation, then data and methodology (with the module's
- * technical documentation and product outputs folded away at the end).
+ * M1 as a decision-maker's dashboard, on outcomes in people only: filters, then seven sections (situation now, acute food
+ * insecurity, chronic hunger and food access, nutrition, latest status map, progress to targets, interpretation with data
+ * and methods; the module's technical documentation and product outputs are folded away at the end).
  */
 async function M1Page({ module: mod, sp, locale, t }: { module: ModuleDetail; sp: Record<string, string | string[] | undefined>; locale: Locale; t: Translator }) {
   const txt = moduleText(locale, mod);
@@ -99,7 +99,7 @@ async function M1Page({ module: mod, sp, locale, t }: { module: ModuleDetail; sp
   const asked = (one(sp.country) ?? "ETH").toUpperCase();
   const iso3 = ov.ok && !ov.data.countries.some((c) => c.iso3 === asked) ? "ETH" : asked;
   const [sm, profile] = await Promise.all([
-    apiGet<FoodSecuritySummary>(`/api/v1/food-security/${iso3}/summary`, group === "africa" ? undefined : { group }),
+    apiGet<FoodSecuritySummary>(`/api/v1/food-security/${iso3}/summary`),
     apiGet<CountryProfile>(`/api/v1/countries/${iso3}/profile`),
   ]);
   const yr = Number(one(sp.year));

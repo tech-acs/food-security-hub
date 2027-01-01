@@ -4070,6 +4070,9 @@ section[tabindex="-1"]:focus {
 .m1-count--finding, .m1-findings__col--finding { border-inline-start-color: var(--teal-500); }
 .m1-gaps { background: var(--surface-2); border-radius: var(--radius); padding: 0.6rem 0.9rem; }
 .m1-gaps ul { margin: 0.35rem 0 0; padding-inline-start: 1.1rem; }
+.m1-linked { padding-inline-start: 1.1rem; }
+.m1-linked li { margin-block: 0.35rem; }
+.m1-onefigure { font-size: 1.6rem; }
 .m1-gap-note { border-inline-start: 3px solid var(--status-neutral); padding-inline-start: 0.6rem; }
 .m1-warn { font-weight: 600; }
 /* the assessment in force today, or the statement that there is none (Issue: expired assessments shown as current) */

@@ -80,7 +80,7 @@ def test_expired_projection_gives_no_alert_and_keeps_its_10_277_people():
     a.phases = {"1": 80_813_075, "2": 99_773_478, "3": 34_037_919, "4": 2_072_109, "5": 10_277}
     acute = F.acute_fi_situation([NEW_CYCLE[0], a], today=date(2026, 12, 24))["outputs"]
     assert acute["projected"]["phases"]["5"] == 10_277 and 0 < acute["projected"]["phase_share_pct"]["5"] < 0.01
-    items = F.key_findings(latest={}, earlier={}, acute=acute, medians={}, today=date(2026, 12, 24))["items"]
+    items = F.key_findings(latest={}, earlier={}, acute=acute, today=date(2026, 12, 24))["items"]
     assert not [i for i in items if i["kind"] == "concern"]
     assert "acute_projection_expired" in {i["code"] for i in items}
 

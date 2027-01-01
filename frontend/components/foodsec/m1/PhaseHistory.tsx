@@ -35,13 +35,13 @@ const spanShort = (a: FsAnalysis, locale: Locale) => {
  * period, for current analyses or projections. Segments keep the CH/IPC phase colours, with a 2px gap between
  * them; partial-coverage analyses are marked under their column. Tooltip per column (pointer and keyboard), and a
  * table of the same values. */
-export function PhaseHistory({ periods, name }: { periods: FsAnalysis[]; name: string }) {
+/* `only` fixes the type: Module 1 shows the analyses, Module 7 the projections. */
+export function PhaseHistory({ periods, name, only }: { periods: FsAnalysis[]; name: string; only: "current" | "projected" }) {
   const { locale, t } = useI18n();
   const uid = useId().replace(/:/g, "");
   const [wrap, W] = useWidth<HTMLDivElement>();
-  const [sit, setSit] = useState<"current" | "projected">("current");
   const [hover, setHover] = useState<number | null>(null);
-  const all = periods.filter((a) => a.situation === sit && hasPhases(a));
+  const all = periods.filter((a) => a.situation === only && hasPhases(a));
   const rows = all.slice(-PHASE_HISTORY_MAX);
   const phName = (p: string) => t(`m1.ph.${p}` as MessageKey);
   const iw = Math.max(120, W - M.left - M.right), ih = H - M.top - M.bottom;
@@ -61,16 +61,9 @@ export function PhaseHistory({ periods, name }: { periods: FsAnalysis[]; name: s
   return (
     <figure className="chart m1-chart" aria-labelledby={`${uid}-t`}>
       <figcaption id={`${uid}-t`} className="chart__title">
-        {t("m1.ph.historyTitle")} · {name}
+        {t("m1.ph.historyTitle")} · {name} · {t(only === "current" ? "m1.f.current" : "m1.f.projected")}
       </figcaption>
       <div className="m1-chart__bar">
-        <div className="seg" role="group" aria-label={t("m1.f.type")}>
-          {(["current", "projected"] as const).map((s) => (
-            <button key={s} type="button" className="seg__btn" aria-pressed={sit === s} onClick={() => (setSit(s), setHover(null))}>
-              {t(s === "current" ? "m1.f.current" : "m1.f.projected")}
-            </button>
-          ))}
-        </div>
         <ul className="chart__legend m1-legend">
           {PHASES.map((p) => (
             <li key={p}>
