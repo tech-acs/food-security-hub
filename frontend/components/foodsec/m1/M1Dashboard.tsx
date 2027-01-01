@@ -22,6 +22,7 @@ import {
   acuteLead,
   fill,
   inForce,
+  similarKey,
   isAcute,
   m1Href,
   median,
@@ -928,6 +929,7 @@ export function M1Dashboard({
       case "acute_projected_fall":
       case "acute_projected_similar":
         Object.assign(base, { projected: fmtInt(p.projected as number, locale), pct: `${num(Math.abs(p.pct as number))}%`, period: per(p.period_start, p.period_end) });
+        if (it.code === "acute_projected_similar") base.change = fill(t(similarKey(p.pct as number)), base);
         break;
       case "acute_none_valid":
         base.date = fmtDate(String(p.period_end), locale);

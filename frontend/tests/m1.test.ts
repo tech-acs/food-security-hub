@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, earlierPoint, fewsRangeEnds, fill, m1Href, median, pickAnalysis, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
+import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, earlierPoint, fewsRangeEnds, fill, m1Href, median, pickAnalysis, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
 
 const A = (situation: "current" | "projected", s: string, e: string, p3: number, pop: number, flags: string[] = []): M1Analysis => ({
   situation,
@@ -222,6 +222,12 @@ test("the acute card is headed by the projection in force once the current analy
   // populations that are not alike: both figures, no change between them
   assert.equal(acuteHeadline({ current: cur, valid_now: { ...proj, population_analysed: 21_000_000 } }).change, null);
   assert.equal(acuteHeadline({ current: { ...cur, phase3plus: undefined }, valid_now: proj }).change, null);
+});
+
+test("a small projected change is worded with its direction", () => {
+  assert.equal(similarKey(5.1), "m1.t.similarMore");
+  assert.equal(similarKey(-5.1), "m1.t.similarFewer");
+  assert.equal(similarKey(0), "m1.t.similarSame");
 });
 
 test("a FEWS NET range keeps its two ends", () => {
