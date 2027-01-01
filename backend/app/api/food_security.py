@@ -1,6 +1,7 @@
 """M1 food security and nutrition: country summary and all-country overview (public), and persisted product runs
 (analysts)."""
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -63,10 +64,12 @@ def household_surveys(iso3: str, db: Session = Depends(get_db)):
 
 
 @router.get("/food-security/{iso3}/fews-net")
-def fews_net(iso3: str, db: Session = Depends(get_db)):
+def fews_net(iso3: str, scenario: Literal["shown", "current", "near_term", "medium_term"] | None = None,
+             db: Session = Depends(get_db)):
     """FEWS NET's own phase maps (current, near term, medium term) and monthly population ranges. An analyst's
-    assessment, IPC-compatible: never a Cadre Harmonisé or IPC result."""
-    return fs.fews_net(db, _iso3(iso3))
+    assessment, IPC-compatible: never a Cadre Harmonisé or IPC result. With `scenario`, only that map's outlines are
+    given and the others' are null ("shown": the map whose period is running, else the last); without it, all of them."""
+    return fs.fews_net(db, _iso3(iso3), scenario=scenario)
 
 
 @router.get("/food-security/{iso3}/subnational")

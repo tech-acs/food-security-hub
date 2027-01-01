@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, earlierPoint, fewsRangeEnds, fill, m1Href, median, pickAnalysis, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
+import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, earlierPoint, fewsRangeEnds, fill, m1Href, median, mergeFewsMaps, pickAnalysis, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
 
 const A = (situation: "current" | "projected", s: string, e: string, p3: number, pop: number, flags: string[] = []): M1Analysis => ({
   situation,
@@ -228,6 +228,15 @@ test("a small projected change is worded with its direction", () => {
   assert.equal(similarKey(5.1), "m1.t.similarMore");
   assert.equal(similarKey(-5.1), "m1.t.similarFewer");
   assert.equal(similarKey(0), "m1.t.similarSame");
+});
+
+test("FEWS NET maps: a later answer fills only the map it brings, and another report replaces them all", () => {
+  const S = (scenario: string, zones: string[] | null) => ({ scenario, zones });
+  const have = { reporting_date: "2026-10-31", scenarios: [S("current", null), S("near_term", ["a"]), S("medium_term", null)] };
+  const got = mergeFewsMaps(have, { reporting_date: "2026-10-31", scenarios: [S("current", null), S("near_term", null), S("medium_term", ["b"])] });
+  assert.deepEqual(got.scenarios.map((s) => s.zones), [null, ["a"], ["b"]]);
+  const next = { reporting_date: "2027-02-28", scenarios: [S("current", ["c"])] };
+  assert.equal(mergeFewsMaps(have, next), next);
 });
 
 test("a FEWS NET range keeps its two ends", () => {
