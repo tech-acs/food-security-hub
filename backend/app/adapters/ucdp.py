@@ -17,7 +17,7 @@ What is stored, per member State and calendar month (zero is a value: UCDP codes
 violence with at least one death that it finds, so a month without events is a recorded zero, not a gap):
 - conflict_events: number of events whose date_end falls in the month (UCDP's own date filters use date_end);
 - conflict_fatalities: UCDP's best estimate of deaths in those events (low and high estimates, civilian deaths and
-  the split by type of violence are kept as attributes, with the admin-1 units with most deaths).
+  the split by type of violence are kept as attributes, with every admin-1 unit that has an event).
 
 Boundaries (UN practice, see docs/METHODS.md):
 - Western Sahara is never part of Morocco. Events coded to Morocco (GW 600) south of 27 deg 40' N, and events in
@@ -58,7 +58,6 @@ MAX_PAGES = 700  # a run never makes more requests than this (quota: 5,000 a day
 # 30 member States in any four-year window and in 15 or more in any month. The first load of 2026-12-16, during
 # UCDP's API maintenance, returned events for 3 member States only, and was stored as zeros for the others.
 MIN_COUNTRIES_WITH_EVENTS = {"ged": 15, "candidate": 8}
-TOP_ADMIN1 = 10
 
 # Gleditsch-Ward country codes of the 54 ECA member States (UCDP's country_id).
 GW = {
@@ -106,7 +105,9 @@ def _int(v):
 class UcdpGed:
     dataset_id = "ucdp-ged"
     scope_kind = "AFRICA"
-    method_version = "ucdp-ged/1.1.0"  # 1.1.0: one request per country, and a plausibility check per bundle
+    # 1.1.0: one request per country, and a plausibility check per bundle
+    # 1.2.0: every admin-1 unit with an event (admin1_units), not each month's ten with most deaths (admin1_top)
+    method_version = "ucdp-ged/1.2.0"
     max_catch_up_runs = 6  # first load: 2010-2025 in four runs, then the Candidate months
 
     def __init__(self, today: date | None = None, stored: dict[int, str] | None = None):
@@ -436,10 +437,10 @@ class UcdpGed:
         for (y, m), rel in sorted(months.items()):
             for iso3 in sorted(GW):
                 a = agg.get((iso3, y, m))
-                top = []
+                units_ = []
                 if a:
-                    ranked = sorted(a["admin1"].items(), key=lambda kv: (-kv[1][1], -kv[1][0], kv[0]))[:TOP_ADMIN1]
-                    top = [{"code": by_idx[z]["code"], "name": by_idx[z]["name"], "events": ev, "deaths": d}
+                    ranked = sorted(a["admin1"].items(), key=lambda kv: (-kv[1][1], -kv[1][0], kv[0]))
+                    units_ = [{"code": by_idx[z]["code"], "name": by_idx[z]["name"], "events": ev, "deaths": d}
                            for z, (ev, d) in ranked]
                 excl = {area: x["by_country"][iso3] for area, x in excluded.items() if x["by_country"].get(iso3)}
                 rows.append({"iso3": iso3, "year": y, "month": m, "release": rel["version"], "kind": rel["kind"],
@@ -448,7 +449,7 @@ class UcdpGed:
                              "civilians": a["civilians"] if a else 0,
                              "by_type": a["by_type"] if a else {t: {"events": 0, "deaths": 0} for t in TYPES.values()},
                              "not_clear": a["not_clear"] if a else 0, "wide_date": a["wide_date"] if a else 0,
-                             "country_level": a["country_level"] if a else 0, "admin1": top,
+                             "country_level": a["country_level"] if a else 0, "admin1": units_,
                              "excluded": excl})
         return ParseResult(rows, issues, total_rows=len(events))
 
@@ -462,7 +463,7 @@ class UcdpGed:
             attrs = {"ucdp_version": r["release"], "release_kind": r["kind"], "deaths_low": r["low"],
                      "deaths_high": r["high"], "deaths_civilians": r["civilians"], "by_type": r["by_type"],
                      "events_not_clear": r["not_clear"], "events_month_or_wider_date": r["wide_date"],
-                     "events_country_level_location": r["country_level"], "admin1_top": r["admin1"],
+                     "events_country_level_location": r["country_level"], "admin1_units": r["admin1"],
                      "excluded_no_country_area": r["excluded"] or None,
                      "admin1_boundaries": "OCHA COD-AB admin 1 clipped to UN polygons (CHIRPS v3 zone grid)"}
             for ind, (unit, how) in INDICATORS.items():

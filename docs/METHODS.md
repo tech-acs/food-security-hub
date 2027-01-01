@@ -411,7 +411,7 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
 - **Encoding.** Some ASIS country files (CMR, CAF, CIV, MAR) are Windows-1252, so the adapter falls back to that
   encoding.
 
-### UCDP organized violence (`ucdp-ged`, method `ucdp-ged/1.1.0`, A07)
+### UCDP organized violence (`ucdp-ged`, method `ucdp-ged/1.2.0`, A07)
 - **Source.** UCDP API `gedevents` with the token in `FSH_UCDP_TOKEN` (header `x-ucdp-access-token`), asked one
   member State at a time by Gleditsch-Ward code (`Country`), every page. CC BY 4.0; the GED and Candidate
   citations travel in each release's metadata.
@@ -425,8 +425,12 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
   - counts a year as loaded only if it was stored by the current method version, so the scheduler reloads
     2010-2025 by itself (four years per run) and the rows are updated in place, with revisions where values
     change;
-  - while any of a country's rows still comes from 1.0.0, the M1 conflict section shows "being reloaded" and
+  - while any of a country's rows still comes from 1.0.0, the conflict section shows "being reloaded" and
     no figure.
+- **Every admin-1 area (method 1.2.0, 2027-01-01).** 1.1.0 kept each month's ten admin-1 units with most deaths
+  (`admin1_top`), so area totals were lower bounds. 1.2.0 keeps every unit with an event (`admin1_units`); the counts are
+  the same. The scheduler reloads the history by itself. Until every month of the 12-month window is reloaded, the
+  figures of 1.1.0 stay on the page, `areas_complete` is false and the page says the area totals are lower bounds.
 - **Releases.**
   - The latest yearly GED (`<yy>.1`, to the end of the previous year) is read from 2010, four years per run.
   - The months after it come from UCDP Candidate: the latest quarterly release (`<yy>.01.<yy>.<mm>`, cumulative
@@ -442,8 +446,8 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
   - Every covered month gets a row, and a month with no event is stored as 0. UCDP codes every lethal event of
     organized violence it finds, so 0 is a value, not a gap. Months not yet released have no row.
   - Attributes: low and high estimates, civilian deaths, events and deaths by type of violence, events not yet
-    "Clear", events dated only to the month or more widely, events located only to the country, and the ten
-    admin-1 units with most deaths.
+    "Clear", events dated only to the month or more widely, events located only to the country, and every
+    admin-1 unit with an event.
 - **Boundaries (UN practice).**
   - Events coded to Morocco south of 27°40′N are Western Sahara, and are excluded from every country's count.
     So are precisely located events (where_prec ≤ 3) in a cell outside every member State's admin-1 units
@@ -454,15 +458,15 @@ The rule definitions are served at `GET /api/v1/watch/rules` with their inputs, 
     outside the simplified polygons count at country level only.
 - **Not a measure of** conflict intensity beyond lethal events: protests, non-lethal violence and displacement
   are not in GED.
-- **In Module 1** (section *Conflict context*, `conflict` in `GET /api/v1/food-security/{iso3}/summary`;
+- **In Modules 1 and 6** (section *Conflict context* of Module 1 and *Conflict* of Module 6, one component and one answer: `conflict` in `GET /api/v1/food-security/{iso3}/summary`;
   `backend/app/services/conflict.py`). Context only: it is not a measure of food insecurity and no causal link
   is drawn.
   - Windows: the last 12 months stored for the country against the 12 months before. A window with a month not
     stored has no total. Tiles: deaths (best estimate, with the summed low-high estimates), events and civilian
     deaths; the change in deaths is shown by its sign and never called worse or better.
   - A 36-month column chart of deaths (one series, UCDP Candidate months pale with a dashed outline), deaths and
-    events by type of violence, and the admin-1 areas with most deaths. Area totals are summed from each month's
-    ten areas with most deaths, so they are lower bounds.
+    events by type of violence, and the admin-1 areas by deaths: the first ten, then every
+    area in a table that opens.
   - Findings: `conflict_12m` (or `conflict_none`) is always a finding, never a concern; `conflict_candidate` is a
     limitation when some of the 12 months are Candidate data. The country CSV includes the 36 months.
 
@@ -957,8 +961,22 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
 - **Which value a country shows.** "Latest available" is each country's own latest point; a chosen year shows
   only points of that year. For CH/IPC, the latest analysis of the chosen type, not of partial coverage unless
   the reader includes those (validity policy above).
-- **Medians.** Over the group's latest values that sit within five years of the newest; at least three values.
-  For CH/IPC, full-coverage values only.
+- **Comparison between countries** (`compareGroup` in `frontend/lib/m1.ts`, used by Module 8 and by section 9 of Module 1).
+  One function gives the ranking, the median and the countries left out, each with its reason.
+  - CH/IPC: only analyses whose reference period ended within the last 18 months, or 12 for a stricter comparison
+    (`win=12` in the URL), counted back from the date of the data; a period running or to come is inside. Full-coverage
+    values only in the median. The small CH/IPC map follows the same window.
+  - Other measures keep the five-year rule: a value over five years older than the newest in the group is shown, and is not
+    counted in the median. An 18-month window would remove nearly every child survey.
+  - A median needs at least three values. With a year chosen, every value is that year's and the window does not apply.
+  - Module 8 also sets the chosen country beside the median of its group on every measure. The difference is stated, never
+    called better or worse.
+  - The medians in the findings below are still those of the API (`group_medians`), on measures other than CH/IPC, by the
+    same five-year rule. They move to Module 8 when Module 1 is reordered.
+- **Module 1 data in other modules** (2027-01-01). Module 3 shows the cost and affordability of a healthy diet, Module 6
+  conflict, Module 7 the CH/IPC projections and FEWS NET's scenarios, and Module 8 the comparison. They read the same
+  answers as Module 1 (`summary`, `fews-net`, `overview`), so a figure shown in two modules is computed once. The indicator
+  `healthy_diet_cost_ppp` belongs to Module 3.
 - **Findings** (`key_findings`, deterministic rules, no model, no generated text: the page words each coded item
   in EN or FR).
   - *Findings:*

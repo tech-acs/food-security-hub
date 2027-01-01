@@ -243,6 +243,9 @@ admin-1, nutrition by group).
       and four editions; decision fields chosen from lists tied to the evidence held; author, reviewer and publisher steps tested in a browser on real Nigeria data (local)
 - [x] Policy briefs on one page (2026-12-30): nine steps, implications and recommendations apart, AI corrections of failed
       checks accepted by a person, figure cards with a preview
+- [x] M1 redesign, step 3a (2027-01-01): healthy diet cost in M3, conflict in M6, published outlooks in M7, comparison of
+      countries in M8 with an 18- or 12-month CH/IPC window and the countries left out; UCDP 1.2.0 keeps every admin-1 area
+- [ ] M1 redesign, step 3b: Module 1 in seven sections, each moved panel leaving a figure and a link
 - [ ] First M1 country briefs reviewed and published in production (needs reviewers and a publisher)
 - [ ] Confirm the JME licence in a browser (B5); ECA map clearance for the UN boundaries and the COD-AB
       admin-1 use

@@ -17,9 +17,11 @@ import {
   UNDER5_WEIGHT_MAX_LAG,
   WEIGHT_BASE,
   median,
+  monthsBefore,
   WEIGHTABLE,
   yearsOf,
   type Cell,
+  type CompareWindow,
   type M1Measure,
   type M1Overview,
   type Situation,
@@ -38,10 +40,28 @@ export interface PatternProps {
   hrefFor: (iso3: string) => string;
   situation: Situation;
   withPartial: boolean;
+  /** CH/IPC comparison window in months. */
+  months: CompareWindow;
   fmtFor: (id: string) => (v: number, flags?: string[]) => string;
 }
 
 const HEAT_YEARS = 15;
+
+/** Every regional pattern of the chosen measure, then the four small maps. */
+export function RegionalPatterns(p: PatternProps) {
+  const { t } = useI18n();
+  return (
+    <>
+      <p className="small muted">{fill(t("m1.pt.intro"), { measure: t(`m1.m.${p.measure.id}` as MessageKey), group: p.groupName })}</p>
+      <GroupEstimateNote {...p} />
+      <RegionalTrends {...p} />
+      <Heatmap {...p} />
+      <Scatter {...p} />
+      <h3>{t("m1.pt.miniTitle")}</h3>
+      <SmallMaps {...p} />
+    </>
+  );
+}
 
 // ------------------------------------------------------------------ country x year heatmap
 /** Countries of the group by year, each cell coloured by the measure's map classes: persistent and emerging
@@ -480,12 +500,12 @@ export const MINI_MAPS = ["acute_fi_phase3plus_share", "undernourishment_prevale
 
 /** Four indicators on four small maps at their latest values, the same UN geometry and the disclaimer on each.
  * Each country is a link to its analysis, with its value in a native tooltip; a table carries the same values. */
-export function SmallMaps({ ov, measures, members, names, selected, hrefFor, situation, withPartial, fmtFor }: PatternProps) {
+export function SmallMaps({ ov, measures, members, names, selected, hrefFor, situation, withPartial, months, fmtFor }: PatternProps) {
   const { locale, t } = useI18n();
   const uid = useId().replace(/:/g, "");
   const ids = MINI_MAPS.filter((id) => measures.some((m) => m.id === id));
   const memberSet = new Set(members);
-  const cells = Object.fromEntries(ids.map((id) => [id, Object.fromEntries(Object.keys(names).map((c) => [c, cellFor(ov, id, c, null, situation, withPartial)]))])) as Record<string, Record<string, Cell | null>>;
+  const cells = Object.fromEntries(ids.map((id) => [id, Object.fromEntries(Object.keys(names).map((c) => [c, cellFor(ov, id, c, null, situation, withPartial, monthsBefore(ov.as_of, months))]))])) as Record<string, Record<string, Cell | null>>;
   const mName = (id: string) => t(`m1.m.${id}` as MessageKey);
   const dim = members.length < Object.keys(names).length;
   return (
@@ -536,7 +556,9 @@ export function SmallMaps({ ov, measures, members, names, selected, hrefFor, sit
           );
         })}
       </div>
-      <p className="small muted">{t("m1.pt.miniNote")}</p>
+      <p className="small muted">
+        {t("m1.pt.miniNote")} {fill(t("m1.cw.maps"), { n: months })}
+      </p>
       <TableTwin summary={t("m1.pt.miniTable")}>
         <table className="data data--compact">
           <thead>

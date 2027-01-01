@@ -4,7 +4,7 @@ import { ModuleView } from "@/components/ModuleView";
 import { apiGet } from "@/lib/api";
 import { getI18n } from "@/lib/locale-server";
 import type { CountryGroups, CountryProfile, CountrySummary, FoodSecuritySummary, ModuleDetail, WatchRule } from "@/lib/types";
-import { placeName, type Locale, type Translator } from "@/lib/i18n";
+import { placeName, type Locale, type MessageKey, type Translator } from "@/lib/i18n";
 import Link from "next/link";
 import { ClimatePanel } from "@/components/climate/ClimatePanel";
 import { BaselineIndicators } from "@/components/baseline/BaselineIndicators";
@@ -14,9 +14,13 @@ import { StatusChip } from "@/components/StatusChip";
 import { ErrorState, LoadingState } from "@/components/States";
 import { TradeCoverageGrid } from "@/components/TradeCoverageGrid";
 import { Suspense, cache } from "react";
+import { CompareDashboard } from "@/components/foodsec/m1/CompareDashboard";
+import { ConflictPanel } from "@/components/foodsec/m1/ConflictPanel";
+import { DietCosts } from "@/components/foodsec/m1/DietCosts";
 import { M1Dashboard } from "@/components/foodsec/m1/M1Dashboard";
+import { Outlooks } from "@/components/foodsec/m1/Outlooks";
 import { findGroup, groupOptions } from "@/lib/country-groups";
-import { DEFAULT_MEASURE, type M1Overview } from "@/lib/m1";
+import { DEFAULT_MEASURE, readWindow, type M1Overview } from "@/lib/m1";
 import { moduleText } from "@/lib/modules-fr";
 
 const IDS = new Set(["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"]);
@@ -56,7 +60,14 @@ export default async function ModulePage({
   if (id === "M1") return <M1Page module={res.data} sp={sp} locale={locale} t={t} />;
   return (
     <>
-      <ModuleView module={res.data} locale={locale} t={t} />
+      <ModuleView module={res.data} locale={locale} t={t}>
+        {id === "M3" || id === "M6" || id === "M7" ? <CountryModuleSection id={id} country={(one(sp.country) ?? "ETH").toUpperCase()} locale={locale} t={t} /> : null}
+        {id === "M8" ? (
+          <Suspense fallback={<LoadingState label={t("state.loading")} />}>
+            <CompareSection sp={sp} locale={locale} t={t} />
+          </Suspense>
+        ) : null}
+      </ModuleView>
       {id === "M4" ? (
         <section aria-labelledby="trade-cov" id="trade-cov-section">
           <h2 id="trade-cov">{t("trade.title")}</h2>
@@ -66,9 +77,7 @@ export default async function ModulePage({
           </Suspense>
         </section>
       ) : null}
-      {id === "M1" || id === "M5" || id === "M6" ? (
-        <CountryModuleSection id={id} country={typeof sp.country === "string" ? sp.country.toUpperCase() : "ETH"} locale={locale} t={t} />
-      ) : null}
+      {id === "M5" ? <CountryModuleSection id={id} country={(one(sp.country) ?? "ETH").toUpperCase()} locale={locale} t={t} /> : null}
       {id === "M7" ? <WatchRuleSummary locale={locale} t={t} /> : null}
     </>
   );
@@ -121,6 +130,7 @@ async function M1Page({ module: mod, sp, locale, t }: { module: ModuleDetail; sp
           phase: one(sp.phase) ?? null,
           cmp: Number(one(sp.cmp)) > 1900 ? Number(one(sp.cmp)) : null,
           layer2: one(sp.layer2) ?? null,
+          months: readWindow(one(sp.win)),
         }}
         errors={
           <>
@@ -156,8 +166,11 @@ async function M1Page({ module: mod, sp, locale, t }: { module: ModuleDetail; sp
   );
 }
 
-/** Country-level evidence for M1/M5/M6: baseline indicators or the climate panel for one selected country. */
-async function CountryModuleSection({ id, country, locale, t }: { id: "M1" | "M5" | "M6"; country: string; locale: Locale; t: Translator }) {
+type CountryModule = "M3" | "M5" | "M6" | "M7";
+const SECTION_TITLE: Record<CountryModule, MessageKey> = { M3: "module.countryEvidence", M5: "module.countryEvidence", M6: "module.countryEvidence", M7: "m7.section" };
+
+/** Evidence of a module for one selected country. */
+async function CountryModuleSection({ id, country, locale, t }: { id: CountryModule; country: string; locale: Locale; t: Translator }) {
   const countries = await apiGet<CountrySummary[]>("/api/v1/countries");
   const list = countries.ok
     ? countries.data.map((c) => ({ iso3: c.iso3, name: placeName(locale, c.name_en, c.name_fr) })).sort((a, b) => a.name.localeCompare(b.name, locale))
@@ -166,7 +179,7 @@ async function CountryModuleSection({ id, country, locale, t }: { id: "M1" | "M5
   const name = list.find((c) => c.iso3 === iso3)?.name ?? iso3;
   return (
     <section aria-labelledby="mod-country-h">
-      <h2 id="mod-country-h">{t("module.countryEvidence")}</h2>
+      <h2 id="mod-country-h">{t(SECTION_TITLE[id])}</h2>
       <form className="filters" method="get" action={`/modules/${id}`}>
         <div className="field">
           <label htmlFor="mod-country">{t("common.country")}</label>
@@ -181,9 +194,11 @@ async function CountryModuleSection({ id, country, locale, t }: { id: "M1" | "M5
         <button className="btn" type="submit">
           {t("common.apply")}
         </button>
-        <Link className="small" href={`/baseline?module=${id}`}>
-          {t("cov.allCountriesLink")}
-        </Link>
+        {id === "M7" ? null : (
+          <Link className="small" href={`/baseline?module=${id}`}>
+            {t("cov.allCountriesLink")}
+          </Link>
+        )}
       </form>
       {!countries.ok ? <ErrorState t={t} status={countries.status} message={countries.message} /> : null}
       <Suspense key={iso3} fallback={<LoadingState label={t("state.loading")} />}>
@@ -193,8 +208,23 @@ async function CountryModuleSection({ id, country, locale, t }: { id: "M1" | "M5
   );
 }
 
-async function CountryModuleBody({ id, iso3, name, locale, t }: { id: "M1" | "M5" | "M6"; iso3: string; name: string; locale: Locale; t: Translator }) {
-  const profile = await apiGet<CountryProfile>(`/api/v1/countries/${iso3}/profile`);
+async function CountryModuleBody({ id, iso3, name, locale, t }: { id: CountryModule; iso3: string; name: string; locale: Locale; t: Translator }) {
+  // M3, M6 and M7 read the same answer as Module 1, so a figure shown in two modules is computed once
+  const [profile, sm] = await Promise.all([
+    id === "M5" || id === "M6" ? apiGet<CountryProfile>(`/api/v1/countries/${iso3}/profile`) : null,
+    id === "M5" ? null : apiGet<FoodSecuritySummary>(`/api/v1/food-security/${iso3}/summary`),
+  ]);
+  const failed = sm && !sm.ok ? <ErrorState t={t} status={sm.status} message={sm.message} /> : null;
+  if (id === "M3")
+    return (
+      <>
+        <h3 id="m3-diet">{t("m3.diet.title")}</h3>
+        <p className="small muted">{t("m3.diet.intro")}</p>
+        {sm?.ok ? <DietCosts series={sm.data.series} name={name} /> : failed}
+      </>
+    );
+  if (id === "M7") return sm?.ok ? <Outlooks iso3={iso3} name={name} summary={sm.data} /> : failed;
+  if (!profile) return null;
   if (!profile.ok) return <ErrorState t={t} status={profile.status} message={profile.message} />;
   const rows = profile.data.indicators;
   if (id === "M5") {
@@ -214,9 +244,42 @@ async function CountryModuleBody({ id, iso3, name, locale, t }: { id: "M1" | "M5
           {t("module.fullProfile")}: {name}
         </Link>
       </p>
-      {id === "M1" ? <FoodSecurityPanel iso3={iso3} countryName={name} locale={locale} t={t} headingLevel={3} /> : null}
-      <BaselineIndicators iso3={iso3} module={id} profile={rows} locale={locale} t={t} headingLevel={3} />
+      <BaselineIndicators iso3={iso3} module="M6" profile={rows} locale={locale} t={t} headingLevel={3} />
+      <h3 id="m6-conflict">{t("m6.conflict.title")}</h3>
+      {sm?.ok ? <ConflictPanel cf={sm.data.conflict} name={name} heading="h4" /> : failed}
     </>
+  );
+}
+
+/** M8: the countries of a group compared on the measures of Module 1. */
+async function CompareSection({ sp, locale, t }: { sp: Record<string, string | string[] | undefined>; locale: Locale; t: Translator }) {
+  const [ov, grp] = await Promise.all([apiGet<M1Overview>("/api/v1/food-security/overview"), apiGet<CountryGroups>("/api/v1/country-groups")]);
+  const groups = grp.ok ? groupOptions(grp.data, locale) : null;
+  const wanted = one(sp.group) ?? "africa";
+  const asked = (one(sp.country) ?? "ETH").toUpperCase();
+  const yr = Number(one(sp.year));
+  return (
+    <section aria-labelledby="m8-h">
+      <h2 id="m8-h">{t("m8.section")}</h2>
+      <p className="small muted">{t("m8.intro")}</p>
+      {ov.ok ? (
+        <CompareDashboard
+          overview={ov.data}
+          iso3={ov.data.countries.some((c) => c.iso3 === asked) ? asked : "ETH"}
+          group={groups && findGroup(groups, wanted) ? wanted : "africa"}
+          groups={groups}
+          init={{
+            measure: one(sp.measure) ?? DEFAULT_MEASURE,
+            year: Number.isFinite(yr) && yr > 1900 ? yr : null,
+            situation: one(sp.situation) === "projected" ? "projected" : "current",
+            partial: one(sp.partial) === "1",
+            months: readWindow(one(sp.win)),
+          }}
+        />
+      ) : (
+        <ErrorState t={t} status={ov.status} message={ov.message} />
+      )}
+    </section>
   );
 }
 

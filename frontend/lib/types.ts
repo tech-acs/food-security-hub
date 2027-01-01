@@ -1730,7 +1730,10 @@ export interface ConflictContext {
   last12?: ConflictWindow | null;
   prev12?: ConflictWindow | null;
   change_deaths_pct?: number | null;
+  /** Every admin-1 area with an event in the last 12 months, most deaths first. */
   areas?: { code: string; name: string; events: number; deaths: number }[];
+  /** False while a month of the window holds its ten areas with most deaths only: the totals are then lower bounds. */
+  areas_complete?: boolean;
   excluded_no_country_area?: Record<string, number> | null;
   series?: ConflictPoint[];
   observation_ids?: string[];

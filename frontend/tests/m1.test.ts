@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, earlierPoint, fewsRangeEnds, fill, m1Href, median, mergeFewsMaps, pickAnalysis, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
+import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, compareGroup, earlierPoint, fewsRangeEnds, fill, m1Href, median, mergeFewsMaps, monthsBefore, pickAnalysis, readWindow, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
 
 const A = (situation: "current" | "projected", s: string, e: string, p3: number, pop: number, flags: string[] = []): M1Analysis => ({
   situation,
@@ -243,4 +243,78 @@ test("a FEWS NET range keeps its two ends", () => {
   assert.deepEqual(fewsRangeEnds(fews.people!), { low: 8_000_000, high: 9_000_000 });
   assert.deepEqual(fewsRangeEnds({ low: 15_000_000, high: null }), { low: 15_000_000, high: null });
   assert.deepEqual(fewsRangeEnds({ low: 0, high: 99_999 }), { low: 0, high: 100_000 });
+});
+
+// ------------------------------------------------------------------ comparison window (Module 8)
+const full = (s: string, e: string, p3: number, flags: string[] = []): M1Analysis => ({ ...A("current", s, e, p3, 1000, flags), coverage: flags.length ? "partial" : "full" });
+const group = (acute: Record<string, M1Analysis[]>, series: M1Overview["series"] = {}): M1Overview => ({
+  ...ov,
+  as_of: "2027-01-01",
+  series,
+  acute: Object.fromEntries(Object.entries(acute).map(([c, analyses]) => [c, { analyses, national_population: 1000 }])),
+});
+const SHARE = "acute_fi_phase3plus_share";
+const why = (r: ReturnType<typeof compareGroup>) => Object.fromEntries(r.out.map((o) => [o.iso3, `${o.reason}${o.shown ? " (shown)" : ""}`]));
+
+test("months are counted back to the same day, or to the last day of a shorter month", () => {
+  assert.equal(monthsBefore("2027-01-01", 18), "2025-07-01");
+  assert.equal(monthsBefore("2027-01-01T08:00:00Z", 12), "2026-01-01");
+  assert.equal(monthsBefore("2027-08-31", 18), "2026-02-28");
+  assert.equal(monthsBefore("2026-12-31", 12), "2025-12-31");
+  assert.equal(readWindow("12"), 12);
+  assert.equal(readWindow("24"), 18);
+  assert.equal(readWindow(undefined), 18);
+});
+
+test("only CH/IPC periods that ended within the window are compared, and the median follows the window", () => {
+  const g = group({
+    AAA: [full("2026-10-01", "2027-03-31", 100)], // running
+    BBB: [full("2026-01-01", "2026-06-30", 200)],
+    CCC: [full("2025-06-01", "2025-07-01", 300)], // ended on the first day of the 18 months
+    DDD: [full("2025-03-01", "2025-06-30", 900)], // the day before
+    EEE: [],
+    FFF: [full("2026-03-01", "2026-05-31", 800, ["partial_area_coverage"])],
+  });
+  const all = ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF"];
+  const wide = compareGroup(g, SHARE, all);
+  assert.deepEqual(Object.keys(wide.cells), ["AAA", "BBB", "CCC"]);
+  assert.equal(wide.median, 20);
+  assert.equal(wide.n, 3);
+  assert.deepEqual(why(wide), { DDD: "ended_before", EEE: "no_analysis", FFF: "partial" });
+  const strict = compareGroup(g, SHARE, all, { months: 12 });
+  assert.deepEqual(Object.keys(strict.cells), ["AAA", "BBB"]);
+  assert.equal(strict.median, null); // two countries make no median
+  assert.equal(why(strict).CCC, "ended_before");
+  // every country is either compared or left out with a reason
+  for (const r of [wide, strict]) assert.equal(Object.keys(r.cells).length + r.out.filter((o) => !o.shown).length, all.length);
+  // a partial analysis the reader includes is shown, never counted
+  const inc = compareGroup(g, SHARE, all, { withPartial: true });
+  assert.equal(inc.cells.FFF.v, 80);
+  assert.equal(why(inc).FFF, "partial (shown)");
+  assert.equal(inc.median, 20);
+});
+
+test("a recent partial analysis does not bring back an older broad one from before the window", () => {
+  const g = group({ AAA: [full("2024-01-01", "2024-12-31", 500), full("2026-09-01", "2026-12-31", 90, ["partial_area_coverage"])] });
+  assert.equal(why(compareGroup(g, SHARE, ["AAA"])).AAA, "partial");
+  assert.equal(compareGroup(g, SHARE, ["AAA"], { withPartial: true }).cells.AAA.v, 9);
+});
+
+test("a chosen year sets the window aside", () => {
+  const g = group({ AAA: [full("2022-01-01", "2022-06-30", 100)] });
+  assert.equal(compareGroup(g, SHARE, ["AAA"], { year: 2022, months: 12 }).cells.AAA.v, 10);
+});
+
+test("other measures keep the five-year rule: an older value is shown, not counted", () => {
+  const P = (y: number, v: number) => [{ y, v, p: String(y) }];
+  const g = group({}, { wasting_prevalence: { AAA: P(2024, 4), BBB: P(2022, 6), CCC: P(2019, 8), DDD: P(2018, 30) } });
+  const r = compareGroup(g, "wasting_prevalence", ["AAA", "BBB", "CCC", "DDD", "EEE"], { months: 12 });
+  assert.equal(r.median, 6);
+  assert.deepEqual(why(r), { DDD: "old_value (shown)", EEE: "no_value" });
+});
+
+test("the comparison has its own address in Module 8", () => {
+  const q = { country: "KEN", group: "igad", measure: SHARE, year: null, situation: "current" as const };
+  assert.equal(m1Href({ ...q, months: 18 }, "M8"), "/modules/M8?country=KEN&group=igad");
+  assert.equal(m1Href({ ...q, months: 12 }), "/modules/M1?country=KEN&group=igad&win=12");
 });

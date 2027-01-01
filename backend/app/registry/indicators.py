@@ -232,7 +232,7 @@ INDICATORS: list[dict] = [
                     "seven days they ate cheaper food, borrowed food, cut portions or meals, or adults ate less. "
                     "Higher means more coping (FAO DIEM, per surveyed admin unit and round).",
          standard_unit="rCSI score (0-56)", expected_cadence_days=180, stale_after_days=365, expire_after_days=1095),
-    dict(id="healthy_diet_cost_ppp", name="Cost of a healthy diet", module_id="M1",
+    dict(id="healthy_diet_cost_ppp", name="Cost of a healthy diet", module_id="M3",
          evidence_type="modelled_estimate",
          definition="Cost of the least expensive locally available foods meeting the Healthy Diet Basket, in "
                     "purchasing-power-parity dollars per person per day (FAO/World Bank, SOFI).",
