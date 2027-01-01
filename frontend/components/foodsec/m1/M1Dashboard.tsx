@@ -926,6 +926,7 @@ export function M1Dashboard({
         break;
       case "acute_projected_rise":
       case "acute_projected_fall":
+      case "acute_projected_similar":
         Object.assign(base, { projected: fmtInt(p.projected as number, locale), pct: `${num(Math.abs(p.pct as number))}%`, period: per(p.period_start, p.period_end) });
         break;
       case "acute_none_valid":
