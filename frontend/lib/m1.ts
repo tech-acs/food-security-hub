@@ -275,9 +275,11 @@ export function acuteEvidenceCounts(ov: M1Overview, members: string[], withParti
   return out;
 }
 
-export function cellFor(ov: M1Overview, measure: string, iso3: string, year: number | null, situation: Situation, withPartial = false): Cell | null {
+/** The value shown for a country. `since` keeps the CH/IPC analyses whose reference period ended on that date or later. */
+export function cellFor(ov: M1Overview, measure: string, iso3: string, year: number | null, situation: Situation, withPartial = false, since: string | null = null): Cell | null {
   if (isAcute(measure)) {
-    const a = pickAnalysis(ov.acute[iso3]?.analyses ?? [], situation, year, withPartial);
+    const all = ov.acute[iso3]?.analyses ?? [];
+    const a = pickAnalysis(since ? all.filter((x) => x.period_end >= since) : all, situation, year, withPartial);
     if (!a) return null;
     const v = measure === "acute_fi_phase3plus" ? a.phase3plus : a.share_phase3plus_pct;
     if (v === undefined || v === null) return null;
@@ -320,6 +322,78 @@ export function median(xs: number[]): number | null {
   return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
 }
 
+// ------------------------------------------------------------------ comparison between countries
+/** Countries are compared on CH/IPC analyses whose reference period ended within this many months: 18, or 12 for a
+ * stricter comparison. A period still running or to come is inside the window. */
+export const COMPARE_WINDOWS = [18, 12] as const;
+export type CompareWindow = (typeof COMPARE_WINDOWS)[number];
+export const DEFAULT_WINDOW: CompareWindow = 18;
+export const readWindow = (v: unknown): CompareWindow => COMPARE_WINDOWS.find((w) => String(w) === String(v)) ?? DEFAULT_WINDOW;
+/** Other measures: a median counts values within this many years of the newest in the group. */
+export const MEDIAN_MAX_LAG_YEARS = 5;
+export const MEDIAN_MIN_COUNTRIES = 3;
+
+/** The same day `months` months before `asOf`, or that month's last day when it is shorter. */
+export function monthsBefore(asOf: string, months: number): string {
+  const [y, m, d] = asOf.slice(0, 10).split("-").map(Number);
+  const k = y * 12 + (m - 1) - months;
+  const yy = Math.floor(k / 12), mm = k % 12;
+  const last = new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate();
+  return `${yy}-${String(mm + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
+
+/** Why a country is not in the comparison, or is shown but not counted in the median. */
+export type LeftOutReason = "no_value" | "no_analysis" | "ended_before" | "partial" | "unknown_coverage" | "old_value";
+export interface LeftOut {
+  iso3: string;
+  reason: LeftOutReason;
+  /** In the ranking, but not in the median. */
+  shown: boolean;
+  /** The value shown, or the analysis left out. */
+  cell: Cell | null;
+}
+export interface GroupComparison {
+  cells: Record<string, Cell>;
+  /** Null with fewer than MEDIAN_MIN_COUNTRIES comparable values. */
+  median: number | null;
+  n: number;
+  out: LeftOut[];
+}
+
+/** The one comparison of a group on a measure: the value of each country, the median of the comparable ones, and every
+ * country left out with its reason. The window applies to CH/IPC measures at their latest; with a year chosen, the values
+ * are that year's. */
+export function compareGroup(ov: M1Overview, measure: string, members: string[], o: { year?: number | null; situation?: Situation; withPartial?: boolean; months?: CompareWindow } = {}): GroupComparison {
+  const { year = null, situation = "current", withPartial = false, months = DEFAULT_WINDOW } = o;
+  const acute = isAcute(measure);
+  const since = acute && year === null ? monthsBefore(ov.as_of, months) : null;
+  const cells: Record<string, Cell> = {};
+  const out: LeftOut[] = [];
+  for (const c of members) {
+    const cell = cellFor(ov, measure, c, year, situation, withPartial, since);
+    if (cell) {
+      cells[c] = cell;
+      continue;
+    }
+    if (!acute) {
+      out.push({ iso3: c, reason: "no_value", shown: false, cell: null });
+      continue;
+    }
+    const partial = cellFor(ov, measure, c, year, situation, true, since);
+    const any = partial ?? cellFor(ov, measure, c, year, situation, true);
+    out.push({ iso3: c, reason: partial ? "partial" : any ? "ended_before" : "no_analysis", shown: false, cell: any });
+  }
+  const shown = Object.entries(cells);
+  const newest = Math.max(...shown.map(([, c]) => c.y));
+  const counted: number[] = [];
+  for (const [c, cell] of shown) {
+    const reason: LeftOutReason | null = !comparable(cell) ? (cell.coverage === "partial" ? "partial" : "unknown_coverage") : !acute && year === null && cell.y < newest - MEDIAN_MAX_LAG_YEARS ? "old_value" : null;
+    if (reason) out.push({ iso3: c, reason, shown: true, cell });
+    else counted.push(cell.v);
+  }
+  return { cells, median: counted.length >= MEDIAN_MIN_COUNTRIES ? median(counted) : null, n: counted.length, out };
+}
+
 /** Whether a change is a deterioration, an improvement or neither (no direction, or below `min`). */
 export function tone(worse: "up" | null, delta: number | null | undefined, min = 0): "worse" | "better" | "neutral" {
   if (delta === null || delta === undefined || worse === null || Math.abs(delta) < min || delta === 0) return "neutral";
@@ -358,10 +432,12 @@ export interface M1Query {
   cmp?: number | null;
   /** A second map layer shown beside the first (two indicators compared). */
   layer2?: string | null;
+  /** Comparison window in months (CH/IPC). */
+  months?: CompareWindow;
 }
 
-/** The page URL for a state: defaults are left out so shared links stay short. */
-export function m1Href(q: M1Query): string {
+/** The page URL for a state, in Module 1 or in the comparison of Module 8: defaults are left out so shared links stay short. */
+export function m1Href(q: M1Query, module: "M1" | "M8" = "M1"): string {
   const sp = new URLSearchParams();
   sp.set("country", q.country);
   if (q.group && q.group !== "africa") sp.set("group", q.group);
@@ -373,7 +449,8 @@ export function m1Href(q: M1Query): string {
   if (q.phase && q.phase !== "3+") sp.set("phase", q.phase);
   if (q.cmp) sp.set("cmp", String(q.cmp));
   if (q.layer2) sp.set("layer2", q.layer2);
-  return `/modules/M1?${sp.toString()}`;
+  if (q.months && q.months !== DEFAULT_WINDOW) sp.set("win", String(q.months));
+  return `/modules/${module}?${sp.toString()}`;
 }
 
 // ------------------------------------------------------------------ map layers

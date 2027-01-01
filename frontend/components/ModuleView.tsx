@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Locale, Translator } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n";
 import type { ModuleDetail } from "@/lib/types";
@@ -29,7 +30,7 @@ const WORKSPACE_ACTIONS: Record<string, { href: string; key: string; signIn?: bo
 };
 
 /** Reusable page body for every module / workspace (M1–M9). */
-export function ModuleView({ module: m, locale, t, hideHeader = false }: { module: ModuleDetail; locale: Locale; t: Translator; /** The page draws its own title (M1 dashboard). */ hideHeader?: boolean }) {
+export function ModuleView({ module: m, locale, t, hideHeader = false, children }: { module: ModuleDetail; locale: Locale; t: Translator; /** The page draws its own title (M1 dashboard). */ hideHeader?: boolean; /** The module's data, shown before its documentation. */ children?: ReactNode }) {
   const txt = moduleText(locale, m);
   const k = (key: string) => t(key as MessageKey);
   const actions = WORKSPACE_ACTIONS[m.id];
@@ -63,6 +64,8 @@ export function ModuleView({ module: m, locale, t, hideHeader = false }: { modul
           <p className="small">{k(`ws.${m.id.toLowerCase()}.composes`)}</p>
         </section>
       ) : null}
+
+      {children}
 
       <section className="card" aria-labelledby="mod-about">
         <h2 id="mod-about" className="visually-hidden">

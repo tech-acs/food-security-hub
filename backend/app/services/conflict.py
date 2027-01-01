@@ -1,13 +1,13 @@
-"""Conflict context for Module 1: lethal organized violence recorded by UCDP (dataset `ucdp-ged`), per country.
+"""Conflict context for Modules 1 and 6: lethal organized violence recorded by UCDP (dataset `ucdp-ged`), per country.
 
 Context only. UCDP records events of lethal organized violence (state-based, non-state and one-sided) with at least
 one death; it does not measure food insecurity and the Hub draws no causal link between the two. A month without
 events is a recorded zero (the adapter stores every month for every member State), not a gap.
 
 Windows: the last 12 months stored for the country, and the 12 months before them. A window with a month missing
-has no total. Areas: the admin-1 units with most deaths over the last 12 months, summed from each month's top
-units as stored by the adapter (the top 10 per month), so a unit's total is a lower bound when it was outside a
-month's top 10.
+has no total. Areas: every admin-1 unit with an event over the last 12 months, by deaths. Months stored before adapter
+1.2.0 hold their ten units with most deaths only: while the window has one of them, `areas_complete` is false and the
+totals are lower bounds.
 """
 from collections import defaultdict
 from datetime import date
@@ -22,7 +22,9 @@ DATASET = "ucdp-ged"
 INDICATORS = ("conflict_events", "conflict_fatalities")
 WINDOW_MONTHS = 12
 SERIES_MONTHS = 36
-TOP_AREAS = 10
+# Loads whose figures are shown. 1.0.0 stored zeros for 51 member States; 1.1.0 differs from 1.2.0 in the areas only,
+# so its months stay on the page while the scheduler reloads them.
+SHOWN_VERSIONS = ("ucdp-ged/1.1.0", UcdpGed.method_version)
 
 METHOD = ("UCDP events of lethal organized violence per country and month (date_end in the month); deaths are "
           "UCDP's best estimates, with the low and high estimates summed alongside. The last 12 months stored are "
@@ -60,8 +62,8 @@ def _window(by_month: dict[date, dict], end: date, months: int) -> dict | None:
 
 
 def summarize(by_month: dict[date, dict]) -> dict:
-    """Pure part: from {month: {events, deaths, low, high, civilians, by_type, admin1_top, candidate, ...}} to the
-    conflict block of the M1 summary."""
+    """Pure part: from {month: {events, deaths, low, high, civilians, by_type, admin1, admin1_complete, candidate,
+    ...}} to the conflict block of the M1 summary."""
     if not by_month:
         return {"available": False, "reason": "No UCDP observations acquired for this country"}
     latest = max(by_month)
@@ -72,17 +74,19 @@ def summarize(by_month: dict[date, dict]) -> dict:
         change = round(100 * (last["deaths"] - prev["deaths"]) / prev["deaths"], 1)
     areas: dict[str, dict] = defaultdict(lambda: {"events": 0, "deaths": 0})
     excluded: dict[str, int] = defaultdict(int)
+    complete = True
     for i in range(WINDOW_MONTHS):
         r = by_month.get(add_months(latest, -i)) or {}
-        for a in r.get("admin1_top") or []:
+        complete = complete and bool(r.get("admin1_complete"))
+        for a in r.get("admin1") or []:
             u = areas[a.get("code") or a.get("name")]
             u["name"] = a.get("name")
             u["events"] += a.get("events") or 0
             u["deaths"] += a.get("deaths") or 0
         for area, n in (r.get("excluded") or {}).items():
             excluded[area] += n
-    top = sorted(({"code": k, **v} for k, v in areas.items() if v["events"] or v["deaths"]),
-                 key=lambda a: (-a["deaths"], -a["events"], a["name"] or ""))[:TOP_AREAS]
+    ranked = sorted(({"code": k, **v} for k, v in areas.items() if v["events"] or v["deaths"]),
+                    key=lambda a: (-a["deaths"], -a["events"], a["name"] or ""))
     series = []
     for i in range(SERIES_MONTHS - 1, -1, -1):
         m = add_months(latest, -i)
@@ -94,8 +98,8 @@ def summarize(by_month: dict[date, dict]) -> dict:
     latest_row = by_month[latest]
     return {"available": True, "dataset": DATASET, "month": latest, "first_month": first,
             "candidate": bool(latest_row.get("candidate")), "release": latest_row.get("release"),
-            "last12": last, "prev12": prev, "change_deaths_pct": change, "areas": top,
-            "areas_note": "summed from each month's top 10 units: a lower bound",
+            "last12": last, "prev12": prev, "change_deaths_pct": change, "areas": ranked,
+            "areas_complete": complete,
             "excluded_no_country_area": dict(excluded) or None, "series": series,
             "observation_ids": [i for i in latest_row.get("ids", []) if i],
             "source": "UCDP Georeferenced Event Dataset and UCDP Candidate (Uppsala Conflict Data Program)",
@@ -105,12 +109,12 @@ def summarize(by_month: dict[date, dict]) -> dict:
 
 def conflict_context(s: Session, iso3: str) -> dict:
     """The country's UCDP months, last 12 against the 12 before, a 36-month series and the areas with most deaths.
-    Restricted rows are never read. While any of the country's rows comes from an earlier adapter method version,
-    nothing is shown: the first load (ucdp-ged/1.0.0, 2026-12-16) stored zeros for 51 member States, and the
-    scheduler replaces it chunk by chunk."""
+    Restricted rows are never read. While any of the country's rows comes from a load that is not shown
+    (SHOWN_VERSIONS), nothing is: the first load (ucdp-ged/1.0.0, 2026-12-16) stored zeros for 51 member States, and
+    the scheduler replaces it chunk by chunk."""
     base = (Observation.dataset_id == DATASET, Observation.iso3 == iso3, Observation.restricted.is_(False),
             Observation.availability == "available")
-    if s.scalar(select(Observation.id).where(*base, Observation.method_version != UcdpGed.method_version)
+    if s.scalar(select(Observation.id).where(*base, Observation.method_version.not_in(SHOWN_VERSIONS))
                 .limit(1)) is not None:
         return {"available": False, "reloading": True, "method_version": UcdpGed.method_version,
                 "reason": "UCDP data for this country is being reloaded (an earlier load was incomplete)"}
@@ -140,7 +144,8 @@ def conflict_context(s: Session, iso3: str) -> dict:
             r["low"], r["high"] = a.get("deaths_low"), a.get("deaths_high")
             r["civilians"] = a.get("deaths_civilians")
         r["by_type"] = a.get("by_type") or r.get("by_type")
-        r["admin1_top"] = a.get("admin1_top") or r.get("admin1_top")
+        r["admin1_complete"] = a.get("admin1_units") is not None
+        r["admin1"] = a["admin1_units"] if r["admin1_complete"] else a.get("admin1_top")
         r["excluded"] = a.get("excluded_no_country_area") or r.get("excluded")
     out = summarize(by_month)
     if out["available"] and first:

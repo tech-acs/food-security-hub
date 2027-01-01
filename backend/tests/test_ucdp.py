@@ -115,7 +115,7 @@ def test_first_load_takes_ged_in_chunks_and_applies_un_boundaries(db, api):
     assert eth["attrs"]["deaths_low"] == 14 and eth["attrs"]["deaths_high"] == 20
     assert eth["attrs"]["deaths_civilians"] == 5 and eth["attrs"]["by_type"]["one_sided"] == {"events": 1, "deaths": 2}
     assert eth["attrs"]["events_country_level_location"] == 1
-    top = eth["attrs"]["admin1_top"]
+    top = eth["attrs"]["admin1_units"]
     assert [u["events"] for u in top] == [1, 1] and top[0]["deaths"] == 10  # ranked by deaths; country-level out
     assert obs("ETH", "2024-04")["value"] == 0  # a month without events is a recorded zero
 
@@ -215,7 +215,7 @@ def test_years_stored_by_an_earlier_method_version_are_reloaded(db, api, monkeyp
     assert UcdpGed(today=date(2026, 12, 16)).stored_years() == {2024: "26.1", 2025: "26.1"}
     with session_scope() as s:
         assert set(s.scalars(select(Observation.method_version).where(
-            Observation.dataset_id == "ucdp-ged"))) == {"ucdp-ged/1.1.0"}  # updated in place, none left behind
+            Observation.dataset_id == "ucdp-ged"))) == {"ucdp-ged/1.2.0"}  # updated in place, none left behind
 
 
 def test_acquire_asks_each_member_state_and_refuses_an_implausible_bundle(api, monkeypatch):
