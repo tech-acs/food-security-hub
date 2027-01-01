@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, compareGroup, earlierPoint, fewsCurrent, fewsRangeEnds, fill, m1Href, median, mergeFewsMaps, monthsBefore, offeredInM1, outcomeFindings, pickAnalysis, readWindow, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
+import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, compareGroup, earlierPoint, fewsCurrent, fewsRangeEnds, fill, m1Href, median, mergeFewsMaps, monthsBefore, offeredInM1, outcomeFindings, peopleAt, pickAnalysis, readWindow, sexGap, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
 
 const A = (situation: "current" | "projected", s: string, e: string, p3: number, pop: number, flags: string[] = []): M1Analysis => ({
   situation,
@@ -342,4 +342,20 @@ test("Module 1 shows FEWS NET's current map and months, without the projected on
   assert.equal(c.people_ended, false);
   assert.equal(fewsCurrent(d, "2026-11-01").people_ended, true); // the projection still running does not hide it
   assert.equal(fewsCurrent({ ...d, maps: { ...d.maps, scenarios: [{ scenario: "near_term" }] }, people: [] }, "2026-11-01").maps, null);
+});
+
+test("a number of people stands beside a share of the same period only", () => {
+  const people = { undernourishment_prevalence: { indicator: "undernourished_people", y: 2024, v: 45.2e6, p: "2023-2025" } };
+  assert.equal(peopleAt(people, "undernourishment_prevalence", "2023-2025")?.v, 45.2e6);
+  assert.equal(peopleAt(people, "undernourishment_prevalence", "2022-2024"), null);
+  assert.equal(peopleAt(undefined, "undernourishment_prevalence", "2023-2025"), null); // an API older than the page
+});
+
+test("women and men differ only when their intervals do not overlap", () => {
+  const V = (lower: number | null, upper: number | null) => ({ value: 50, lower, upper, observation_id: "x" });
+  assert.equal(sexGap(V(55, 60), V(45, 54.9)), "women");
+  assert.equal(sexGap(V(45, 50), V(51, 55)), "men");
+  assert.equal(sexGap(V(50, 60), V(45, 50)), "overlap"); // touching bounds
+  assert.equal(sexGap(V(null, 60), V(45, 50)), "unknown");
+  assert.equal(sexGap(null, V(45, 50)), "unknown");
 });

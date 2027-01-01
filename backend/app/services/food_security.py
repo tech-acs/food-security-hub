@@ -287,11 +287,47 @@ def country_summary(s: Session, iso3: str, today: date | None = None) -> dict:
     out["findings"] = F.key_findings(latest=latest, earlier=earlier, acute=acute, today=today,
                                      fews_net=out["fews_net"])
     out["series"] = {mid: [_compact(p) for p in ov["_points"].get(mid, {}).get(iso3, [])] for mid in _value_ids()}
+    out["people"] = people_numbers(s, iso3)
+    out["fies_by_sex"] = fies_by_sex(s, iso3)
     # the latest reviewed and published country brief, if any: the figures above are not reviewed
     out["brief"] = next((b for b in country_briefs(s, iso3, internal=False) if b["publication"]), None)
     # what M1 holds (imports), and published releases it does not hold (approved notices): apart from validity
     out["availability"] = notices.availability(s, iso3)
     out["notices"] = notices.for_country(s, iso3, today=today)
+    return out
+
+
+def people_numbers(s: Session, iso3: str) -> dict:
+    """The latest published number of people behind each share, by the share's measure id, with its own period: the page
+    sets a number beside a share only when the two periods are the same."""
+    out = {}
+    for mid, ind in F.PEOPLE_OF.items():
+        rows = [o for o in _available(s, iso3, ind) if o.value is not None]
+        if rows:
+            out[mid] = {"indicator": ind, **_compact(_point(rows[-1]))}
+    return out
+
+
+FIES_BY_SEX = (("fies_moderate_severe_prevalence", "fies_moderate_severe_people"),
+               ("fies_severe_prevalence", "fies_severe_people"))
+
+
+def fies_by_sex(s: Session, iso3: str) -> list[dict]:
+    """Food insecurity (FIES) among adult women and adult men, latest period with both, as published: share and number with
+    their intervals. The two numbers are of adults and do not add up to the national one."""
+    out = []
+    for share_id, people_id in FIES_BY_SEX:
+        by: dict[tuple, dict] = {}
+        for what, ind in (("share", share_id), ("people", people_id)):
+            for o in _available(s, iso3, f"{ind}_by_sex"):
+                if o.value is not None:
+                    by.setdefault((o.period_start, o.period_end), {})[(what, (o.attrs or {}).get("group"))] = o
+        full = [k for k, v in by.items() if ("share", "F") in v and ("share", "M") in v]
+        if not full:
+            continue
+        k = max(full)
+        group = lambda g: {w: _gval(by[k][(w, g)]) if (w, g) in by[k] else None for w in ("share", "people")}  # noqa: E731
+        out.append({"measure": share_id, "period": _point(by[k][("share", "F")]).label, "women": group("F"), "men": group("M")})
     return out
 
 

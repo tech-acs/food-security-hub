@@ -951,7 +951,7 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
 - **Eligibility.** Needs at least two measures with values.
 
 ### M1 dashboard: cross-country view and key findings
-- **Endpoints.** `GET /api/v1/food-security/overview` returns every member State's series for the 12 M1 measures
+- **Endpoints.** `GET /api/v1/food-security/overview` returns every member State's series for the 13 M1 measures
   (compact points) and its CH/IPC analyses, with each measure's map classes and their basis. `GET
   /api/v1/food-security/{iso3}/summary` adds the country's full series and its findings. Its `group` parameter has no effect
   since 2027-01 (an unknown id is still a 404).
@@ -1015,7 +1015,7 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
     showed Emergency. So the layer carries a permanent warning: on the page, in the tooltip, at the top of the
     PNG and PDF export notes, and in its CSV. It is a summary of official area classifications, never an area
     map (see *Areas*).
-  - *Measures:* undernourishment, FIES moderate-or-severe and severe, stunting, wasting, healthy-diet
+  - *Measures:* undernourishment, FIES moderate-or-severe and severe, stunting, wasting, adult obesity, healthy-diet
     unaffordability and cost, on the classes above.
   - *Change over time:* the indicator chosen in the filters, between the year shown and a comparison year, each
     country's own values, on a diverging scale with a grey "little change" class (percentage points: under 1 /
@@ -1109,6 +1109,16 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
 - **Thresholds.** FAO publishes small values as "<2.5" or "<0.1". These are stored as the threshold, flagged
   `below_threshold`, and displayed as "below 2.5", never as 2.5.
 - **FIES.** The published confidence bounds are kept with each value.
+- **Numbers of people** (adapter 1.1.0, 2027-01-02). The number is the source's own (millions × 1,000,000), never computed
+  from the share and a population. Module 1 shows it beside a share only when both are of the same period (`peopleAt`).
+  Wasting has a share only. Numbers of undernourished, of FIES moderate or severe and of CH/IPC Phase 3+ are never added up;
+  severe is already counted in moderate or severe.
+- **FIES by sex.** Shares and numbers for adult women and adult men have their own indicator ids (`*_by_sex`, `attrs.group`
+  F or M). The two numbers do not add up to the national one, which counts children too. The page says that one sex is more
+  affected only when the two published intervals do not overlap (`sexGap`).
+- **Adult obesity.** Share and number of adults aged 18 or more, one value per calendar year: WHO estimates that FAO
+  republishes (flag X), without an interval in this file. Map classes are the Hub's fixed bands (5, 10, 20 and 30%). No finding
+  is drawn from it: the findings keep to the measures listed above. The terms of the WHO figures are to be confirmed.
 - **Licence.** CC BY 4.0 (FAO statistical databases).
 
 ## Unit standardization (`backend/app/pipeline/units.py`)

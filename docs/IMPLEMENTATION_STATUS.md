@@ -247,8 +247,9 @@ admin-1, nutrition by group).
       countries in M8 with an 18- or 12-month CH/IPC window and the countries left out; UCDP 1.2.0 keeps every admin-1 area
 - [x] M1 redesign, step 3b (2027-01-02): Module 1 in seven sections, each moved panel leaving a figure and a link; findings on
       outcomes in people only, group median computed in M8 only; earlier anchors and URL parameters still work
-- [ ] M1 redesign, next: undernourished and FIES numbers, FIES by sex, adult obesity; UNICEF indicators; Kampala targets and
-      status fixes; remaining fixes
+- [x] M1 redesign, numbers (2027-01-02): number of people beside each share (undernourishment, FIES, stunting, healthy diet),
+      FIES by sex, adult obesity (FAOSTAT FS adapter 1.1.0, same file)
+- [ ] M1 redesign, next: UNICEF indicators; Kampala targets and status fixes; remaining fixes
 - [ ] First M1 country briefs reviewed and published in production (needs reviewers and a publisher)
 - [ ] Confirm the JME licence in a browser (B5); ECA map clearance for the UN boundaries and the COD-AB
       admin-1 use

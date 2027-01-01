@@ -33,8 +33,12 @@ def fs_file() -> bytes:
     cols = ["Area Code", "Area Code (M49)", "Area", "Item Code", "Item", "Element Code", "Element", "Unit",
             "Y20212023", "Y20212023F", "Y20212023N", "Y20222024", "Y20222024F", "Y20222024N", "Y2023", "Y2023F"]
 
-    def r(m49, item, elem, unit, a, af, b, bf):
-        return dict(zip(cols, [1, f"'{m49}", "x", item, "item", elem, "Value", unit, a, af, "", b, bf, "", "", ""]))
+    def r(m49, item, elem, unit, a, af, b, bf, y="", yf=""):
+        return dict(zip(cols, [1, f"'{m49}", "x", item, "item", elem, "Value", unit, a, af, "", b, bf, "", y, yf]))
+
+    def sexes(item, unit, f, m):  # women and men, latest window only, value with its interval
+        v, lo, hi = ("6121", "61211", "61212") if unit == "%" else ("6132", "61321", "61322")
+        return [r(566, f"{item}{g}", e, unit, "", "", x, "E") for g, t in (("F", f), ("M", m)) for e, x in zip((v, lo, hi), t)]
     return _zip("Food_Security_Data_E_Africa.csv", pd.DataFrame([
         r(566, "210041", "6121", "%", "19.3", "E", "20.8", "E"),
         r(480, "210041", "6121", "%", "<2.5", "E", "<2.5", "E"),  # Mauritius: below the reporting threshold
@@ -43,6 +47,13 @@ def fs_file() -> bytes:
         r(566, "210091", "61211", "%", "70.1", "", "71.0", ""),
         r(566, "210091", "61212", "%", "77.0", "", "78.1", ""),
         r(566, "210401", "6121", "%", "", "Q", "24.3", "E"),  # suppressed in one window
+        r(566, "210081", "6132", "million No", "165.0", "E", "171.5", "E"),
+        r(566, "210081", "61321", "million No", "158.0", "E", "164.0", "E"),
+        r(566, "210081", "61322", "million No", "172.0", "E", "179.0", "E"),
+        *sexes("210091", "%", ("75.0", "71.0", "79.0"), ("74.0", "70.0", "78.0")),
+        *sexes("210081", "million No", ("47.0", "44.5", "49.5"), ("46.4", "43.9", "48.9")),
+        r(566, "21042", "6121", "%", "", "", "", "", "12.9", "X"),  # obesity: one value per calendar year
+        r(566, "210420", "6132", "million No", "", "", "", "", "14.6", "X"),
         r(566, "21025", "6121", "%", "31.0", "E", "30.5", "E"),  # FS copy of JME stunting: not loaded
         r(826, "210041", "6121", "%", "5.0", "E", "5.0", "E"),  # not a member State
     ], columns=cols))
@@ -74,7 +85,7 @@ def _one(s, ind, iso3="NGA", start=None):
 
 def test_faostat_fs_and_cahd_adapters(db):
     r = run_ingestion("faostat-bulk-fs", "AFRICA", adapter=fixture(FaostatFoodSecurity, fs_file(), ".zip"))
-    assert r["status"] == "succeeded" and r["stats"]["inserted"] == 10, r
+    assert r["status"] == "succeeded" and r["stats"]["inserted"] == 18, r
     r2 = run_ingestion("faostat-bulk-cahd", "AFRICA", adapter=fixture(FaostatHealthyDiet, cahd_file(), ".zip"))
     assert r2["status"] == "succeeded" and r2["stats"]["inserted"] == 3, r2
     with session_scope() as s:
@@ -88,6 +99,16 @@ def test_faostat_fs_and_cahd_adapters(db):
         assert fies.uncertainty["lower_bound"] == 70.1 and fies.uncertainty["upper_bound"] == 77.0
         sev = _one(s, "fies_severe_prevalence", start=date(2021, 1, 1))[0]
         assert sev.value is None and sev.availability == "missing" and "suppressed" in sev.missing_reason
+        number = _one(s, "fies_moderate_severe_people", start=date(2022, 1, 1))[0]
+        assert number.value == 171.5e6 and number.uncertainty["lower_bound"] == 164e6
+        # women and men have their own indicator, each its own row and lineage key; the national series is untouched
+        sex = {o.attrs["group"]: o for o in _one(s, "fies_moderate_severe_prevalence_by_sex")}
+        assert {g: o.value for g, o in sex.items()} == {"F": 75.0, "M": 74.0} and sex["F"].upstream_key != sex["M"].upstream_key
+        assert len(_one(s, "fies_moderate_severe_prevalence")) == 2
+        obese = _one(s, "adult_obesity_prevalence")[0]
+        assert obese.value == 12.9 and (obese.period_start, obese.period_end) == (date(2023, 1, 1), date(2023, 12, 31))
+        assert obese.evidence_type == "modelled_estimate" and "WHO" in obese.original_provider
+        assert "external_organization_figure" in obese.quality_flags and _one(s, "obese_adults")[0].value == 14.6e6
         assert not _one(s, "stunting_prevalence") and not _one(s, "undernourishment_prevalence", "GBR")
         cost = _one(s, "healthy_diet_cost_ppp")[0]
         assert cost.value == 4.42 and cost.attrs["fao_release"] == "July 2026 (SOFI report)"
@@ -527,6 +548,15 @@ def test_overview_and_summary_findings_over_the_api(client, db):
     mus = body["series"]["undernourishment_prevalence"]["MUS"][-1]
     assert mus["v"] == 2.5 and "below_threshold" in mus["f"]
     s = client.get(f"{API}/food-security/NGA/summary?group=sro_west").json()
+    # the number beside a share is the published one, with its period
+    assert (s["people"]["undernourishment_prevalence"]["v"], s["people"]["undernourishment_prevalence"]["p"]) == (45.2e6, "2022-2024")
+    assert s["people"]["fies_moderate_severe_prevalence"]["lo"] == 164e6 and "wasting_prevalence" not in s["people"]
+    assert s["people"]["adult_obesity_prevalence"]["p"] == "2023" and "fies_severe_prevalence" not in s["people"]
+    sex = s["fies_by_sex"]
+    assert [x["measure"] for x in sex] == ["fies_moderate_severe_prevalence"]  # severe: none published, so none shown
+    assert sex[0]["period"] == "2022-2024" and sex[0]["women"]["share"]["value"] == 75.0
+    assert sex[0]["men"]["people"]["lower"] == 43.9e6 and sex[0]["women"]["people"]["observation_id"]
+    assert client.get(f"{API}/food-security/MUS/summary").json()["fies_by_sex"] == []
     assert "benchmark" not in s["findings"]  # countries are compared in Module 8 only
     assert any(i["code"] in ("acute_current", "acute_latest") for i in s["findings"]["items"])
     assert body["validity_policy"]["acute"]["applicability"] == "reference_period"

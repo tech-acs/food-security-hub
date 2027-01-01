@@ -2,13 +2,18 @@
 
 Both are public FAOSTAT bulk downloads (no token) and cover every member State (scope 'AFRICA').
 
-FS (Africa file, wide format with a flag per value), loaded items, total population only:
+FS (Africa file, wide format with a flag per value), loaded items:
 - prevalence of undernourishment, SDG 2.1.1 (210041) and number undernourished (210011): FAO model estimates,
   3-year averages, stored over the 3-year window (period 2021-01-01..2023-12-31 for "2021-2023");
-- prevalence of moderate or severe (210091) and severe (210401) food insecurity, SDG 2.1.2 (FIES), 3-year
-  averages, with FAO's confidence interval stored as uncertainty.
-Sex-disaggregated FIES rows and the FS copies of the JME nutrition series are not loaded: the Hub takes child
-nutrition from the JME itself (`unicef-jme-nutrition`) so the same figure never enters twice.
+- prevalence (210091, 210401) and number (210081, 210071) of people in moderate or severe, and in severe, food
+  insecurity, SDG 2.1.2 (FIES), 3-year averages, with FAO's confidence interval stored as uncertainty;
+- the same four by sex, since 1.1.0 (item codes ending in M and F): the male and the female "adult population", as the file
+  words it. They have their own indicator ids (`*_by_sex`, `attrs.group`), so a row for women or men is
+  never read as the national figure; the two numbers do not add up to the national one, which counts children too;
+- adult obesity, 18 years and older, prevalence (21042) and number (210420), since 1.1.0: WHO estimates that FAO
+  republishes, one value per calendar year, without an interval in this file.
+The FS copies of the JME child nutrition series are not loaded: the Hub takes child nutrition from the JME itself
+(`unicef-jme-nutrition`) so the same figure never enters twice.
 
 CAHD (all-areas normalized file, filtered to the 54 by M49): cost of a healthy diet in PPP dollars per person per
 day (70040), and the share (7005) and number (7006) of people unable to afford it, annual, from the latest
@@ -44,7 +49,18 @@ FS_ITEMS = {
     "210011": ("undernourished_people", "persons", 1e6, "modelled_estimate"),
     "210091": ("fies_moderate_severe_prevalence", "% of population", 1, "survey_estimate"),
     "210401": ("fies_severe_prevalence", "% of population", 1, "survey_estimate"),
+    "210081": ("fies_moderate_severe_people", "persons", 1e6, "survey_estimate"),
+    "210071": ("fies_severe_people", "persons", 1e6, "survey_estimate"),
+    **{f"{code}{sex}": (f"{ind}_by_sex", unit, mult, "survey_estimate") for sex in ("M", "F") for code, ind, unit, mult in (
+        ("210091", "fies_moderate_severe_prevalence", "% of adults of the sex", 1),
+        ("210401", "fies_severe_prevalence", "% of adults of the sex", 1),
+        ("210081", "fies_moderate_severe_people", "adults", 1e6),
+        ("210071", "fies_severe_people", "adults", 1e6))},
+    "21042": ("adult_obesity_prevalence", "% of adults 18 and older", 1, "modelled_estimate"),
+    "210420": ("obese_adults", "adults 18 and older", 1e6, "modelled_estimate"),
 }
+FS_ANNUAL = {"21042", "210420"}  # one value per calendar year; every other item is a 3-year average
+WHO_PROVIDER = "World Health Organization (WHO) estimates, republished by FAO"
 FS_VALUE, FS_LOWER, FS_UPPER = {"6121", "6132"}, {"61211", "61321"}, {"61212", "61322"}
 CAHD_ITEMS = {
     "70040": ("healthy_diet_cost_ppp", "PPP$ per person per day", 1),
@@ -110,7 +126,7 @@ def _obs(dataset_id, method_version, r, ind, unit, ev, release, attrs) -> dict:
 @register
 class FaostatFoodSecurity:
     dataset_id = "faostat-bulk-fs"
-    method_version = "faostat-fs/1.0.0"
+    method_version = "faostat-fs/1.1.0"
     scope_kind = "AFRICA"
 
     def acquire(self, scope: str) -> Acquired:
@@ -129,6 +145,7 @@ class FaostatFoodSecurity:
             return ParseResult([], [], structural_error=f"Bulk file unreadable: {e}")
         need = ["Area Code (M49)", "Item Code", "Item", "Element Code", "Unit"]
         periods = [c[1:] for c in df.columns if c.startswith("Y") and c[1:].isdigit() and len(c) == 9]
+        years = [c[1:] for c in df.columns if c.startswith("Y") and c[1:].isdigit() and len(c) == 5]
         if [c for c in need if c not in df.columns] or not periods:
             return ParseResult([], [], structural_error="Schema change: expected columns or 3-year columns missing")
         cells: dict[tuple, dict] = {}
@@ -147,7 +164,7 @@ class FaostatFoodSecurity:
             role = "value" if elem in FS_VALUE else "lower" if elem in FS_LOWER else "upper" if elem in FS_UPPER else None
             if role is None:
                 continue
-            for p in periods:
+            for p in years if item in FS_ANNUAL else periods:
                 raw, flag = r.get(f"Y{p}", ""), r.get(f"Y{p}F", "")
                 if raw == "" and flag == "":
                     continue
@@ -168,12 +185,12 @@ class FaostatFoodSecurity:
                 continue
             v, below, flag, _raw = c["value"]
             ind, unit, mult, ev = FS_ITEMS[item]
-            y0, y1 = int(p[:4]), int(p[4:])
+            y0, y1 = int(p[:4]), int(p[-4:])
             unc = None
             if "lower" in c and "upper" in c and c["lower"][0] is not None and c["upper"][0] is not None:
                 unc = {"lower_bound": c["lower"][0] * mult, "upper_bound": c["upper"][0] * mult,
                        "type": "confidence interval as published (FAOSTAT)"}
-            rows.append({"iso3": iso3, "item": item, "period": f"{y0}-{y1}", "start": date(y0, 1, 1),
+            rows.append({"iso3": iso3, "item": item, "period": p if item in FS_ANNUAL else f"{y0}-{y1}", "start": date(y0, 1, 1),
                          "end": date(y1, 12, 31), "value": None if v is None else v * mult, "below": below,
                          "flag": flag, "raw_value": v, "unit": c["unit"], "uncertainty": unc,
                          "transformation": ("x 1,000,000 (millions to persons)" if mult != 1 else "identity")
@@ -184,10 +201,19 @@ class FaostatFoodSecurity:
         out = []
         for r in rows:
             ind, unit, _, ev = FS_ITEMS[r["item"]]
-            out.append(_obs(self.dataset_id, self.method_version, r, ind, unit, ev, release, {
+            if r["item"] in FS_ANNUAL:
+                o = _obs(self.dataset_id, self.method_version, r, ind, unit, ev, release, {
+                    "window": "calendar year", "age": "18 years and older"})
+                out.append(o | {"original_provider": WHO_PROVIDER})
+                continue
+            sex = r["item"][-1] if r["item"][-1] in "MF" else None
+            o = _obs(self.dataset_id, self.method_version, r, ind, unit, ev, release, {
                 "window": f"3-year average {r['period']}",
                 "sdg": "2.1.1" if r["item"] in ("210041", "210011") else "2.1.2 (FIES)",
-                "interpretation": "Annual-scale structural indicator; not an acute food-insecurity phase."}))
+                "interpretation": "Annual-scale structural indicator; not an acute food-insecurity phase.",
+                **({"dimension": "sex", "group": sex} if sex else {})})
+            # women and men are two figures: one lineage key for both would read as two sources of one figure
+            out.append(o | {"upstream_key": f"{o['upstream_key']}:{sex}"} if sex else o)
         return out
 
 
