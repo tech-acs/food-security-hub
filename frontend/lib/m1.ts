@@ -325,6 +325,10 @@ export function toCsv(rows: (string | number | null | undefined)[][]): string {
   return "﻿" + rows.map((r) => r.map(q).join(",")).join("\r\n") + "\r\n";
 }
 
+/** Which way a small projected change goes, for its wording: never a percentage without its direction. */
+export const similarKey = (pct: number): "m1.t.similarMore" | "m1.t.similarFewer" | "m1.t.similarSame" =>
+  pct > 0 ? "m1.t.similarMore" : pct < 0 ? "m1.t.similarFewer" : "m1.t.similarSame";
+
 /** "{name} rose by {n}" + {name: "x", n: 2} -> "x rose by 2". Unknown placeholders are left as they are. */
 export function fill(template: string, params: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
