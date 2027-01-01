@@ -74,6 +74,13 @@ def test_shapes_follow_the_map_grid():
         F.shape_of({"type": "LineString", "coordinates": []})
 
 
+def test_outlines_in_relative_steps_keep_every_point():
+    assert fs.relative_path("M620,385L630,385L630,375.2L620,375Z") == "M620,385l10,0 0,-9.8 -10,-.2Z"
+    assert fs.relative_path("M1,2L1.2,2L1.2,2.4ZM3,3L4,3L4,4Z") == "M1,2l.2,0 0,.4ZM3,3l1,0 0,1Z"
+    assert fs.relative_path("") == ""
+    assert fs.relative_path("M1.05,2L3,4L5,6Z") == "M1.05,2L3,4L5,6Z"  # finer than the grid: left as it is
+
+
 def test_phase_maps_by_scenario_with_settlements_assistance_and_unmapped(client, db):
     load(F.FewsNetClassification, maps(KEN=[
         feat(CS, 2), feat(CS, 3, assist=True), feat(CS, 99),
@@ -95,7 +102,18 @@ def test_phase_maps_by_scenario_with_settlements_assistance_and_unmapped(client,
         assert fs.compute(s, "acute_fi_situation", "KEN", TODAY)[1]["outputs"] is None
     got = client.get("/api/v1/food-security/KEN/fews-net")
     assert got.status_code == 200 and len(got.json()["maps"]["scenarios"]) == 3
-    none = client.get("/api/v1/food-security/EGY/fews-net").json()
+    # one map at a time: the figures of every scenario, the outlines of the one asked for
+    full = got.json()["maps"]["scenarios"]
+    with session_scope() as s:
+        shown = fs.fews_net(s, "KEN", TODAY, "shown")["maps"]["scenarios"]  # the one running, near term here
+        assert [x["zones"] is None for x in shown] == [True, False, True] and shown[1] == full[1] | {"ended": shown[1]["ended"]}
+        late = fs.fews_net(s, "KEN", date(2030, 1, 1), "shown")["maps"]["scenarios"]  # all over: the last
+        assert [x["zones"] is None for x in late] == [True, True, False]
+    one = client.get("/api/v1/food-security/KEN/fews-net?scenario=current").json()["maps"]["scenarios"]
+    assert one[0] == full[0] and one[1]["zones"] is one[1]["settlements"] is one[1]["unmapped"] is None
+    assert [x["highest_phase"] for x in one] == [x["highest_phase"] for x in full]
+    assert client.get("/api/v1/food-security/KEN/fews-net?scenario=worst").status_code == 422
+    none = client.get("/api/v1/food-security/EGY/fews-net?scenario=shown").json()
     assert none["maps"] is None and none["people"] == [] and none["people_ended"] is False
 
 

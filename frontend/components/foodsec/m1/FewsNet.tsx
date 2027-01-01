@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AFRICA as G, UnBoundaryLines } from "@/components/map/UnBoundaries";
 import { useI18n } from "@/components/Providers";
 import { PUBLIC_API_BASE } from "@/lib/api";
 import { fmtInt, fmtMonth, fmtNumber } from "@/lib/format";
 import type { Locale, MessageKey } from "@/lib/i18n";
-import { boundsOf, fewsRangeEnds, fill } from "@/lib/m1";
+import { boundsOf, fewsRangeEnds, fill, mergeFewsMaps } from "@/lib/m1";
 import { TableTwin, Tip, useWidth, zeroDomain } from "./chartKit";
 
 interface Zone {
@@ -20,10 +20,11 @@ interface Scenario {
   period_end: string;
   ended: boolean;
   highest_phase: number;
-  zones: Zone[];
-  settlements: (Zone & { points: [number, number][] })[];
-  unmapped: string;
+  /** Null when the answer leaves this map's outlines out: they are loaded when the reader chooses it. */
+  zones: Zone[] | null;
+  settlements: (Zone & { points: [number, number][] })[] | null;
 }
+type Maps = { reporting_date: string; scenarios: Scenario[] };
 interface People {
   month: string;
   scenario: "current" | "most_likely";
@@ -31,7 +32,7 @@ interface People {
   high: number | null;
 }
 interface Fews {
-  maps: { reporting_date: string; scenarios: Scenario[] } | null;
+  maps: Maps | null;
   people: People[];
   people_ended: boolean;
 }
@@ -46,6 +47,10 @@ export function fewsRangeText(r: { low: number; high: number | null }, locale: L
 const H = 230;
 const M = { top: 12, right: 12, bottom: 40, left: 56 };
 
+/** One answer with the outlines of one map: they are nearly all of its size. An API that does not know `scenario` sends all. */
+const load = (iso3: string, scenario: string): Promise<Fews> =>
+  fetch(`${PUBLIC_API_BASE}/api/v1/food-security/${encodeURIComponent(iso3)}/fews-net?scenario=${scenario}`).then((r) => (r.ok ? (r.json() as Promise<Fews>) : Promise.reject(new Error(String(r.status)))));
+
 /** FEWS NET's own assessment for the country: its phase maps and its monthly population ranges. An analyst's view beside
  * CH/IPC, in a section of its own: nothing here feeds the page's other figures. The zones are clipped to the UN outline
  * and the borders are the UN lines. */
@@ -54,12 +59,10 @@ export function FewsNet({ iso3, name }: { iso3: string; name: string }) {
   const [got, setGot] = useState<{ iso3: string; data?: Fews } | null>(null);
   useEffect(() => {
     let live = true;
-    fetch(`${PUBLIC_API_BASE}/api/v1/food-security/${encodeURIComponent(iso3)}/fews-net`)
-      .then((r) => (r.ok ? (r.json() as Promise<Fews>) : Promise.reject(new Error(String(r.status)))))
-      .then(
-        (data) => live && setGot({ iso3, data }),
-        () => live && setGot({ iso3 }),
-      );
+    load(iso3, "shown").then(
+      (data) => live && setGot({ iso3, data }),
+      () => live && setGot({ iso3 }),
+    );
     return () => {
       live = false;
     };
@@ -89,17 +92,42 @@ export function FewsNet({ iso3, name }: { iso3: string; name: string }) {
   );
 }
 
-function PhaseMap({ iso3, name, maps }: { iso3: string; name: string; maps: NonNullable<Fews["maps"]> }) {
+function PhaseMap({ iso3, name, maps: first }: { iso3: string; name: string; maps: Maps }) {
   const { t, locale } = useI18n();
   const uid = useId().replace(/:/g, "");
-  // the scenario running today, else the last one
-  const [i, setI] = useState(() => {
-    const k = maps.scenarios.findIndex((s) => !s.ended);
-    return k < 0 ? maps.scenarios.length - 1 : k;
+  const [maps, setMaps] = useState(first);
+  // the map the answer came with: the one running today, else the last one
+  const [shown, setShown] = useState(() => {
+    const drawn = first.scenarios.filter((s) => s.zones);
+    return (drawn.find((s) => !s.ended) ?? drawn[drawn.length - 1] ?? first.scenarios[0]).scenario;
   });
+  // the map asked for and not here yet: the one on screen stays, under its own title, until it arrives
+  const [wait, setWait] = useState<{ scenario: Scenario["scenario"]; failed?: boolean } | null>(null);
+  const asked = useRef<string | null>(null);
+  const choose = (x: Scenario) => {
+    asked.current = x.scenario;
+    if (x.zones) {
+      setWait(null);
+      setShown(x.scenario);
+      return;
+    }
+    setWait({ scenario: x.scenario });
+    load(iso3, x.scenario).then(
+      (d) => {
+        const got = d.maps && mergeFewsMaps(maps, d.maps);
+        const ok = got?.scenarios.some((s) => s.scenario === x.scenario && s.zones);
+        if (ok) setMaps((m) => mergeFewsMaps(m, d.maps!));
+        if (asked.current !== x.scenario) return; // another map was chosen meanwhile
+        setWait(ok ? null : { scenario: x.scenario, failed: true });
+        if (ok) setShown(x.scenario);
+      },
+      () => asked.current === x.scenario && setWait({ scenario: x.scenario, failed: true }),
+    );
+  };
   const outline = G.countries[iso3]?.d ?? "";
   const vb = useMemo(() => boundsOf([outline]), [outline]);
-  const s = maps.scenarios[i];
+  const s = maps.scenarios.find((x) => x.scenario === shown) ?? maps.scenarios[0];
+  const areas = s.zones ?? [], camps = s.settlements ?? [];
   const span = (x: Scenario) => {
     const a = fmtMonth(x.period_start, locale), b = fmtMonth(x.period_end, locale);
     return a === b ? a : `${a} – ${b}`;
@@ -109,8 +137,8 @@ function PhaseMap({ iso3, name, maps }: { iso3: string; name: string; maps: NonN
   // "(!)" marks a phase that already counts food assistance, as on FEWS NET's own maps
   const list = (zs: Zone[]) =>
     [...new Set([...zs].sort((a, b) => a.phase - b.phase || +a.assistance - +b.assistance).map((z) => ph(z.phase) + (z.assistance ? " (!)" : "")))].join(", ");
-  const zones = list(s.zones), sites = list(s.settlements);
-  const assisted = [...s.zones, ...s.settlements].some((z) => z.assistance);
+  const zones = list(areas), sites = list(camps);
+  const assisted = [...areas, ...camps].some((z) => z.assistance);
   const r = Math.max(vb[2], vb[3]) * 0.011;
   return (
     <figure className="africa-map m1-map m1-fw" aria-labelledby={`${uid}-h`}>
@@ -118,12 +146,15 @@ function PhaseMap({ iso3, name, maps }: { iso3: string; name: string; maps: NonN
         {title}
       </h4>
       <div className="seg m1-fw__full" role="group" aria-label={t("m1.fw.scenario")}>
-        {maps.scenarios.map((x, k) => (
-          <button key={x.scenario} type="button" className="seg__btn" aria-pressed={k === i} onClick={() => setI(k)}>
+        {maps.scenarios.map((x) => (
+          <button key={x.scenario} type="button" className="seg__btn" aria-pressed={x.scenario === s.scenario} aria-busy={wait?.scenario === x.scenario && !wait.failed} onClick={() => choose(x)}>
             {t(`m1.fw.s.${x.scenario}` as MessageKey)} · {span(x)}
           </button>
         ))}
       </div>
+      <p className="small muted m1-fw__full" role="status" hidden={!wait}>
+        {wait ? t(wait.failed ? "m1.fw.failed" : "m1.fw.loading") : ""}
+      </p>
       {s.ended ? <p className="small m1-warn m1-fw__full">{t("m1.fw.ended")}</p> : null}
       <div className="m1-map__wrap">
         <svg viewBox={vb.join(" ")} role="img" aria-labelledby={`${uid}-t`} preserveAspectRatio="xMidYMid meet">
@@ -150,18 +181,18 @@ function PhaseMap({ iso3, name, maps }: { iso3: string; name: string; maps: NonN
           ))}
           <path d={outline} fill={`url(#${uid}-n)`} />
           <g clipPath={`url(#${uid}-c)`}>
-            {s.zones.map((z, k) => (
+            {areas.map((z, k) => (
               <g key={k}>
                 <path d={z.d} className={`m1-ipc${z.phase}`} fillRule="evenodd" />
                 {z.assistance ? <path d={z.d} fill={`url(#${uid}-a)`} fillRule="evenodd" /> : null}
               </g>
             ))}
-            {s.settlements.filter((z) => z.d).map((z, k) => (
+            {camps.filter((z) => z.d).map((z, k) => (
               <path key={k} d={z.d} className={`m1-ipc${z.phase} m1-fw__site`} fillRule="evenodd" />
             ))}
           </g>
           <UnBoundaryLines />
-          {s.settlements.flatMap((z, k) =>
+          {camps.flatMap((z, k) =>
             z.points.map(([x, y], j) => <circle key={`${k}-${j}`} cx={x} cy={y} r={r} className={`m1-ipc${z.phase} m1-fw__site`} />),
           )}
         </svg>
@@ -183,7 +214,7 @@ function PhaseMap({ iso3, name, maps }: { iso3: string; name: string; maps: NonN
             </svg>
             {t("m1.fw.unmapped")}
           </li>
-          {s.zones.some((z) => z.assistance) ? (
+          {areas.some((z) => z.assistance) ? (
             <li>
               <svg width="18" height="12" aria-hidden="true">
                 <rect width="18" height="12" rx="2" className="m1-ipc3" />

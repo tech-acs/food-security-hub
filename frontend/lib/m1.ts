@@ -198,6 +198,16 @@ export function acuteHeadline<T extends Pick<M1Analysis, "situation" | "validity
   return { main: now, previous: current, change: alike && known ? now.phase3plus! - current.phase3plus! : null };
 }
 
+/** FEWS NET's maps with the outlines a later answer brought. An answer from another report replaces them: two reports are
+ * never shown as one set. */
+export function mergeFewsMaps<S extends { scenario: string; zones: unknown }>(
+  have: { reporting_date: string; scenarios: S[] },
+  got: { reporting_date: string; scenarios: S[] },
+): { reporting_date: string; scenarios: S[] } {
+  if (have.reporting_date !== got.reporting_date) return got;
+  return { ...have, scenarios: have.scenarios.map((s) => (s.zones ? s : (got.scenarios.find((g) => g.scenario === s.scenario && g.zones) ?? s))) };
+}
+
 /** The two ends of a FEWS NET range as shown: published upper ends are 4,999,999, read as 5 million. Never one number. */
 export const fewsRangeEnds = (r: { low: number; high: number | null }): { low: number; high: number | null } => ({
   low: r.low,

@@ -639,6 +639,9 @@ Republic.
 FEWS NET is an independent early warning network. Its phases are IPC-compatible, but they are not a Cadre Harmonisé or IPC
 result, so they have their own indicators and their own section in M1. No CH/IPC figure, map, product, median, comparison,
 ranking or SDG reading uses them.
+- **Size of the maps.** Outlines are nearly all of `GET /food-security/{iso3}/fews-net`. They are sent as relative steps on
+  the stored grid, so no point moves, and with `?scenario=` only for one map; the page opens with the map whose period
+  is running (`shown`) and loads another when the reader chooses it. Without `scenario` every outline is sent.
 - **When no CH/IPC assessment is in force** (`acute_fi_situation` has status `none_valid`, or the country has no CH/IPC
   analysis), FEWS NET's own assessment is also shown, under its own name, in three places. With an assessment in force,
   FEWS NET stays in its own section only.

@@ -569,20 +569,47 @@ def fews_net_summary(s: Session, iso3: str, today: date | None = None) -> dict |
             "observation_ids": [o.id for o in (now, month) if o]}
 
 
-def fews_net(s: Session, iso3: str, today: date | None = None) -> dict:
+def relative_path(d: str) -> str:
+    """The same outline in relative steps, about a third shorter: "M1,2L1.2,2L1.2,2.4Z" -> "M1,2l.2,0 0,.4Z". Counted in
+    whole tenths of a pixel, the precision the outlines are stored with, so every point stays where it was; a path
+    written any other way is returned as it is."""
+    num = lambda n: (f"{n / 10:g}".replace("0.", ".", 1) if abs(n) < 10 else f"{n / 10:g}")  # noqa: E731
+    out = []
+    for ring in d.split("Z")[:-1]:
+        pts = []
+        for p in ring[1:].split("L"):
+            xy = [float(v) * 10 for v in p.split(",")]
+            if any(abs(v - round(v)) > 1e-6 for v in xy):
+                return d
+            pts.append([round(v) for v in xy])
+        steps = " ".join(f"{num(b[0] - a[0])},{num(b[1] - a[1])}" for a, b in zip(pts, pts[1:], strict=False))
+        out.append(f"M{pts[0][0] / 10:g},{pts[0][1] / 10:g}" + (f"l{steps}" if steps else "") + "Z")
+    return "".join(out)
+
+
+def fews_net(s: Session, iso3: str, today: date | None = None, scenario: str | None = None) -> dict:
     """FEWS NET's own assessment, apart from CH/IPC: its latest phase maps, one per scenario, and its monthly population
-    ranges. Never joined to, compared with or used in place of a consensus analysis."""
+    ranges. Never joined to, compared with or used in place of a consensus analysis. The outlines are nearly all of the
+    answer: with `scenario`, only that map's are given and the others' are null; "shown" is the map a page opens with, the
+    one whose period is running, else the last."""
     today = today or date.today()
     base = {"iso3": iso3, "source": "FEWS NET, via HDX, CC BY 4.0"}
     maps = _available(s, iso3, "fewsnet_highest_phase")
     last = max((o.attrs["reporting_date"] for o in maps), default=None)
     out = []
-    for o in sorted((o for o in maps if o.attrs["reporting_date"] == last),
-                    key=lambda o: FEWS_SCENARIOS.index(o.attrs["scenario"])):
+    latest = sorted((o for o in maps if o.attrs["reporting_date"] == last),
+                    key=lambda o: FEWS_SCENARIOS.index(o.attrs["scenario"]))
+    if scenario == "shown" and latest:
+        scenario = next((o for o in latest if o.period_end >= today), latest[-1]).attrs["scenario"]
+    light = lambda shapes: [z | {"d": relative_path(z["d"])} for z in shapes]  # noqa: E731
+    for o in latest:
         a = o.attrs
+        drawn = scenario is None or a["scenario"] == scenario
         out.append({"scenario": a["scenario"], "period_start": o.period_start.isoformat(),
                     "period_end": o.period_end.isoformat(), "ended": o.period_end < today, "highest_phase": int(o.value),
-                    "zones": a["zones"], "settlements": a["settlements"], "unmapped": a["unmapped"],
+                    "zones": light(a["zones"]) if drawn else None,
+                    "settlements": light(a["settlements"]) if drawn else None,
+                    "unmapped": relative_path(a["unmapped"]) if drawn else None,
                     "observation_id": o.id})
     rows = _available(s, iso3, "fewsnet_phase3plus_range")
     current = [o for o in rows if o.attrs["scenario"] == "current"]
