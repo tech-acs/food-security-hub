@@ -293,7 +293,7 @@ export function RegionalTrends({ ov, measure: m, members, names, selected, group
 export function GroupEstimateNote({ ov, measure: m, members, groupName, fmtFor }: PatternProps) {
   const { locale, t } = useI18n();
   const mName = t(`m1.m.${m.id}` as MessageKey);
-  if (!WEIGHTABLE.includes(m.id)) return <p className="small m1-estimate m1-estimate--none">{fill(t(`m1.pt.notWeightable.${m.domain}` as MessageKey), { measure: mName })}</p>;
+  if (!WEIGHTABLE.includes(m.id)) return <p className="small m1-estimate m1-estimate--none">{fill(t(`m1.pt.notWeightable.${m.id === "adult_obesity_prevalence" ? "adults" : m.domain}` as MessageKey), { measure: mName })}</p>;
   const u5 = WEIGHT_BASE[m.id] === "under5";
   if (u5 ? !ov.population_under5 : !ov.population)
     return <p className="small m1-estimate m1-estimate--none">{t(u5 ? "m1.pt.noPopulationU5" : "m1.pt.noPopulation")}</p>;

@@ -19,6 +19,33 @@ export interface M1Pt {
   hi?: number;
 }
 
+/** The published number of people behind a share (`people` of the country summary), by the share's measure id. */
+export type PeopleNumber = M1Pt & { indicator: string };
+/** That number, when it is of the same period as the share shown: two periods are never set side by side as one figure. */
+export const peopleAt = (people: Record<string, PeopleNumber> | undefined, measure: string, period: string): PeopleNumber | null => {
+  const n = people?.[measure];
+  return n && n.p === period ? n : null;
+};
+
+/** Food insecurity among adult women and adult men (FAO, FIES), one measure at its latest period. */
+export interface SexValue {
+  value: number | null;
+  lower: number | null;
+  upper: number | null;
+  observation_id: string;
+}
+export interface FiesBySex {
+  measure: string;
+  period: string;
+  women: { share: SexValue | null; people: SexValue | null };
+  men: { share: SexValue | null; people: SexValue | null };
+}
+/** What the published intervals allow to say of women and men: overlapping ones establish no difference. */
+export function sexGap(w: SexValue | null, m: SexValue | null): "women" | "men" | "overlap" | "unknown" {
+  if (!w || !m || w.lower === null || w.upper === null || m.lower === null || m.upper === null) return "unknown";
+  return w.lower > m.upper ? "women" : m.lower > w.upper ? "men" : "overlap";
+}
+
 export type M1Domain = "acute" | "food_access" | "nutrition" | "diet_cost";
 export type M1Basis = "hub" | "who_unicef" | "fao_hunger_map";
 
@@ -499,6 +526,7 @@ export const LAYERS: LayerDef[] = [
   { id: "fies_severe_prevalence", kind: "choropleth", measure: "fies_severe_prevalence", group: "food_access" },
   { id: "stunting_prevalence_modelled", kind: "choropleth", measure: "stunting_prevalence_modelled", group: "nutrition" },
   { id: "wasting_prevalence", kind: "choropleth", measure: "wasting_prevalence", group: "nutrition" },
+  { id: "adult_obesity_prevalence", kind: "choropleth", measure: "adult_obesity_prevalence", group: "nutrition" },
   { id: "healthy_diet_unaffordable_pct", kind: "choropleth", measure: "healthy_diet_unaffordable_pct", group: "diet_cost" },
   { id: "healthy_diet_cost_ppp", kind: "choropleth", measure: "healthy_diet_cost_ppp", group: "diet_cost" },
   { id: "change", kind: "change", group: "context" },

@@ -25,6 +25,7 @@ import {
   m1Href,
   offeredInM1,
   outcomeFindings,
+  peopleAt,
   tone,
   toCsv,
   yearsOf,
@@ -45,6 +46,7 @@ import { M1MapSection } from "./M1MapSection";
 import { M1Filters } from "./M1Filters";
 import { PhaseChanges, PhaseHistory } from "./PhaseHistory";
 import { FewsNet, fewsRangeText } from "./FewsNet";
+import { FiesSexTable, PeopleTable } from "./FoodAccessPeople";
 import { HouseholdSurveys } from "./HouseholdSurveys";
 import { LinkedModules } from "./LinkedModules";
 import { NutritionGroups } from "./NutritionGroups";
@@ -215,6 +217,13 @@ export function M1Dashboard({
   // ------------------------------------------------------------------ 1. situation now
   const acute = sm?.acute_fi_situation;
   const ao = acute?.eligible ? acute.outputs : null;
+  /** The published number of people behind a share of the same period, in words. */
+  const numberLine = (id: string, last: M1Pt | undefined): string | null => {
+    const n = last ? peopleAt(sm?.people, id, last.p) : null;
+    if (!n) return null;
+    const who = id === "stunting_prevalence_modelled" ? "m1.pe.nChildren" : id === "adult_obesity_prevalence" ? "m1.pe.nAdults" : "m1.pe.n";
+    return fill(t(who), { n: `${n.f?.includes("below_threshold") ? `${t("fs.below")} ` : ""}${fmtInt(n.v, locale)}` });
+  };
   const freshness = (id: string) => ov?.freshness?.[id]?.[iso3];
   const findings = sm?.findings ? outcomeFindings(sm.findings) : undefined;
   const missing = (findings?.items.find((i) => i.code === "missing")?.params.measures as string[] | undefined) ?? [];
@@ -341,6 +350,7 @@ export function M1Dashboard({
                       {hasCi ? fill(t("m1.k.ci"), { lo: f(last.lo!), hi: f(last.hi!), p: last.p }) : t("m1.k.noCi")}
                     </InfoTip>
                   </p>
+                  <p className="stat__meta">{numberLine(id, last) ?? t(id === "wasting_prevalence" ? "m1.pe.shareOnly" : "m1.pe.noNumber")}</p>
                   <Sparkline pts={pts} label={pts.length > 1 ? fill(t("m1.k.spark"), { from: f(pts[0].v, pts[0].f), fp: pts[0].p, to: f(last.v, last.f), tp: last.p }) : ""} />
                   {d !== null && prev ? (
                     <>
@@ -547,11 +557,13 @@ export function M1Dashboard({
         />
         <TrendChart title={`${t("m1.x.pou")} · ${name}`} fmt={pct} series={[{ key: "pou", label: mName("undernourishment_prevalence"), kind: "line", slot: 1, pts: series("undernourishment_prevalence") }]} note={t("m1.x.window")} />
       </div>
+      <PeopleTable series={series} people={sm?.people} name={name} />
+      <FiesSexTable data={sm?.fies_by_sex} name={name} />
       <h3 id="m1-diets" className="m1-anchor">{mName("healthy_diet_unaffordable_pct")}</h3>
       <p>
         {unaffordable ? (
           <>
-            <strong className="m1-onefigure">{fmtFor("healthy_diet_unaffordable_pct")(unaffordable.v, unaffordable.f)}</strong> <span className="small muted">{t("m1.k.refPeriod")} {unaffordable.p}</span>
+            <strong className="m1-onefigure">{fmtFor("healthy_diet_unaffordable_pct")(unaffordable.v, unaffordable.f)}</strong> · {numberLine("healthy_diet_unaffordable_pct", unaffordable) ?? t("m1.pe.noNumber")} · <span className="small muted">{t("m1.k.refPeriod")} {unaffordable.p}</span>
           </>
         ) : (
           t("m1.k.noValue")
@@ -565,6 +577,7 @@ export function M1Dashboard({
     { v: vhigh, label: `${t("m1.n.veryHigh")} ${vhigh}%` },
   ];
   const whoNote = t("m1.n.thresholds");
+  const obesity = series("adult_obesity_prevalence");
   const nutrition = (
     <Section id="nutrition">
       <p className="small muted">{t("m1.n.rule")}</p>
@@ -593,6 +606,19 @@ export function M1Dashboard({
       </div>
       <SourceNotices notices={notices} kinds={["survey"]} onChange={updateNotice} />
       <NutritionGroups iso3={iso3} name={name} />
+      <h3 id="m1-obesity" className="m1-anchor">{mName("adult_obesity_prevalence")}</h3>
+      {obesity.length ? (
+        <>
+          <div className="small-multiples">
+            <TrendChart title={`${t("m1.n.obesity")} · ${name}`} fmt={pct} series={[{ key: "ob", label: t("m1.n.who"), kind: "line", slot: 1, pts: obesity }]} note={t("m1.n.obesityNote")} />
+          </div>
+          <p className="small">
+            {pct(obesity.at(-1)!.v)} · {numberLine("adult_obesity_prevalence", obesity.at(-1))} ({obesity.at(-1)!.p})
+          </p>
+        </>
+      ) : (
+        <p className="small m1-gap-note">{t("m1.k.noValue")}</p>
+      )}
       <h3>{t("m1.am.title")}</h3>
       <p className="small muted">{t("m1.am.rule")}</p>
       {notices.some((n) => n.kind === "acute_malnutrition") ? null : <p className="small">{t("m1.am.none")}</p>}
@@ -679,6 +705,13 @@ export function M1Dashboard({
     toCsv([
       ["iso3", "measure", "year_shown", "period", "period_start", "period_end", "value", "lower_bound", "upper_bound", "flags", "dataset", "evidence_type", "observation_id", "validity", "coverage", "population_analysed", "share_of_population_analysed_pct", "unit", "denominator", "availability", "validation_status", "missing_reason", "as_of"],
       ...Object.entries(sm?.series ?? {}).flatMap(([mid, pts]) => pts.map((p) => [iso3, mid, p.y, p.p, p.s, p.e, p.v, p.lo, p.hi, (p.f ?? []).join(";"), p.d, p.t, p.id, "", "", "", "", unitOf(mid), "", "available", p.vs ?? "", "", asOf])),
+      ...Object.values(sm?.people ?? {}).map((p) => [iso3, p.indicator, p.y, p.p, p.s, p.e, p.v, p.lo, p.hi, (p.f ?? []).join(";"), p.d, p.t, p.id, "", "", "", "", "persons", "", "available", p.vs ?? "", "", asOf]),
+      ...(sm?.fies_by_sex ?? []).flatMap((d) =>
+        (["women", "men"] as const).flatMap((g) => {
+          const v = d[g].share;
+          return v ? [[iso3, `${d.measure}_by_sex (${g})`, "", d.period, "", "", v.value, v.lower, v.upper, "", "faostat-bulk-fs", "survey_estimate", v.observation_id, "", "", "", "", "%", "adults of the sex", "available", "", "", asOf]] : [];
+        }),
+      ),
       // a measure without a value is written as missing, never left out or shown as zero
       ...measures.filter((x) => !isAcute(x.id) && !series(x.id).length).map((x) => [iso3, x.id, "", "", "", "", "", "", "", "", x.datasets.join(";"), "", "", "", "", "", "", x.unit, "", "missing", "", whyMissing(x.id), asOf]),
       ...(ao ? [] : [[iso3, "acute_fi_phase3plus", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "persons", "", "missing", "", whyMissing("acute_fi_phase3plus"), asOf]]),

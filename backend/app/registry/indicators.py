@@ -200,6 +200,46 @@ INDICATORS: list[dict] = [
          definition="Share of the population in households with severe food insecurity (FIES); FAO, 3-year average "
                     "with its confidence interval.",
          standard_unit="% of population", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="fies_moderate_severe_people", name="People in moderate or severe food insecurity (FIES)", module_id="M1",
+         evidence_type="survey_estimate",
+         definition="People in households with moderate or severe food insecurity (SDG 2.1.2 numerator, FIES); FAO, 3-year "
+                    "average with its confidence interval. Never added to or compared with people in CH/IPC Phase 3 or above.",
+         standard_unit="persons", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="fies_severe_people", name="People in severe food insecurity (FIES)", module_id="M1",
+         evidence_type="survey_estimate",
+         definition="People in households with severe food insecurity (FIES); FAO, 3-year average with its confidence interval. "
+                    "Already counted in the moderate or severe number.",
+         standard_unit="persons", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="fies_moderate_severe_prevalence_by_sex", name="Moderate or severe food insecurity by sex (FIES)", module_id="M1",
+         evidence_type="survey_estimate",
+         definition="Share of adult women, and of adult men, in moderate or severe food insecurity (FIES); FAO, 3-year average "
+                    "with its confidence interval. `attrs.group` is F or M. Never the national figure.",
+         standard_unit="% of adults of the sex", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="fies_severe_prevalence_by_sex", name="Severe food insecurity by sex (FIES)", module_id="M1",
+         evidence_type="survey_estimate",
+         definition="Share of adult women, and of adult men, in severe food insecurity (FIES); FAO, 3-year average with its "
+                    "confidence interval. `attrs.group` is F or M. Never the national figure.",
+         standard_unit="% of adults of the sex", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="fies_moderate_severe_people_by_sex", name="Adults in moderate or severe food insecurity by sex (FIES)", module_id="M1",
+         evidence_type="survey_estimate",
+         definition="Adult women, and adult men, in moderate or severe food insecurity (FIES); FAO, 3-year average with its "
+                    "confidence interval. The two do not add up to the national number, which counts children too.",
+         standard_unit="adults", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="fies_severe_people_by_sex", name="Adults in severe food insecurity by sex (FIES)", module_id="M1",
+         evidence_type="survey_estimate",
+         definition="Adult women, and adult men, in severe food insecurity (FIES); FAO, 3-year average with its confidence "
+                    "interval. The two do not add up to the national number, which counts children too.",
+         standard_unit="adults", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="adult_obesity_prevalence", name="Obesity, adults 18 and older", module_id="M1",
+         evidence_type="modelled_estimate",
+         definition="Share of adults aged 18 or more who are obese: WHO estimate for the year, republished by FAO in its Suite "
+                    "of Food Security Indicators, which gives no interval.",
+         standard_unit="% of adults 18 and older", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="obese_adults", name="Number of obese adults, 18 and older", module_id="M1",
+         evidence_type="modelled_estimate",
+         definition="Adults aged 18 or more who are obese: WHO estimate for the year, republished by FAO. "
+                    "No interval is given there.",
+         standard_unit="adults 18 and older", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
     dict(id="fewsnet_highest_phase", name="Highest phase mapped by FEWS NET", module_id="M1",
          evidence_type="analytical_assessment",
          definition="Highest acute food insecurity phase (1 to 5) among the zones and settlements FEWS NET maps in the "
@@ -415,6 +455,14 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "undernourished_people": ["faostat-bulk-fs"],
     "fies_moderate_severe_prevalence": ["faostat-bulk-fs"],
     "fies_severe_prevalence": ["faostat-bulk-fs"],
+    "fies_moderate_severe_people": ["faostat-bulk-fs"],
+    "fies_severe_people": ["faostat-bulk-fs"],
+    "fies_moderate_severe_prevalence_by_sex": ["faostat-bulk-fs"],
+    "fies_severe_prevalence_by_sex": ["faostat-bulk-fs"],
+    "fies_moderate_severe_people_by_sex": ["faostat-bulk-fs"],
+    "fies_severe_people_by_sex": ["faostat-bulk-fs"],
+    "adult_obesity_prevalence": ["faostat-bulk-fs"],
+    "obese_adults": ["faostat-bulk-fs"],
     "fewsnet_highest_phase": ["fewsnet-hdx-classification"],
     "fewsnet_phase3plus_range": ["fewsnet-population-estimates"],
     "food_consumption_poor_pct": ["fao-diem-food-security"],

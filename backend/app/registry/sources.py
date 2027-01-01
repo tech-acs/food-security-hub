@@ -117,15 +117,17 @@ DATASETS: list[dict] = [
         id="faostat-bulk-fs", family_id="P07",
         name="FAOSTAT Suite of Food Security Indicators (FS) bulk download, Africa",
         description="Prevalence and number of undernourished people (SDG 2.1.1) and moderate or severe / severe "
-                    "food insecurity measured with the FIES (SDG 2.1.2), national, 3-year averages.",
+                    "food insecurity measured with the FIES (SDG 2.1.2), share and number, national and by sex, "
+                    "3-year averages; adult obesity, share and number, yearly (WHO estimates republished by FAO).",
         original_provider="FAO (SOFI estimates)", distributing_platform="FAOSTAT bulk download service",
         docs_url="https://www.fao.org/faostat/en/#data/FS", modules=["M1"], access_mode="bulk_download",
         auth_required=False, license="CC BY 4.0 (FAO statistical databases)", redistribution="attribution",
         cadence="annual (with the SOFI report)", expected_cadence_days=400, adapter_status="sample-verified",
         verification_evidence="2026-12-15: Food_Security_Data_E_Africa.zip returned HTTP 200 (254,877 bytes, "
-                              "dataset update 2026-11-23); 54 member States; 3,672 rows for the four loaded items.",
-        next_step="Loads by itself on the scheduler (scope AFRICA). Sex-disaggregated FIES is in the file but not "
-                  "loaded yet.",
+                              "dataset update 2026-11-23); 54 member States. 2027-01-02: same file, 16 items read "
+                              "since adapter 1.1.0.",
+        next_step="Loads by itself on the scheduler (scope AFRICA). Confirm the terms of the WHO obesity estimates, "
+                  "which FAO republishes under its own licence.",
     ),
     dict(
         id="faostat-bulk-cahd", family_id="P07",

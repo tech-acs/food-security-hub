@@ -434,12 +434,22 @@ MEASURES = [
      "breaks": [2.5, 5, 10, 15], "basis": "who_unicef", "worse": "up"},
     {"id": "overweight_prevalence", "domain": "nutrition", "unit": "%",
      "breaks": [2.5, 5, 10, 15], "basis": "who_unicef", "worse": "up"},
+    {"id": "adult_obesity_prevalence", "domain": "nutrition", "unit": "%",
+     "breaks": [5, 10, 20, 30], "basis": "hub", "worse": "up"},
     {"id": "healthy_diet_cost_ppp", "domain": "diet_cost", "unit": "PPP$ per person per day",
      "breaks": [3, 3.5, 4, 4.5], "basis": "hub", "worse": None},
     {"id": "healthy_diet_unaffordable_pct", "domain": "diet_cost", "unit": "%",
      "breaks": [20, 40, 60, 80], "basis": "hub", "worse": "up"},
 ]
 MEASURE_IDS = [m["id"] for m in MEASURES]
+# The number of people behind a share, as its source publishes it: never computed from the share and a population. Wasting
+# has none: its surveys give a share at one moment of the year.
+PEOPLE_OF = {"undernourishment_prevalence": "undernourished_people",
+             "fies_moderate_severe_prevalence": "fies_moderate_severe_people",
+             "fies_severe_prevalence": "fies_severe_people",
+             "stunting_prevalence_modelled": "stunted_children_modelled",
+             "adult_obesity_prevalence": "obese_adults",
+             "healthy_diet_unaffordable_pct": "healthy_diet_unaffordable_people"}
 
 # WHO-UNICEF prevalence classes (lower bounds of high and very high), for the findings
 WHO_CLASSES = {"stunting_prevalence_modelled": (20, 30), "stunting_prevalence": (20, 30),
