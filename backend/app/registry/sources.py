@@ -307,6 +307,23 @@ DATASETS: list[dict] = [
         next_step="Run `python -m app.cli ingest unicef-jme-nutrition --country AFRICA`.",
     ),
     dict(
+        id="unicef-women-infant-nutrition", family_id="A04",
+        name="UNICEF women's anaemia, infant feeding and low birthweight (SDMX)",
+        description="Anaemia in women 15-49 and low birthweight (modelled, yearly); exclusive breastfeeding, minimum "
+                    "dietary diversity and minimum acceptable diet of young children (surveys). Anaemia is checked "
+                    "against WHO's own figure, which also fills a country and year UNICEF lacks, marked as such.",
+        original_provider="UNICEF and WHO (from DHS, MICS, SMART and national surveys)",
+        distributing_platform="UNICEF SDMX API; WHO GHO OData API for the check",
+        docs_url="https://data.unicef.org/topic/nutrition/", modules=["M1"], access_mode="automated_api",
+        auth_required=False, license="UNICEF data terms (to confirm); WHO dataset terms for anaemia "
+                                     "(https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions)",
+        redistribution="unknown", cadence="annual edition", expected_cadence_days=400, adapter_status="sample-verified",
+        verification_evidence="2027-01-02: SDMX NUTRITION dataflow returned anaemia for 54 countries (to 2023), exclusive "
+                              "breastfeeding 52, minimum dietary diversity 44, minimum acceptable diet 43, low "
+                              "birthweight 38 (to 2020).",
+        next_step="Loads by itself on the scheduler (scope AFRICA). Confirm UNICEF's reuse terms.",
+    ),
+    dict(
         id="unhcr-population", family_id="A07", name="UNHCR population statistics (country of asylum)",
         description="Refugees, asylum-seekers, IDPs of concern to UNHCR and stateless persons hosted per country and year.",
         original_provider="UNHCR with governments and partners", distributing_platform="UNHCR Population API",
