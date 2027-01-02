@@ -4,8 +4,9 @@ import type { PolicyDecision, Recommendation } from "./policy-brief";
 
 import type { AnaemiaCheck, FiesBySex, PeopleNumber, FewsSummary, M1Findings, M1Pt } from "./m1";
 export type Availability = "available" | "missing" | "restricted" | "not_applicable";
-/** future_dated: the reference period ends after today, so its basis is unconfirmed (never shown as current). */
-export type Freshness = "current" | "stale" | "expired" | "unknown" | "future_dated";
+/** projection: the newest period is a projection still running or to come. future_dated: another reference period ends
+ * after today, so its basis is unconfirmed (never shown as current). */
+export type Freshness = "current" | "stale" | "expired" | "unknown" | "projection" | "future_dated";
 /** Why a country has no available value for an indicator (see the availability-matrix definitions). */
 export type MissingCategory = "no_value_returned" | "failed_retrieval" | "not_acquired" | "blocked" | "no_source";
 /** Family-level acquisition summary, derived from named components. */
@@ -62,6 +63,8 @@ export interface ModuleSummary {
     indicators_total: number;
     countries_with_any: number;
     latest_period_end: string | null;
+    /** Kind of evidence of the latest period when it runs past today. */
+    latest_period_type?: string | null;
   };
   product_stages?: Record<string, ProductStage>;
   /** Products whose input has alternatives: countries per alternative used, e.g. {household_resource: 0, wage_rate: 5}. */
@@ -1559,9 +1562,9 @@ export interface FsAnalysis {
   /** Year of the national population that share is of: the analysis's own year, else the nearest year held. */
   national_population_year?: number | null;
   /** People by household phase ("1".."5", "3+", "4+") and their share of the population analysed. */
-  phases?: Partial<Record<"1" | "2" | "3" | "4" | "5" | "3+" | "4+", number>>;
+  phases?: Partial<Record<"1" | "2" | "3" | "4" | "5" | "3+" | "4+", number | null>>;
   phase_share_pct?: Partial<Record<"1" | "2" | "3" | "4" | "5" | "3+" | "4+", number | null>>;
-  phase4plus?: number;
+  phase4plus?: number | null;
   /** Official area classifications: areas analysed per phase ("5" = Famine). */
   areas_by_phase?: Partial<Record<"1" | "2" | "3" | "4" | "5", number>>;
   highest_area_phase?: number | null;

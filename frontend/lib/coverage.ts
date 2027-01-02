@@ -93,7 +93,7 @@ export function sliceCoverage(m: AvailabilityMatrix, f: CoverageFilter, recMembe
   return inds.map((ind) => {
     const withData: CountryCell[] = [];
     const missing: MissingCell[] = [];
-    const freshness: Record<Freshness, number> = { current: 0, stale: 0, expired: 0, unknown: 0, future_dated: 0 };
+    const freshness: Record<Freshness, number> = { current: 0, stale: 0, expired: 0, unknown: 0, projection: 0, future_dated: 0 };
     for (const c of m.countries) {
       if (!scope.has(c.iso3)) continue;
       const cell = byKey.get(`${c.iso3}|${ind.id}`);

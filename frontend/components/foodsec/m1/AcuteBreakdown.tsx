@@ -112,7 +112,8 @@ export function AcuteBreakdown({ iso3, current, projected, periods }: { iso3: st
                     </>
                   ) : null}
                   {a.famine_areas ? <strong className="m1-warn">{fill(t("m1.ph.famineAreas"), { n: a.famine_areas })}. </strong> : `${t("m1.ph.noFamine")}. `}
-                  {fill(t("m1.ph.catastrophe"), { n: fmtInt(a.phases["5"] ?? 0, locale) })}.
+                  {a.phases["5"] !== null ? `${fill(t("m1.ph.catastrophe"), { n: fmtInt(a.phases["5"] ?? 0, locale) })}.` : null}
+                  {a.phases["1"] === null || a.phases["5"] === null ? <strong className="m1-warn"> {t("m1.br.noDetail")}</strong> : null}
                 </p>
               </figure>
             ) : null,
@@ -137,10 +138,10 @@ function FragmentHead({ people, share }: { people: string; share: string }) {
     </>
   );
 }
-function FragmentCells({ people, share, fmtP, fmtS }: { people?: number; share?: number | null; fmtP: (v: number) => string; fmtS: (v: number | null | undefined) => string }) {
+function FragmentCells({ people, share, fmtP, fmtS }: { people?: number | null; share?: number | null; fmtP: (v: number) => string; fmtS: (v: number | null | undefined) => string }) {
   return (
     <>
-      <td>{people === undefined ? "–" : fmtP(people)}</td>
+      <td>{people === undefined || people === null ? "–" : fmtP(people)}</td>
       <td>{fmtS(share)}</td>
     </>
   );

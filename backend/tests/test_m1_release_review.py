@@ -207,3 +207,33 @@ def test_a_reviewer_limited_to_other_countries_cannot_approve(client, db):
     r = client.post(f"/api/v1/source-notices/{CH}/review", headers=token(client, "reviewer"),
                     json={"decision": "approved", "fingerprint": "x"})
     assert r.status_code == 403
+
+
+def test_phase_3_plus_is_one_figure_and_missing_detail_is_not_zero():
+    # the source's total differs from the sum of its phases by one person: the headline and the phase table say the same
+    a = an("current", "2025-08-01", "2026-02-28", 1_424_642, 15_091_000)
+    a.phases = {"1": 7_669_895, "2": 5_996_434, "3": 1_413_656, "4": 10_987, "5": 0}
+    o = a.out()
+    assert o["phase3plus"] == o["phases"]["3+"] == 1_424_642 and o["share_phase3plus_pct"] == o["phase_share_pct"]["3+"]
+    assert o["phases_complete"] and o["phases"]["5"] == 0  # a published zero stays a zero
+    # Central African Republic, June 2016: a total and no detail, stored by the source as zeros
+    b = an("current", "2016-06-01", "2016-08-31", 2_008_856, 5_053_330)
+    b.phases = {k: 0 for k in "12345"}
+    o = b.out()
+    assert o["phases"] == {"1": None, "2": None, "3": None, "4": None, "5": None, "3+": 2_008_856, "4+": None}
+    assert o["phase4plus"] is None and not o["phases_complete"] and o["phase_share_pct"]["4"] is None
+
+
+def test_an_old_survey_is_one_limitation_however_many_measures_it_gave():
+    def pt(mid, year, survey, ds="jme"):
+        return F.Point(mid, 20.0, date(year, 1, 1), date(year, 12, 31), ds, "survey_estimate", "%", mid, survey=survey)
+    latest = {"stunting_prevalence": pt("stunting_prevalence", 2019, "Mini DHS 2019"),
+              "wasting_prevalence": pt("wasting_prevalence", 2019, "Mini  DHS, 2019"),
+              "minimum_acceptable_diet_children": pt("minimum_acceptable_diet_children", 2019, "Mini DHS 2019", "iycf"),
+              "overweight_prevalence": pt("overweight_prevalence", 2019, "MICS 2019"),  # another survey of that year
+              "exclusive_breastfeeding_rate": pt("exclusive_breastfeeding_rate", 2024, "DHS 2024")}
+    r = F.key_findings(latest=latest, earlier={}, acute=None, today=date(2027, 1, 2))
+    old = [i for i in r["items"] if i["code"] == "survey_old"]
+    assert [i["params"]["measures"] for i in old] == [
+        ["stunting_prevalence", "wasting_prevalence", "minimum_acceptable_diet_children"], ["overweight_prevalence"]]
+    assert len(old[0]["observation_ids"]) == 3 and old[0]["measure"] is None and old[1]["measure"] == "overweight_prevalence"

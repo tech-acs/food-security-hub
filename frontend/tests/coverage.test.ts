@@ -39,6 +39,12 @@ test("placeholders do not inflate coverage and reasons are kept", () => {
   assert.equal(imp.total, 4);
 });
 
+test("a projection is counted as one, apart from unconfirmed dates", () => {
+  const m = { ...matrix, cells: matrix.cells.map((c) => (c.iso3 === "NGA" && c.indicator_id === "refugees_hosted" ? { ...c, freshness: "projection" as const } : c)) };
+  const [ref] = sliceCoverage(m, { ...all, indicator: "refugees_hosted" }, recs, names);
+  assert.deepEqual([ref.freshness.projection, ref.freshness.future_dated, ref.freshness.current], [1, 1, 0]);
+});
+
 test("REC geography limits the scope to member States present in the matrix", () => {
   const [imp] = sliceCoverage(matrix, { ...all, geo: "rec:IGAD", indicator: "import_value" }, recs, names);
   assert.equal(imp.total, 2); // SOM is not in this matrix

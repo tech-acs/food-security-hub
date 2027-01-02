@@ -748,6 +748,7 @@ export function M1Dashboard({
         break;
       case "survey_old":
         base.year = String(p.year);
+        base.measures = ((p.measures as string[]) ?? []).map(mName).join(", ");
         break;
       case "below_threshold":
       case "missing":
@@ -865,7 +866,7 @@ export function M1Dashboard({
                             <span className="small">
                               {" "}
                               ({t("m1.i.evidence")}:{" "}
-                              {it.observation_ids.slice(0, 2).map((id, j) => (
+                              {it.observation_ids.slice(0, it.code === "survey_old" ? undefined : 2).map((id, j) => (
                                 <span key={id}>
                                   {j ? ", " : null}
                                   <Link href={`/evidence/${id}`} aria-label={`${t("m1.i.evidence")} ${j + 1}`}>

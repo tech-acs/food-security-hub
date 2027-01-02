@@ -6,8 +6,10 @@ from types import SimpleNamespace
 from app.db import session_scope
 from app.pipeline.runner import run_ingestion
 from app.services import readiness as R
-from app.services.status import freshness
+from app.services.status import freshness, period_status
 from app.services.trade import regional_supply_briefing
+from app.adapters.cadre_harmonise import FsnwgCadreHarmonise
+from tests.test_cadre_harmonise import area, fixture, workbook
 from tests.test_m4_pipeline_and_briefs import WHEAT, ComtradeFixture, comtrade_doc
 
 NOW = datetime(2026, 12, 11, 12, tzinfo=UTC)
@@ -51,6 +53,30 @@ def test_future_dated_period_is_never_current():
     assert freshness(date(2026, 6, 30), 400, 800, today) == "current"
     assert freshness(date(2025, 1, 1), 300, 800, today) == "stale"
     assert freshness(None, 300, 800, today) == "unknown"
+
+
+def test_only_a_projection_running_past_today_is_called_one():
+    today = date(2027, 1, 2)
+    say = lambda kind, start, end: period_status(start, end, kind, 400, 800, today)  # noqa: E731
+    assert say("projection", date(2027, 2, 1), date(2027, 8, 31)) == "projection"  # to come
+    assert say("projection", date(2026, 12, 1), date(2027, 3, 31)) == "projection"  # running
+    assert say("projection", date(2026, 6, 1), date(2026, 8, 31)) == "current"  # over: its age decides, as for any record
+    assert say("consensus_classification", date(2026, 9, 1), date(2027, 3, 31)) == "current"  # an analysis in force
+    assert say("consensus_classification", date(2027, 2, 1), date(2027, 3, 31)) == "future_dated"
+    assert say("official_statistic", date(2026, 1, 1), date(2027, 12, 31)) == "future_dated"
+
+
+def test_coverage_says_what_a_period_past_today_holds(client, db):
+    today = date.today()
+    y = today.year + 1
+    assert run_ingestion("fsnwg-cadre-harmonise", "AFRICA", adapter=fixture(FsnwgCadreHarmonise, workbook([
+        area("NGA", "Borno", "Maiduguri", (today.year, 1, "Jan-May"), "projected", (y, 1, "Jun-Aug"), 1000,
+             (400, 300, 200, 100, 0))]), ".xlsx"))["status"] == "succeeded"
+    row = next(i for i in client.get("/api/v1/countries/NGA/profile").json()["indicators"]
+               if i["indicator_id"] == "acute_fi_phase3plus")
+    assert row["freshness"] == "projection"
+    m1 = next(m for m in client.get("/api/v1/modules").json() if m["id"] == "M1")
+    assert m1["coverage"]["latest_period_type"] == "projection"
 
 
 def test_missing_reason_never_reads_silence_as_non_reporting():

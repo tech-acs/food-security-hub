@@ -78,7 +78,8 @@ class Analysis:
         if population and self.analysed:
             d["analysed_share_of_national_pct"] = round(100 * self.analysed / population, 1)
             d["national_population_year"] = year
-        d.update(phase_breakdown(self.phases, self.analysed, self.areas_by_phase, self.areas_analysed))
+        d.update(phase_breakdown(self.phases, self.analysed, self.areas_by_phase, self.areas_analysed,
+                                 self.phase3plus))
         return V.annotate(d, today) if today else d
 
 
@@ -87,18 +88,28 @@ AREA_PHASE5 = "Famine"  # an area classified Phase 5; a household in Phase 5 is 
 
 
 def phase_breakdown(phases: dict[str, float], analysed: float | None, areas_by_phase: dict[str, int],
-                    areas_analysed: int | None) -> dict:
+                    areas_analysed: int | None, phase3plus: float | None = None) -> dict:
     """People and shares by household phase (1-5, 3+, 4+) and the count of areas by official area phase.
 
     Household Phase 5 (Catastrophe) is a count of people; an area classified Phase 5 is Famine. The two are kept
-    apart: people in Catastrophe do not make an area a Famine area, and a Famine area count is not a population."""
+    apart: people in Catastrophe do not make an area a Famine area, and a Famine area count is not a population.
+
+    `phase3plus` is the analysis's own total, the one in the headline: it is the Phase 3+ given here too, never a second
+    figure summed from Phases 3 to 5 (the two differ by rounding). Where that total is above zero and Phases 3 to 5 are
+    all zero, or more people were analysed and Phases 1 and 2 are both zero, the source gave no detail: those phases are
+    missing, not zero."""
     if not phases:
         return {}
     people = {k: phases.get(k) for k in PHASE_NAMES}
-    known = all(v is not None for v in people.values())
     p3 = sum(people[k] or 0 for k in ("3", "4", "5"))
-    p4 = sum(people[k] or 0 for k in ("4", "5"))
-    people |= {"3+": p3, "4+": p4}
+    p4: float | None = sum(people[k] or 0 for k in ("4", "5"))
+    if phase3plus and not p3:
+        people |= {"3": None, "4": None, "5": None}
+        p4 = None
+    if phase3plus and analysed and analysed > 1.01 * phase3plus and not (people["1"] or people["2"]):
+        people |= {"1": None, "2": None}
+    known = all(v is not None for v in people.values())
+    people |= {"3+": p3 if phase3plus is None else phase3plus, "4+": p4}
     share = {k: (round(100 * v / analysed, SHARE_DECIMALS) if analysed and v is not None else None) for k, v in people.items()}
     out = {"phases": people, "phase_share_pct": share, "phase4plus": p4, "phases_complete": known}
     if areas_by_phase:
@@ -125,6 +136,7 @@ class Point:
     uncertainty: dict | None = None
     flags: list[str] = field(default_factory=list)
     validation: str | None = None  # the observation's validation status
+    survey: str | None = None  # the survey's name as the source gives it, for a survey estimate
 
     @property
     def label(self) -> str:
@@ -488,7 +500,7 @@ FINDINGS_RULES = (
     "points or more in the same series; child nutrition in the WHO-UNICEF high or very high class. Limitations: no "
     "CH/IPC assessment in force today; an expired projection; an analysis that covers under "
     f"{PARTIAL_NATIONAL_PCT:g}% of the national population or has later partial updates; a "
-    f"survey older than {SURVEY_MAX_AGE_YEARS} years; values FAO reports only as below a threshold; measures with no "
+    f"survey older than {SURVEY_MAX_AGE_YEARS} years, said once for all the measures it gave; values FAO reports only as below a threshold; measures with no "
     "value. With no CH/IPC assessment in force, FEWS NET's own current assessment (IPC-compatible, not a CH/IPC "
     "consensus classification) is a finding of its own, and a limitation when its period has ended; its phase and "
     "range are never summed with, compared with or ranked against CH/IPC figures.")
@@ -579,10 +591,15 @@ def key_findings(*, latest: dict[str, Point | None], earlier: dict[str, Point | 
                 level="very_high" if p.value >= very_high else "high", threshold=very_high if p.value >= very_high
                 else high)
 
+    # one limitation per survey, not per measure: the source names the survey each value comes from
+    old: dict[tuple, list[str]] = {}
     for mid in SURVEY_MEASURES:
         p = latest.get(mid)
         if p and p.value is not None and today.year - p.period_end.year > SURVEY_MAX_AGE_YEARS:
-            add("limitation", "survey_old", mid, (p.observation_id,), year=p.period_end.year)
+            old.setdefault((p.period_end.year, norm_name(p.survey) if p.survey else p.dataset), []).append(mid)
+    for (year, _), mids in sorted(old.items(), key=lambda kv: kv[0][0]):
+        add("limitation", "survey_old", mids[0] if len(mids) == 1 else None, [latest[m].observation_id for m in mids],
+            year=year, measures=mids)
     below = [mid for mid, p in latest.items() if p and "below_threshold" in (p.flags or [])]
     if below:
         add("limitation", "below_threshold", None, measures=sorted(below))

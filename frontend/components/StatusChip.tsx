@@ -37,8 +37,8 @@ const GLYPH: Record<Tone, string> = {
 
 const TONES: Record<StatusKind, Record<string, Tone>> = {
   availability: { available: "good", restricted: "warning", missing: "serious", not_applicable: "neutral" },
-  // future_dated: reference period after today, basis unconfirmed; never presented as current.
-  freshness: { current: "good", stale: "warning", expired: "serious", unknown: "neutral", future_dated: "warning" },
+  // projection: the period lies ahead by design. future_dated: reference period after today, basis unconfirmed; never presented as current.
+  freshness: { current: "good", stale: "warning", expired: "serious", unknown: "neutral", projection: "neutral", future_dated: "warning" },
   validation: { reviewed: "good", provisional: "warning", not_assessed: "neutral" },
   adapter: { operational: "good", "sample-verified": "warning", blocked: "critical", planned: "neutral" },
   implemented: { implemented: "good", not_implemented: "neutral" },

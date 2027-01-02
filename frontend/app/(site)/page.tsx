@@ -513,6 +513,10 @@ function Feature({ n, icon, href, t, children }: { n: number; icon: IconName; hr
   );
 }
 
+/** The words beside a latest period that runs past today: only a real projection is called one. */
+const aheadLabel = (kind?: string | null): MessageKey =>
+  kind === "projection" ? "fresh.projection" : kind === "forecast" ? "fresh.forecast" : kind === "consensus_classification" ? "fresh.running" : "fresh.future_dated";
+
 function moduleLive(m: ModuleSummary, locale: Locale, t: Translator): string {
   const parts: string[] = [];
   if (m.coverage && m.coverage.indicators_total > 0) {
@@ -520,7 +524,7 @@ function moduleLive(m: ModuleSummary, locale: Locale, t: Translator): string {
       `${fmtInt(m.coverage.indicators_with_data, locale)}/${fmtInt(m.coverage.indicators_total, locale)} ${t("modcard.indicators")}` +
         (m.coverage.latest_period_end
           ? ` · ${t("prio.latest")} ${fmtDate(m.coverage.latest_period_end, locale)}` +
-            (m.coverage.latest_period_end > new Date().toISOString().slice(0, 10) ? ` (${t("fresh.future_dated")})` : "")
+            (m.coverage.latest_period_end > new Date().toISOString().slice(0, 10) ? ` (${t(aheadLabel(m.coverage.latest_period_type))})` : "")
           : ""),
     );
   } else {

@@ -525,7 +525,7 @@ function CoverageRowView({ r, filter, locale, t }: { r: CoverageRow; filter: Cov
       </td>
       <td className="nowrap">{fmtDate(r.latest, locale)}</td>
       <td className="small">
-        {(["current", "stale", "expired", "future_dated"] as const)
+        {(["current", "stale", "expired", "projection", "future_dated"] as const)
           .filter((f) => r.freshness[f])
           .map((f) => `${fmtInt(r.freshness[f], locale)} ${k(`fresh.${f}`)}`)
           .join(" · ") || na(locale)}
@@ -540,7 +540,7 @@ function CoverageMap({ rows, filter, t }: { rows: CoverageRow[]; filter: Coverag
   }
   const r = rows[0];
   const k = (key: string) => t(key as MessageKey);
-  const FILL: Record<string, string> = { current: "s5", stale: "s3", future_dated: "s2", expired: "s1", unknown: "s1" };
+  const FILL: Record<string, string> = { current: "s5", stale: "s3", projection: "s4", future_dated: "s2", expired: "s1", unknown: "s1" };
   const cells: Record<string, MapCell> = {};
   for (const w of r.withData) cells[w.iso3] = { fill: FILL[w.freshness] ?? "s1", title: `${w.name}: ${k(`fresh.${w.freshness}`)}, ${w.last ?? ""}`, href: `/countries/${w.iso3}` };
   for (const m of r.missing) cells[m.iso3] = { fill: "missing", title: `${m.name}: ${k(`miss.${m.reason}`)}`, href: `/countries/${m.iso3}` };
@@ -553,6 +553,7 @@ function CoverageMap({ rows, filter, t }: { rows: CoverageRow[]; filter: Coverag
       legend={[
         { fill: "s5", label: k("fresh.current") },
         { fill: "s3", label: k("fresh.stale") },
+        { fill: "s4", label: k("fresh.projection") },
         { fill: "s2", label: k("fresh.future_dated") },
         { fill: "s1", label: k("fresh.expired") },
       ]}

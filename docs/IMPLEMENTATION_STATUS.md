@@ -254,8 +254,9 @@ admin-1, nutrition by group).
       and DHS regional stunting registered as not connected
 - [x] M1 redesign, targets (2027-01-02): Kampala CAADP targets (baseline 2025, end year 2035, ECA's reading); WHO 2030 targets for
       anaemia, low birthweight and breastfeeding; "met, but worsening"; no status from a survey past its age limit
-- [ ] M1 redesign, next: remaining fixes (one Phase 3+ figure, repeated limitations merged, household survey wording, labels of
-      periods past today)
+- [x] M1 redesign, remaining fixes (2027-01-02): one Phase 3+ figure in the headline and the phase table; phases without
+      detail shown as missing; one limitation per old survey; countries without a household survey round; periods past today
+      labelled as projections only when they are
 - [ ] First M1 country briefs reviewed and published in production (needs reviewers and a publisher)
 - [ ] Confirm the JME licence in a browser (B5); ECA map clearance for the UN boundaries and the COD-AB
       admin-1 use
