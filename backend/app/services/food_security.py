@@ -506,6 +506,7 @@ def _overview(s: Session, today: date, value_ids: list[str], wanted: list[str]) 
     out = {"as_of": today.isoformat(), "countries": countries, "measures": measures, "series": series,
            "acute": acute, "population": population, "population_under5": population_under5,
            "sdg_numbers": sdg_numbers, "sdg_targets": nutrition_targets.out(),
+           "kampala_targets": nutrition_targets.kampala_out(),
            "validity_policy": V.POLICY, "freshness": fresh, "_points": points,
            "findings_rules": F.FINDINGS_RULES}
     return out

@@ -10,8 +10,10 @@ import { Tip, useWidth, zeroDomain } from "./chartKit";
 
 const H = 220;
 const M = { top: 12, right: 18, bottom: 30, left: 44 };
-const ICON: Record<SdgStatus, string> = { achieved: "✓", on_track: "↗", off_track: "!", insufficient: "?" };
-const STATUSES = ["achieved", "on_track", "off_track", "insufficient"] as const;
+const ICON: Record<SdgStatus, string> = { achieved: "✓", met_worsening: "✓!", on_track: "↗", off_track: "!", too_early: "…", insufficient: "?" };
+const STATUSES = ["achieved", "met_worsening", "on_track", "off_track", "insufficient"] as const;
+const K_STATUSES = ["achieved", "met_worsening", "on_track", "off_track", "too_early", "insufficient"] as const;
+const noCounts = (): Record<SdgStatus, number> => ({ achieved: 0, met_worsening: 0, on_track: 0, off_track: 0, too_early: 0, insufficient: 0 });
 
 /** A count of children, short: 11.44 M, 512 k. `axis` keeps fewer digits for tick labels. */
 function children(v: number, locale: Locale, axis = false): string {
@@ -149,23 +151,24 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
     const p = tg.prevalence_measure ? series(tg.prevalence_measure).at(-1) : undefined;
     if (!p) return null;
     const f = (v: number) => `${fmtNumber(v, locale, 1)}%`;
-    return fill(t("m1.sdg.prevalence"), { n: tg.sdg, v: f(p.v), ci: p.lo !== undefined && p.hi !== undefined ? ` (${f(p.lo)}–${f(p.hi)})` : "", p: p.p });
+    return fill(t("m1.sdg.prevalence"), { n: tg.sdg ?? "", v: f(p.v), ci: p.lo !== undefined && p.hi !== undefined ? ` (${f(p.lo)}–${f(p.hi)})` : "", p: p.p });
   };
-  // survey series whose latest value is past its indicator's stale age: the status holds as of that year only
-  const stale = (tg: SdgTarget, c: string) => tg.unit !== "number" && ["stale", "expired"].includes(ov.freshness?.[tg.measure]?.[c] ?? "");
-  const notes = (tg: SdgTarget, r: SdgReading, c: string): string[] => {
+  const validity = (tg: SdgTarget, c: string) => (tg.unit === "number" ? undefined : ov.freshness?.[tg.measure]?.[c]);
+  const code = (tg: SdgTarget) => (tg.sdg ? fill(t("m1.sdg.code"), { n: tg.sdg }) : t("m1.sdg.codeWho"));
+  const notes = (tg: SdgTarget, r: SdgReading): string[] => {
     const out: string[] = [];
     const f = formatter(tg, locale);
     if (r.status !== "insufficient" && r.intervalCrosses && r.latest && r.target !== null)
-      out.push(fill(t(r.status === "achieved" ? "m1.sdg.crossesMet" : "m1.sdg.crosses"), { v: f(r.latest.v), lo: f(r.latest.lo!), hi: f(r.latest.hi!), target: f(r.target) }));
+      out.push(fill(t(r.status === "achieved" && tg.cmp !== "ge" ? "m1.sdg.crossesMet" : "m1.sdg.crosses"), { v: f(r.latest.v), lo: f(r.latest.lo!), hi: f(r.latest.hi!), target: f(r.target) }));
+    if (r.status === "met_worsening" && r.baseline && r.latest) out.push(fill(t("m1.sdg.metWorse"), { from: f(r.baseline.v), fy: r.baseline.y, to: f(r.latest.v), ty: r.latest.y }));
     if (r.status === "achieved") out.push(fill(t("m1.sdg.oneEstimate"), { y: r.latest!.y }));
-    if (r.latest && stale(tg, c)) out.push(fill(t("m1.sdg.stale"), { y: r.latest.y }));
+    if (r.latest && r.outdated) out.push(fill(t(r.outdated === "survey" ? "m1.sdg.stale" : "m1.sdg.expired"), { y: r.latest.y }));
     if (tg.unit === "number" && r.status === "insufficient") out.push(t("m1.sdg.noNumbers"));
     return out;
   };
   const counts = tgs.map((tg) => {
-    const c: Record<SdgStatus, number> = { achieved: 0, on_track: 0, off_track: 0, insufficient: 0 };
-    for (const m of members) c[sdgReading(sdgSeries(ov, tg, m), tg).status] += 1;
+    const c = noCounts();
+    for (const m of members) c[sdgReading(sdgSeries(ov, tg, m), tg, validity(tg, m)).status] += 1;
     return c;
   });
   return (
@@ -173,17 +176,26 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
       <div className="small-multiples">
         {tgs.map((tg) => {
           const pts = ptsOf(tg, selected);
-          const r = sdgReading(pts, tg);
+          const r = sdgReading(pts, tg, validity(tg, selected));
           return (
             <div key={tg.measure}>
-              <SdgChart pts={pts} tg={tg} r={r} title={`${fill(t("m1.sdg.code"), { n: tg.sdg })} · ${mName(tg.measure)} · ${names[selected] ?? selected}`} />
-              {notes(tg, r, selected).map((n) => (
+              {pts.length ? (
+                <SdgChart pts={pts} tg={tg} r={r} title={`${code(tg)} · ${mName(tg.measure)} · ${names[selected] ?? selected}`} />
+              ) : (
+                <figure className="chart m1-chart">
+                  <figcaption className="chart__title">
+                    {code(tg)} · {mName(tg.measure)} · {names[selected] ?? selected} <SdgBadge status={r.status} />
+                  </figcaption>
+                  <p className="small muted">{t("m1.ch.noData")}</p>
+                </figure>
+              )}
+              {notes(tg, r).map((n) => (
                 <p key={n} className="small m1-warn">
                   {n}
                 </p>
               ))}
               {prevalence(tg) ? <p className="small">{prevalence(tg)}</p> : null}
-              <p className="small muted">{targetText(tg, r)}</p>
+              {r.target !== null || pts.length ? <p className="small muted">{targetText(tg, r)}</p> : null}
             </div>
           );
         })}
@@ -204,7 +216,7 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
               <th scope="col">{t("m1.f.country")}</th>
               {tgs.map((tg) => (
                 <th key={tg.measure} scope="col">
-                  {fill(t("m1.sdg.code"), { n: tg.sdg })}
+                  {code(tg)}
                   <div className="small muted">{mName(tg.measure)}</div>
                 </th>
               ))}
@@ -235,12 +247,12 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
                   </Link>
                 </th>
                 {tgs.map((tg) => {
-                  const r = sdgReading(ptsOf(tg, c), tg);
+                  const r = sdgReading(ptsOf(tg, c), tg, validity(tg, c));
                   return (
                     <td key={tg.measure} className="small">
                       <SdgBadge status={r.status} year={r.latest?.y} />
                       {r.latest && r.status !== "insufficient" ? <span className="muted"> {formatter(tg, locale)(r.latest.v)} ({r.latest.p})</span> : null}
-                      {r.latest && stale(tg, c) ? <div className="m1-warn">{fill(t("m1.sdg.staleShort"), { y: r.latest.y })}</div> : null}
+                      {r.latest && r.outdated ? <div className="m1-warn">{fill(t("m1.sdg.staleShort"), { y: r.latest.y })}</div> : null}
                       {r.intervalCrosses && r.status !== "insufficient" ? <div className="m1-warn">{t("m1.sdg.crossesShort")}</div> : null}
                     </td>
                   );
@@ -263,6 +275,82 @@ export function SdgProgress({ ov, series, members, names, selected, hrefFor, gro
           </button>
         </p>
       ) : null}
+      <KampalaTargets ov={ov} series={series} members={members} country={names[selected] ?? selected} selected={selected} groupName={groupName} />
+    </>
+  );
+}
+
+/** The Kampala CAADP targets for 2035: the selected country's latest value and status, and how many members have each status.
+ * A reduction has no target value, and no status, before the baseline year's own estimate is published. */
+function KampalaTargets({ ov, series, members, country, selected, groupName }: { ov: M1Overview; series: (id: string) => M1Pt[]; members: string[]; country: string; selected: string; groupName: string }) {
+  const { locale, t } = useI18n();
+  const k = ov.kampala_targets;
+  if (!k) return null;
+  const pct = (v: number) => `${fmtNumber(v, locale, 1)}%`;
+  const years = { base: String(k.baseline_year), year: String(k.target_year) };
+  const read = (tg: SdgTarget, c: string) => sdgReading(c === selected && series(tg.measure).length ? series(tg.measure) : (ov.series[tg.measure]?.[c] ?? []), tg, ov.freshness?.[tg.measure]?.[c]);
+  return (
+    <>
+      <h3 id="m1-kampala" className="m1-anchor">{fill(t("m1.ka.title"), { country })}</h3>
+      <p className="small">{fill(t("m1.ka.basis"), years)}</p>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={fill(t("m1.ka.title"), { country })}>
+        <table className="data data--compact">
+          <thead>
+            <tr>
+              <th scope="col">{t("m1.ka.target")}</th>
+              <th scope="col">{t("m1.ka.latest")}</th>
+              <th scope="col">{fill(t("m1.ka.value"), years)}</th>
+              <th scope="col">{t("m1.ka.status")}</th>
+              <th scope="col">{fill(t("m1.ka.group"), { group: groupName })}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {k.targets.map((tg) => {
+              const r = read(tg, selected);
+              const n = noCounts();
+              for (const m of members) n[read(tg, m).status] += 1;
+              const why = r.outdated ? fill(t("m1.sdg.staleShort"), { y: r.latest!.y }) : r.status === "too_early" ? fill(t(tg.survey ? "m1.ka.waitSurvey" : tg.kind === "relative" && !r.baseline ? "m1.ka.waitBase" : "m1.ka.waitLater"), years) : null;
+              return (
+                <tr key={tg.measure}>
+                  <th scope="row">
+                    {t(`m1.ka.tg.${tg.measure}` as MessageKey)}
+                    <div className="small muted">{t(`m1.m.${tg.measure}` as MessageKey)}</div>
+                  </th>
+                  <td>{r.latest ? `${r.latest.f?.includes("below_threshold") ? "< " : ""}${pct(r.latest.v)} (${r.latest.p})` : t("m1.k.noValue")}</td>
+                  <td>{r.target === null ? "–" : `${tg.cmp === "lt" ? "< " : "≤ "}${pct(r.target)}`}</td>
+                  <td className="small">
+                    <SdgBadge status={r.status} year={r.status === "too_early" ? undefined : r.latest?.y} />
+                    {why ? <div className="muted">{why}</div> : null}
+                    {r.intervalCrosses ? <div className="m1-warn">{t("m1.sdg.crossesShort")}</div> : null}
+                  </td>
+                  <td className="small">
+                    <span className="m1-sdg-counts__list">
+                      {K_STATUSES.filter((s) => n[s]).map((s) => (
+                        <span key={s} className={`m1-sdg-badge m1-sdg-badge--${s}`} title={`${t(`m1.sdg.st.${s}` as MessageKey)}: ${n[s]}`}>
+                          <span aria-hidden="true">{ICON[s]}</span> {n[s]}
+                          <span className="visually-hidden"> {t(`m1.sdg.st.${s}` as MessageKey)}</span>
+                        </span>
+                      ))}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="small muted m1-sdg-key">
+        {t("m1.sdg.key")}:{" "}
+        {K_STATUSES.map((s) => (
+          <SdgBadge key={s} status={s} />
+        ))}
+      </p>
+      <p className="small muted">
+        {t("m1.ka.rule")}{" "}
+        <a href={k.source_url} target="_blank" rel="noopener noreferrer">
+          {fill(t("m1.sdg.version"), { v: k.version })}
+        </a>
+      </p>
     </>
   );
 }

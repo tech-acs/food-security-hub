@@ -97,6 +97,23 @@ def test_one_target_definition_for_the_dictionary_and_the_page(client):
         assert (t[m]["value"], t[m]["cmp"]) == (5, "lt")
 
 
+def test_who_targets_added_in_2030_and_the_kampala_ones(client):
+    ov = client.get("/api/v1/food-security/overview").json()
+    t = {x["measure"]: x for x in ov["sdg_targets"]["targets"]}
+    assert (t["anaemia_women_prevalence"]["value"], t["anaemia_women_prevalence"]["sdg"]) == (0.5, "2.2.3")
+    assert t["low_birthweight_prevalence"]["value"] == 0.7 and t["low_birthweight_prevalence"]["sdg"] is None
+    assert (t["exclusive_breastfeeding_rate"]["value"], t["exclusive_breastfeeding_rate"]["cmp"]) == (60, "ge")
+    k = ov["kampala_targets"]
+    assert (k["baseline_year"], k["target_year"], k["baseline_basis"]) == (2025, 2035, "eca_reading")
+    kt = {x["measure"]: x for x in k["targets"]}
+    assert all(x["baselineYear"] == 2025 and x["targetYear"] == 2035 and x["exactBaseline"] for x in k["targets"])
+    assert {m for m, x in kt.items() if x["kind"] == "relative" and x["value"] == 0.75} == {
+        "stunting_prevalence_modelled", "wasting_prevalence", "overweight_prevalence_modelled"}
+    assert (kt["healthy_diet_unaffordable_pct"]["value"], kt["undernourishment_prevalence"]["value"]) == (40, 2.5)
+    from app.analytics.food_security import MEASURE_IDS
+    assert set(kt) <= set(MEASURE_IDS)  # every target is read on a series the page holds
+
+
 def test_a_notice_is_public_only_after_a_reviewer_approves_it_as_read(client, monkeypatch):
     url = "/api/v1/food-security/NGA/notices"
     assert client.get(url).json()["notices"] == []
