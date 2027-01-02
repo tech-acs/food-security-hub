@@ -1,7 +1,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, compareGroup, earlierPoint, fewsCurrent, fewsRangeEnds, fill, m1Href, median, mergeFewsMaps, monthsBefore, offeredInM1, outcomeFindings, peopleAt, pickAnalysis, readWindow, sexGap, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
+import { acuteHeadline, acuteLead, cellFor, classIndex, comparable, compareGroup, earlierPoint, fewsCurrent, fewsRangeEnds, fill, m1Href, median, mergeFewsMaps, monthsBefore, offeredInM1, outcomeFindings, peopleAt, pickAnalysis, readWindow, sexGap, shade, similarKey, tone, toCsv, yearsOf, type FewsSummary, type M1Analysis, type M1Overview } from "../lib/m1.ts";
 
 const A = (situation: "current" | "projected", s: string, e: string, p3: number, pop: number, flags: string[] = []): M1Analysis => ({
   situation,
@@ -71,6 +71,8 @@ test("classes, earlier points, medians and tone", () => {
   assert.equal(median([]), null);
   assert.equal(tone("up", 3), "worse");
   assert.equal(tone("up", -3), "better");
+  assert.equal(tone("down", 3), "better"); // breastfeeding, child diets: higher is better
+  assert.equal(tone("down", -3), "worse");
   assert.equal(tone(null, 3), "neutral"); // a cost in current PPP dollars has no direction
   assert.equal(tone("up", 1, 2), "neutral");
 });
@@ -358,4 +360,10 @@ test("women and men differ only when their intervals do not overlap", () => {
   assert.equal(sexGap(V(50, 60), V(45, 50)), "overlap"); // touching bounds
   assert.equal(sexGap(V(null, 60), V(45, 50)), "unknown");
   assert.equal(sexGap(null, V(45, 50)), "unknown");
+});
+
+test("the darkest class is the worse end, whichever direction is better", () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map((k) => shade(k, "up")), [1, 2, 3, 4, 5]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((k) => shade(k, null)), [1, 2, 3, 4, 5]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((k) => shade(k, "down")), [5, 4, 3, 2, 1]);
 });

@@ -23,9 +23,9 @@ def _who(iso, year, v, dim="PREGNANCYSTATUS_TOTAL"):
     return {"SpatialDim": iso, "TimeDim": year, "Dim2": dim, "NumericValue": v, "Low": v - 5, "High": v + 5}
 
 
-def _doc(who=None, **csv):
+def _doc(who=None, numbers=None, **csv):
     return json.dumps({"unicef": [{"code": c, "url": "u", "csv": HEAD + csv.get(c, "")} for c in U.CODES],
-                       "who": who if who is not None else {"rows": []}}).encode()
+                       "who": who if who is not None else {"rows": []}, "who_numbers": numbers or {"rows": []}}).encode()
 
 
 def _parse(**kw):
@@ -76,7 +76,8 @@ def test_acquire_survives_a_who_failure_but_not_a_unicef_one(monkeypatch):
             return Fetched(url, b'{"value": []}' if "ghoapi" in url else HEAD.encode(), 200, {})
         return f
     monkeypatch.setattr(U, "fetch", fake("ghoapi"))
-    assert "down" in json.loads(U.UnicefFeeding().acquire("AFRICA").content)["who"]["error"]
+    doc = json.loads(U.UnicefFeeding().acquire("AFRICA").content)
+    assert "down" in doc["who"]["error"] and "down" in doc["who_numbers"]["error"]
     monkeypatch.setattr(U, "fetch", fake("sdmx"))
     with pytest.raises(AcquisitionError):
         U.UnicefFeeding().acquire("AFRICA")
@@ -84,6 +85,7 @@ def test_acquire_survives_a_who_failure_but_not_a_unicef_one(monkeypatch):
 
 def test_stored_with_source_interval_and_who_value(client, db):
     content = _doc(who={"rows": [_who("NGA", 2023, 50.2), _who("KEN", 2023, 28.0)]},
+                   numbers={"rows": [_who("NGA", 2023, 20567.5)]},
                    NT_ANE_WOM_15_49_MOD=_row(U.ANAEMIA, "2023", "50.1", lo="40", hi="60"),
                    NT_CF_MDD=_row("NT_CF_MDD", "2018", "22.6", status="RA"))
     assert run_ingestion("unicef-women-infant-nutrition", "AFRICA",
@@ -91,10 +93,29 @@ def test_stored_with_source_interval_and_who_value(client, db):
     with session_scope() as s:
         o = {(x.indicator_id, x.iso3): x for x in s.scalars(
             select(Observation).where(Observation.dataset_id == "unicef-women-infant-nutrition"))}
-        assert len(o) == 3
+        assert len(o) == 4
         nga, ken = o["anaemia_women_prevalence", "NGA"], o["anaemia_women_prevalence", "KEN"]
         assert nga.attrs["who_value"] == 50.2 and nga.quality_flags == ["who_differs"]
         assert nga.uncertainty["lower_bound"] == 40 and nga.evidence_type == "modelled_estimate"
         assert ken.quality_flags == ["who_fallback"] and ken.original_provider == "WHO Global Health Observatory"
+        women = o["anaemic_women", "NGA"]
+        assert (women.value, women.uncertainty["lower_bound"], women.unit) == (20567500, 20562500, "women 15-49")
         mdd = o["minimum_dietary_diversity_children", "NGA"]
         assert mdd.evidence_type == "survey_estimate" and mdd.original_provider == "Survey 2018"
+    s = client.get("/api/v1/food-security/NGA/summary").json()
+    assert s["anaemia_check"]["status"] == "differs" and s["anaemia_check"]["who_value"] == 50.2
+    assert s["people"]["anaemia_women_prevalence"]["v"] == 20567500 and s["series"]["anaemia_women_prevalence"][0]["v"] == 50.1
+    assert client.get("/api/v1/food-security/KEN/summary").json()["anaemia_check"]["status"] == "fallback"
+    assert client.get("/api/v1/food-security/MUS/summary").json()["anaemia_check"] is None
+
+
+def test_without_who_numbers_the_share_still_loads():
+    _, issues = _parse(NT_BW_LBW=_row("NT_BW_LBW", "2020", "14"), numbers={"error": "timeout"})
+    assert issues == ["who_numbers_unavailable"]
+
+
+def test_a_rise_in_breastfeeding_is_never_reported_as_worse():
+    from app.analytics import food_security as F
+    better = {m["id"] for m in F.MEASURES if m["worse"] == "down"}
+    assert better == {"exclusive_breastfeeding_rate", "minimum_dietary_diversity_children", "minimum_acceptable_diet_children"}
+    assert not better & (set(F.TREND_RULES) | set(F.WHO_CLASSES))  # both read a rise, or a high value, as a concern

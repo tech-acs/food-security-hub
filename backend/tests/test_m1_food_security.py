@@ -447,7 +447,7 @@ def test_measures_have_increasing_breaks_and_known_basis():
     assert len(F.MEASURE_IDS) == len(set(F.MEASURE_IDS))
     for m in F.MEASURES:
         assert m["breaks"] == sorted(m["breaks"]) and len(m["breaks"]) == 4, m["id"]
-        assert m["basis"] in {"hub", "who_unicef", "fao_hunger_map"} and m["worse"] in {"up", None}
+        assert m["basis"] in {"hub", "who_unicef", "fao_hunger_map"} and m["worse"] in {"up", "down", None}
     assert set(F.TREND_RULES) | set(F.NOT_OUTCOMES) <= set(F.MEASURE_IDS) and set(F.WHO_CLASSES) <= set(F.MEASURE_IDS)
 
 

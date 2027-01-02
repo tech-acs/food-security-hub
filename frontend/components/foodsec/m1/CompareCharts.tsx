@@ -219,7 +219,7 @@ export interface PairRow {
 
 /** Earlier and latest value per country on one axis, joined by a thin line; sorted by change, largest rise
  * first. Two series, so a legend; the change is written at the row's end. */
-export function Dumbbell({ rows, selected, fmt, title, worse }: { rows: PairRow[]; selected: string; fmt: (v: number) => string; title: string; worse: "up" | null }) {
+export function Dumbbell({ rows, selected, fmt, title, worse }: { rows: PairRow[]; selected: string; fmt: (v: number) => string; title: string; worse: "up" | "down" | null }) {
   const { t, locale } = useI18n();
   const uid = useId().replace(/:/g, "");
   const [wrap, W] = useWidth<HTMLDivElement>();

@@ -24,7 +24,7 @@ One evidence record. Natural key: `(dataset_id, record_key)`, which makes retrie
 | `availability` | available, missing, restricted, not_applicable |
 | `missing_reason`, `suppression_reason` | Kept separately |
 | `validation_status` | reviewed, provisional, not_assessed (human review status; automated checks never set `reviewed`) |
-| `quality_flags` | e.g. `range_outlier`, `wfp_aggregate`, `zero_value_reported`, `revised_by_provider`, `direction_assumed`, `dry_season` (seasonal outlook: under 30 mm is normal) |
+| `quality_flags` | e.g. `range_outlier`, `wfp_aggregate`, `zero_value_reported`, `revised_by_provider`, `direction_assumed`, `dry_season` (seasonal outlook: under 30 mm is normal), `who_differs` and `who_fallback` (anaemia: WHO's own value differs, or is the one used) |
 | `uncertainty`, `method_version`, `attrs` | Uncertainty, adapter method version, provider extras |
 | `restricted`, `is_demo` | Access control and demonstration-data separation |
 

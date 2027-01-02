@@ -2,7 +2,7 @@ import type { PolicyDecision, Recommendation } from "./policy-brief";
 // Response shapes of the FSH API (v1), derived from docs/openapi.json and live responses.
 // The OpenAPI contract does not declare response schemas, so these mirror observed payloads.
 
-import type { FiesBySex, PeopleNumber, FewsSummary, M1Findings, M1Pt } from "./m1";
+import type { AnaemiaCheck, FiesBySex, PeopleNumber, FewsSummary, M1Findings, M1Pt } from "./m1";
 export type Availability = "available" | "missing" | "restricted" | "not_applicable";
 /** future_dated: the reference period ends after today, so its basis is unconfirmed (never shown as current). */
 export type Freshness = "current" | "stale" | "expired" | "unknown" | "future_dated";
@@ -1650,6 +1650,8 @@ export interface FoodSecuritySummary {
   people?: Record<string, PeopleNumber>;
   /** Food insecurity among adult women and men, per measure; empty when the Hub holds none for the country. */
   fies_by_sex?: FiesBySex[];
+  /** Anaemia in women: the value shown against WHO's own; null without a value, absent from an older API. */
+  anaemia_check?: AnaemiaCheck | null;
   /** FEWS NET's own current assessment, never a CH/IPC figure; null when it maps no current scenario. */
   fews_net?: FewsSummary | null;
   /** Conflict context from UCDP (context only, never a measure of food insecurity). */

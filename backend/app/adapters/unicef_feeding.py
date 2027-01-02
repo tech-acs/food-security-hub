@@ -14,6 +14,8 @@ cross-check, kept in `attrs.who_value`; a difference of at least WHO_DIFFERENCE 
 that only WHO has is stored from WHO with the flag `who_fallback`. If WHO cannot be reached the load goes on, with a warning
 and `attrs.who_check` = "unavailable": the page must not then claim agreement.
 
+Number of women with anaemia (`anaemic_women`): WHO GHO, published in thousands with its interval; UNICEF has none.
+
 Nothing is filled, averaged or computed here. Breakdowns by group are not read.
 """
 import io
@@ -39,6 +41,8 @@ CODES = {
     "NT_BW_LBW": ("low_birthweight_prevalence", "% of live births", "modelled_estimate", "live births"),
 }
 WHO_URL = "https://ghoapi.azureedge.net/api/NUTRITION_ANAEMIA_REPRODUCTIVEAGE_PREV"
+WHO_NUMBER_URL = "https://ghoapi.azureedge.net/api/NUTRITION_ANAEMIA_REPRODUCTIVEAGE_NUM"
+WHO_NUMBER = "WHO_ANAEMIA_NUM"
 WHO_TOTAL = "PREGNANCYSTATUS_TOTAL"
 WHO_DIFFERENCE = 0.1  # points; both publish one decimal
 REQUIRED = ["REF_AREA", "INDICATOR", "TIME_PERIOD", "OBS_VALUE", "DATA_SOURCE", "DATA_SOURCE_PRIORITY"]
@@ -62,23 +66,29 @@ class UnicefFeeding:
             url = f"{SDMX}{area}.{code}._T._T._T._T._T._T"
             got = fetch(url, params={"format": "csv", "startPeriod": "2000"}, use_cache=False)
             parts.append({"code": code, "url": url, "csv": got.content.decode("utf-8-sig", errors="replace")})
-        who: dict = {"url": WHO_URL}
-        try:
-            got = fetch(WHO_URL, params={"$filter": f"Dim2 eq '{WHO_TOTAL}' and SpatialDimType eq 'COUNTRY'"},
-                        use_cache=False)
-            who["rows"] = [{k: r.get(k) for k in ("SpatialDim", "TimeDim", "Dim2", "NumericValue", "Low", "High")}
-                           for r in json.loads(got.content)["value"] if r.get("SpatialDim") in AFRICA]
-        except (AcquisitionError, ValueError, KeyError) as e:
-            who["error"] = f"{type(e).__name__}: {e}"[:200]
+        who = self._fetch_who(WHO_URL)
+        numbers = self._fetch_who(WHO_NUMBER_URL)
         return Acquired(
-            content=json.dumps({"unicef": parts, "who": who}, sort_keys=True).encode(), source_url=SDMX,
+            content=json.dumps({"unicef": parts, "who": who, "who_numbers": numbers}, sort_keys=True).encode(), source_url=SDMX,
             content_type="application/json",
             release_label="UNICEF SDMX NUTRITION dataflow (women, feeding, birthweight), retrieved "
                           + date.today().isoformat(),
             provider_modified_at=None, license="UNICEF data terms (to confirm); WHO dataset terms for anaemia",
             provider_metadata={"dataset_page": "https://data.unicef.org/topic/nutrition/",
                                "dataset_source": "UNICEF global databases; WHO Global Anaemia estimates",
-                               "requests": [p["url"] for p in parts] + [WHO_URL]}, suffix=".json")
+                               "requests": [p["url"] for p in parts] + [WHO_URL, WHO_NUMBER_URL]}, suffix=".json")
+
+    @staticmethod
+    def _fetch_who(url: str) -> dict:
+        """The national rows of a WHO indicator, or the error: WHO being out of reach never stops the UNICEF load."""
+        try:
+            got = fetch(url, params={"$filter": f"Dim2 eq '{WHO_TOTAL}' and SpatialDimType eq 'COUNTRY'"},
+                        use_cache=False)
+            return {"url": url, "rows": [
+                {k: r.get(k) for k in ("SpatialDim", "TimeDim", "Dim2", "NumericValue", "Low", "High")}
+                for r in json.loads(got.content)["value"] if r.get("SpatialDim") in AFRICA]}
+        except (AcquisitionError, ValueError, KeyError) as e:
+            return {"url": url, "error": f"{type(e).__name__}: {e}"[:200]}
 
     def parse(self, content: bytes, scope: str) -> ParseResult:
         import pandas as pd
@@ -132,6 +142,7 @@ class UnicefFeeding:
                 issues.append(Issue("warning", "secondary_source_skipped",
                                     f"{code}: {secondary} surveys UNICEF marks as not preferred for their year", None))
         self._check_who(rows, who, issues)
+        self._numbers(rows, doc.get("who_numbers") or {}, issues)
         return ParseResult(list(rows.values()), issues, total_rows=total)
 
     @staticmethod
@@ -165,10 +176,33 @@ class UnicefFeeding:
                 "lower": _num(w.get("Low")), "upper": _num(w.get("High")), "status": "", "n": None, "footnote": "",
                 "source": "WHO Global Health Observatory", "edition": "", "who_check": "fallback"}
 
+    @staticmethod
+    def _numbers(rows: dict[tuple, dict], numbers: dict, issues: list[Issue]) -> None:
+        """WHO's number of women with anaemia, from thousands to women."""
+        if "rows" not in numbers:
+            issues.append(Issue("warning", "who_numbers_unavailable", numbers.get("error") or "WHO numbers missing", None))
+            return
+        n = lambda v: None if v is None else round(float(v) * 1000)  # noqa: E731
+        for w in numbers["rows"]:
+            if w.get("Dim2") != WHO_TOTAL or w.get("NumericValue") is None or w.get("SpatialDim") not in AFRICA \
+                    or int(w["TimeDim"]) < 2000:
+                continue
+            iso3, year = w["SpatialDim"], int(w["TimeDim"])
+            if float(w["NumericValue"]) < 0:
+                issues.append(Issue("error", "out_of_range", f"number {w['NumericValue']}", f"{iso3} {year}"))
+                continue
+            rows[(iso3, WHO_NUMBER, str(year))] = {
+                "iso3": iso3, "code": WHO_NUMBER, "year": year, "period": str(year), "value": n(w["NumericValue"]),
+                "lower": n(w.get("Low")), "upper": n(w.get("High")), "status": "", "n": None, "footnote": "",
+                "source": "WHO Global Health Observatory", "edition": ""}
+
     def harmonize(self, s: Session, rows: list[dict], scope: str, release, run) -> list[dict]:
         out = []
         for r in rows:
-            ind, unit, ev, population = CODES[r["code"]]
+            number = r["code"] == WHO_NUMBER
+            ind, unit, ev, population = (
+                ("anaemic_women", "women 15-49", "modelled_estimate", "women aged 15-49 years") if number
+                else CODES[r["code"]])
             flags = [f"unicef_{OBS_STATUS.get(r['status'], r['status'].lower())}"] if r["status"] else []
             check = r.get("who_check")
             if check in ("differs", "fallback"):
@@ -181,7 +215,8 @@ class UnicefFeeding:
                 original_provider=r["source"] or "UNICEF global databases",
                 upstream_key=f"unicef:{r['iso3']}:{r['code']}:{r['period']}", indicator_id=ind, evidence_type=ev,
                 iso3=r["iso3"], geography_level="country", geography_label=r["iso3"], original_value=r["value"],
-                original_unit=unit, value=r["value"], unit=unit, transformation="identity",
+                original_unit=unit, value=r["value"], unit=unit,
+                transformation="thousands to women" if number else "identity",
                 period_start=date(r["year"], 1, 1), period_end=date(r["year"], 12, 31),
                 availability="available" if has else "missing",
                 missing_reason=None if has else "No value in the UNICEF release",

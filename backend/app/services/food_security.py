@@ -289,6 +289,7 @@ def country_summary(s: Session, iso3: str, today: date | None = None) -> dict:
     out["series"] = {mid: [_compact(p) for p in ov["_points"].get(mid, {}).get(iso3, [])] for mid in _value_ids()}
     out["people"] = people_numbers(s, iso3)
     out["fies_by_sex"] = fies_by_sex(s, iso3)
+    out["anaemia_check"] = anaemia_check(s, iso3)
     # the latest reviewed and published country brief, if any: the figures above are not reviewed
     out["brief"] = next((b for b in country_briefs(s, iso3, internal=False) if b["publication"]), None)
     # what M1 holds (imports), and published releases it does not hold (approved notices): apart from validity
@@ -306,6 +307,17 @@ def people_numbers(s: Session, iso3: str) -> dict:
         if rows:
             out[mid] = {"indicator": ind, **_compact(_point(rows[-1]))}
     return out
+
+
+def anaemia_check(s: Session, iso3: str) -> dict | None:
+    """How the anaemia share shown (UNICEF) stands against WHO's own value for the same year: agrees, differs, fallback (the
+    value is WHO's), no_who_value, no_unicef_value, or unavailable (WHO was out of reach at the last load)."""
+    rows = [o for o in _available(s, iso3, "anaemia_women_prevalence") if o.value is not None]
+    if not rows:
+        return None
+    o, a = rows[-1], rows[-1].attrs or {}
+    return {"status": a.get("who_check") or "unavailable", "period": a.get("time_period") or str(o.period_start.year),
+            "value": o.value, "who_value": a.get("who_value"), "observation_id": o.id}
 
 
 FIES_BY_SEX = (("fies_moderate_severe_prevalence", "fies_moderate_severe_people"),

@@ -1121,6 +1121,23 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
   is drawn from it: the findings keep to the measures listed above. The terms of the WHO figures are to be confirmed.
 - **Licence.** CC BY 4.0 (FAO statistical databases).
 
+### Women's anaemia, infant feeding and low birthweight (`unicef-women-infant-nutrition`, adapter `unicef-feeding/1.0.0`)
+- **Files.** UNICEF SDMX, national totals only: anaemia in women 15-49 (WHO model, 2000-2023), low birthweight (UNICEF-WHO
+  model, 2000-2020), and surveys of exclusive breastfeeding (0-5 months), minimum dietary diversity and minimum acceptable
+  diet (6-23 months). The number of women with anaemia comes from WHO GHO (thousands x 1,000), since UNICEF has none.
+- **Two surveys in one year.** Only the one UNICEF marks as preferred (`DATA_SOURCE_PRIORITY` 1) is stored; the number left
+  out is a warning of the load.
+- **WHO check on anaemia.** WHO's own share for the same country and year is kept in `attrs.who_value`. A difference of 0.1
+  point or more is flagged `who_differs`, and the page gives both figures. Where only WHO has a value it is used and
+  flagged `who_fallback`. When WHO cannot be reached the page says that no check was made. On 2027-01-02 all 1,296 values agreed.
+- **Direction.** For breastfeeding and the two diet indicators a higher value is better (`worse: "down"`): a rise reads as an
+  improvement and the darkest map class marks the lowest values.
+- **Map classes.** The Hub's fixed bands for all five. WHO's public health classes for anaemia are 5, 20 and 40%; the Hub adds 30%.
+- **Findings.** No trend or level finding is drawn from these indicators. An old survey and a missing value are stated as
+  limitations, as for the others.
+- **Validity.** The general rules: low birthweight, which ends in 2020, is shown as out of date.
+- **Terms.** UNICEF's reuse terms and the WHO terms are to be confirmed.
+
 ## Unit standardization (`backend/app/pipeline/units.py`)
 - Mass → per kg (G, KG, MT/TON, LB); volume → per L (ML, L, GALLON); counts kept per unit/head/bunch.
 - `"100 KG"` price 8600 → 86 per kg; the transformation text is stored on every observation.

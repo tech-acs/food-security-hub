@@ -436,6 +436,17 @@ MEASURES = [
      "breaks": [2.5, 5, 10, 15], "basis": "who_unicef", "worse": "up"},
     {"id": "adult_obesity_prevalence", "domain": "nutrition", "unit": "%",
      "breaks": [5, 10, 20, 30], "basis": "hub", "worse": "up"},
+    {"id": "anaemia_women_prevalence", "domain": "nutrition", "unit": "%",
+     "breaks": [5, 20, 30, 40], "basis": "hub", "worse": "up"},
+    {"id": "low_birthweight_prevalence", "domain": "nutrition", "unit": "%",
+     "breaks": [5, 10, 15, 20], "basis": "hub", "worse": "up"},
+    # a higher value is better: `worse` is "down", and the map's darkest class is the lowest value
+    {"id": "exclusive_breastfeeding_rate", "domain": "nutrition", "unit": "%",
+     "breaks": [20, 30, 50, 70], "basis": "hub", "worse": "down"},
+    {"id": "minimum_dietary_diversity_children", "domain": "nutrition", "unit": "%",
+     "breaks": [10, 20, 30, 50], "basis": "hub", "worse": "down"},
+    {"id": "minimum_acceptable_diet_children", "domain": "nutrition", "unit": "%",
+     "breaks": [5, 10, 20, 30], "basis": "hub", "worse": "down"},
     {"id": "healthy_diet_cost_ppp", "domain": "diet_cost", "unit": "PPP$ per person per day",
      "breaks": [3, 3.5, 4, 4.5], "basis": "hub", "worse": None},
     {"id": "healthy_diet_unaffordable_pct", "domain": "diet_cost", "unit": "%",
@@ -449,6 +460,7 @@ PEOPLE_OF = {"undernourishment_prevalence": "undernourished_people",
              "fies_severe_prevalence": "fies_severe_people",
              "stunting_prevalence_modelled": "stunted_children_modelled",
              "adult_obesity_prevalence": "obese_adults",
+             "anaemia_women_prevalence": "anaemic_women",
              "healthy_diet_unaffordable_pct": "healthy_diet_unaffordable_people"}
 
 # WHO-UNICEF prevalence classes (lower bounds of high and very high), for the findings
@@ -461,7 +473,8 @@ TREND_RULES = {"undernourishment_prevalence": 2.0, "fies_moderate_severe_prevale
                "healthy_diet_unaffordable_pct": 2.0}
 # Measures of other modules: no finding, and not a gap of Module 1 when they have no value
 NOT_OUTCOMES = ("healthy_diet_cost_ppp",)
-SURVEY_MEASURES = ("stunting_prevalence", "wasting_prevalence", "overweight_prevalence")
+SURVEY_MEASURES = ("stunting_prevalence", "wasting_prevalence", "overweight_prevalence", "exclusive_breastfeeding_rate",
+                   "minimum_dietary_diversity_children", "minimum_acceptable_diet_children")
 PROJECTED_CHANGE_PCT, SURVEY_MAX_AGE_YEARS = 10.0, 5
 PARTIAL_NATIONAL_PCT = V.FULL_COVERAGE_MIN_PCT
 FINDINGS_RULES = (

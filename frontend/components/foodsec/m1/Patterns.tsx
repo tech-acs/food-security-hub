@@ -9,6 +9,7 @@ import type { MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import {
   cellFor,
+  shade,
   classIndex,
   comparable,
   fill,
@@ -90,7 +91,7 @@ export function Heatmap({ ov, measure: m, members, names, selected, hrefFor, sit
       <ul className="chart__legend m1-legend" aria-label={t("m1.pt.classes")}>
         {bandLabels(m.breaks, locale).map((b, k) => (
           <li key={k}>
-            <span className={`m1-swatch m1-bg-s${k + 1}`} aria-hidden="true" />
+            <span className={`m1-swatch m1-bg-s${shade(k, m.worse)}`} aria-hidden="true" />
             {b}
           </li>
         ))}
@@ -126,7 +127,7 @@ export function Heatmap({ ov, measure: m, members, names, selected, hrefFor, sit
                 {years.map((y) => {
                   const v = grid[c][y];
                   return (
-                    <td key={y} className={`m1-heat__c ${v ? `m1-bg-s${classIndex(v.v, m.breaks) + 1}` : "m1-heat__none"}${v?.partial ? " m1-heat__c--partial" : ""}`} onMouseEnter={() => setAt({ c, y })}>
+                    <td key={y} className={`m1-heat__c ${v ? `m1-bg-s${shade(classIndex(v.v, m.breaks), m.worse)}` : "m1-heat__none"}${v?.partial ? " m1-heat__c--partial" : ""}`} onMouseEnter={() => setAt({ c, y })}>
                       <span className="visually-hidden">{v ? f(v.v, v.flags) : t("m1.k.noValue")}</span>
                     </td>
                   );
@@ -293,7 +294,7 @@ export function RegionalTrends({ ov, measure: m, members, names, selected, group
 export function GroupEstimateNote({ ov, measure: m, members, groupName, fmtFor }: PatternProps) {
   const { locale, t } = useI18n();
   const mName = t(`m1.m.${m.id}` as MessageKey);
-  if (!WEIGHTABLE.includes(m.id)) return <p className="small m1-estimate m1-estimate--none">{fill(t(`m1.pt.notWeightable.${m.id === "adult_obesity_prevalence" ? "adults" : m.domain}` as MessageKey), { measure: mName })}</p>;
+  if (!WEIGHTABLE.includes(m.id)) return <p className="small m1-estimate m1-estimate--none">{fill(t(`m1.pt.notWeightable.${m.id === "adult_obesity_prevalence" ? "adults" : m.id === "anaemia_women_prevalence" ? "women" : m.id === "low_birthweight_prevalence" ? "births" : m.domain}` as MessageKey), { measure: mName })}</p>;
   const u5 = WEIGHT_BASE[m.id] === "under5";
   if (u5 ? !ov.population_under5 : !ov.population)
     return <p className="small m1-estimate m1-estimate--none">{t(u5 ? "m1.pt.noPopulationU5" : "m1.pt.noPopulation")}</p>;
@@ -531,7 +532,7 @@ export function SmallMaps({ ov, measures, members, names, selected, hrefFor, sit
                 ))}
                 {Object.entries(G.countries).map(([iso, s]) => {
                   const c = cells[id][iso];
-                  const cls = c ? `map-s${classIndex(c.v, m.breaks) + 1}` : "map-missing";
+                  const cls = c ? `map-s${shade(classIndex(c.v, m.breaks), m.worse)}` : "map-missing";
                   return (
                     <Link key={iso} href={hrefFor(iso)} scroll={false} className={`map-link${dim && !memberSet.has(iso) ? " m1-map__dim" : ""}`} aria-label={`${names[iso] ?? iso}: ${c ? f(c.v, c.flags) : t("m1.k.noValue")}`}>
                       <path d={s.d} className={`map-shape ${cls}`} fill={c ? undefined : `url(#${uid}-${id}-h)`}>
@@ -546,7 +547,7 @@ export function SmallMaps({ ov, measures, members, names, selected, hrefFor, sit
               <ul className="map-legend m1-minimap__legend">
                 {bandLabels(m.breaks, locale).map((b, k) => (
                   <li key={k}>
-                    <span className={`m1-swatch m1-bg-s${k + 1}`} aria-hidden="true" />
+                    <span className={`m1-swatch m1-bg-s${shade(k, m.worse)}`} aria-hidden="true" />
                     {b}
                   </li>
                 ))}
