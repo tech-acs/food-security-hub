@@ -1,3 +1,4 @@
+import { cycleText } from "./cycle";
 import { intlLocale, type Locale } from "./i18n";
 
 // API dates are ISO "YYYY-MM-DD" (calendar dates) or full timestamps. Format in UTC so a
@@ -24,6 +25,11 @@ export function fmtMonth(iso: string | null | undefined, locale: Locale): string
   const d = toDate(iso);
   if (!d) return iso;
   return new Intl.DateTimeFormat(intlLocale(locale), { month: "short", year: "numeric", timeZone: "UTC" }).format(d);
+}
+
+/** The date of a CH/IPC analysis, as the source labels it, in the reader's language. */
+export function fmtCycle(label: string | null | undefined, locale: Locale): string {
+  return label ? cycleText(label, intlLocale(locale)) : "";
 }
 
 export function fmtDateTime(iso: string | null | undefined, locale: Locale): string {

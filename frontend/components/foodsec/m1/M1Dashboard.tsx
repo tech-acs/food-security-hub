@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition
 import { useI18n } from "@/components/Providers";
 import { StatusChip, Tag } from "@/components/StatusChip";
 import { findGroup, type GroupCategoryOption } from "@/lib/country-groups";
-import { fmtCoverage, fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
+import { fmtCoverage, fmtCycle, fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
 import { placeName, type MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import {
@@ -522,7 +522,7 @@ export function M1Dashboard({
                     <td>{fmtInt(a.phase3plus, locale)}</td>
                     <td>{fmtShare(a.share_phase3plus_pct, locale)}</td>
                     <td>{fmtInt(a.population_analysed, locale)}</td>
-                    <td className="small">{a.analysis_cycle}</td>
+                    <td className="small">{fmtCycle(a.analysis_cycle, locale)}</td>
                   </tr>
                 ))}
               </tbody>
