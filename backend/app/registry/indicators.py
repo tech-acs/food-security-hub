@@ -240,6 +240,33 @@ INDICATORS: list[dict] = [
          definition="Adults aged 18 or more who are obese: WHO estimate for the year, republished by FAO. "
                     "No interval is given there.",
          standard_unit="adults 18 and older", expected_cadence_days=365, stale_after_days=730, expire_after_days=1825),
+    dict(id="anaemia_women_prevalence", name="Anaemia, women 15-49", module_id="M1",
+         evidence_type="modelled_estimate",
+         definition="Share of women aged 15-49, pregnant or not, whose haemoglobin is below the WHO threshold: WHO modelled "
+                    "estimate with its interval, as republished by UNICEF and checked against WHO's own figure.",
+         standard_unit="% of women 15-49", expected_cadence_days=730, stale_after_days=1095, expire_after_days=1825),
+    dict(id="exclusive_breastfeeding_rate", name="Exclusive breastfeeding, infants 0-5 months (survey)", module_id="M1",
+         evidence_type="survey_estimate",
+         definition="Share of infants aged 0-5 months fed only breast milk the day before the survey (UNICEF). A higher value is "
+                    "better.",
+         standard_unit="% of infants 0-5 months", expected_cadence_days=1095, stale_after_days=1825, expire_after_days=3650),
+    dict(id="minimum_dietary_diversity_children", name="Minimum dietary diversity, children 6-23 months (survey)",
+         module_id="M1", evidence_type="survey_estimate",
+         definition="Share of children aged 6-23 months who ate foods from at least five of eight food groups the day before the "
+                    "survey (UNICEF). A higher value is better.",
+         standard_unit="% of children 6-23 months", expected_cadence_days=1095, stale_after_days=1825,
+         expire_after_days=3650),
+    dict(id="minimum_acceptable_diet_children", name="Minimum acceptable diet, children 6-23 months (survey)",
+         module_id="M1", evidence_type="survey_estimate",
+         definition="Share of children aged 6-23 months who had both enough food groups and enough meals the day before the survey "
+                    "(UNICEF). A higher value is better.",
+         standard_unit="% of children 6-23 months", expected_cadence_days=1095, stale_after_days=1825,
+         expire_after_days=3650),
+    dict(id="low_birthweight_prevalence", name="Low birthweight (UNICEF-WHO model)", module_id="M1",
+         evidence_type="modelled_estimate",
+         definition="Share of live births below 2,500 grams: UNICEF-WHO modelled estimate with its interval. The published "
+                    "series ends in 2020.",
+         standard_unit="% of live births", expected_cadence_days=1095, stale_after_days=1095, expire_after_days=1825),
     dict(id="fewsnet_highest_phase", name="Highest phase mapped by FEWS NET", module_id="M1",
          evidence_type="analytical_assessment",
          definition="Highest acute food insecurity phase (1 to 5) among the zones and settlements FEWS NET maps in the "
@@ -461,6 +488,11 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "fies_severe_prevalence_by_sex": ["faostat-bulk-fs"],
     "fies_moderate_severe_people_by_sex": ["faostat-bulk-fs"],
     "fies_severe_people_by_sex": ["faostat-bulk-fs"],
+    "anaemia_women_prevalence": ["unicef-women-infant-nutrition"],
+    "exclusive_breastfeeding_rate": ["unicef-women-infant-nutrition"],
+    "minimum_dietary_diversity_children": ["unicef-women-infant-nutrition"],
+    "minimum_acceptable_diet_children": ["unicef-women-infant-nutrition"],
+    "low_birthweight_prevalence": ["unicef-women-infant-nutrition"],
     "adult_obesity_prevalence": ["faostat-bulk-fs"],
     "obese_adults": ["faostat-bulk-fs"],
     "fewsnet_highest_phase": ["fewsnet-hdx-classification"],
