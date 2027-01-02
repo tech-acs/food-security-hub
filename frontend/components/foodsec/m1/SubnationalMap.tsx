@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AFRICA as G, UnBoundaryLines } from "@/components/map/UnBoundaries";
 import { useI18n } from "@/components/Providers";
 import { PUBLIC_API_BASE } from "@/lib/api";
-import { fmtDate, fmtInt, fmtMonth, fmtShare } from "@/lib/format";
+import { fmtCycle, fmtDate, fmtInt, fmtMonth, fmtShare } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import { boundsOf, classIndex, fill, inForce, PHASE_SHARE_BREAKS, type AcuteValidity, type PhaseKey } from "@/lib/m1";
@@ -423,7 +423,7 @@ export function SubnationalMap({ iso3, name, preferred }: { iso3: string; name: 
         </div>
       ) : null}
       <p className="small muted">
-        {fill(t("m1.sn.method"), { version: data.method_version, date: fmtDate(a.period_end, locale), cycle: a.analysis_cycle, system: a.classification_system })}
+        {fill(t("m1.sn.method"), { version: data.method_version, date: fmtDate(a.period_end, locale), cycle: fmtCycle(a.analysis_cycle, locale), system: a.classification_system })}
       </p>
     </div>
   );

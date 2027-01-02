@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { apiGet } from "@/lib/api";
-import { fmtInt, fmtMonth, fmtShare } from "@/lib/format";
+import { fmtCycle, fmtInt, fmtMonth, fmtShare } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { fill, PHASE_KEYS, type PhaseKey } from "@/lib/m1";
 import type { FsAnalysis } from "@/lib/types";
@@ -204,7 +204,7 @@ function Areas({ uid, iso3, periods, initial }: { uid: string; iso3: string; per
       ) : !data || !data.areas.length ? (
         <p className="small">{t("m1.ar.none")}</p>
       ) : (
-        <TableTwin summary={`${fill(t("m1.ar.count"), { n: shown.length })} · ${data.classification_system ?? ""} ${data.analysis_cycle ?? ""}`} open>
+        <TableTwin summary={`${fill(t("m1.ar.count"), { n: shown.length })} · ${data.classification_system ?? ""} ${fmtCycle(data.analysis_cycle, locale)}`} open>
           <table className="data data--compact">
             <caption className="visually-hidden">{t("m1.ar.title")}</caption>
             <thead>

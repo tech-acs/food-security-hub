@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { fmtCoverage, fmtDate, fmtInt, fmtNumber, na, fmtShare } from "@/lib/format";
+import { fmtCoverage, fmtCycle, fmtDate, fmtInt, fmtNumber, na, fmtShare } from "@/lib/format";
 import type { Locale, MessageKey, Translator } from "@/lib/i18n";
 import { indicatorName } from "@/lib/indicators-fr";
 import type { FoodSecuritySummary, FsAnalysis, FsCheck, FsPoint } from "@/lib/types";
@@ -155,7 +155,7 @@ function Acute({ id, S, d, locale, t }: Part) {
                     </div>
                     <div>
                       <dt>{t("fs.cycle")}</dt>
-                      <dd>{a.analysis_cycle || na(locale)}</dd>
+                      <dd>{fmtCycle(a.analysis_cycle, locale) || na(locale)}</dd>
                     </div>
                   </dl>
                   {a.flags.map((f) => (
@@ -231,7 +231,7 @@ function Timeline({ id, S, d, locale, t }: Part) {
               </td>
               <td className="num">{fmtInt(a.phase3plus, locale)}</td>
               <td className="num">{fmtShare(a.share_phase3plus_pct, locale)}</td>
-              <td>{a.analysis_cycle}</td>
+              <td>{fmtCycle(a.analysis_cycle, locale)}</td>
             </tr>
           ))}
         </tbody>

@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useI18n } from "@/components/Providers";
-import { fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
+import { fmtCycle, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
 import { type Locale, intlLocale, type MessageKey } from "@/lib/i18n";
 import { fill } from "@/lib/m1";
 import type { FsAnalysis } from "@/lib/types";
@@ -126,7 +126,7 @@ export function PhaseHistory({ periods, name, only }: { periods: FsAnalysis[]; n
                 </div>
               ))}
               <div className="muted">
-                {t("fs.analysed")} {fmtInt(h.population_analysed, locale)} · {h.analysis_cycle}
+                {t("fs.analysed")} {fmtInt(h.population_analysed, locale)} · {fmtCycle(h.analysis_cycle, locale)}
               </div>
               {partial(h) ? <div className="m1-warn">{t("m1.co.partial")}</div> : null}
             </Tip>

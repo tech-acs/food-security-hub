@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useI18n } from "@/components/Providers";
 import { StatusChip } from "@/components/StatusChip";
-import { fmtCoverage, fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
+import { fmtCoverage, fmtCycle, fmtDate, fmtInt, fmtMonth, fmtNumber, fmtShare } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import { bandLabels } from "@/lib/map-layers";
 import {
@@ -330,7 +330,7 @@ export function M1MapSection({
         {cell.system ? (
           <div className="muted">
             {cell.system}
-            {a?.analysis_cycle ? ` · ${a.analysis_cycle}` : ""}
+            {a?.analysis_cycle ? ` · ${fmtCycle(a.analysis_cycle, locale)}` : ""}
           </div>
         ) : null}
         <div className="small muted">

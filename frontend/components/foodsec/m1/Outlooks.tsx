@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/components/Providers";
-import { fmtCoverage, fmtInt, fmtShare } from "@/lib/format";
+import { fmtCoverage, fmtCycle, fmtInt, fmtShare } from "@/lib/format";
 import type { MessageKey } from "@/lib/i18n";
 import type { FoodSecuritySummary } from "@/lib/types";
 import { NowAndNext, spanOf, validityLine } from "./acuteText";
@@ -65,7 +65,7 @@ export function Outlooks({ iso3, name, summary: sm }: { iso3: string; name: stri
                     <td className="num">{fmtInt(a.phase3plus, locale)}</td>
                     <td className="num">{fmtShare(a.share_phase3plus_pct, locale)}</td>
                     <td className="num">{fmtInt(a.population_analysed, locale)}</td>
-                    <td className="small">{a.analysis_cycle}</td>
+                    <td className="small">{fmtCycle(a.analysis_cycle, locale)}</td>
                   </tr>
                 ))}
               </tbody>
