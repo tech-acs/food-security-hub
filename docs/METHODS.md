@@ -604,10 +604,20 @@ as transcriptions of a public document: rounded figures, periods, scope and link
   36,927,543 people for Nigeria in June-August 2026, against 36,120,304 in the FSNWG file the Hub loads, so the two
   are not interchangeable.
 
-### WHO 2030 nutrition targets (`backend/app/registry/nutrition_targets.py`, `who-gnt-2030/1.0.0`)
+### WHO 2030 nutrition targets (`backend/app/registry/nutrition_targets.py`, `who-gnt-2030/1.1.0`)
 One versioned definition, read by the indicator dictionary, the API and the page. Stunting: 40% fewer stunted children
 than in 2012, read on the number of children and shown beside the SDG 2.2.1 prevalence. Wasting and overweight:
-strictly below 5%.
+strictly below 5%. Since 1.1.0: anaemia in women 50% and low birthweight 30% lower than in 2012, both read on the
+prevalence (WHO/UNICEF paper on extending the targets), and exclusive breastfeeding at 60% or more.
+
+### Kampala CAADP targets (`nutrition_targets.py`, `kampala-caadp-2035/1.0.0`)
+Zero hunger (read as undernourishment below 2.5%); stunting, wasting and overweight in children 25% lower, read on the
+prevalence; 60% of the population able to afford a healthy diet (read as at most 40% unable).
+- **Baseline 2025, end year 2035.** The African Union states no baseline year, and no published results framework that sets
+  one was found. This is ECA's reading, decided on 2027-01-02, and the page says so.
+- A reduction is read only against a value of 2025 itself, never 2024 or 2026. Until it exists there is no target value and
+  the status reads *no status yet*. Wasting needs a survey of 2025.
+- An absolute target already met reads *target met* before a later value exists.
 
 ### Food consumption and reduced coping (`fao-diem-food-security`, `fao-diem-fs/1.0.0`, 2026-12-24)
 FAO DIEM household surveys, aggregated file on HDX (CC BY 4.0): share of households with poor and borderline food
@@ -1075,13 +1085,15 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
     *insufficient data*: the prevalence is never used in their place;
   - 2.2.2 wasting and overweight: reduce and maintain below 5%, baseline 2012. "Below" is strict: 5.0% does not
     meet it.
-  - Status: *target met* (the latest value meets the target), *on track* (at or below the required path for its
-    year), *off track*, or *insufficient data* (no baseline and later point). The required path, a straight line
+  - Status: *target met* (the latest value meets the target), *target met, but worsening* (met, and 0.5 points or more worse
+    than the baseline: Ethiopia's overweight), *on track* (on or better than the required path for its
+    year), *off track*, or *insufficient data* (no baseline and later point, a survey past its indicator's stale age, or any
+    value past its expiry: low birthweight ends in 2020). The required path, a straight line
     from the baseline to the target in 2030, is a Hub method. Every status carries the year of the observation it
     rests on. Where the latest value's 95% interval contains the target, the page says the status rests on the
     point estimate (Ethiopia's 2024 overweight, 3.3% [2.0–5.6]); a met target says one estimate does not show the
     level has been maintained; a survey series past its indicator's stale age (Ethiopia's 2019 wasting survey)
-    says the status holds as of that year and progress since cannot be assessed. A reading of the series, not
+    gives no status since 2027-01-02. A reading of the series, not
     an official SDG assessment.
 - **Acute evidence counts.** Every acute map layer states, for the comparison group,
   how many countries have CH/IPC assessments (usable as history), how many the map shows by default (full

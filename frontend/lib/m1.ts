@@ -139,6 +139,8 @@ export interface M1Overview {
   /** Numbers of children affected (JME modelled), per measure and country, for the SDG 2.2 reading. */
   sdg_numbers?: Record<string, Record<string, M1Pt[]>>;
   /** The 2030 targets, defined once in the API (app/registry/nutrition_targets.py). */
+  /** The Kampala CAADP targets; the baseline year is ECA's reading. Absent from an older API. */
+  kampala_targets?: { version: string; target_year: number; baseline_year: number; source: string; source_url: string; targets: SdgTarget[] };
   sdg_targets?: { version: string; target_year: number; source: string; source_url: string; targets: SdgTarget[] };
 }
 
@@ -723,7 +725,8 @@ export function groupEstimates(ov: M1Overview, measure: string, members: string[
  * Undernourishment is read against FAO's "<2.5" floor. The straight-line path to the target is a Hub method. */
 export interface SdgTarget {
   measure: string;
-  sdg: string;
+  /** The SDG indicator; null for a WHO target outside the SDGs, absent for a Kampala target. */
+  sdg?: string | null;
   /** "absolute": reach `value` by 2030; "relative": reach `value` x the baseline-year value. */
   kind: "absolute" | "relative";
   value: number;
@@ -731,8 +734,14 @@ export interface SdgTarget {
   /** "number": a count of children, from `sdg_numbers`; otherwise a prevalence (%) from `series`. */
   unit?: "pct" | "number";
   /** "lt": the value must be strictly below the target ("below 5%": 5% itself does not meet it); "le": at or below
-   * (reaching the reduced number meets it). */
-  cmp: "lt" | "le";
+   * (reaching the reduced number meets it); "ge": at least the target (a higher value is better). */
+  cmp: "lt" | "le" | "ge";
+  /** The year to reach it; 2030 when absent. */
+  targetYear?: number;
+  /** Only a value of the baseline year itself is a baseline. */
+  exactBaseline?: boolean;
+  /** Read on survey estimates: a survey past the indicator's age limit gives no status. */
+  survey?: boolean;
   /** A count target: the prevalence series of the same SDG indicator, shown beside it. */
   prevalence_measure?: string;
 }
@@ -745,7 +754,11 @@ export function sdgSeries(ov: M1Overview, tg: SdgTarget, iso3: string): M1Pt[] {
 export function activeSdgTargets(ov: M1Overview, has: (tg: SdgTarget) => boolean = () => false): SdgTarget[] {
   return (ov.sdg_targets?.targets ?? []).filter((tg) => has(tg) || Object.keys((tg.unit === "number" ? ov.sdg_numbers?.[tg.measure] : ov.series[tg.measure]) ?? {}).length > 0);
 }
-export type SdgStatus = "achieved" | "on_track" | "off_track" | "insufficient";
+/** "met_worsening": the target is met, but the value is worse than the baseline by WORSENING_MIN or more. "too_early": no value
+ * after the baseline year exists yet, so there is no path to read (an absolute target already met reads "achieved"). */
+export type SdgStatus = "achieved" | "met_worsening" | "on_track" | "off_track" | "too_early" | "insufficient";
+/** Percentage points from which a met target reads as worsening. */
+export const WORSENING_MIN = 0.5;
 export interface SdgReading {
   status: SdgStatus;
   baseline: M1Pt | null;
@@ -753,24 +766,39 @@ export interface SdgReading {
   target: number | null;
   /** The value the straight-line path from the baseline to the target gives for the latest year. */
   pathAtLatest: number | null;
-  /** The latest value's published 95% interval contains the target: the point estimate alone decides the status. */
+  /** The latest value's published interval contains the target: the point estimate alone decides the status. */
   intervalCrosses: boolean;
+  /** Why no status is given although values exist: a survey past its age limit, or any value past its expiry. */
+  outdated: "survey" | "expired" | null;
 }
-const meets = (v: number, target: number, cmp: "lt" | "le") => (cmp === "lt" ? v < target : v <= target);
-/** Reads a series against its 2030 target: the baseline is the first point at or after the target's baseline year;
- * the required path (a Hub method) is a straight line from it to the target in 2030; "achieved" when the latest
- * value meets the target ("below" is strict); "on track" when it is at or below the path for its year; "insufficient"
- * without a baseline and a later point. One estimate shows where the latest year stands, not that a level is kept. */
-export function sdgReading(pts: M1Pt[], tg: SdgTarget): SdgReading {
-  const baseline = pts.find((p) => p.y >= tg.baselineYear) ?? null;
+/** Reads a series against a target: the baseline is the first point at or after the target's baseline year, or that year's
+ * own point where the target asks for it (`exactBaseline`);
+ * the required path (a Hub method) is a straight line from it to the target in the target year; "achieved" when the latest
+ * value meets the target ("below" is strict); "on track" when it is at or beyond the path for its year. `validity` is the
+ * series' freshness for the country: a survey past its age limit, or an expired value, gives no status. One estimate shows
+ * where the latest year stands, not that a level is kept. */
+export function sdgReading(pts: M1Pt[], tg: SdgTarget, validity?: string): SdgReading {
+  const end = tg.targetYear ?? SDG_YEAR;
+  const up = tg.cmp === "ge"; // a higher value is better
+  const baseline = (tg.exactBaseline ? pts.find((p) => p.y === tg.baselineYear) : pts.find((p) => p.y >= tg.baselineYear)) ?? null;
   const latest = pts.at(-1) ?? null;
-  if (!baseline || !latest || latest.y <= baseline.y) return { status: "insufficient", baseline, latest, target: null, pathAtLatest: null, intervalCrosses: false };
-  const target = tg.kind === "absolute" ? tg.value : baseline.v * tg.value;
-  const pathAtLatest = baseline.v + ((target - baseline.v) * (latest.y - baseline.y)) / (SDG_YEAR - baseline.y);
-  const below = latest.f?.includes("below_threshold");
-  const status: SdgStatus = below || meets(latest.v, target, tg.cmp) ? "achieved" : latest.v <= pathAtLatest ? "on_track" : "off_track";
-  const intervalCrosses = latest.lo !== undefined && latest.hi !== undefined && latest.lo < target && latest.hi >= target;
-  return { status, baseline, latest, target, pathAtLatest, intervalCrosses };
+  const target = tg.kind === "absolute" ? tg.value : baseline ? baseline.v * tg.value : null;
+  const none = (status: SdgStatus, outdated: SdgReading["outdated"] = null): SdgReading => ({ status, baseline, latest, target, pathAtLatest: null, intervalCrosses: false, outdated });
+  if (!latest) return none("insufficient");
+  if (validity === "expired" || (tg.survey && validity === "stale")) return none("insufficient", tg.survey ? "survey" : "expired");
+  const meets = (x: number) => (up ? x >= target! : tg.cmp === "lt" ? x < target! : x <= target!);
+  const met = target !== null && (!!latest.f?.includes("below_threshold") || meets(latest.v));
+  const intervalCrosses = target !== null && latest.lo !== undefined && latest.hi !== undefined && latest.lo < target && latest.hi >= target;
+  if (!baseline || latest.y <= baseline.y) {
+    if (!tg.exactBaseline) return none("insufficient");
+    if (tg.kind === "absolute" && met) return { ...none("achieved"), intervalCrosses };
+    return none(latest.y <= tg.baselineYear ? "too_early" : "insufficient");
+  }
+  const pathAtLatest = baseline.v + ((target! - baseline.v) * (latest.y - baseline.y)) / (end - baseline.y);
+  // rounded: 3.0 - 2.5 must count as 0.5
+  const worse = tg.unit !== "number" && Math.round(100 * (up ? baseline.v - latest.v : latest.v - baseline.v)) / 100 >= WORSENING_MIN;
+  const status: SdgStatus = met ? (worse ? "met_worsening" : "achieved") : (up ? latest.v >= pathAtLatest : latest.v <= pathAtLatest) ? "on_track" : "off_track";
+  return { status, baseline, latest, target, pathAtLatest, intervalCrosses, outdated: null };
 }
 
 // ------------------------------------------------------------------ acute: reference period status

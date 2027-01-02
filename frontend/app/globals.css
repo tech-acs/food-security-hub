@@ -4361,9 +4361,10 @@ section[tabindex="-1"]:focus {
 /* ------------------------------------------------------------------ M1: SDG progress */
 .m1-sdg-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--border); font-size: 0.75rem; font-weight: 600; white-space: nowrap; vertical-align: middle; }
 .m1-sdg-badge--achieved { border-color: var(--status-good); background: color-mix(in srgb, var(--status-good) 12%, var(--surface)); }
+.m1-sdg-badge--met_worsening { border-color: var(--status-warning, var(--status-critical)); background: color-mix(in srgb, var(--status-warning, var(--status-critical)) 12%, var(--surface)); }
 .m1-sdg-badge--on_track { border-color: var(--series-2); background: color-mix(in srgb, var(--series-2) 10%, var(--surface)); }
 .m1-sdg-badge--off_track { border-color: var(--status-critical); background: color-mix(in srgb, var(--status-critical) 10%, var(--surface)); }
-.m1-sdg-badge--insufficient { color: var(--text-secondary); }
+.m1-sdg-badge--insufficient, .m1-sdg-badge--too_early { color: var(--text-secondary); }
 .m1-sdg-target { fill: var(--series-2); stroke: var(--surface); stroke-width: 2; }
 .m1-sdg-counts th, .m1-sdg-counts td { background: var(--surface-2); }
 .m1-sdg-counts__list { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }

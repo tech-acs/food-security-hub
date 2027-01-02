@@ -252,8 +252,10 @@ admin-1, nutrition by group).
 - [x] M1 redesign, UNICEF indicators (2027-01-02): anaemia in women (with a WHO check and the number of women), exclusive
       breastfeeding, minimum dietary diversity, minimum acceptable diet, low birthweight; WFP HungerMap, IPC acute malnutrition
       and DHS regional stunting registered as not connected
-- [ ] M1 redesign, next: Kampala targets (baseline 2025, end year 2035, decided 2027-01-02 as ECA's reading) and status
-      fixes; remaining fixes
+- [x] M1 redesign, targets (2027-01-02): Kampala CAADP targets (baseline 2025, end year 2035, ECA's reading); WHO 2030 targets for
+      anaemia, low birthweight and breastfeeding; "met, but worsening"; no status from a survey past its age limit
+- [ ] M1 redesign, next: remaining fixes (one Phase 3+ figure, repeated limitations merged, household survey wording, labels of
+      periods past today)
 - [ ] First M1 country briefs reviewed and published in production (needs reviewers and a publisher)
 - [ ] Confirm the JME licence in a browser (B5); ECA map clearance for the UN boundaries and the COD-AB
       admin-1 use

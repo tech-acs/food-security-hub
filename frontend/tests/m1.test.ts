@@ -367,3 +367,44 @@ test("the darkest class is the worse end, whichever direction is better", () => 
   assert.deepEqual([0, 1, 2, 3, 4].map((k) => shade(k, null)), [1, 2, 3, 4, 5]);
   assert.deepEqual([0, 1, 2, 3, 4].map((k) => shade(k, "down")), [5, 4, 3, 2, 1]);
 });
+
+const pts = (xs: [number, number, number?, number?][]) => xs.map(([y, v, lo, hi]) => ({ y, v, p: String(y), ...(lo !== undefined ? { lo, hi } : {}) }));
+
+test("a met target that moves the wrong way says so; a small move does not", () => {
+  const ow = SDG_TARGETS.find((x) => x.measure === "overweight_prevalence_modelled")!;
+  assert.equal(sdgReading(pts([[2012, 2.5], [2024, 3.3, 2.0, 5.6]]), ow).status, "met_worsening"); // Ethiopia
+  assert.equal(sdgReading(pts([[2012, 2.5], [2024, 3.0]]), ow).status, "met_worsening"); // 0.5 exactly
+  assert.equal(sdgReading(pts([[2012, 2.5], [2024, 2.9]]), ow).status, "achieved");
+});
+
+test("no status from a survey past its age limit, nor from an expired value", () => {
+  const wa = { ...SDG_TARGETS.find((x) => x.measure === "wasting_prevalence")!, survey: true };
+  const s = pts([[2016, 9.9], [2019, 4]]);
+  assert.deepEqual([sdgReading(s, wa, "stale").status, sdgReading(s, wa, "stale").outdated], ["insufficient", "survey"]);
+  assert.equal(sdgReading(s, wa, "current").status, "achieved");
+  const model = { ...wa, survey: false };
+  assert.equal(sdgReading(s, model, "stale").status, "achieved"); // a model's latest year is stated with the status
+  assert.equal(sdgReading(s, model, "expired").outdated, "expired");
+});
+
+test("where higher is better the path rises and a fall is worse", () => {
+  const bf: SdgTarget = { measure: "exclusive_breastfeeding_rate", sdg: null, kind: "absolute", value: 60, baselineYear: 2012, cmp: "ge", survey: true };
+  assert.equal(sdgReading(pts([[2012, 30], [2021, 45]]), bf).status, "on_track"); // the path is 45
+  assert.equal(sdgReading(pts([[2012, 30], [2021, 44]]), bf).status, "off_track");
+  assert.equal(sdgReading(pts([[2012, 50], [2021, 60]]), bf).status, "achieved");
+  assert.equal(sdgReading(pts([[2012, 70], [2021, 62]]), bf).status, "met_worsening");
+});
+
+test("Kampala: a reduction is read only from 2025 itself, and has no status before a later value", () => {
+  const K = { baselineYear: 2025, targetYear: 2035, exactBaseline: true };
+  const st: SdgTarget = { measure: "stunting_prevalence_modelled", kind: "relative", value: 0.75, cmp: "le", ...K };
+  const hd: SdgTarget = { measure: "healthy_diet_unaffordable_pct", kind: "absolute", value: 40, cmp: "le", ...K };
+  assert.deepEqual([sdgReading(pts([[2012, 40], [2024, 32]]), st).status, sdgReading(pts([[2012, 40], [2024, 32]]), st).target], ["too_early", null]);
+  assert.deepEqual([sdgReading(pts([[2024, 32], [2025, 32]]), st).status, sdgReading(pts([[2024, 32], [2025, 32]]), st).target], ["too_early", 24]);
+  assert.equal(sdgReading(pts([[2024, 32], [2026, 20]]), st).status, "insufficient"); // no 2025 value: 2024 and 2026 never stand in
+  assert.equal(sdgReading(pts([[2025, 32], [2030, 28]]), st).status, "on_track"); // halfway: 28
+  assert.equal(sdgReading(pts([[2025, 32], [2030, 28.1]]), st).status, "off_track");
+  assert.equal(sdgReading(pts([[2025, 38]]), hd).status, "achieved"); // an absolute target can already be met
+  assert.equal(sdgReading(pts([[2025, 80]]), hd).status, "too_early");
+  assert.equal(sdgReading([], hd).status, "insufficient");
+});
