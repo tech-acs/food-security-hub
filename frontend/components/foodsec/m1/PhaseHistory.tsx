@@ -19,7 +19,7 @@ const share = (a: FsAnalysis, p: (typeof PHASES)[number]): number | null => {
   const s = a.phase_share_pct?.[p];
   if (s !== undefined && s !== null) return s;
   const n = a.phases?.[p];
-  return n !== undefined && a.population_analysed ? (100 * n) / a.population_analysed : null;
+  return n !== undefined && n !== null && a.population_analysed ? (100 * n) / a.population_analysed : null;
 };
 const hasPhases = (a: FsAnalysis) => PHASES.every((p) => share(a, p) !== null);
 const span = (a: FsAnalysis, locale: Locale) => `${fmtMonth(a.period_start, locale)} – ${fmtMonth(a.period_end, locale)}`;
@@ -122,7 +122,7 @@ export function PhaseHistory({ periods, name, only }: { periods: FsAnalysis[]; n
               {[...PHASES].reverse().map((p) => (
                 <div key={p}>
                   <span className={`chart__tooltip-key m1-key m1-ipc${p}`} /> {phName(p)}: <strong>{fmtShare(share(h, p), locale)}</strong>
-                  {h.phases?.[p] !== undefined ? <span className="muted"> · {fmtInt(h.phases[p], locale)}</span> : null}
+                  {h.phases?.[p] !== undefined && h.phases[p] !== null ? <span className="muted"> · {fmtInt(h.phases[p], locale)}</span> : null}
                 </div>
               ))}
               <div className="muted">

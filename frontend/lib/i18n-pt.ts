@@ -585,6 +585,7 @@ export const PT: Record<string, string> = {
   "fresh.stale": "desatualizado",
   "fresh.expired": "caducado",
   "fresh.future_dated": "com data posterior a hoje",
+  "fresh.projection": "projeção",
   "fresh.unknown": "atualidade desconhecida",
   "lx.layer": "Mostrar no mapa",
   "lx.coverage": "Cobertura dos dados na plataforma",

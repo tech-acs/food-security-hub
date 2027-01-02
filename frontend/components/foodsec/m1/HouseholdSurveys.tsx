@@ -51,7 +51,12 @@ export function HouseholdSurveys({ iso3, name }: { iso3: string; name: string })
   if (!cur) return <p className="small muted m1-anchor" id="m1-household-surveys">{t("m1.hs.loading")}</p>;
   const d = cur.data;
   if (!d) return <p className="small muted m1-anchor" id="m1-household-surveys">{t("m1.hs.failed")}</p>;
-  if (!d.units.length || !d.period_start || !d.period_end) return <p className="small m1-gap-note m1-anchor" id="m1-household-surveys">{fill(t("m1.hs.none"), { country: name })}</p>;
+  if (!d.units.length || !d.period_start || !d.period_end) return (
+    <div className="m1-groups m1-anchor" id="m1-household-surveys">
+      <h3>{fill(t("m1.hs.noneTitle"), { country: name })}</h3>
+      <p className="small m1-gap-note">{fill(t("m1.hs.none"), { country: name })}</p>
+    </div>
+  );
   const one = new Intl.NumberFormat(intlLocale(locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const cell = (v: Val | null, unit = "") => (v?.value === null || v === null ? <span className="muted">{t("m1.hs.missing")}</span> : `${one.format(v.value)}${unit}`);
   const ci = (v: Val | null) => (v && v.lower !== null && v.upper !== null ? ` (${one.format(v.lower)}–${one.format(v.upper)})` : null);

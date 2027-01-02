@@ -573,6 +573,9 @@ conflicting rules:
 - **Other measures** (survey, modelled and FAO series) keep their indicator's freshness: stale after
   `stale_after_days`, expired after `expire_after_days`, counted from the end of the period
   (`app.services.status.freshness`), as before.
+- **Periods running past today** (`period_status`, 2027-01-02). A projection still running or to come reads `projection`; a
+  CH/IPC analysis of the current situation whose period is running reads `current`; an outlook is as fresh as its issue. Any
+  other period ending after today stays `future_dated` ("dated after today"): its basis is not confirmed.
 - **Precision.** Shares are kept to 4 decimals in the API and rounded once, for display:
   - one decimal, or two below 0.1%;
   - a positive share under 0.01% reads "<0.01%". Nigeria's 10,277 people in Phase 5 in June–August 2026 are
@@ -624,7 +627,8 @@ FAO DIEM household surveys, aggregated file on HDX (CC BY 4.0): share of househo
 consumption, and the mean reduced Coping Strategies Index with FAO's interval, per surveyed admin-1 or admin-2 unit
 and round. `GET /api/v1/food-security/{iso3}/household-surveys` gives the latest round.
 - FAO publishes no national figure and the Hub computes none. Households are those of the monitored areas, mostly
-  agricultural. Rounds are not compared, because the areas change.
+  agricultural. Rounds are not compared, because the areas change. Without a round on record, the panel says so, and that
+  this is a gap in the evidence, not a sign that food consumption is adequate.
 - The file does not explain its group codes. They were checked against the score columns: `fcg_1` (poor) falls and
   `fcg_3` (acceptable) rises with the mean food consumption score.
 - A blank group beside published ones is read as no household in it. A unit published twice in one round is refused.
@@ -704,6 +708,10 @@ ranking or SDG reading uses them.
   Phase 4+, each with its share of the population analysed (`phases`, `phase_share_pct`). Totals are the sums
   over the areas analysed, kept as published: where the source's phase columns do not add up to its population
   analysed, nothing is rescaled. `phases_complete` is false when a phase column is missing.
+  *One Phase 3+ figure (2027-01-02):* `phases["3+"]` is the analysis's own total (`phase3plus`), the one in the headline,
+  never a second figure summed from Phases 3 to 5; the two differ by rounding in some analyses. Where the total is above
+  zero and Phases 3 to 5 are all zero, or more people were analysed and Phases 1 and 2 are both zero, the source gave no
+  detail: those phases are null and shown as missing, not as zero (nine analyses of the Central African Republic, 2014 to 2016).
 - **Household Catastrophe and area Famine are kept apart.** Phase 5 for people is *Catastrophe*: households
   facing it can be counted in an area of any phase. Phase 5 for an area is *Famine*, an official area
   classification. The output carries both: `phases["5"]` (people in Catastrophe) and `areas_by_phase["5"]` /
@@ -1008,7 +1016,7 @@ that the brief never says more than its evidence. Code: `registry/policy_briefs.
     - no CH/IPC assessment in force (`acute_none_valid`);
     - an expired projection (`acute_projection_expired`);
     - an analysis covering under 80% of the national population, or later partial analyses;
-    - a survey more than five years old;
+    - a survey more than five years old, said once per survey (the name the source gives it) for all the measures it gave;
     - values FAO reports only below a threshold;
     - measures with no value.
 - **Situation map layers.** Every layer is drawn per member State on the UN polygons, with the UN disclaimer on

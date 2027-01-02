@@ -11,7 +11,8 @@ Four dimensions are kept apart on purpose (a value in one never implies a value 
 - Product readiness: method implemented -> required inputs available -> eligible result recorded -> published.
 - Reuse: each dataset's licence and redistribution terms, reported as recorded in the registry.
 
-Everything here reads precomputed views or small registry tables; nothing scans the observations table.
+Everything here reads precomputed views or small registry tables; nothing scans the observations table (`_mark_ahead`
+reads the newest periods of the few indicators with one running past today, through an index).
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ from sqlalchemy import bindparam, func, select, text
 from sqlalchemy.orm import Session
 
 from app.analytics.registry import PRODUCTS
-from app.models import Brief, Dataset, IngestionRun, ProductRun, Publication
+from app.models import Brief, Dataset, IngestionRun, Observation, ProductRun, Publication
 from app.security import Principal
 from app.services.food_security import evaluate_products
 
@@ -161,7 +162,8 @@ def data_version(db: Session) -> str:
 
 
 def coverage(db: Session, iso3_list: list[str], p: Principal) -> dict[str, dict]:
-    """iso3 -> indicator -> {n, first, last, markets, commodities, datasets, flags}. Only available values count."""
+    """iso3 -> indicator -> {n, first, last, markets, commodities, datasets, flags}, plus `ahead` ({start, type}: the newest
+    period and its kind of evidence) where that period runs past today. Only available values count."""
     key = (tuple(sorted(iso3_list)), p.can_access_restricted)
     version = data_version(db)
     hit = _COVERAGE_CACHE.get(key)
@@ -176,6 +178,28 @@ def coverage(db: Session, iso3_list: list[str], p: Principal) -> dict[str, dict]
 
 def _flags_view_exists(db: Session) -> bool:
     return db.execute(text("select to_regclass('observation_flags')")).scalar() is not None
+
+
+AHEAD_REACH = timedelta(days=730)  # no period running past today began longer ago; keeps the read on the period index
+
+
+def _mark_ahead(db: Session, out: dict[str, dict], p: Principal) -> None:
+    """Read the kind of evidence of each newest period that runs past today: few indicators have one."""
+    today = date.today()
+    inds = {i for c in out.values() for i, v in c.items() if v["last"] and v["last"] > today}
+    if not inds:
+        return
+    q = select(Observation.iso3, Observation.indicator_id, Observation.period_end, func.min(Observation.period_start),
+               func.min(Observation.evidence_type)).where(
+        Observation.indicator_id.in_(inds), Observation.period_start > today - AHEAD_REACH, Observation.period_end > today, Observation.iso3.in_(list(out)),
+        Observation.availability == "available")
+    if not p.can_access_restricted:
+        q = q.where(Observation.restricted.is_(False))
+    # min(type): where an analysis and a projection end together, "consensus_classification" comes first
+    for iso3, ind, end, start, kind in db.execute(q.group_by(Observation.iso3, Observation.indicator_id, Observation.period_end)):
+        cell = out.get(iso3, {}).get(ind)
+        if cell is not None and cell["last"] == end:
+            cell["ahead"] = {"start": start, "type": kind}
 
 
 def _coverage_query(db: Session, iso3_list: list[str], p: Principal) -> dict[str, dict]:
@@ -193,6 +217,7 @@ def _coverage_query(db: Session, iso3_list: list[str], p: Principal) -> dict[str
                                                                     "restricted": p.can_access_restricted}):
         out.setdefault(iso3, {})[ind] = dict(n=int(n), first=first, last=last, markets=int(nm), commodities=int(nc),
                                              datasets=sorted(ds), flags={})
+    _mark_ahead(db, out, p)
     if _flags_view_exists(db):
         fsql = text("""
             SELECT iso3, indicator_id, flag, sum(n) AS n, max(last_period) AS last

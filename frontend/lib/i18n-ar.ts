@@ -585,6 +585,7 @@ export const AR: Record<string, string> = {
   "fresh.stale": "قديمة",
   "fresh.expired": "منتهية الصلاحية",
   "fresh.future_dated": "بتاريخ بعد اليوم",
+  "fresh.projection": "إسقاط",
   "fresh.unknown": "الحداثة غير معروفة",
   "lx.layer": "العرض على الخريطة",
   "lx.coverage": "تغطية البيانات في المنصة",

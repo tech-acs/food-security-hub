@@ -40,12 +40,16 @@ def list_modules(db: Session = Depends(get_db), p: Principal = Depends(current_p
         ids = [i.id for i in inds if i.module_id == m.id]
         with_data = [i for i in ids if any(i in c for c in cov.values())]
         countries = sorted(iso for iso, c in cov.items() if any(i in c for i in ids))
-        lasts = [c[i]["last"] for c in cov.values() for i in ids if i in c]
+        cells = [c[i] for c in cov.values() for i in ids if i in c]
+        lasts = [c["last"] for c in cells]
+        kinds = {(c.get("ahead") or {}).get("type") for c in cells if c["last"] == max(lasts)}
         out.append({"id": m.id, "name": m.name, "kind": m.kind, "question": m.question, "pilot": m.pilot,
                     "indicators": ids, "products": [k for k, pr in PRODUCTS.items() if pr["module_id"] == m.id],
                     "coverage": {"indicators_with_data": len(with_data), "indicators_total": len(ids),
                                  "countries_with_any": len(countries),
-                                 "latest_period_end": max(lasts).isoformat() if lasts else None},
+                                 "latest_period_end": max(lasts).isoformat() if lasts else None,
+                                 # projection | forecast | consensus_classification ... for a period running past today
+                                 "latest_period_type": min(kinds - {None}, default=None)},
                     "product_stages": {pr["id"]: pr["stage"] for pr in prods if pr["module_id"] == m.id},
                     # products whose input has alternatives: countries per alternative used (e.g. wage-only)
                     "product_input_basis": {pr["id"]: dict(Counter(pr["input_basis_by_country"].values()))
@@ -117,7 +121,7 @@ def _list_countries(db: Session) -> list[dict]:
     out = []
     for c in db.scalars(select(Country).order_by(Country.name_en)):
         cov = full.get(c.iso3, {})
-        fresh = {i.id: indicator_freshness(i, cov[i.id]["last"])
+        fresh = {i.id: indicator_freshness(i, cov[i.id]["last"], cov[i.id].get("ahead"))
                  for i in inds if i.id in cov}
         modules_without = sorted({i.module_id for i in inds} - {i.module_id for i in inds if i.id in cov})
         out.append({"iso3": c.iso3, "iso2": c.iso2, "name_en": c.name_en, "name_fr": c.name_fr,
@@ -158,7 +162,7 @@ def _indicator_rows(db: Session, cov: dict[str, dict], iso3: str | None = None) 
             rows.append({"indicator_id": i.id, "indicator_name": i.name, "module_id": i.module_id,
                          "availability": "available", "observations": c["n"],
                          "reference_period": {"start": c["first"].isoformat(), "end": c["last"].isoformat()},
-                         "freshness": indicator_freshness(i, c["last"]),
+                         "freshness": indicator_freshness(i, c["last"], c.get("ahead")),
                          "quality_flags": R.latest_flags(c),
                          "markets": c["markets"], "commodities": c["commodities"], "datasets": c["datasets"]})
         else:
@@ -246,7 +250,7 @@ def _availability_matrix(db: Session, p: Principal, module: str | None) -> dict:
         for i in inds:
             v = cov.get(c.iso3, {}).get(i.id)
             cell = {"iso3": c.iso3, "indicator_id": i.id, "availability": "available" if v else "missing",
-                    "freshness": indicator_freshness(i, v["last"]) if v else "unknown",
+                    "freshness": indicator_freshness(i, v["last"], v.get("ahead")) if v else "unknown",
                     "first": v["first"].isoformat() if v else None,
                     "last": v["last"].isoformat() if v else None, "n": v["n"] if v else 0}
             if v:
@@ -264,7 +268,8 @@ def _availability_matrix(db: Session, p: Principal, module: str | None) -> dict:
                 "available": "At least one record with an available value (reported zeros count; reporting-gap "
                              "placeholders do not).",
                 "freshness": "From the latest reference period: current, stale or expired by the indicator's own "
-                             "thresholds; future_dated when the period ends after today (period basis unconfirmed).",
+                             "thresholds; projection when that period is a projection still running or to come; "
+                             "future_dated when another period ends after today (period basis unconfirmed).",
                 "missing_category": "no_value_returned: the Hub's acquisition ran and returned no value; "
                                     "failed_retrieval: the last acquisition failed; not_acquired: not yet acquired for "
                                     "this country; blocked: source access is blocked; no_source: no dataset "

@@ -38,7 +38,8 @@ def _available(s: Session, iso3: str, indicator: str, pre: dict | None = None) -
 
 def _point(o: Observation) -> F.Point:
     return F.Point(o.indicator_id, o.value, o.period_start, o.period_end, o.dataset_id, o.evidence_type, o.unit,
-                   o.id, o.uncertainty, list(o.quality_flags or []), o.validation_status)
+                   o.id, o.uncertainty, list(o.quality_flags or []), o.validation_status,
+                   o.original_provider if o.evidence_type == "survey_estimate" else None)
 
 
 def analyses(s: Session, iso3: str, pre: dict | None = None) -> tuple[list[F.Analysis], list[Observation]]:

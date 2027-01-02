@@ -88,7 +88,7 @@ export interface M1Analysis {
   national_population_year?: number;
   analysis_cycle?: string;
   /** People by household phase: "1".."5", "3+", "4+". */
-  phases?: Partial<Record<PhaseKey, number>>;
+  phases?: Partial<Record<PhaseKey, number | null>>;
   phase_share_pct?: Partial<Record<PhaseKey, number | null>>;
   /** Official area classifications: number of areas analysed in each phase ("5" = Famine). */
   areas_by_phase?: Partial<Record<"1" | "2" | "3" | "4" | "5", number>>;
