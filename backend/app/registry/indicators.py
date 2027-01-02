@@ -245,6 +245,11 @@ INDICATORS: list[dict] = [
          definition="Share of women aged 15-49, pregnant or not, whose haemoglobin is below the WHO threshold: WHO modelled "
                     "estimate with its interval, as republished by UNICEF and checked against WHO's own figure.",
          standard_unit="% of women 15-49", expected_cadence_days=730, stale_after_days=1095, expire_after_days=1825),
+    dict(id="anaemic_women", name="Number of women 15-49 with anaemia", module_id="M1",
+         evidence_type="modelled_estimate",
+         definition="Women aged 15-49, pregnant or not, whose haemoglobin is below the WHO threshold: WHO modelled estimate "
+                    "with its interval (published in thousands).",
+         standard_unit="women 15-49", expected_cadence_days=730, stale_after_days=1095, expire_after_days=1825),
     dict(id="exclusive_breastfeeding_rate", name="Exclusive breastfeeding, infants 0-5 months (survey)", module_id="M1",
          evidence_type="survey_estimate",
          definition="Share of infants aged 0-5 months fed only breast milk the day before the survey (UNICEF). A higher value is "
@@ -489,6 +494,7 @@ INDICATOR_SOURCES: dict[str, list[str]] = {
     "fies_moderate_severe_people_by_sex": ["faostat-bulk-fs"],
     "fies_severe_people_by_sex": ["faostat-bulk-fs"],
     "anaemia_women_prevalence": ["unicef-women-infant-nutrition"],
+    "anaemic_women": ["unicef-women-infant-nutrition"],
     "exclusive_breastfeeding_rate": ["unicef-women-infant-nutrition"],
     "minimum_dietary_diversity_children": ["unicef-women-infant-nutrition"],
     "minimum_acceptable_diet_children": ["unicef-women-infant-nutrition"],

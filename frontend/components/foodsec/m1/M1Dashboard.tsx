@@ -60,7 +60,7 @@ import { TrendChart } from "./TrendChart";
 const SECTIONS = ["summary", "acute", "access", "nutrition", "map", "sdg", "interp"] as const;
 const SIG_ICON = { significant: "◆", within_uncertainty: "≈", not_tested: "–" } as const;
 type SectionId = (typeof SECTIONS)[number];
-const TILES = ["undernourishment_prevalence", "fies_moderate_severe_prevalence", "stunting_prevalence_modelled", "wasting_prevalence"];
+const TILES = ["undernourishment_prevalence", "fies_moderate_severe_prevalence", "stunting_prevalence_modelled", "wasting_prevalence", "anaemia_women_prevalence"];
 /** How long a linked section is held in place while the panels above it load. */
 const HOLD_MS = 10_000;
 /** A change smaller than this (percentage points) reads "little change" in the tiles; the findings use 2 points. */
@@ -221,7 +221,7 @@ export function M1Dashboard({
   const numberLine = (id: string, last: M1Pt | undefined): string | null => {
     const n = last ? peopleAt(sm?.people, id, last.p) : null;
     if (!n) return null;
-    const who = id === "stunting_prevalence_modelled" ? "m1.pe.nChildren" : id === "adult_obesity_prevalence" ? "m1.pe.nAdults" : "m1.pe.n";
+    const who = id === "stunting_prevalence_modelled" ? "m1.pe.nChildren" : id === "adult_obesity_prevalence" ? "m1.pe.nAdults" : id === "anaemia_women_prevalence" ? "m1.pe.nWomen" : "m1.pe.n";
     return fill(t(who), { n: `${n.f?.includes("below_threshold") ? `${t("fs.below")} ` : ""}${fmtInt(n.v, locale)}` });
   };
   const freshness = (id: string) => ov?.freshness?.[id]?.[iso3];
@@ -578,6 +578,17 @@ export function M1Dashboard({
   ];
   const whoNote = t("m1.n.thresholds");
   const obesity = series("adult_obesity_prevalence");
+  const anaemia = series("anaemia_women_prevalence");
+  const check = sm?.anaemia_check ?? null;
+  /** Feeding indicators: survey estimates, where a higher value is better. */
+  const feeding = ["exclusive_breastfeeding_rate", "minimum_dietary_diversity_children", "minimum_acceptable_diet_children"];
+  /** The latest value of a series in words, with its interval when one is published. */
+  const latestLine = (id: string) => {
+    const last = series(id).at(-1);
+    if (!last) return null;
+    const ci = last.lo !== undefined && last.hi !== undefined ? ` (${fill(t("m1.n.interval"), { lo: pct(last.lo), hi: pct(last.hi) })})` : "";
+    return `${last.p}${t("m1.n.colon")} ${pct(last.v)}${ci}`;
+  };
   const nutrition = (
     <Section id="nutrition">
       <p className="small muted">{t("m1.n.rule")}</p>
@@ -606,6 +617,51 @@ export function M1Dashboard({
       </div>
       <SourceNotices notices={notices} kinds={["survey"]} onChange={updateNotice} />
       <NutritionGroups iso3={iso3} name={name} />
+      <h3 id="m1-feeding" className="m1-anchor">{t("m1.n.feeding")}</h3>
+      <p className="small muted">{t("m1.n.feedingNote")}</p>
+      <div className="small-multiples">
+        {feeding.map((id) => (
+          <div key={id}>
+            <TrendChart title={`${mName(id)}, % · ${name}`} fmt={pct} series={[{ key: "srv", label: t("m1.n.survey"), kind: "points", slot: 3, pts: series(id) }]} />
+            {latestLine(id) ? (
+              <p className="small">
+                {latestLine(id)} {freshness(id) ? <StatusChip kind="freshness" value={freshness(id)!} locale={locale} /> : null}
+              </p>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <h3 id="m1-birthweight" className="m1-anchor">{mName("low_birthweight_prevalence")}</h3>
+      {latestLine("low_birthweight_prevalence") ? (
+        <>
+          <div className="small-multiples">
+            <TrendChart title={`${mName("low_birthweight_prevalence")}, % · ${name}`} fmt={pct} series={[{ key: "lbw", label: t("m1.n.lbwModel"), kind: "line", slot: 1, pts: series("low_birthweight_prevalence") }]} note={t("m1.n.lbwNote")} />
+          </div>
+          <p className="small">
+            {latestLine("low_birthweight_prevalence")} {freshness("low_birthweight_prevalence") ? <StatusChip kind="freshness" value={freshness("low_birthweight_prevalence")!} locale={locale} /> : null}
+          </p>
+        </>
+      ) : (
+        <p className="small m1-gap-note">{t("m1.k.noValue")}</p>
+      )}
+      <h3 id="m1-anaemia" className="m1-anchor">{mName("anaemia_women_prevalence")}</h3>
+      {anaemia.length ? (
+        <>
+          <div className="small-multiples">
+            <TrendChart title={`${mName("anaemia_women_prevalence")}, % · ${name}`} fmt={pct} series={[{ key: "an", label: t("m1.n.who"), kind: "line", slot: 1, pts: anaemia }]} note={t("m1.n.anaemiaNote")} />
+          </div>
+          <p className="small">
+            {latestLine("anaemia_women_prevalence")} · {numberLine("anaemia_women_prevalence", anaemia.at(-1)) ?? t("m1.pe.noNumber")}
+          </p>
+          {check ? (
+            <p className={`small${check.status === "agrees" ? " muted" : " m1-gap-note"}`}>
+              {fill(t(`m1.an.${check.status}` as MessageKey), { p: check.period, v: pct(check.value), who: check.who_value === null ? "–" : pct(check.who_value) })}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p className="small m1-gap-note">{t("m1.k.noValue")}</p>
+      )}
       <h3 id="m1-obesity" className="m1-anchor">{mName("adult_obesity_prevalence")}</h3>
       {obesity.length ? (
         <>

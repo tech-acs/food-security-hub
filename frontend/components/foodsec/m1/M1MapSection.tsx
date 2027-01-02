@@ -12,6 +12,7 @@ import {
   cellFor,
   changeOf,
   changeThresholds,
+  shade,
   classIndex,
   COVERAGE_CLASSES,
   coverageCode,
@@ -227,7 +228,8 @@ export function M1MapSection({
         const d = changeOf(unit, now, then);
         cells[c] = d === null || !now ? null : { ...now, v: d, p: `${then!.p} → ${now.p}` };
       }
-      const worse = pageMeasure.worse === "up";
+      const worse = pageMeasure.worse !== null;
+      const flip = pageMeasure.worse === "down" ? -1 : 1; // colours follow better and worse, the values keep their sign
       const unitText = unit === "persons" ? "%" : unit.startsWith("PPP$") ? "PPP$" : "pp";
       const f = (v: number) => `${v > 0 ? "+" : ""}${fmtNumber(v, locale, unit.startsWith("PPP$") ? 2 : 1)}${unitText === "PPP$" ? " PPP$" : unitText === "%" ? "%" : " pp"}`;
       const labels = worse
@@ -237,7 +239,7 @@ export function M1MapSection({
         layer: L,
         title: base === null ? `${lName("change")}` : fill(t("m1.cg.title"), { measure: mName(pageMeasure.id), from: String(base), to: yLabel(y) }),
         cells,
-        cls: (c) => (cells[c] ? DIVERGING[divergingIndex(cells[c]!.v, [small, large])] : null),
+        cls: (c) => (cells[c] ? DIVERGING[divergingIndex(flip * cells[c]!.v, [small, large])] : null),
         legendTitle: `${mName(pageMeasure.id)} · ${unitText}`,
         legend: [...DIVERGING.map((cl, i) => ({ cls: cl, label: t(labels[i] as MessageKey) })), { cls: "hatch", label: t("m1.k.noValue") }],
         notes: [base === null ? t("m1.cg.needCmp") : fill(t("m1.cg.basis"), { unit: unitText, small: String(small), large: String(large) })],
@@ -268,10 +270,10 @@ export function M1MapSection({
       layer: L,
       title: `${lName(L.id)}, ${yLabel(y)}`,
       cells,
-      cls: (c) => (cells[c] ? `map-s${classIndex(cells[c]!.v, mm.breaks) + 1}` : null),
+      cls: (c) => (cells[c] ? `map-s${shade(classIndex(cells[c]!.v, mm.breaks), mm.worse)}` : null),
       legendTitle: `${mName(mm.id)} · ${mm.unit}`,
-      legend: [...bandLabels(mm.breaks, locale).map((b, k) => ({ cls: `map-s${k + 1}`, label: b })), { cls: "hatch", label: t("m1.k.noValue") }],
-      notes: [t(`m1.basis.${mm.basis}` as MessageKey)],
+      legend: [...bandLabels(mm.breaks, locale).map((b, k) => ({ cls: `map-s${shade(k, mm.worse)}`, label: b })), { cls: "hatch", label: t("m1.k.noValue") }],
+      notes: [t(`m1.basis.${mm.basis}` as MessageKey), ...(mm.worse === "down" ? [t("m1.ly.higherBetter")] : [])],
       fmt: (c) => f(c.v, c.flags),
       ...svNotes,
     };

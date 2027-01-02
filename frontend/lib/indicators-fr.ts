@@ -67,6 +67,12 @@ export const INDICATOR_NAMES_FR: Record<string, string> = {
   fies_severe_prevalence_by_sex: "Insécurité alimentaire grave par sexe (FIES)",
   fies_moderate_severe_people_by_sex: "Adultes en insécurité alimentaire modérée ou grave par sexe (FIES)",
   fies_severe_people_by_sex: "Adultes en insécurité alimentaire grave par sexe (FIES)",
+  anaemia_women_prevalence: "Anémie, femmes de 15 à 49 ans",
+  anaemic_women: "Nombre de femmes de 15 à 49 ans anémiées",
+  exclusive_breastfeeding_rate: "Allaitement exclusif, nourrissons de 0 à 5 mois (enquêtes)",
+  minimum_dietary_diversity_children: "Diversité alimentaire minimale, enfants de 6 à 23 mois (enquêtes)",
+  minimum_acceptable_diet_children: "Apport alimentaire minimal acceptable, enfants de 6 à 23 mois (enquêtes)",
+  low_birthweight_prevalence: "Insuffisance pondérale à la naissance (modèle UNICEF-OMS)",
   adult_obesity_prevalence: "Obésité, adultes de 18 ans et plus",
   obese_adults: "Nombre d'adultes obèses, 18 ans et plus",
   fewsnet_highest_phase: "Phase la plus élevée cartographiée par FEWS NET",
@@ -198,6 +204,18 @@ export const INDICATOR_DEFINITIONS_FR: Record<string, string> = {
     "Femmes adultes, et hommes adultes, en insécurité alimentaire modérée ou grave (FIES) ; FAO, moyenne sur 3 ans avec son intervalle de confiance. Les deux ne s'additionnent pas pour donner le nombre national, qui compte aussi les enfants.",
   fies_severe_people_by_sex:
     "Femmes adultes, et hommes adultes, en insécurité alimentaire grave (FIES) ; FAO, moyenne sur 3 ans avec son intervalle de confiance. Les deux ne s'additionnent pas pour donner le nombre national, qui compte aussi les enfants.",
+  anaemia_women_prevalence:
+    "Part des femmes de 15 à 49 ans, enceintes ou non, dont l'hémoglobine est inférieure au seuil de l'OMS : estimation modélisée de l'OMS avec son intervalle, republiée par l'UNICEF et comparée au chiffre de l'OMS.",
+  anaemic_women:
+    "Femmes de 15 à 49 ans, enceintes ou non, dont l'hémoglobine est inférieure au seuil de l'OMS : estimation modélisée de l'OMS avec son intervalle (publiée en milliers).",
+  exclusive_breastfeeding_rate:
+    "Part des nourrissons de 0 à 5 mois nourris uniquement au lait maternel la veille de l'enquête (UNICEF). Une valeur plus élevée est meilleure.",
+  minimum_dietary_diversity_children:
+    "Part des enfants de 6 à 23 mois ayant consommé la veille de l'enquête des aliments d'au moins cinq des huit groupes (UNICEF). Une valeur plus élevée est meilleure.",
+  minimum_acceptable_diet_children:
+    "Part des enfants de 6 à 23 mois ayant reçu la veille de l'enquête à la fois assez de groupes d'aliments et assez de repas (UNICEF). Une valeur plus élevée est meilleure.",
+  low_birthweight_prevalence:
+    "Part des naissances vivantes de moins de 2 500 grammes : estimation modélisée UNICEF-OMS avec son intervalle. La série publiée s'arrête en 2020.",
   adult_obesity_prevalence:
     "Part des adultes de 18 ans ou plus en situation d'obésité : estimation de l'OMS pour l'année, republiée par la FAO dans sa série d'indicateurs de la sécurité alimentaire, sans intervalle.",
   obese_adults:

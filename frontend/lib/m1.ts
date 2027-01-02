@@ -19,6 +19,15 @@ export interface M1Pt {
   hi?: number;
 }
 
+/** The anaemia share shown against WHO's own value for the same year. */
+export interface AnaemiaCheck {
+  status: "agrees" | "differs" | "fallback" | "no_who_value" | "no_unicef_value" | "unavailable";
+  period: string;
+  value: number;
+  who_value: number | null;
+  observation_id: string;
+}
+
 /** The published number of people behind a share (`people` of the country summary), by the share's measure id. */
 export type PeopleNumber = M1Pt & { indicator: string };
 /** That number, when it is of the same period as the share shown: two periods are never set side by side as one figure. */
@@ -57,7 +66,8 @@ export interface M1Measure {
   breaks: number[];
   basis: M1Basis;
   /** Which direction is a deterioration; null when there is none (a cost in current PPP dollars). */
-  worse: "up" | null;
+  /** "down": a higher value is better (breastfeeding, child diets). */
+  worse: "up" | "down" | null;
   name: string | null;
   stale_after_days: number | null;
   expire_after_days: number | null;
@@ -349,6 +359,9 @@ export function yearsOf(ov: M1Overview, measure: string, situation: Situation): 
   return [...ys].sort((a, b) => b - a);
 }
 
+/** The shade (1 light to 5 dark) of class `k`: dark is the worse end, so the order is reversed where higher is better. */
+export const shade = (k: number, worse: "up" | "down" | null): number => (worse === "down" ? 5 - k : k + 1);
+
 /** Class 0-4 on the measure's breaks (below the first break: 0). */
 export function classIndex(v: number, breaks: number[]): number {
   let k = 0;
@@ -443,7 +456,7 @@ export function compareGroup(ov: M1Overview, measure: string, members: string[],
 }
 
 /** Whether a change is a deterioration, an improvement or neither (no direction, or below `min`). */
-export function tone(worse: "up" | null, delta: number | null | undefined, min = 0): "worse" | "better" | "neutral" {
+export function tone(worse: "up" | "down" | null, delta: number | null | undefined, min = 0): "worse" | "better" | "neutral" {
   if (delta === null || delta === undefined || worse === null || Math.abs(delta) < min || delta === 0) return "neutral";
   return delta > 0 === (worse === "up") ? "worse" : "better";
 }
@@ -526,6 +539,11 @@ export const LAYERS: LayerDef[] = [
   { id: "fies_severe_prevalence", kind: "choropleth", measure: "fies_severe_prevalence", group: "food_access" },
   { id: "stunting_prevalence_modelled", kind: "choropleth", measure: "stunting_prevalence_modelled", group: "nutrition" },
   { id: "wasting_prevalence", kind: "choropleth", measure: "wasting_prevalence", group: "nutrition" },
+  { id: "anaemia_women_prevalence", kind: "choropleth", measure: "anaemia_women_prevalence", group: "nutrition" },
+  { id: "exclusive_breastfeeding_rate", kind: "choropleth", measure: "exclusive_breastfeeding_rate", group: "nutrition" },
+  { id: "minimum_dietary_diversity_children", kind: "choropleth", measure: "minimum_dietary_diversity_children", group: "nutrition" },
+  { id: "minimum_acceptable_diet_children", kind: "choropleth", measure: "minimum_acceptable_diet_children", group: "nutrition" },
+  { id: "low_birthweight_prevalence", kind: "choropleth", measure: "low_birthweight_prevalence", group: "nutrition" },
   { id: "adult_obesity_prevalence", kind: "choropleth", measure: "adult_obesity_prevalence", group: "nutrition" },
   { id: "healthy_diet_unaffordable_pct", kind: "choropleth", measure: "healthy_diet_unaffordable_pct", group: "diet_cost" },
   { id: "healthy_diet_cost_ppp", kind: "choropleth", measure: "healthy_diet_cost_ppp", group: "diet_cost" },

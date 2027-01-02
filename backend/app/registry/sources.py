@@ -85,6 +85,16 @@ DATASETS: list[dict] = [
                               "feeds HungerMap LIVE market views; recorded under P01 pending confirmation.",
     ),
     dict(
+        id="wfp-hungermap-consumption", family_id="P01",
+        name="WFP HungerMap LIVE: food consumption and coping (not connected)",
+        description="Share of people with insufficient food consumption or using crisis coping strategies. Registered "
+                    "only: no adapter, and no figure shown.",
+        original_provider="World Food Programme", distributing_platform="HungerMap LIVE",
+        docs_url="https://hungermap.wfp.org/", modules=["M1"], access_mode="agreement_required", auth_required=True,
+        license="WFP terms (agreement needed)", adapter_status="blocked",
+        blocked_reason="Reuse needs an agreement with WFP.", next_step="ECA to ask WFP for a data agreement.",
+    ),
+    dict(
         id="comtrade-annual-bilateral", family_id="A01",
         name="UN Comtrade annual bilateral commodity trade (HS)",
         description="Annual imports by reporter, partner and HS code, value (USD) and net weight (kg).",
@@ -157,6 +167,16 @@ DATASETS: list[dict] = [
         adapter_status="blocked", blocked_reason="API returned HTTP 401 without a key (tested 2026-12-09).",
         next_step="Acute food insecurity totals come without a key from ipc-hdx-afi. A key (FSH_IPC_API_KEY) is still "
                   "needed for acute malnutrition (IPC AMN) and for the phase of each area.",
+    ),
+    dict(
+        id="ipc-api-acute-malnutrition", family_id="P04", name="IPC acute malnutrition (not connected)",
+        description="Children with acute malnutrition by IPC AMN phase and area. Registered only: no adapter, and no figure "
+                    "shown.",
+        original_provider="National IPC Technical Working Groups; IPC Global Support Unit",
+        distributing_platform="IPC API", docs_url="https://www.ipcinfo.org/ipc-country-analysis/api/", modules=["M1"],
+        access_mode="automated_api", auth_required=True, adapter_status="blocked",
+        blocked_reason="Needs an IPC API key (requested, not received).",
+        next_step="Store the key as FSH_IPC_API_KEY when it arrives, then write the adapter.",
     ),
     dict(
         id="ipc-hdx-afi", family_id="P04", name="IPC acute food insecurity, national totals and areas (HDX)",
@@ -311,7 +331,8 @@ DATASETS: list[dict] = [
         name="UNICEF women's anaemia, infant feeding and low birthweight (SDMX)",
         description="Anaemia in women 15-49 and low birthweight (modelled, yearly); exclusive breastfeeding, minimum "
                     "dietary diversity and minimum acceptable diet of young children (surveys). Anaemia is checked "
-                    "against WHO's own figure, which also fills a country and year UNICEF lacks, marked as such.",
+                    "against WHO's own figure, which also fills a country and year UNICEF lacks, marked as such, "
+                    "and gives the number of women.",
         original_provider="UNICEF and WHO (from DHS, MICS, SMART and national surveys)",
         distributing_platform="UNICEF SDMX API; WHO GHO OData API for the check",
         docs_url="https://data.unicef.org/topic/nutrition/", modules=["M1"], access_mode="automated_api",
@@ -322,6 +343,14 @@ DATASETS: list[dict] = [
                               "breastfeeding 52, minimum dietary diversity 44, minimum acceptable diet 43, low "
                               "birthweight 38 (to 2020).",
         next_step="Loads by itself on the scheduler (scope AFRICA). Confirm UNICEF's reuse terms.",
+    ),
+    dict(
+        id="dhs-regional-stunting", family_id="A04", name="DHS stunting by region of the country (not connected)",
+        description="Child stunting by survey region. Registered only: no adapter, and no figure shown.",
+        original_provider="The DHS Program and national statistical offices", distributing_platform="DHS Program API",
+        docs_url="https://api.dhsprogram.com/", modules=["M1"], access_mode="automated_api", auth_required=False,
+        license="DHS Program terms (to confirm)", adapter_status="planned",
+        next_step="Out of scope of the Module 1 redesign. Needs a match between survey regions and admin-1 units.",
     ),
     dict(
         id="unhcr-population", family_id="A07", name="UNHCR population statistics (country of asylum)",
